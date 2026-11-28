@@ -25,6 +25,8 @@ Done means:
 
 - Minted by ganda task wave run 20261128T223459Z-6b848e
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:35:17Z
+- Review oracle: claude (model claude-opus-5-5), effort 1, roster general, round 1, max-turns 80 — disposition clean — 2026-11-29
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3124d2c3-4bb6-4b62-8ab9-4e52a878c1d9, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-28T23:36:10Z
 
 ## Results
 
@@ -41,3 +43,14 @@ Done means:
 
 - Smoke: `grep TimeWarp.Terminal Directory.Packages.props` then `./bin/dev build`.
 - Expect: the pin reads `Version="2.0.0-beta.3"`, `<Version>` in `source/Directory.Build.props` is still `12.0.0-beta.20`, and the build succeeds with 0 warnings and 0 errors.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No wontfix or escalations.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
