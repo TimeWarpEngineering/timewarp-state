@@ -5,14 +5,15 @@
 #region Design
 // A NavigationManager double runs NotifyLocationChangingAsync inside NavigateTo. PreventNavigation skips the URI
 // update and LocationChanged. The reconciler is constructed before Handle, so a synchronous LocationChanged still
-// truncates through the same TruncateToOrPush path as PushRouteInfo. The DI test resolves RouteState, which is what
-// subscribes in a host, and disposes the scope to drop the subscription.
+// truncates through TruncateTo. A committed URL that is not on the stack leaves the stack unchanged until
+// PushRouteInfo pushes it. A faulted synchronous Send is logged and does not escape the handler. The DI test
+// resolves RouteState, which is what subscribes in a host, and disposes the scope to drop the subscription.
 #endregion
 
 // ReSharper disable UnusedType.Global
 namespace GoBackNavigationCommit_;
 
-public class GoBackNavigationCommit_Should
+public partial class GoBackNavigationCommit_Should
 {
   private const string UrlA = "http://localhost/a";
   private const string UrlB = "http://localhost/b";
@@ -99,7 +100,7 @@ public class GoBackNavigationCommit_Should
     Titles(world.RouteState).ShouldBe(["B", "A"]);
   }
 
-  public async Task ChangeRoute_After_A_Prevented_GoBack_Pushes_The_New_Url()
+  public async Task ChangeRoute_After_A_Prevented_GoBack_Leaves_The_Stack_Unchanged()
   {
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
@@ -116,8 +117,8 @@ public class GoBackNavigationCommit_Should
     await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
 
     world.Navigation.Uri.ShouldBe(UrlD);
-    Urls(world.RouteState).ShouldBe([UrlD, UrlC, UrlB, UrlA]);
-    Titles(world.RouteState).ShouldBe(["", "C", "B", "A"]);
+    Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
+    Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
   }
 
   public void LocationChanged_Keeps_A_Stored_Title_When_No_New_Title_Is_Available()
@@ -165,7 +166,7 @@ public class GoBackNavigationCommit_Should
     world.Sender.Sends.ShouldBe(0);
   }
 
-  public async Task ChangeRoute_Pushes_The_New_Url_And_Keeps_The_Current_One()
+  public async Task ChangeRoute_Keeps_The_Current_Stack_When_The_Committed_Url_Is_New()
   {
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
@@ -181,8 +182,46 @@ public class GoBackNavigationCommit_Should
 
     during.ShouldBe([UrlC, UrlB, UrlA]);
     world.Navigation.Uri.ShouldBe(UrlD);
-    Urls(world.RouteState).ShouldBe([UrlD, UrlC, UrlB, UrlA]);
-    Titles(world.RouteState).ShouldBe(["", "C", "B", "A"]);
+    Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
+    Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
+  }
+
+  public void LocationChanged_To_A_Url_That_Is_Not_On_The_Stack_Leaves_The_Stack_Unchanged()
+  {
+    World world = CreateWorld(UrlC);
+    Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
+
+    world.Navigation.SetUri(UrlD);
+    world.Navigation.RaiseLocationChanged();
+
+    Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
+    Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
+  }
+
+  public async Task PushRouteInfo_And_LocationChanged_Agree_When_The_Url_Is_New()
+  {
+    (string[] Urls, string[] Titles) locationFirst = await RunNewUrlOrderAsync(locationChangedFirst: true);
+    (string[] Urls, string[] Titles) pushFirst = await RunNewUrlOrderAsync(locationChangedFirst: false);
+
+    locationFirst.Urls.ShouldBe(pushFirst.Urls);
+    locationFirst.Titles.ShouldBe(pushFirst.Titles);
+    locationFirst.Urls.ShouldBe([UrlD, UrlC, UrlB, UrlA]);
+    locationFirst.Titles.ShouldBe(["D rendered", "C", "B", "A"]);
+  }
+
+  public void LocationChanged_Logs_A_Fault_From_A_Completed_Send()
+  {
+    CapturingLogger logger = new();
+    World world = CreateWorld(UrlC, logger);
+    Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
+    InvalidOperationException fault = new("reconcile failed");
+    world.Sender.Fault = fault;
+
+    Should.NotThrow(() => world.Navigation.RaiseLocationChanged());
+
+    Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
+    Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
+    logger.Exceptions.ShouldBe([fault]);
   }
 
   public async Task Leave_Clamps_To_The_Root_When_The_Amount_Exceeds_The_Stack()
@@ -230,6 +269,25 @@ public class GoBackNavigationCommit_Should
     provider.Dispose();
   }
 
+  private static async Task<(string[] Urls, string[] Titles)> RunNewUrlOrderAsync(bool locationChangedFirst)
+  {
+    World world = CreateWorld(UrlC);
+    Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
+
+    if (locationChangedFirst)
+    {
+      await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
+      await PushAsync(world, UrlD, "D rendered");
+    }
+    else
+    {
+      await PushAsync(world, UrlD, "D rendered");
+      world.Navigation.RaiseLocationChanged();
+    }
+
+    return (Urls(world.RouteState), Titles(world.RouteState));
+  }
+
   private static async Task<(string[] Urls, string[] Titles)> RunOrderAsync(bool locationChangedFirst)
   {
     World world = CreateWorld(UrlC);
@@ -256,7 +314,7 @@ public class GoBackNavigationCommit_Should
     await world.Push.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
   }
 
-  private static World CreateWorld(string currentUri)
+  private static World CreateWorld(string currentUri, ILogger<RouteStackLocationReconciler>? logger = null)
   {
     RouteState routeState = new(A.Fake<ISender<ClientPipeline>>());
     IStore store = A.Fake<IStore>();
@@ -269,7 +327,7 @@ public class GoBackNavigationCommit_Should
     (
       navigation,
       sender,
-      NullLogger<RouteStackLocationReconciler>.Instance
+      logger ?? NullLogger<RouteStackLocationReconciler>.Instance
     );
     TitleJsRuntime jsRuntime = new();
 
@@ -310,153 +368,4 @@ public class GoBackNavigationCommit_Should
 
   private static string[] Titles(RouteState routeState) =>
     routeState.Routes.Select(routeInfo => routeInfo.PageTitle).ToArray();
-
-  private sealed class World
-  (
-    RouteState routeState,
-    GuardingNavigationManager navigation,
-    ReconcileSender sender,
-    RouteStackLocationReconciler reconciler,
-    TitleJsRuntime js,
-    RouteState.GoBackActionSet.Handler goBack,
-    RouteState.ChangeRouteActionSet.Handler changeRoute,
-    RouteState.PushRouteInfoActionSet.Handler push
-  )
-  {
-    public RouteState RouteState { get; } = routeState;
-    public GuardingNavigationManager Navigation { get; } = navigation;
-    public ReconcileSender Sender { get; } = sender;
-    public RouteStackLocationReconciler Reconciler { get; } = reconciler;
-    public TitleJsRuntime Js { get; } = js;
-    public RouteState.GoBackActionSet.Handler GoBack { get; } = goBack;
-    public RouteState.ChangeRouteActionSet.Handler ChangeRoute { get; } = changeRoute;
-    public RouteState.PushRouteInfoActionSet.Handler Push { get; } = push;
-  }
-
-  private sealed class ReconcileSender : ISender<ClientPipeline>
-  {
-    public RouteState.ReconcileRouteStackActionSet.Handler? Handler { get; set; }
-
-    public int Sends { get; private set; }
-
-    public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
-    {
-      Dispatch(request, cancellationToken);
-      return ValueTask.FromResult(default(TResponse)!);
-    }
-
-    public ValueTask Send<TRequest>(TRequest request, CancellationToken cancellationToken = default) where TRequest : IRequest
-    {
-      Dispatch(request, cancellationToken);
-      return ValueTask.CompletedTask;
-    }
-
-    public ValueTask<object?> Send(object request, CancellationToken cancellationToken = default)
-    {
-      Dispatch(request, cancellationToken);
-      return ValueTask.FromResult<object?>(null);
-    }
-
-    private void Dispatch(object request, CancellationToken cancellationToken)
-    {
-      if (request is not RouteState.ReconcileRouteStackActionSet.Action action)
-      {
-        return;
-      }
-
-      if (Handler is null)
-      {
-        throw new InvalidOperationException("The reconcile handler is not attached.");
-      }
-
-      Sends++;
-      Handler.Handle(action, cancellationToken).AsTask().GetAwaiter().GetResult();
-    }
-  }
-
-  private sealed class GuardingNavigationManager : NavigationManager
-  {
-    public GuardingNavigationManager(string uri) => Initialize("http://localhost/", uri);
-
-    public void SetUri(string uri) => Uri = uri;
-
-    public void RaiseLocationChanged() => NotifyLocationChanged(isInterceptedLink: false);
-
-    protected override void SetNavigationLockState(bool value)
-    {
-      // The base method throws. This override is what lets RegisterLocationChangingHandler record handlers.
-    }
-
-    protected override void NavigateToCore(string uri, bool forceLoad) =>
-      CommitIfAllowed(uri, historyEntryState: null);
-
-    protected override void NavigateToCore(string uri, NavigationOptions options) =>
-      CommitIfAllowed(uri, options.HistoryEntryState);
-
-    private void CommitIfAllowed(string uri, string? historyEntryState)
-    {
-      bool accepted = NotifyLocationChangingAsync(uri, historyEntryState, isNavigationIntercepted: false)
-        .AsTask()
-        .GetAwaiter()
-        .GetResult();
-
-      if (!accepted)
-      {
-        return;
-      }
-
-      Uri = ToAbsoluteUri(uri).ToString();
-      NotifyLocationChanged(isInterceptedLink: false);
-    }
-  }
-
-  private sealed class TitleJsRuntime : IJSRuntime
-  {
-    public string Title { get; set; } = "";
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-    {
-      if (identifier != "import")
-      {
-        throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-      }
-
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(Title));
-    }
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-    {
-      if (identifier != "import")
-      {
-        throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-      }
-
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(Title));
-    }
-
-    private sealed class TitleModule(string title) : IJSObjectReference
-    {
-      public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-      {
-        if (identifier != "getDocumentTitle")
-        {
-          throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-        }
-
-        return new ValueTask<TValue>((TValue)(object)title);
-      }
-
-      public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-      {
-        if (identifier != "getDocumentTitle")
-        {
-          throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-        }
-
-        return new ValueTask<TValue>((TValue)(object)title);
-      }
-
-      public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-    }
-  }
 }

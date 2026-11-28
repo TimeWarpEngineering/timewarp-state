@@ -8,6 +8,8 @@
 // RouteState subscribes. A prevented navigation does not raise LocationChanged, so Stay leaves the stack alone.
 // Disposal removes the handler with the scope. Reconciliation is its own action, so it clones under
 // StateTransactionBehavior the same way PushRouteInfo does, and an empty title keeps a stored title.
+// A fault from Send, including one that completed synchronously, is logged here. NavigationManager would
+// otherwise wrap that exception and fail the navigation.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -52,19 +54,26 @@ public sealed class RouteStackLocationReconciler : IDisposable
 
   private void OnLocationChanged(object? sender, LocationChangedEventArgs eventArgs)
   {
-    ValueTask send = Sender.Send
-    (
-      new RouteState.ReconcileRouteStackActionSet.Action(eventArgs.Location),
-      CancellationToken.None
-    );
-
-    if (send.IsCompleted)
+    try
     {
-      send.GetAwaiter().GetResult();
-      return;
-    }
+      ValueTask send = Sender.Send
+      (
+        new RouteState.ReconcileRouteStackActionSet.Action(eventArgs.Location),
+        CancellationToken.None
+      );
 
-    _ = CompleteSendAsync(send, eventArgs.Location);
+      if (send.IsCompleted)
+      {
+        send.GetAwaiter().GetResult();
+        return;
+      }
+
+      _ = CompleteSendAsync(send, eventArgs.Location);
+    }
+    catch (Exception exception) when (exception is not OutOfMemoryException)
+    {
+      LogReconciliationFailure(exception, eventArgs.Location);
+    }
   }
 
   private async Task CompleteSendAsync(ValueTask send, string location)
@@ -75,12 +84,17 @@ public sealed class RouteStackLocationReconciler : IDisposable
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
-      Logger.LogError
-      (
-        exception,
-        "Route stack reconciliation failed for {Location}.",
-        location
-      );
+      LogReconciliationFailure(exception, location);
     }
+  }
+
+  private void LogReconciliationFailure(Exception exception, string location)
+  {
+    Logger.LogError
+    (
+      exception,
+      "Route stack reconciliation failed for {Location}.",
+      location
+    );
   }
 }

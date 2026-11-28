@@ -10,7 +10,8 @@
 // a consumer reports unique-URL blowup.
 // The page title comes from the document-title.js module export. eval is not used.
 // A disconnected circuit or a host without the script records an empty title and still pushes the URL.
-// TruncateToOrPush is shared with LocationChanged reconciliation. An empty title does not replace a stored one.
+// TruncateTo is shared with LocationChanged reconciliation. Reconciliation does not push. An empty title does
+// not replace a stored one. A URL that is not on the stack is pushed here, so either order matches.
 // Route updates are not serialized by a store semaphore. The transaction clone is the concurrency story.
 #endregion
 
@@ -37,7 +38,11 @@ public partial class RouteState
       {
         string currentUri = NavigationManager.Uri;
         string title = await ReadDocumentTitleAsync(cancellationToken);
-        RouteState.TruncateToOrPush(currentUri, title);
+        string storedTitle = string.IsNullOrEmpty(title) ? string.Empty : title;
+        if (!RouteState.TruncateTo(currentUri, storedTitle))
+        {
+          RouteState.RouteStack.Push(new RouteInfo(currentUri, storedTitle));
+        }
       }
 
       private async Task<string> ReadDocumentTitleAsync(CancellationToken cancellationToken)

@@ -5,7 +5,8 @@
 #region Design
 // Compares absolute URIs and only navigates when they differ, avoiding redundant navigation.
 // Resolving RouteState before NavigateTo constructs RouteStackLocationReconciler first, including when state
-// transactions are off. This handler does not pop the stack. A committed navigation truncates or pushes later.
+// transactions are off. This handler does not pop the stack. A committed navigation truncates when the URL is
+// already stored. PushRouteInfo records a URL that is not.
 #endregion
 
 namespace TimeWarp.Features.Routing;

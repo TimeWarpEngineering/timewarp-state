@@ -3,9 +3,10 @@
 #endregion
 
 #region Design
-// The title is empty. TruncateToOrPush keeps a non-empty title already stored for that URL, so this action and
-// PushRouteInfo can run in either order. LocationChanged is the signal that navigation committed; this action
-// does not navigate and does not remember a pop count.
+// The title is empty. TruncateTo keeps a non-empty title already stored for that URL and returns false when the
+// URL is not on the stack. This action does not push, so a query-string change, a fragment link, or a page without
+// TwPageTitle leaves the stack alone until PushRouteInfo records a title. LocationChanged is the signal that
+// navigation committed; this action does not navigate and does not remember a pop count.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -33,7 +34,7 @@ public partial class RouteState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RouteState.TruncateToOrPush(action.Url, string.Empty);
+        _ = RouteState.TruncateTo(action.Url, string.Empty);
         return default;
       }
     }

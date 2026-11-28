@@ -6,7 +6,8 @@
 // The destination is the entry at that depth, clamped to Count - 1 so the root page stays (matches CanGoBack).
 // The stack is not popped here. NavigateTo can return while a location-changing handler is still running, and
 // PreventNavigation does not fail the action, so a pop here would commit a stack that no longer matches the page
-// when the user stays. RouteStackLocationReconciler truncates to the committed URL when LocationChanged fires.
+// when the user stays. RouteStackLocationReconciler truncates to the committed URL when that URL is already on
+// the stack. A URL that is not on the stack is left for PushRouteInfo.
 // A prevented navigation does not raise LocationChanged, so the stack stays as it was. This handler does not throw.
 #endregion
 
