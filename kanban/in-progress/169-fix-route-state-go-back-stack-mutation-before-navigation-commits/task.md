@@ -70,11 +70,15 @@ Expect: the URI stays on C and the stack is still C, B, A, including titles. A l
   - M1 (bug): reconciliation pushes URLs that are not on the stack with an empty title. That leaves empty
     breadcrumbs after query-string or fragment changes. Make it truncate-only.
   - M2 (nit): an exception from a synchronous `Send` escapes the `LocationChanged` handler.
+- Round 2 (general, effort 2): re-reviewed fix delta `ec3f69e3`. M1 fixed, M2 fixed, no new findings.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 1 fixed / 0 wontfix.
+- Disposition: **clean** (2 rounds, 0 open). Paths: `review/review-framework.md`, `review/round-2/merged.md`,
+  `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Origin: `timewarp-architecture` RFC task 541 (approved by Steven 2026-11-29), Objective bug B1.
@@ -95,3 +99,5 @@ Acceptance: Stay, Leave, a later navigation, title preservation, both orders of 
   session not reported. 2 open findings (M1 bug, M2 nit) in `review/round-1/merged.md`. A fix pass was requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9fb8fabe-c074-4577-9224-2ac73b556986, max-turns 120, artifacts general.md, merged.md — 2026-11-28T23:43:07Z
 - Fix pass implement-fix-2: reconciliation is truncate-only. `TruncateTo` returns false when the URL is absent, and `PushRouteInfo` pushes then. A synchronous `Send` fault is logged and does not escape `LocationChanged`. The commit tests were split so the file stays under the 500-line limit.
+- Review oracle round 2 (2026-11-29): reviewer general (claude, model claude-opus-5-5), effort 2, turn cap 120,
+  session not reported. Verified M1 and M2 fixed in `ec3f69e3`, no new findings. Disposition clean.

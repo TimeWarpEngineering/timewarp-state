@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 737
+- Lines changed: 770
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
 - Turn cap: 120 (--max-turns; cursor uncapped)
-
-# Review framework — task 169
-
-**Date:** 2026-11-29
-**Host task:** kanban/in-progress/169-fix-route-state-go-back-stack-mutation-before-navigation-commits/
-**Diff scope:** branch `task/169-fix-route-state-go-back-stack-mutation-before` vs `master` (merge base), 13 files, +697 / −40
-**Plan / brief:** Task 169 description (RFC 541 bug B1 approved fix shape) and `## Goal (implementer restatement)`
-**Effort:** 2 (by-diff budget), roster axes: general
-**Reviewer roster:** general (review oracle, claude-opus-5-5)
-**Session IDs:** review oracle session not reported by harness
 
 ## Ground rules
 
