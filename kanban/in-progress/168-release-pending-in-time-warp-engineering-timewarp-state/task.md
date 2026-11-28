@@ -23,6 +23,7 @@ Acceptance:
 - Minted by ganda task wave run 20261128T201439Z-9785fe
 - `<Version>` in `source/Directory.Build.props` moved from 12.0.0-beta.19 to 12.0.0-beta.20. `TimeWarpStateVersion` is derived from that literal, so it was not typed a second time.
 - Boy-scout: the commit hook's audit failed `package-pin-currency` on five dev-only pins. `ganda repo audit --fix` moved them in `Directory.Packages.props`: TimeWarp.Amuru and TimeWarp.Amuru.Tools `3.0.0-beta.10` → `3.0.0-beta.11`, TimeWarp.Build.Tasks `2.0.1-beta.1` → `2.0.1-beta.2`, TimeWarp.Nuru and TimeWarp.Nuru.DevCli `4.0.0-beta.17` → `4.0.0-beta.18`. `<Version>` stayed `12.0.0-beta.20`.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T20:50:11Z
 
 ## Results
 
