@@ -63,7 +63,7 @@ Expect: the URI stays on C and the stack is still C, B, A, including titles. A l
 - `tests/timewarp-state-plus-tests/features/routing/go-back-repro-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*GoBack*'` — `GoBack_Should` 3 passed.
 - `tests/timewarp-state-plus-tests/features/routing/push-route-info-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*Route*'` — `PushRouteInfo_Should` 5 passed.
 - `tests/timewarp-state-plus-tests/features/routing/change-route-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*Route*'` — `ChangeRoute_Should` 2 passed.
-- `ganda repo audit` — pass, 42 passed, 0 failed.
+- `ganda repo audit` — pass, 42 passed, 0 failed. The commit hook then failed `package-pin-currency`; `TimeWarp.Terminal` is now 2.0.0-beta.3 and the re-audit passed.
 
 ## Notes
 
@@ -79,3 +79,4 @@ Acceptance: Stay, Leave, a later navigation, title preservation, both orders of 
 ## Session
 
 - Filed from `timewarp-architecture` RFC task 541 approval (2026-11-29).
+- Commit attest failed `package-pin-currency` because `TimeWarp.Terminal` was pinned at 2.0.0-beta.2. Brought the central pin to 2.0.0-beta.3.
