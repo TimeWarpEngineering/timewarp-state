@@ -22,18 +22,21 @@ Acceptance:
 
 - Minted by ganda task wave run 20261128T201439Z-9785fe
 - `<Version>` in `source/Directory.Build.props` moved from 12.0.0-beta.19 to 12.0.0-beta.20. `TimeWarpStateVersion` is derived from that literal, so it was not typed a second time.
+- Boy-scout: the commit hook's audit failed `package-pin-currency` on five dev-only pins. `ganda repo audit --fix` moved them in `Directory.Packages.props`: TimeWarp.Amuru and TimeWarp.Amuru.Tools `3.0.0-beta.10` → `3.0.0-beta.11`, TimeWarp.Build.Tasks `2.0.1-beta.1` → `2.0.1-beta.2`, TimeWarp.Nuru and TimeWarp.Nuru.DevCli `4.0.0-beta.17` → `4.0.0-beta.18`. `<Version>` stayed `12.0.0-beta.20`.
 
 ## Results
 
 - `source/Directory.Build.props`: `<Version>` `12.0.0-beta.19` → `12.0.0-beta.20` (suffix `-beta.20`).
 - `dotnet msbuild msbuild/repository.props -nologo -getProperty:TimeWarpStateVersion` → `12.0.0-beta.20`.
+- `Directory.Packages.props` (audit `--fix`, dev-only): Amuru and Amuru.Tools `3.0.0-beta.11`, Build.Tasks `2.0.1-beta.2`, Nuru and Nuru.DevCli `4.0.0-beta.18`.
 
 ### Gates
 
-- `./bin/dev build` — passed (0 warnings, 0 errors). Packed packages use `12.0.0-beta.20`.
+- `./bin/dev build` — passed (0 warnings, 0 errors). Packed packages use `12.0.0-beta.20`. Rerun after the pin fix — passed (0 warnings, 0 errors).
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` — passed. The dev CLI compiles and installs on the new Nuru, DevCli, and Amuru pins.
 - No test file added or edited. `nuspec-dependency-allow-list-tests.cs` and `packaged-devtools-app-tests.cs` read `source/Directory.Build.props` but are Fixie projects, not standalone Jaribu runfiles (no `#if !JARIBU_MULTI`). CI runs them.
 - `./bin/dev check-version` — passed. Source `12.0.0-beta.20`, NuGet latest `12.0.0-beta.19`, one prerelease increment ahead, safe to release.
-- `ganda repo audit` — passed (42 passed, 0 failed, 1 warning: `vscode-window-icon`).
+- `ganda repo audit` — the commit-hook run failed `package-pin-currency` (five dev-only pins). `ganda repo audit --fix` then passed (43 passed, 0 failed, 0 warnings).
 
 ### How to validate
 
