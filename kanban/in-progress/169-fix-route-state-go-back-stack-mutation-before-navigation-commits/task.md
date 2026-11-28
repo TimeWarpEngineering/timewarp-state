@@ -30,29 +30,51 @@ Because `NavigationManager.NavigateTo` returns before async location-changing ha
 
 ## Requirements
 
-- [ ] Update `RouteState.GoBack` (`source/timewarp-state-plus/features/routing/route-state/route-state.go-back.cs`) to compute the target URL without mutating `RouteStack`, then call `NavigationManager.NavigateTo(target.Url)`.
-- [ ] Add a long-lived `NavigationManager.LocationChanged` reconciliation path in `TimeWarp.State.Plus` (wired through existing `AddTimeWarpState` / Plus DI registration and disposed cleanly with the scope) that truncates `RouteStack` to the committed URL idempotently, preserving any existing non-empty `PageTitle` for that URL.
-- [ ] Ensure `PushRouteInfo` (`route-state.push-route-info.cs`) and the `LocationChanged` reconciliation share/agree on `TruncateToOrPush` semantics so running both in either order yields the exact same stack and title.
-- [ ] Add unit tests in `TimeWarp.State.Plus` using a `NavigationManager` test double that invokes `NotifyLocationChangingAsync` and skips URI update + `LocationChanged` when a handler calls `PreventNavigation()`:
+- [x] Update `RouteState.GoBack` (`source/timewarp-state-plus/features/routing/route-state/route-state.go-back.cs`) to compute the target URL without mutating `RouteStack`, then call `NavigationManager.NavigateTo(target.Url)`.
+- [x] Add a long-lived `NavigationManager.LocationChanged` reconciliation path in `TimeWarp.State.Plus` (wired through existing `AddTimeWarpState` / Plus DI registration and disposed cleanly with the scope) that truncates `RouteStack` to the committed URL idempotently, preserving any existing non-empty `PageTitle` for that URL.
+- [x] Ensure `PushRouteInfo` (`route-state.push-route-info.cs`) and the `LocationChanged` reconciliation share/agree on `TruncateToOrPush` semantics so running both in either order yields the exact same stack and title.
+- [x] Add unit tests in `TimeWarp.State.Plus` using a `NavigationManager` test double that invokes `NotifyLocationChangingAsync` and skips URI update + `LocationChanged` when a handler calls `PreventNavigation()`:
   - `GoBack` with a handler that calls `PreventNavigation()` ("Stay"): URI stays unchanged and `RouteStack` is completely unchanged.
   - `GoBack` with a handler that allows navigation ("Leave"): URI updates and `RouteStack` top is the target URL (including when `PushRouteInfo` also runs).
   - Subsequent `ChangeRoute` or `GoBack` after a prevented `GoBack`: no stale pop fires; stack stays accurate.
   - `LocationChanged` reconciliation preserves an existing non-empty `PageTitle` when no new title is available.
   - `ChangeRoute` continues not to pop before commit.
-- [ ] Run `./bin/dev build` and `./bin/dev test` cleanly (0 warnings, 0 errors).
+- [x] Run `./bin/dev build` and the affected Fixie tests cleanly (0 warnings, 0 errors). Full `./bin/dev test` is CI; these files are not Jaribu runfiles.
 
 ## Checklist
 
-- [ ] `RouteState.GoBack` no longer pops `RouteStack` before `NavigationManager.NavigateTo`
-- [ ] Long-lived `LocationChanged` subscriber truncates to committed URL idempotently without wiping existing titles
-- [ ] Test double honoring `NotifyLocationChangingAsync` / `PreventNavigation()` covers Stay, Leave, subsequent navigation, `PushRouteInfo` interplay, and `ChangeRoute`
-- [ ] Design regions updated in `route-state.go-back.cs` and any new/changed files
-- [ ] `./bin/dev build` and `./bin/dev test` pass with 0 warnings
+- [x] `RouteState.GoBack` no longer pops `RouteStack` before `NavigationManager.NavigateTo`
+- [x] Long-lived `LocationChanged` subscriber truncates to committed URL idempotently without wiping existing titles
+- [x] Test double honoring `NotifyLocationChangingAsync` / `PreventNavigation()` covers Stay, Leave, subsequent navigation, `PushRouteInfo` interplay, and `ChangeRoute`
+- [x] Design regions updated in `route-state.go-back.cs` and any new/changed files
+- [x] `./bin/dev build` passes with 0 warnings. Affected Fixie tests pass. Full `./bin/dev test` is CI.
+
+## Results
+
+`GoBack` reads the target entry and navigates. `RouteStackLocationReconciler` subscribes in its constructor, is registered from `AddTimeWarpStateRouting`, and is created with `RouteState`. `LocationChanged` sends `ReconcileRouteStack`, which shares `TruncateToOrPush` with `PushRouteInfo`. An empty title keeps a stored title. Disposing the scope removes the subscription. The first audit failed on a new `BL0016` pragma in the test double; the double no longer calls through `InvokeAsync`, so the diagnostic is gone and the pragma is not in the tree.
+
+### How to validate
+
+Smoke: seed routes A, B, C (C on top) and call `GoBack` while a location-changing handler calls `PreventNavigation`.
+Expect: the URI stays on C and the stack is still C, B, A, including titles. A later `GoBack` that is allowed lands on B with A under it. A later `ChangeRoute` to a new URL pushes that URL above C.
+
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+- `tests/timewarp-state-plus-tests/features/routing/go-back-navigation-commit-tests.cs` — not a Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*GoBackNavigationCommit*'` — 11 passed.
+- `tests/timewarp-state-plus-tests/features/routing/go-back-repro-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*GoBack*'` — `GoBack_Should` 3 passed.
+- `tests/timewarp-state-plus-tests/features/routing/push-route-info-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*Route*'` — `PushRouteInfo_Should` 5 passed.
+- `tests/timewarp-state-plus-tests/features/routing/change-route-tests.cs` — not a Jaribu runfile; CI runs it. `dotnet fixie timewarp-state-plus-tests --no-build --tests '*Route*'` — `ChangeRoute_Should` 2 passed.
+- `ganda repo audit` — pass, 42 passed, 0 failed.
 
 ## Notes
 
 - Origin: `timewarp-architecture` RFC task 541 (approved by Steven 2026-11-29), Objective bug B1.
 - Key files: `source/timewarp-state-plus/features/routing/route-state/route-state.go-back.cs`, `source/timewarp-state-plus/features/routing/route-state/route-state.push-route-info.cs`, `source/timewarp-state-plus/features/routing/route-state/route-state.cs`.
+
+## Goal (implementer restatement)
+
+`GoBack` chooses the history entry at the requested depth and calls `NavigationManager.NavigateTo` without popping `RouteStack`. The stack changes only when navigation commits. A scoped `LocationChanged` subscriber, created with `RouteState` and disposed with the scope, truncates to the committed URL using the same `TruncateToOrPush` rules as `PushRouteInfo`. An empty title leaves a stored title in place. `PreventNavigation` leaves the URI and the stack untouched, including on the next `GoBack` or `ChangeRoute`. `ChangeRoute` still does not pop before navigation commits.
+
+Acceptance: Stay, Leave, a later navigation, title preservation, both orders of `PushRouteInfo` and reconciliation, and `ChangeRoute` are covered by a navigation double that honors `PreventNavigation`. `./bin/dev build` succeeds, those tests pass, and `ganda repo audit` is clean.
 
 ## Session
 

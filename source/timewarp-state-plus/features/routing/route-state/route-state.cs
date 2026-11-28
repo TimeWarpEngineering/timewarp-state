@@ -5,6 +5,8 @@
 #region Design
 // Sealed partial, split by action set. Implements ICloneable to copy the stack directly, because the former AnyClone
 // path threw on the mutating stack. Routes is public so it serializes for DevTools; Initialize(Stack) is test-only.
+// The DI constructor takes RouteStackLocationReconciler, so the first resolution subscribes to committed navigations.
+// Clone and the sender-only constructor do not subscribe again. JSON uses the parameterless constructor.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -16,6 +18,15 @@ public sealed partial class RouteState : State<RouteState>, ICloneable
 {
   private readonly Stack<RouteInfo> RouteStack = new();
   public RouteState(ISender<ClientPipeline> sender) : base(sender) {}
+
+  public RouteState
+  (
+    ISender<ClientPipeline> sender,
+    RouteStackLocationReconciler routeStackLocationReconciler
+  ) : this(sender)
+  {
+    ArgumentNullException.ThrowIfNull(routeStackLocationReconciler);
+  }
 
   [JsonConstructor]
   public RouteState() {}

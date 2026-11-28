@@ -4,6 +4,8 @@
 
 #region Design
 // Compares absolute URIs and only navigates when they differ, avoiding redundant navigation.
+// Resolving RouteState before NavigateTo constructs RouteStackLocationReconciler first, including when state
+// transactions are off. This handler does not pop the stack. A committed navigation truncates or pushes later.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -38,6 +40,9 @@ public partial class RouteState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
+        // RouteState's DI constructor starts RouteStackLocationReconciler before NavigateTo.
+        _ = Store.GetState<RouteState>();
+
         Logger.LogDebug("ChangeRouteAction.Handle NewRoute:{NewRoute}", action.NewRoute);
         string newAbsoluteUri = NavigationManager.ToAbsoluteUri(action.NewRoute).ToString();
         string absoluteUri = NavigationManager.Uri;
