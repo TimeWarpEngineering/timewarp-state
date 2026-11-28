@@ -24,6 +24,7 @@ Done means:
 ## Session
 
 - Minted by ganda task wave run 20261128T223459Z-6b848e
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:35:17Z
 
 ## Results
 
