@@ -80,3 +80,4 @@ Acceptance: Stay, Leave, a later navigation, title preservation, both orders of 
 
 - Filed from `timewarp-architecture` RFC task 541 approval (2026-11-29).
 - Commit attest failed `package-pin-currency` because `TimeWarp.Terminal` was pinned at 2.0.0-beta.2. Brought the central pin to 2.0.0-beta.3.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:40:04Z
