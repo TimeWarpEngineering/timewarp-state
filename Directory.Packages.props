@@ -18,7 +18,7 @@
     <!-- TimeWarpStateVersion is read from source/Directory.Build.props <Version> by msbuild/repository.props. why: task 165 -->
     <PackageVersion Include="TimeWarp.State" Version="$(TimeWarpStateVersion)" />
     <PackageVersion Include="TimeWarp.State.Blazor" Version="$(TimeWarpStateVersion)" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
 
     <!-- Microsoft ASP.NET Core -->
