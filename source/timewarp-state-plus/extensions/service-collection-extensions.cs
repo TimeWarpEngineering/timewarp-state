@@ -1,10 +1,12 @@
 #region Purpose
-// AddTimeWarpStateRouting registers RouteState. AddTimeWarpStatePersistence registers IPersistenceService.
+// AddTimeWarpStateRouting registers RouteState and the location reconciler. AddTimeWarpStatePersistence registers IPersistenceService.
 #endregion
 
 #region Design
-// Only RouteState is registered by routing (TryAddScoped). The routing handlers are linked at compile time by the host's
-// generated mediator, so they need no registration.
+// RouteState and RouteStackLocationReconciler are TryAddScoped. RouteState's DI constructor depends on the
+// reconciler, so the first resolution subscribes to LocationChanged. Disposing the scope disposes the reconciler
+// and drops that subscription. The routing handlers are linked at compile time by the host's generated mediator,
+// so they need no registration.
 // AddTimeWarpStatePersistence registers PersistenceService. The host still registers the Blazored storage
 // services it uses. Those services are optional on PersistenceService.
 #endregion
@@ -20,6 +22,7 @@ public static class ServiceCollectionExtensions
   public static IServiceCollection AddTimeWarpStateRouting(this IServiceCollection serviceCollection)
   {
     serviceCollection.TryAddScoped<RouteState>();
+    serviceCollection.TryAddScoped<RouteStackLocationReconciler>();
     // The routing action handlers (ChangeRoute/GoBack/PushRouteInfo) are linked by the consuming
     // application's generated AddGeneratedMediator<ClientPipeline>(): this assembly carries
     // [assembly: MediatorAssembly] and [assembly: MediatorScope(typeof(ClientPipeline))], so the

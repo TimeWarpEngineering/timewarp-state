@@ -1,9 +1,14 @@
 #region Purpose
-// GoBack action set: pops routes off the stack and navigates to the remaining top entry.
+// GoBack action set: navigates to the entry `amount` steps below the top without changing the stack.
 #endregion
 
 #region Design
-// Clamps the amount to Count - 1 so the destination page always stays on the stack (matches CanGoBack).
+// The destination is the entry at that depth, clamped to Count - 1 so the root page stays (matches CanGoBack).
+// The stack is not popped here. NavigateTo can return while a location-changing handler is still running, and
+// PreventNavigation does not fail the action, so a pop here would commit a stack that no longer matches the page
+// when the user stays. RouteStackLocationReconciler truncates to the committed URL when that URL is already on
+// the stack. A URL that is not on the stack is left for PushRouteInfo.
+// A prevented navigation does not raise LocationChanged, so the stack stays as it was. This handler does not throw.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -41,18 +46,13 @@ public partial class RouteState
       {
         if (RouteState.IsRouteStackEmpty || action.Amount == 0) return default;
 
-        // Determine how far back we can actually go. The current page occupies the top of the stack,
-        // so the destination must remain — clamp to Count - 1 (matches CanGoBack => Count > 1).
+        // The current page occupies the top. The destination must remain, so clamp to Count - 1 (CanGoBack is Count > 1).
         int amountToGoBack = Math.Min(action.Amount, RouteState.RouteStack.Count - 1);
         if (amountToGoBack <= 0) return default;
 
-        // Pop off the routes we don't need
-        for (int i = 0; i < amountToGoBack; i++)
-        {
-          RouteState.RouteStack.Pop();
-        }
-
-        var target = RouteState.RouteStack.Peek();
+        // ToArray is top-first. Index amountToGoBack is the entry that would be on top after that many pops.
+        RouteInfo[] routes = RouteState.RouteStack.ToArray();
+        RouteInfo target = routes[amountToGoBack];
         NavigationManager.NavigateTo(target.Url);
         return default;
       }

@@ -15,6 +15,7 @@ global using TimeWarp.Features.Persistence;
 global using JetBrains.Annotations;
 global using TimeWarp.Mediator;
 global using Microsoft.AspNetCore.Components;
+global using Microsoft.AspNetCore.Components.Routing;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Logging;
