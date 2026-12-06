@@ -58,6 +58,7 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 - [x] `.editorconfig` has the three `none` lines, each naming task 172
 - [x] `./bin/dev build` and the tests pass with no source changes for these three rules
 - [ ] `ganda repo audit` passes, with `package-pin-currency` green
+- [x] `tools/dev-cli` compiles against `TimeWarp.Nuru.DevCli` 4.0.0-beta.20: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes
 
 ## Session
 
@@ -66,6 +67,21 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 - Review oracle: grok (model grok-4.7), effort 1, roster general, round 1, turn cap 80 (cursor uncapped; no --max-turns flag) — disposition clean — 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80 (cursor uncapped), artifacts general.md, merged.md, disposition.md — 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-06T23:28:48Z
+- Walk failed at open-pr, 2026-12-07: localCi `dotnet run --file tools/dev-cli/dev.cs -- ci` exit 1. The audit fix
+  bumped `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.18 to 4.0.0-beta.20 (also Amuru beta.12, Terminal
+  beta.6). The repo's dev CLI source no longer compiles against DevCli beta.20, 5 errors CS1061:
+  - `tools/dev-cli/endpoints/workflow/release-pipeline.cs(202)`: `CheckVersionCommand.Handler` has no `Outcome` and
+    no `GitHubPackagesFailure`.
+  - `tools/dev-cli/endpoints/workflow/ci-artifact-service.cs(129,135,140)`: `PackagesArtifactOutcome` has no
+    `Status` and no `Artifact`.
+  Fix pass: keep the audit's pins (they are policy, do not revert them). Set those pins in
+  `Directory.Packages.props` as the audit left them, read the beta.20 DevCli API (tw-dotnet-inspect), and change
+  those call sites to it. Gate: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes. This is a source change
+  for the DevCli API only; the TWA0023/0053/0054 findings stay with task 172.
+  why: Steven 2026-12-07 "master 171 failed"; launcher session 238ae6bd-c8a4-4ae2-ab79-c907717e47a4
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1b44c256-c0ac-47f3-aa7c-ac3d7477594d, max-turns 500, Done — 2026-12-06T23:50:49Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session GANDA_SESSION 1003399, walk 8d1c1a1644b218feb053f0387f9800dd, effort 3, roster general, round 2, turn cap 200 (cursor uncapped; no --max-turns flag), artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — disposition clean — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session b9393fc4-2aef-4432-bb6d-273b9d34f19d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T23:56:41Z
 
 ## Results
 
@@ -79,10 +95,19 @@ because the base methods throw `NotSupportedException`. `.editorconfig` lists th
 `dotnet_diagnostic.TWA0055.exempt_methods`, the same exemption timewarp-architecture uses. The rule
 stays on everywhere else. No source files changed.
 
+The audit fix also moved `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to 4.0.0-beta.20, which renamed four members
+the repo's dev CLI reads. `tools/dev-cli/endpoints/workflow/release-pipeline.cs` now reads
+`CheckVersionCommand.Handler.LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableException` (were `Outcome` and
+`GitHubPackagesFailure`), and `tools/dev-cli/endpoints/workflow/ci-artifact-service.cs` reads
+`PackagesArtifactOutcome.PackagesArtifactStatus` and `RunArtifact` (were `Status` and `Artifact`). Behavior is the
+same; only the names changed. The audit's pins stay as it left them.
+
 ### How to validate
 
 - Smoke: `./bin/dev build`
 - Expect: Build succeeded, 0 warnings, 0 errors. No TWA0023, TWA0053, TWA0054 or TWA0055 diagnostics.
+- Smoke: `dotnet run --file tools/dev-cli/dev.cs -- ci` on a clean tree
+- Expect: `Pipeline SUCCEEDED`; stages assert-version-ssot, build, test, e2e, verify-samples all pass.
 - Smoke: `ganda repo audit` (host audit step)
 - Expect: `package-pin-currency` green for TimeWarp.SourceGenerators.
 
@@ -96,22 +121,27 @@ Gates:
   are Fixie projects, not standalone Jaribu runfiles (no `#if !JARIBU_MULTI` guard), and `./bin/dev test`
   takes no file argument, so CI runs them on the pull request.
 - `./bin/dev deps check`: not available in this repo's dev CLI.
+- Fix pass (DevCli beta.20 API): `dotnet run --file tools/dev-cli/dev.cs -- ci`: pass, exit 0 (stages
+  assert-version-ssot, build, test, e2e 12/12, verify-samples pass; CI note written for tree 0f65a050).
+  Before the fix it failed with 5 CS1061 errors in release-pipeline.cs and ci-artifact-service.cs.
+- Fix pass: `dotnet run --file tools/dev-cli/dev.cs -- self-install` then `./bin/dev build`: pass (0 warnings, 0 errors).
 
 ### Review disposition
 
-- Rounds: 1. Effort 1, roster: general.
-- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Rounds: 2. Round 1 was effort 1, roster general, and clean. Round 2 is effort 3 (894 lines, by-diff), roster general.
+- Final counts (round 2): bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix). Round 1 was the same.
 - Disposition: **clean**. No wontfix or escalations.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
 - The implementer restatement matches the original task: pin 1.0.0-beta.21, one `none` line per rule in the task 172 block, the old TWA0023 line removed, and no source fixes for those three rules. The TWA0055 `exempt_methods` line and the TWA0053/TWA0054 baseline rows are recorded in Results. The task did not name TWA0055. That is not a misread.
+- Round 2 checked the restatement against the original task again. They still match. The DevCli member renames are the fix pass the Session authorized after open-pr localCi failed. That source edit is not a misread, and it does not take on the TWA0023, TWA0053, or TWA0054 cleanup.
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Other stale pins the audit names can be bumped in the same change when they build clean.
