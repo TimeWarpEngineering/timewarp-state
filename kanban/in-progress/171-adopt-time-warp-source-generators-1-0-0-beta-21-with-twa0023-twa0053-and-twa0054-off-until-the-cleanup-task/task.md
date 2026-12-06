@@ -58,7 +58,7 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 - [x] `.editorconfig` has the three `none` lines, each naming task 172
 - [x] `./bin/dev build` and the tests pass with no source changes for these three rules
 - [ ] `ganda repo audit` passes, with `package-pin-currency` green
-- [ ] `tools/dev-cli` compiles against `TimeWarp.Nuru.DevCli` 4.0.0-beta.20: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes
+- [x] `tools/dev-cli` compiles against `TimeWarp.Nuru.DevCli` 4.0.0-beta.20: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes
 
 ## Session
 
@@ -92,10 +92,19 @@ because the base methods throw `NotSupportedException`. `.editorconfig` lists th
 `dotnet_diagnostic.TWA0055.exempt_methods`, the same exemption timewarp-architecture uses. The rule
 stays on everywhere else. No source files changed.
 
+The audit fix also moved `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to 4.0.0-beta.20, which renamed four members
+the repo's dev CLI reads. `tools/dev-cli/endpoints/workflow/release-pipeline.cs` now reads
+`CheckVersionCommand.Handler.LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableException` (were `Outcome` and
+`GitHubPackagesFailure`), and `tools/dev-cli/endpoints/workflow/ci-artifact-service.cs` reads
+`PackagesArtifactOutcome.PackagesArtifactStatus` and `RunArtifact` (were `Status` and `Artifact`). Behavior is the
+same; only the names changed. The audit's pins stay as it left them.
+
 ### How to validate
 
 - Smoke: `./bin/dev build`
 - Expect: Build succeeded, 0 warnings, 0 errors. No TWA0023, TWA0053, TWA0054 or TWA0055 diagnostics.
+- Smoke: `dotnet run --file tools/dev-cli/dev.cs -- ci` on a clean tree
+- Expect: `Pipeline SUCCEEDED`; stages assert-version-ssot, build, test, e2e, verify-samples all pass.
 - Smoke: `ganda repo audit` (host audit step)
 - Expect: `package-pin-currency` green for TimeWarp.SourceGenerators.
 
@@ -109,6 +118,10 @@ Gates:
   are Fixie projects, not standalone Jaribu runfiles (no `#if !JARIBU_MULTI` guard), and `./bin/dev test`
   takes no file argument, so CI runs them on the pull request.
 - `./bin/dev deps check`: not available in this repo's dev CLI.
+- Fix pass (DevCli beta.20 API): `dotnet run --file tools/dev-cli/dev.cs -- ci`: pass, exit 0 (stages
+  assert-version-ssot, build, test, e2e 12/12, verify-samples pass; CI note written for tree 0f65a050).
+  Before the fix it failed with 5 CS1061 errors in release-pipeline.cs and ci-artifact-service.cs.
+- Fix pass: `dotnet run --file tools/dev-cli/dev.cs -- self-install` then `./bin/dev build`: pass (0 warnings, 0 errors).
 
 ### Review disposition
 
