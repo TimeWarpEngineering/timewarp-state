@@ -63,6 +63,9 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 03b6fbdf-8138-446b-bd44-b71cbdbae2dc, max-turns 500, Done — 2026-12-06T23:21:32Z
+- Review oracle: grok (model grok-4.7), effort 1, roster general, round 1, turn cap 80 (cursor uncapped; no --max-turns flag) — disposition clean — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80 (cursor uncapped), artifacts general.md, merged.md, disposition.md — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-06T23:28:48Z
 
 ## Results
 
@@ -93,6 +96,21 @@ Gates:
   are Fixie projects, not standalone Jaribu runfiles (no `#if !JARIBU_MULTI` guard), and `./bin/dev test`
   takes no file argument, so CI runs them on the pull request.
 - `./bin/dev deps check`: not available in this repo's dev CLI.
+
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No wontfix or escalations.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+- The implementer restatement matches the original task: pin 1.0.0-beta.21, one `none` line per rule in the task 172 block, the old TWA0023 line removed, and no source fixes for those three rules. The TWA0055 `exempt_methods` line and the TWA0053/TWA0054 baseline rows are recorded in Results. The task did not name TWA0055. That is not a misread.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
