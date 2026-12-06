@@ -36,25 +36,6 @@
       "TWA0054": 1,
       "ca1308": 1
     },
-    ".githooks/post-checkout.cs": {
-      "CA2007": 1
-    },
-    ".githooks/post-commit.cs": {
-      "CA2007": 1
-    },
-    ".githooks/post-merge.cs": {
-      "CA2007": 1
-    },
-    ".githooks/pre-commit.cs": {
-      "CA1849": 2,
-      "CA2007": 1,
-      "RS0030": 2
-    },
-    ".githooks/pre-push.cs": {
-      "CA1849": 3,
-      "CA2007": 1,
-      "RS0030": 3
-    },
     "Directory.Build.props": {
       "1503": 1,
       "CS7035": 1,
