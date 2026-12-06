@@ -58,6 +58,7 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 - [x] `.editorconfig` has the three `none` lines, each naming task 172
 - [x] `./bin/dev build` and the tests pass with no source changes for these three rules
 - [ ] `ganda repo audit` passes, with `package-pin-currency` green
+- [ ] `tools/dev-cli` compiles against `TimeWarp.Nuru.DevCli` 4.0.0-beta.20: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes
 
 ## Session
 
@@ -66,6 +67,18 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 - Review oracle: grok (model grok-4.7), effort 1, roster general, round 1, turn cap 80 (cursor uncapped; no --max-turns flag) — disposition clean — 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80 (cursor uncapped), artifacts general.md, merged.md, disposition.md — 2026-12-07
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e7e56d0-bf4c-4dcf-82c8-575658b33088, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-06T23:28:48Z
+- Walk failed at open-pr, 2026-12-07: localCi `dotnet run --file tools/dev-cli/dev.cs -- ci` exit 1. The audit fix
+  bumped `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` 4.0.0-beta.18 to 4.0.0-beta.20 (also Amuru beta.12, Terminal
+  beta.6). The repo's dev CLI source no longer compiles against DevCli beta.20, 5 errors CS1061:
+  - `tools/dev-cli/endpoints/workflow/release-pipeline.cs(202)`: `CheckVersionCommand.Handler` has no `Outcome` and
+    no `GitHubPackagesFailure`.
+  - `tools/dev-cli/endpoints/workflow/ci-artifact-service.cs(129,135,140)`: `PackagesArtifactOutcome` has no
+    `Status` and no `Artifact`.
+  Fix pass: keep the audit's pins (they are policy, do not revert them). Set those pins in
+  `Directory.Packages.props` as the audit left them, read the beta.20 DevCli API (tw-dotnet-inspect), and change
+  those call sites to it. Gate: `dotnet run --file tools/dev-cli/dev.cs -- ci` passes. This is a source change
+  for the DevCli API only; the TWA0023/0053/0054 findings stay with task 172.
+  why: Steven 2026-12-07 "master 171 failed"; launcher session 238ae6bd-c8a4-4ae2-ab79-c907717e47a4
 
 ## Results
 
