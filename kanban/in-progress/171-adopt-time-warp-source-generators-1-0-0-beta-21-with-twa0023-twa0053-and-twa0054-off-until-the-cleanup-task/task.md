@@ -80,6 +80,8 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
   for the DevCli API only; the TWA0023/0053/0054 findings stay with task 172.
   why: Steven 2026-12-07 "master 171 failed"; launcher session 238ae6bd-c8a4-4ae2-ab79-c907717e47a4
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1b44c256-c0ac-47f3-aa7c-ac3d7477594d, max-turns 500, Done — 2026-12-06T23:50:49Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session GANDA_SESSION 1003399, walk 8d1c1a1644b218feb053f0387f9800dd, effort 3, roster general, round 2, turn cap 200 (cursor uncapped; no --max-turns flag), artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — disposition clean — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session b9393fc4-2aef-4432-bb6d-273b9d34f19d, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-06T23:56:41Z
 
 ## Results
 
@@ -126,19 +128,20 @@ Gates:
 
 ### Review disposition
 
-- Rounds: 1. Effort 1, roster: general.
-- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Rounds: 2. Round 1 was effort 1, roster general, and clean. Round 2 is effort 3 (894 lines, by-diff), roster general.
+- Final counts (round 2): bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix). Round 1 was the same.
 - Disposition: **clean**. No wontfix or escalations.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
 - The implementer restatement matches the original task: pin 1.0.0-beta.21, one `none` line per rule in the task 172 block, the old TWA0023 line removed, and no source fixes for those three rules. The TWA0055 `exempt_methods` line and the TWA0053/TWA0054 baseline rows are recorded in Results. The task did not name TWA0055. That is not a misread.
+- Round 2 checked the restatement against the original task again. They still match. The DevCli member renames are the fix pass the Session authorized after open-pr localCi failed. That source edit is not a misread, and it does not take on the TWA0023, TWA0053, or TWA0054 cleanup.
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Other stale pins the audit names can be bumped in the same change when they build clean.
