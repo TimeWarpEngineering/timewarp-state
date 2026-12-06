@@ -62,6 +62,7 @@ Acceptance: pin is 1.0.0-beta.21; `.editorconfig` has exactly one `none` line pe
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 03b6fbdf-8138-446b-bd44-b71cbdbae2dc, max-turns 500, Done — 2026-12-06T23:21:32Z
 
 ## Results
 
