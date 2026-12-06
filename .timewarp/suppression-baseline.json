@@ -32,6 +32,8 @@
       "TWA0035": 1,
       "TWA0036": 1,
       "TWA0037": 1,
+      "TWA0053": 1,
+      "TWA0054": 1,
       "ca1308": 1
     },
     ".githooks/post-checkout.cs": {

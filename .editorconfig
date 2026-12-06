@@ -287,9 +287,9 @@ dotnet_diagnostic.TW0007.severity = warning
 dotnet_diagnostic.TW0007.filename = global-usings.cs
 
 # TWA0004, TWA0023, and TWA0038 ship in TimeWarp.SourceGenerators 1.0.0-beta.13 (task 153).
-# TWA0004 is error on this library. TWA0023 (type-stem naming, off upstream by default)
-# found 835 sites and stays none. TWA0038 keeps the package default (warning, 500 lines);
-# this file does not lower it. The other ids target TimeWarp.Architecture apps
+# TWA0004 is error on this library. TWA0023 (type-stem naming) is in the task 172 block
+# below. TWA0038 keeps the package default (warning, 500 lines); this file does not lower it.
+# The other ids target TimeWarp.Architecture apps
 # (FluentValidation, FastEndpoints, Aspire ServiceNames, slices, the dotnet-new template)
 # and stay none, matching tasks 099-001 and 132. Those Architecture-app ids stay none
 # but are inert now that State no longer references TimeWarp.Architecture.Analyzers (task 153).
@@ -325,7 +325,6 @@ dotnet_diagnostic.TWA0016.severity = none
 dotnet_diagnostic.TWA0020.severity = none
 dotnet_diagnostic.TWA0021.severity = none
 dotnet_diagnostic.TWA0022.severity = none
-dotnet_diagnostic.TWA0023.severity = none
 dotnet_diagnostic.TWA0024.severity = none
 dotnet_diagnostic.TWA0025.severity = none
 dotnet_diagnostic.TWA0026.severity = none
@@ -337,6 +336,18 @@ dotnet_diagnostic.TWA0034.severity = none
 dotnet_diagnostic.TWA0035.severity = none
 dotnet_diagnostic.TWA0036.severity = none
 dotnet_diagnostic.TWA0037.severity = none
+
+# TimeWarp.SourceGenerators 1.0.0-beta.21 turned TWA0023, TWA0053 and TWA0054 on by default
+# (beta.17 left them off). Off here until task 172 fixes the repo and removes these three lines.
+dotnet_diagnostic.TWA0023.severity = none # task 172 removes: type-stem identifiers
+dotnet_diagnostic.TWA0053.severity = none # task 172 removes: comments outside context regions
+dotnet_diagnostic.TWA0054.severity = none # task 172 removes: dated text in regions
+
+# TWA0055 (TimeWarp.SourceGenerators 1.0.0-beta.21) wants an override to call the method it overrides.
+# Entries are comma-separated: .editorconfig reads a ; or # after the value as a comment.
+# The test doubles of NavigationManager cannot call base: NavigateToCore and SetNavigationLockState
+# throw NotSupportedException there. Same exemption as timewarp-architecture.
+dotnet_diagnostic.TWA0055.exempt_methods = Microsoft.AspNetCore.Components.NavigationManager.NavigateToCore,Microsoft.AspNetCore.Components.NavigationManager.SetNavigationLockState
 
 # ganda repo audit configuration
 [ganda.audit]
