@@ -199,7 +199,7 @@ internal sealed class ReleasePipeline
       case StepOutcome.Succeeded:
         return null;
       case StepOutcome.Failed:
-        return Output.Abort(CheckVersionAbort.FormatAbortReason(CheckVersionHandler.Outcome, CheckVersionHandler.GitHubPackagesFailure));
+        return Output.Abort(CheckVersionAbort.FormatAbortReason(CheckVersionHandler.LastCheckVersionOutcome, CheckVersionHandler.GitHubPackageFeedUnreadableException));
       case StepOutcome.Cancelled:
         return Output.Abort("Check Version cancelled");
       case StepOutcome.Threw:

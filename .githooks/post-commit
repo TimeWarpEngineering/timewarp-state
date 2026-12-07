@@ -1,1 +1,21 @@
-post-commit.cs
+#!/usr/bin/env sh
+# Repo-baseline post-commit hook. Dispatches to `ganda hook post-commit`.
+# GANDA_ATTEST_HOOK=0 returns before the binary starts.
+# "Unknown command" means this ganda has no hook subcommand: warn and exit 0. Do not run attest again.
+if [ "${GANDA_ATTEST_HOOK:-}" = "0" ]; then
+  exit 0
+fi
+if ! command -v ganda >/dev/null 2>&1; then
+  echo "post-commit: ganda repo attest could not start (ganda not found on PATH)." >&2
+  exit 0
+fi
+errfile=$(mktemp) || exit 0
+trap 'rm -f "$errfile"' EXIT
+ganda hook post-commit "$@" 2>"$errfile"
+status=$?
+if [ "$status" -ne 0 ] && grep -q "Unknown command" "$errfile"; then
+  echo "post-commit: the installed ganda predates ganda hook; reinstall ganda." >&2
+  exit 0
+fi
+cat "$errfile" >&2
+exit 0

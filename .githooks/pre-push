@@ -1,1 +1,17 @@
-pre-push.cs
+#!/usr/bin/env sh
+# Repo-baseline pre-push hook. Dispatches to `ganda hook pre-push`.
+# "Unknown command" means this ganda has no hook subcommand: fail closed, same as a missing binary.
+if ! command -v ganda >/dev/null 2>&1; then
+  echo "Refusing push: ganda was not found on PATH." >&2
+  exit 1
+fi
+errfile=$(mktemp) || exit 1
+trap 'rm -f "$errfile"' EXIT
+ganda hook pre-push "$@" 2>"$errfile"
+status=$?
+if [ "$status" -ne 0 ] && grep -q "Unknown command" "$errfile"; then
+  echo "Refusing push: the installed ganda predates ganda hook; reinstall ganda." >&2
+  exit 1
+fi
+cat "$errfile" >&2
+exit "$status"
