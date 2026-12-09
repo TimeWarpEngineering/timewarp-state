@@ -1,0 +1,65 @@
+# Evidence
+
+- evidence/home.png route / principal anonymous look at the test app home heading and static render mode
+- evidence/counter-page.png route /CounterPage principal anonymous look at both counters showing Count 3
+- evidence/should-render-test.png route /should-render-test principal anonymous look at the should-render cases
+- evidence/render-triggers-test.png route /render-triggers-test principal anonymous look at the render-trigger cases
+- evidence/javascript-interop.png route /JavaScriptInteropPage principal anonymous look at the JavaScript interop page
+- evidence/throw-exception.png route /ThrowExceptionPage principal anonymous look at the exception page
+- evidence/reset-store.png route /ResetStorePage principal anonymous look at the reset-store page
+- evidence/change-route.png route /ChangeRoutePage principal anonymous look at the change-route page
+- evidence/go-back.png route /GoBackPage principal anonymous look at the go-back page
+- evidence/event-stream.png route /EventStreamPage principal anonymous look at the event-stream page
+- evidence/persistence-test.png route /PersistenceTestPage principal anonymous look at the persistence page
+- evidence/server-side-persistence.png route /ServerSidePersistenceTestPage principal anonymous look at the server-side persistence page
+- evidence/static-weather-forecasts.png route /StaticWeatherForecastsPage principal anonymous look at the static weather page
+- evidence/wasm-weather-forecasts.png route /WasmWeatherForecastsPage principal anonymous look at the wasm weather page
+- evidence/cacheable-weather-forecasts.png route /CacheableWeatherForecastsPage principal anonymous look at the cacheable weather page
+- evidence/active-actions.png route /ActiveActionsPage principal anonymous look at the active-actions page
+- evidence/clone-test.png route /cloneTest principal anonymous look at the clone test page
+- evidence/iclonable-test.png route /iclonable-test principal anonymous look at the iclonable test page
+- evidence/custom-input.png route /customInput principal anonymous look at the custom input amount 10
+- evidence/sample-05-home.png route / principal anonymous look at the persistence sample accent and draft note
+- evidence/sample-06-home.png route / principal anonymous look at the render-control sample lesson
+- evidence/sample-00-weather.png route /weather principal anonymous look at the sample 00 weather page shell
+- evidence/inspector.png route / principal anonymous look at the DevTools inspector empty action log
+- evidence/weather.png route /weather principal anonymous look at the Weather heading and the Loading line
+- evidence/page.png route / principal anonymous look at the persistence sample heading Two stores, one pipeline
+- evidence/count-only-card.png route samples/06-render-control/wasm/sample-06-wasm/components/CountOnlyCard.razor principal anonymous look at the Count only card
+- evidence/every-change-card.png route samples/06-render-control/wasm/sample-06-wasm/components/EveryChangeCard.razor principal anonymous look at the Every change card
+- evidence/guarded-child.png route samples/06-render-control/wasm/sample-06-wasm/components/GuardedChild.razor principal anonymous look at the Guarded child card
+- evidence/open-child.png route samples/06-render-control/wasm/sample-06-wasm/components/OpenChild.razor principal anonymous look at the Open child card
+- evidence/reference-filter-child.png route samples/06-render-control/wasm/sample-06-wasm/components/ReferenceFilterChild.razor principal anonymous look at the Reference filter card
+- evidence/text-filter-child.png route samples/06-render-control/wasm/sample-06-wasm/components/TextFilterChild.razor principal anonymous look at the Text filter card
+- evidence/diff-panel.png route source/timewarp-state-devtools/components/inspector/DiffPanel.razor principal anonymous look at the Diff tab and the Count change
+- evidence/folded-state-node.png route source/timewarp-state-devtools/components/inspector/FoldedStateNode.razor principal anonymous look at the State tab tree for CounterState
+- evidence/state-diff-view.png route source/timewarp-state-devtools/components/inspector/StateDiffView.razor principal anonymous look at the Count and Label diff rows
+- evidence/state-tree-view.png route source/timewarp-state-devtools/components/inspector/StateTreeView.razor principal anonymous look at Count 4 and Label south
+- evidence/timewarp-page-render-notifier.png route source/timewarp-state-plus/features/routing/components/timewarp-page-render-notifier.razor.cs principal anonymous look at the test app home shell that hosts the notifier
+- evidence/clonable-page.png route tests/test-app/test-app-client/features/clone-test/pages/ClonablePage.razor principal anonymous look at the IClonable Test Page heading
+- evidence/purple-counter.png route tests/test-app/test-app-client/features/purple/components/PurpleCounter.razor principal anonymous look at the Purple (Local) block on the persistence page
+- evidence/active-actions-page.png route tests/test-app/test-app-client/pages/ActiveActionsPage.razor principal anonymous look at the Active Actions heading and the launch buttons
+- evidence/cachable-weather-forecasts-page.png route tests/test-app/test-app-client/pages/CachableWeatherForecastsPage.razor principal anonymous look at the Cacheable Weather heading
+- evidence/change-route-page.png route tests/test-app/test-app-client/pages/ChangeRoutePage.razor principal anonymous look at the Change Route Page heading
+- evidence/clone-test-page.png route tests/test-app/test-app-client/pages/CloneTestPage.razor principal anonymous look at the Deep Clone Test Page heading
+- evidence/event-stream-page.png route tests/test-app/test-app-client/pages/EventStreamPage.razor principal anonymous look at the Event Stream Page heading
+- evidence/go-back-page.png route tests/test-app/test-app-client/pages/GoBackPage.razor principal anonymous look at the Go Back Page heading
+- evidence/java-script-interop-page.png route tests/test-app/test-app-client/pages/JavaScriptInteropPage.razor principal anonymous look at the JavaScript Interop Test heading
+- evidence/persistence-test-page.png route tests/test-app/test-app-client/pages/PersistenceTestPage.razor principal anonymous look at the Persistence heading, the WebAssembly render mode, and the Purple and Blue Guid and Count values after the interactive render
+- evidence/reset-store-page.png route tests/test-app/test-app-client/pages/ResetStorePage.razor principal anonymous look at the Reset Store Page heading
+- evidence/server-side-persistence-test-page.png route tests/test-app/test-app-client/pages/ServerSidePersistenceTestPage.razor principal anonymous look at the Server Side Persistence heading
+- evidence/throw-exception-page.png route tests/test-app/test-app-client/pages/ThrowExceptionPage.razor principal anonymous look at the Exception Page heading
+- evidence/wasm-weather-forecasts-page.png route tests/test-app/test-app-client/pages/WasmWeatherForecastsPage.razor principal anonymous look at the Wasm Weather heading
+- evidence/child-component-with-counter-state-render-trigger.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ChildComponentWithCounterStateRenderTrigger.razor principal anonymous look at the registered RenderTriggers child
+- evidence/child-component-with-counter-state-subscription.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ChildComponentWithCounterStateSubscription.razor principal anonymous look at the subscription child with no RenderTrigger
+- evidence/should-render-state-triggers-test-page.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ShouldRenderStateTriggersTestPage.razor principal anonymous look at the RenderTriggers heading, the WebAssembly render mode, and both CounterState child cards
+- evidence/child-component-parameterless.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentParameterless.razor principal anonymous look at the parameterless child
+- evidence/child-component-with-all-parameters.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithAllParameters.razor principal anonymous look at the child with all parameters
+- evidence/child-component-with-cascade.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithCascade.razor principal anonymous look at the cascade child
+- evidence/child-component-with-collection.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithCollection.razor principal anonymous look at the collection child
+- evidence/child-component-with-complex.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithComplex.razor principal anonymous look at the complex child
+- evidence/child-component-with-complex-constrained.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithComplexConstrained.razor principal anonymous look at the constrained complex child
+- evidence/child-component-with-event-callback.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithEventCallback.razor principal anonymous look at the EventCallback child
+- evidence/child-component-with-primitives.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithPrimitives.razor principal anonymous look at the primitives child
+- evidence/should-render-test-page.png route tests/test-app/test-app-client/pages/should-render-test-page/ShouldRenderTestPage.razor principal anonymous look at the ShouldRender Test Page heading, the interactive Server render mode, and the child cards with Render Reason None
+- evidence/static-weather-forecasts-page.png route tests/test-app/test-app-server/components/pages/StaticWeatherForecastsPage.razor principal anonymous look at the Weather table
