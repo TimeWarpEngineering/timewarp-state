@@ -4,12 +4,12 @@
 
 #region Design
 // Microsoft.CodeAnalysis.Analyzer.Testing has no net11 ReferenceAssemblies yet, so Net110 pins the
-// Microsoft.NETCore.App.Ref 11.0.0 pack, which must stay in step with Directory.Packages.props.
+// Microsoft.NETCore.App.Ref 11.0.x pack, which must stay in step with Directory.Packages.props.
 // AddLibraryReferences adds TimeWarp.State.dll and TimeWarp.Mediator.dll from the test output folder.
 
 // Microsoft.CodeAnalysis.Analyzer.Testing 1.1.4 has no ReferenceAssemblies.Net.Net110 yet, so pin the
 // net11 targeting pack explicitly. Keep the version in step with the Microsoft.* 11.0.x entries in
-// Directory.Packages.props (re-pin to 11.0.0 at GA).
+// Directory.Packages.props.
 // Multi-source overload: each tuple becomes one named file in the compilation (a ".g.cs" name makes it generated code).
 // Use net11 reference assemblies so the in-memory compilation's System.Runtime matches the
 // net11 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
@@ -22,7 +22,7 @@ internal static class AnalyzerTestFactory
   internal static readonly ReferenceAssemblies Net110ReferenceAssemblies = new
   (
     targetFramework: "net11.0",
-    referenceAssemblyPackage: new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.0"),
+    referenceAssemblyPackage: new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.1"),
     referenceAssemblyPath: System.IO.Path.Combine("ref", "net11.0")
   );
 

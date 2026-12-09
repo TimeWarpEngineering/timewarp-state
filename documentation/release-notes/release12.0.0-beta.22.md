@@ -33,3 +33,13 @@ and `TimeWarpStateComponent.RenderReason`. The generated catalog code still pass
 - TimeWarp.State.DevTools.Hosting: `AddTimeWarpStateDevTools(builder)` and `AddTimeWarpStateDevToolsProject(builder)`
   are now `distributedApplicationBuilder`. `WithTimeWarpStateDevTools(builder, devtools)` is now
   `(resourceBuilder, devtoolsResourceBuilder)`.
+
+### Dependency servicing updates (task 174)
+
+- Aspire.Hosting, Aspire.Hosting.AppHost, and Aspire.Hosting.Dotnet `17.0.0` → `17.0.1`.
+  `TimeWarp.State.DevTools.Hosting` references Aspire.Hosting and Aspire.Hosting.Dotnet, so its floor moves too.
+- Microsoft.AspNetCore.Components.Web, Microsoft.AspNetCore.Components.WebAssembly (and .DevServer, .Server),
+  Microsoft.AspNetCore.Mvc.Testing, Microsoft.AspNetCore.TestHost, Microsoft.Extensions.DependencyInjection,
+  Microsoft.Extensions.Logging.Configuration, and System.Security.Cryptography.Pkcs `11.0.0` → `11.0.1`.
+  `TimeWarp.State.Blazor` and `TimeWarp.State.DevTools.Wasm` raise their floors to `11.0.1`.
+- Test-only pins: Microsoft.NET.Test.Sdk `18.12.0` → `18.13.0`, Microsoft.Playwright.MSTest.v4 `1.65.1` → `1.65.2`.
