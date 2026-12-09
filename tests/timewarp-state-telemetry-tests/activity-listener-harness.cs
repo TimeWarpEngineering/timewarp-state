@@ -27,7 +27,7 @@ internal sealed class ActivityListenerHarness : IDisposable
           new RecordedActivity
           {
             DisplayName = activity.DisplayName,
-            Status = activity.Status,
+            StatusActivityStatusCode = activity.Status,
             StatusDescription = activity.StatusDescription,
             Tags = [.. activity.TagObjects],
             Events = [.. activity.Events],

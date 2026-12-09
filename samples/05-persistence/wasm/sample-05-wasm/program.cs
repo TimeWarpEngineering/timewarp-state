@@ -11,6 +11,10 @@
 // there so accent values round-trip as names.
 // AddTimeWarpStateBlazor registers render subscriptions.
 // AddGeneratedMediator is emitted into this assembly. There is no reflection AddMediator call.
+
+// Session storage is per tab and dies with the tab. Local storage stays on this origin
+// until script or the user clears it. Both are readable by any script on the origin.
+// Do not put credentials or tokens in either one.
 #endregion
 
 namespace Sample05Wasm;
@@ -19,29 +23,26 @@ public class Program
 {
   public static async Task Main(string[] args)
   {
-    WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.RootComponents.Add<App>("#app");
-    builder.RootComponents.Add<HeadOutlet>("head::after");
+    WebAssemblyHostBuilder webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.RootComponents.Add<App>("#app");
+    webAssemblyHostBuilder.RootComponents.Add<HeadOutlet>("head::after");
 
-    // Session storage is per tab and dies with the tab. Local storage stays on this origin
-    // until script or the user clears it. Both are readable by any script on the origin.
-    // Do not put credentials or tokens in either one.
-    builder.Services.AddBlazoredSessionStorage();
-    builder.Services.AddBlazoredLocalStorage();
+    webAssemblyHostBuilder.Services.AddBlazoredSessionStorage();
+    webAssemblyHostBuilder.Services.AddBlazoredLocalStorage();
 
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
+    webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-    builder.Services.AddTimeWarpState
+    webAssemblyHostBuilder.Services.AddTimeWarpState
     (
       options =>
       {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
       }
     );
-    builder.Services.AddTimeWarpStateBlazor();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
 
-    builder.Services.AddTimeWarpStatePersistence();
+    webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();
 
-    await builder.Build().RunAsync();
+    await webAssemblyHostBuilder.Build().RunAsync();
   }
 }

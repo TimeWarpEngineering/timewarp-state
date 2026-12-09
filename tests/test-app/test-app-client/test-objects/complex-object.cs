@@ -5,6 +5,8 @@
 #region Design
 // The constructor builds the nested ATestClass instances, so a clone must copy get-only and private members. Equals
 // compares the fields, the list and the nested objects, not the delegate or event.
+
+// this doesn't do anything
 #endregion
 
 // ReSharper disable ClassWithVirtualMembersNeverInherited.Global
@@ -35,9 +37,9 @@ public class ComplexObject : IEquatable<ComplexObject>, IDisposable
   public TestDelegate MyTestDelegate { get; set; }
   public event TestDelegate OnTestDelegate;
   public List<string> listOfStrings = [];
-  public ATestClass TestClassNoSetter { get; }
+  public ATestClass TestClassNoSetterATestClass { get; }
 #pragma warning disable IDE0044 // Add readonly modifier
-  private ATestClass _anotherTestClass;
+  private ATestClass _anotherTestClassATestClass;
 #pragma warning restore IDE0044 // Add readonly modifier
 
   public ComplexObject(int initialValue)
@@ -46,14 +48,14 @@ public class ComplexObject : IEquatable<ComplexObject>, IDisposable
     _constField = initialValue;
     MyTestDelegate = MyTestMethod;
 
-    TestClassNoSetter = new ATestClass
+    TestClassNoSetterATestClass = new ATestClass
     {
       Name = "Read-only Property test",
       Description = "A class assigned to a public read-only property",
       TestInterface = new InterfaceObject { BoolValue = false, IntValue = 456 }
     };
 
-    _anotherTestClass = new ATestClass
+    _anotherTestClassATestClass = new ATestClass
     {
       Name = "Private field test",
       Description = "A class assigned to a private field",
@@ -63,14 +65,13 @@ public class ComplexObject : IEquatable<ComplexObject>, IDisposable
 
   private void MyTestMethod(int value)
   {
-    // this doesn't do anything
   }
 
   public override int GetHashCode() => base.GetHashCode();
   public override bool Equals(object aObject)
   {
-    var basicObject = (ComplexObject)aObject;
-    return Equals(basicObject);
+    var complexObject = (ComplexObject)aObject;
+    return Equals(complexObject);
   }
 
   public bool Equals(ComplexObject complexObject)
@@ -78,8 +79,8 @@ public class ComplexObject : IEquatable<ComplexObject>, IDisposable
     bool e1 = _isDisposed == complexObject._isDisposed;
     bool e2 = _constField == complexObject._constField;
     bool e3 = listOfStrings.AsEnumerable().SequenceEqual(complexObject.listOfStrings);
-    bool e4 = TestClassNoSetter.Equals(complexObject.TestClassNoSetter);
-    bool e5 = _anotherTestClass.Equals(complexObject._anotherTestClass);
+    bool e4 = TestClassNoSetterATestClass.Equals(complexObject.TestClassNoSetterATestClass);
+    bool e5 = _anotherTestClassATestClass.Equals(complexObject._anotherTestClassATestClass);
 
     return e1 && e2 && e3 && e4 && e5;
   }
@@ -102,8 +103,8 @@ public class ATestClass : IEquatable<ATestClass>
   public override int GetHashCode() => base.GetHashCode();
   public override bool Equals(object aObject)
   {
-    var basicObject = (ATestClass)aObject;
-    return Equals(basicObject);
+    var basicObjectATestClass = (ATestClass)aObject;
+    return Equals(basicObjectATestClass);
   }
 
   public bool Equals(ATestClass aTestClass)

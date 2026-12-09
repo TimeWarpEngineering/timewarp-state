@@ -5,53 +5,46 @@
 #region Design
 // Each AddActionCatalog call registers one ActionCatalogSource per assembly. Duplicate names across
 // assemblies throw here; TWS0006 catches duplicates within one assembly at compile time.
+
+// One assembly's generated entries, registered by
+// ServiceCollectionExtensions.AddActionCatalog(IServiceCollection, Assembly[]).
+// The assembly's cataloged actions.
+// Default IActionCatalog over every registered ActionCatalogSource.
+// Builds the catalog. Throws when two assemblies declare the same catalog name.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// One assembly's generated entries, registered by
-/// <see cref="ServiceCollectionExtensions.AddActionCatalog(IServiceCollection, Assembly[])"/>.
-/// </summary>
-/// <param name="Entries">The assembly's cataloged actions.</param>
 public sealed record ActionCatalogSource(IReadOnlyList<ActionCatalogEntry> Entries);
 
-/// <summary>
-/// Default <see cref="IActionCatalog"/> over every registered <see cref="ActionCatalogSource"/>.
-/// </summary>
 public sealed class ActionCatalog : IActionCatalog
 {
   private readonly Dictionary<string, ActionCatalogEntry> EntriesByName;
 
-  /// <summary>
-  /// Builds the catalog. Throws when two assemblies declare the same catalog name.
-  /// </summary>
   public ActionCatalog(IEnumerable<ActionCatalogSource> sources)
   {
     ArgumentNullException.ThrowIfNull(sources);
     List<ActionCatalogEntry> entries = [];
     EntriesByName = new Dictionary<string, ActionCatalogEntry>(StringComparer.Ordinal);
 
-    foreach (ActionCatalogEntry entry in sources.SelectMany(source => source.Entries))
+    foreach (ActionCatalogEntry actionCatalogEntry in sources.SelectMany(source => source.Entries))
     {
-      if (!EntriesByName.TryAdd(entry.Name, entry))
+      if (!EntriesByName.TryAdd(actionCatalogEntry.Name, actionCatalogEntry))
       {
-        if (ReferenceEquals(EntriesByName[entry.Name], entry)) continue;
+        if (ReferenceEquals(EntriesByName[actionCatalogEntry.Name], actionCatalogEntry)) continue;
         throw new InvalidOperationException
         (
-          $"Action catalog name '{entry.Name}' is declared by both {EntriesByName[entry.Name].ActionType} and {entry.ActionType}."
+          $"Action catalog name '{actionCatalogEntry.Name}' is declared by both {EntriesByName[actionCatalogEntry.Name].ActionType} and {actionCatalogEntry.ActionType}."
         );
       }
 
-      entries.Add(entry);
+      entries.Add(actionCatalogEntry);
     }
 
     Entries = entries;
   }
 
-  /// <inheritdoc />
   public IReadOnlyList<ActionCatalogEntry> Entries { get; }
 
-  /// <inheritdoc />
   public ActionCatalogEntry? Find(string name) => EntriesByName.GetValueOrDefault(name);
 }

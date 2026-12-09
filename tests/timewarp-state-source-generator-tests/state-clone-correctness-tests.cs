@@ -39,9 +39,9 @@ public class Should_Respect_JsonIgnore_Condition
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldNotContain("<AlwaysDefault>k__BackingField");
     source.ShouldNotContain("<Always>k__BackingField");
     source.ShouldContain("<Nulls>k__BackingField");
@@ -68,9 +68,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldBeNull();
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
   }
 
@@ -95,9 +95,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     source?.ShouldNotContain("Secret");
     source?.ShouldNotContain("RootStateForTrim");
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
@@ -125,9 +125,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     source?.ShouldNotContain("Secret");
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
   }
@@ -166,10 +166,10 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     source?.ShouldNotContain("Secret");
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
   }
@@ -194,9 +194,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldContain(StateGeneratorDiagnostics.CloneUnsupportedId);
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldContain(StateGeneratorDiagnostics.CloneUnsupportedId);
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     source?.ShouldNotContain("Secret");
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
   }
@@ -219,9 +219,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldBeNull();
     CorrectnessDiagnostics.CompilerErrors(outputCompilation).ShouldBeEmpty();
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
   }
@@ -247,9 +247,9 @@ public class Should_Not_Name_Unnameable_Types
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldContain(StateGeneratorDiagnostics.CloneUnsupportedId);
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldContain(StateGeneratorDiagnostics.CloneUnsupportedId);
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     source?.ShouldNotContain("Hidden");
     CorrectnessDiagnostics.CompilerErrors(outputCompilation).ShouldBeEmpty();
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
@@ -281,9 +281,9 @@ public class Should_Keep_Internal_Extension_For_Internal_Type_Argument
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("internal static global::Wrapper<global::Secret>? Clone");
     source.ShouldNotContain("public static global::Wrapper<global::Secret>? Clone");
     source.ShouldContain("public static global::Wrapper<global::Visible>? Clone");
@@ -313,9 +313,9 @@ public class Should_Emit_Identity_Clone_For_Shared_Struct
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("static global::Point Clone(this global::Point source)");
     source.ShouldContain("static global::Named Clone(this global::Named source)");
     source.ShouldContain("return source;");
@@ -379,9 +379,9 @@ public class Should_Pass_Comparer_To_Collection_Subclass
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("global::TaggedSet clone = new(source.Count, source.Comparer);");
     source.ShouldContain("global::TaggedSortedSet clone = new(source.Comparer);");
     source.ShouldContain("global::TaggedMap clone = new(source.Count, source.Comparer);");
@@ -426,9 +426,9 @@ public class Should_Pass_Comparer_To_Collection_Subclass
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("global::BoundedMap clone = new(source.Comparer);");
     source.ShouldNotContain("global::BoundedMap clone = new(source.Count, source.Comparer);");
     source.ShouldContain("global::VersionedSet clone = new();");

@@ -10,9 +10,6 @@
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Emits an AOT-safe <c>Clone</c> extension for this class or struct.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false, AllowMultiple = false)]
 public sealed class GenerateCloneAttribute : Attribute
 {

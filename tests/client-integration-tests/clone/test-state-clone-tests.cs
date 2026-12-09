@@ -5,6 +5,10 @@
 #region Design
 // Clones a plain TestState (not a store state) with the Clone() extension and checks the sorted view still yields all
 // 7 fruits. Static method, so no host or store is involved.
+
+// Arrange
+// Act
+// Assert
 #endregion
 
 namespace TestState_;
@@ -15,14 +19,11 @@ public class Clone_Should
   public static void Clone()
   {
 
-    // Arrange
     var testState = new TestState();
 
-    // Act
-    TestState? clone = testState.Clone();
-    clone.ShouldNotBeNull();
+    TestState? cloneTestState = testState.Clone();
+    cloneTestState.ShouldNotBeNull();
 
-    // Assert
-    clone.SortedFruits.Count().ShouldBe(7);
+    cloneTestState.OrderedEnumerable.Count().ShouldBe(7);
   }
 }

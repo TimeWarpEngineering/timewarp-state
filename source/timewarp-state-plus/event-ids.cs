@@ -4,41 +4,42 @@
 
 #region Design
 // One internal class grouped by feature, using the 1000+ range so the ids do not collide with core TimeWarp.State
-// (100-801).
+// ids 100 through 801.
+
+// Feature - ActionTracking
+// Pipeline - Middleware
+// Feature - PersistentStatePostProcessor
+// Feature - StateInitializedNotificationHandler
+// Feature - PersistenceService
+// Feature - MultiTimerPostProcessor
 #endregion
 
 namespace TimeWarp.State.Plus;
 
 internal class EventIds
 {
-  // Feature - ActionTracking
-  // Pipeline - Middleware
-  public static readonly EventId ActionTrackingBehavior_StartTracking = new(1000, nameof(ActionTrackingBehavior_StartTracking));
-  public static readonly EventId ActionTrackingBehavior_StartProcessing = new(1001, nameof(ActionTrackingBehavior_StartProcessing));
-  public static readonly EventId ActionTrackingBehavior_CompletedProcessing = new(1002, nameof(ActionTrackingBehavior_CompletedProcessing));
-  public static readonly EventId ActionTrackingBehavior_CompletedTracking = new(1003, nameof(ActionTrackingBehavior_CompletedTracking));
+  public static readonly EventId ActionTrackingBehavior_StartTrackingEventId = new(1000, "ActionTrackingBehavior_StartTracking");
+  public static readonly EventId ActionTrackingBehavior_StartProcessingEventId = new(1001, "ActionTrackingBehavior_StartProcessing");
+  public static readonly EventId ActionTrackingBehavior_CompletedProcessingEventId = new(1002, "ActionTrackingBehavior_CompletedProcessing");
+  public static readonly EventId ActionTrackingBehavior_CompletedTrackingEventId = new(1003, "ActionTrackingBehavior_CompletedTracking");
   
-  // Feature - PersistentStatePostProcessor
-  public static readonly EventId PersistentStatePostProcessor_StartProcessing = new(1100, nameof(PersistentStatePostProcessor_StartProcessing));
-  public static readonly EventId PersistentStatePostProcessor_SaveToSessionStorage = new(1101, nameof(PersistentStatePostProcessor_SaveToSessionStorage));
-  public static readonly EventId PersistentStatePostProcessor_SaveToLocalStorage = new(1102, nameof(PersistentStatePostProcessor_SaveToLocalStorage));
-  public static readonly EventId PersistentStatePostProcessor_StorageNotRegistered = new(1103, nameof(PersistentStatePostProcessor_StorageNotRegistered));
+  public static readonly EventId PersistentStatePostProcessor_StartProcessingEventId = new(1100, "PersistentStatePostProcessor_StartProcessing");
+  public static readonly EventId PersistentStatePostProcessor_SaveToSessionStorageEventId = new(1101, "PersistentStatePostProcessor_SaveToSessionStorage");
+  public static readonly EventId PersistentStatePostProcessor_SaveToLocalStorageEventId = new(1102, "PersistentStatePostProcessor_SaveToLocalStorage");
+  public static readonly EventId PersistentStatePostProcessor_StorageNotRegisteredEventId = new(1103, "PersistentStatePostProcessor_StorageNotRegistered");
   
-  // Feature - StateInitializedNotificationHandler
-  public static readonly EventId StateInitializedNotificationHandler_Handling = new(1200, nameof(StateInitializedNotificationHandler_Handling));
-  public static readonly EventId StateInitializedNotificationHandler_LoadActionSetNotFound = new(1201, nameof(StateInitializedNotificationHandler_LoadActionSetNotFound));
+  public static readonly EventId StateInitializedNotificationHandler_HandlingEventId = new(1200, "StateInitializedNotificationHandler_Handling");
+  public static readonly EventId StateInitializedNotificationHandler_LoadActionSetNotFoundEventId = new(1201, "StateInitializedNotificationHandler_LoadActionSetNotFound");
   
-  // Feature - PersistenceService
-  public static readonly EventId PersistenceService_LoadState = new(1300, nameof(PersistenceService_LoadState));
-  public static readonly EventId PersistenceService_LoadState_SerializedState = new(1301, nameof(PersistenceService_LoadState_SerializedState));
-  public static readonly EventId PersistenceService_LoadState_DeserializationError = new(1302, nameof(PersistenceService_LoadState_DeserializationError));
-  public static readonly EventId PersistenceService_StorageNotRegistered = new(1303, nameof(PersistenceService_StorageNotRegistered));
+  public static readonly EventId PersistenceService_LoadStateEventId = new(1300, "PersistenceService_LoadState");
+  public static readonly EventId PersistenceService_LoadState_SerializedStateEventId = new(1301, "PersistenceService_LoadState_SerializedState");
+  public static readonly EventId PersistenceService_LoadState_DeserializationErrorEventId = new(1302, "PersistenceService_LoadState_DeserializationError");
+  public static readonly EventId PersistenceService_StorageNotRegisteredEventId = new(1303, "PersistenceService_StorageNotRegistered");
   
-  // Feature - MultiTimerPostProcessor
-  public static readonly EventId MultiTimerPostProcessor_TimerStarted = new(1400, nameof(MultiTimerPostProcessor_TimerStarted));
-  public static readonly EventId MultiTimerPostProcessor_TimerElapsed = new(1401, nameof(MultiTimerPostProcessor_TimerElapsed));
-  public static readonly EventId MultiTimerPostProcessor_TimerRestarted = new(1402, nameof(MultiTimerPostProcessor_TimerRestarted));
-  public static readonly EventId MultiTimerPostProcessor_TimerRestartAttemptFailed = new(1403, nameof(MultiTimerPostProcessor_TimerRestartAttemptFailed));
-  public static readonly EventId MultiTimerPostProcessor_TimerElapsedFailed = new(1405, nameof(MultiTimerPostProcessor_TimerElapsedFailed));
-  public static readonly EventId MultiTimerPostProcessor_ProcessingRequest = new(1404, nameof(MultiTimerPostProcessor_ProcessingRequest));
+  public static readonly EventId MultiTimerPostProcessor_TimerStartedEventId = new(1400, "MultiTimerPostProcessor_TimerStarted");
+  public static readonly EventId MultiTimerPostProcessor_TimerElapsedEventId = new(1401, "MultiTimerPostProcessor_TimerElapsed");
+  public static readonly EventId MultiTimerPostProcessor_TimerRestartedEventId = new(1402, "MultiTimerPostProcessor_TimerRestarted");
+  public static readonly EventId MultiTimerPostProcessor_TimerRestartAttemptFailedEventId = new(1403, "MultiTimerPostProcessor_TimerRestartAttemptFailed");
+  public static readonly EventId MultiTimerPostProcessor_TimerElapsedFailedEventId = new(1405, "MultiTimerPostProcessor_TimerElapsedFailed");
+  public static readonly EventId MultiTimerPostProcessor_ProcessingRequestEventId = new(1404, "MultiTimerPostProcessor_ProcessingRequest");
 }

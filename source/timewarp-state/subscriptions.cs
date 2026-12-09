@@ -9,6 +9,10 @@
 // renderer Dispose cannot deadlock a mediator thread. Dead WeakReferences are dropped after the
 // snapshot loop (same path as the old List.Remove). Plain lock, not ReaderWriterLockSlim — per-circuit
 // contention is low. Equals/GetHashCode stay reference-based on the indexes so they keep compiling.
+
+// Will iterate over all subscriptions for the given type and call ReRender on each.
+// If the target component no longer exists it will remove its subscription.
+// The type of state, which must implement IState
 #endregion
 
 namespace TimeWarp.State;
@@ -23,7 +27,7 @@ public class Subscriptions
   public Subscriptions(ILogger<Subscriptions> logger)
   {
     Logger = logger;
-    Logger.LogDebug(EventIds.Subscriptions_Initializing, "constructing");
+    Logger.LogDebug(EventIds.Subscriptions_InitializingEventId, "constructing");
     SubscriptionsByStateType = new();
     StateTypesByComponentId = new();
   }
@@ -52,7 +56,7 @@ public class Subscriptions
     {
       Logger.LogDebug
       (
-        EventIds.Subscriptions_Adding,
+        EventIds.Subscriptions_AddingEventId,
         "{id} Type.Name:{type_name} subscription added",
         componentId,
         type.Name
@@ -75,7 +79,7 @@ public class Subscriptions
     string componentId = timeWarpStateComponent.Id;
     Logger.LogDebug
     (
-      EventIds.Subscriptions_RemovingComponentSubscriptions,
+      EventIds.Subscriptions_RemovingComponentSubscriptionsEventId,
       "{ComponentId}: Removing Subscriptions",
       componentId
     );
@@ -88,11 +92,6 @@ public class Subscriptions
     return this;
   }
 
-  /// <summary>
-  /// Will iterate over all subscriptions for the given type and call ReRender on each.
-  /// If the target component no longer exists it will remove its subscription.
-  /// </summary>
-  /// <typeparam name="T">The type of state, which must implement IState</typeparam>
   public void ReRenderSubscribers<T>() where T : IState
   {
     Type type = typeof(T);
@@ -100,11 +99,6 @@ public class Subscriptions
     ReRenderSubscribers(type);
   }
 
-  /// <summary>
-  /// Will iterate over all subscriptions for the given type and call ReRender on each.
-  /// If the target component no longer exists it will remove its subscription.
-  /// </summary>
-  /// <param name="stateType"></param>
   public void ReRenderSubscribers(Type stateType)
   {
     Subscription[] snapshot = Snapshot(stateType);
@@ -114,12 +108,12 @@ public class Subscriptions
     {
       foreach (Subscription subscription in snapshot)
       {
-        if (subscription.TimeWarpStateComponentReference.TryGetTarget(out ITimeWarpStateComponent? target))
+        if (subscription.TimeWarpStateComponentReferenceWeakReference.TryGetTarget(out ITimeWarpStateComponent? timeWarpStateComponent))
         {
-          if (target.ShouldReRender(stateType))
+          if (timeWarpStateComponent.ShouldReRender(stateType))
           {
             LogReRender(subscription);
-            target.ReRender();
+            timeWarpStateComponent.ReRender();
           }
         }
         else
@@ -218,7 +212,7 @@ public class Subscriptions
       return;
     }
 
-    if (currentSubscription.TimeWarpStateComponentReference.TryGetTarget(out _))
+    if (currentSubscription.TimeWarpStateComponentReferenceWeakReference.TryGetTarget(out _))
     {
       return;
     }
@@ -243,7 +237,7 @@ public class Subscriptions
 
   private void LogRemoveSubscription(Subscription subscription) => Logger.LogDebug
   (
-    EventIds.Subscriptions_RemoveSubscription,
+    EventIds.Subscriptions_RemoveSubscriptionEventId,
     "{Id}: StateType:{StateType} subscription removed",
     subscription.ComponentId,
     subscription.StateType.Name
@@ -251,7 +245,7 @@ public class Subscriptions
 
   private void LogReRender(Subscription subscription) => Logger.LogDebug
   (
-    EventIds.Subscriptions_ReRenderingSubscribers,
+    EventIds.Subscriptions_ReRenderingSubscribersEventId,
     "{Id}: StateType:{StateType} ReRendered",
     subscription.ComponentId,
     subscription.StateType.Name
@@ -259,17 +253,17 @@ public class Subscriptions
 
   private readonly struct Subscription : IEquatable<Subscription>
   {
-    public WeakReference<ITimeWarpStateComponent> TimeWarpStateComponentReference { get; }
+    public WeakReference<ITimeWarpStateComponent> TimeWarpStateComponentReferenceWeakReference { get; }
 
     public string ComponentId { get; }
 
     public Type StateType { get; }
 
-    public Subscription(Type stateType, string componentId, WeakReference<ITimeWarpStateComponent> timeWarpStateComponentReference)
+    public Subscription(Type stateType, string componentId, WeakReference<ITimeWarpStateComponent> weakReference)
     {
       StateType = stateType;
       ComponentId = componentId;
-      TimeWarpStateComponentReference = timeWarpStateComponentReference;
+      TimeWarpStateComponentReferenceWeakReference = weakReference;
     }
 
     public static bool operator !=(Subscription leftSubscription, Subscription rightSubscription) => !(leftSubscription == rightSubscription);
@@ -279,7 +273,7 @@ public class Subscriptions
     public bool Equals(Subscription subscription) =>
       EqualityComparer<Type>.Default.Equals(StateType, subscription.StateType) &&
       ComponentId == subscription.ComponentId &&
-      EqualityComparer<WeakReference<ITimeWarpStateComponent>>.Default.Equals(TimeWarpStateComponentReference, subscription.TimeWarpStateComponentReference);
+      EqualityComparer<WeakReference<ITimeWarpStateComponent>>.Default.Equals(TimeWarpStateComponentReferenceWeakReference, subscription.TimeWarpStateComponentReferenceWeakReference);
 
     public override bool Equals(object? aObject) => aObject is Subscription subscription && this.Equals(subscription);
 

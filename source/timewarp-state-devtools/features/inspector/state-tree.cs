@@ -6,54 +6,55 @@
 // System.Text.Json.Nodes only: no reflection and no reference to TimeWarp.State.Telemetry.
 // A truncated payload is not parsed; the caller shows the raw text and the truncated marker.
 // Object keys are ordered with StringComparer.Ordinal so the tree is stable across renders.
+
+// Parses json into a tree rooted at rootName.
+// Snapshot text. Null is treated as empty.
+// When true, the payload is returned unparsed.
+// Display name and path of the root node.
+// Parsed snapshot, or the raw text when parsing was refused.
+// True when Root was built from JSON.
+// True when the caller flagged the payload as truncated.
+// Tree root. Null when Parsed is false.
+// True when this node is a JSON array.
 #endregion
 
 namespace TimeWarp.State.DevTools.Features.Inspector;
 
-/// <summary>
-/// JSON tree model for one snapshot.
-/// </summary>
 public static class StateTree
 {
-  /// <summary>
-  /// Parses <paramref name="json"/> into a tree rooted at <paramref name="rootName"/>.
-  /// </summary>
-  /// <param name="json">Snapshot text. Null is treated as empty.</param>
-  /// <param name="truncated">When true, the payload is returned unparsed.</param>
-  /// <param name="rootName">Display name and path of the root node.</param>
   public static Document Parse(string? json, bool truncated, string rootName)
   {
     ArgumentException.ThrowIfNullOrEmpty(rootName);
     string raw = json ?? "";
     if (truncated || raw.Length == 0)
     {
-      return new Document(parsed: false, truncated: truncated, raw: raw, root: null);
+      return new Document(parsed: false, truncated: truncated, raw: raw, node: null);
     }
 
     try
     {
-      JsonNode? node = JsonNode.Parse(raw);
-      return new Document(parsed: true, truncated: false, raw: raw, root: Build(rootName, rootName, node));
+      JsonNode? jsonNode = JsonNode.Parse(raw);
+      return new Document(parsed: true, truncated: false, raw: raw, node: Build(rootName, rootName, jsonNode));
     }
     catch (JsonException)
     {
-      return new Document(parsed: false, truncated: false, raw: raw, root: null);
+      return new Document(parsed: false, truncated: false, raw: raw, node: null);
     }
   }
 
-  internal static (string Text, ValueKind Kind) Describe(JsonNode? node)
+  internal static (string Text, ValueKind Kind) Describe(JsonNode? jsonNode)
   {
-    if (node is null)
+    if (jsonNode is null)
     {
       return ("null", ValueKind.Null);
     }
 
-    if (node is not JsonValue)
+    if (jsonNode is not JsonValue)
     {
-      return (node.ToJsonString(), ValueKind.String);
+      return (jsonNode.ToJsonString(), ValueKind.String);
     }
 
-    string raw = node.ToJsonString();
+    string raw = jsonNode.ToJsonString();
     if (raw == "null")
     {
       return ("null", ValueKind.Null);
@@ -68,7 +69,7 @@ public static class StateTree
     {
       try
       {
-        return (node.GetValue<string>(), ValueKind.String);
+        return (jsonNode.GetValue<string>(), ValueKind.String);
       }
       catch (InvalidOperationException)
       {
@@ -79,9 +80,9 @@ public static class StateTree
     return (raw, ValueKind.Number);
   }
 
-  private static Node Build(string name, string path, JsonNode? node)
+  private static Node Build(string name, string path, JsonNode? jsonNode)
   {
-    if (node is JsonObject jsonObject)
+    if (jsonNode is JsonObject jsonObject)
     {
       return new Branch
       {
@@ -92,7 +93,7 @@ public static class StateTree
       };
     }
 
-    if (node is JsonArray jsonArray)
+    if (jsonNode is JsonArray jsonArray)
     {
       return new Branch
       {
@@ -103,22 +104,22 @@ public static class StateTree
       };
     }
 
-    (string text, ValueKind kind) = Describe(node);
+    (string text, ValueKind valueKind) = Describe(jsonNode);
     return new Scalar
     {
       Name = name,
       Path = path,
       Text = text,
-      Kind = kind
+      KindValueKind = valueKind
     };
   }
 
   private static List<Node> ObjectChildren(string path, JsonObject jsonObject)
   {
     List<string> keys = [];
-    foreach (KeyValuePair<string, JsonNode?> pair in jsonObject)
+    foreach (KeyValuePair<string, JsonNode?> keyValuePair in jsonObject)
     {
-      keys.Add(pair.Key);
+      keys.Add(keyValuePair.Key);
     }
 
     keys.Sort(StringComparer.Ordinal);
@@ -143,74 +144,54 @@ public static class StateTree
     return children;
   }
 
-  /// <summary>Parsed snapshot, or the raw text when parsing was refused.</summary>
   public sealed class Document
   {
-    /// <summary>Creates a document.</summary>
-    public Document(bool parsed, bool truncated, string raw, Node? root)
+    public Document(bool parsed, bool truncated, string raw, Node? node)
     {
       Parsed = parsed;
       Truncated = truncated;
       Raw = raw;
-      Root = root;
+      RootNode = node;
     }
 
-    /// <summary>True when <see cref="Root"/> was built from JSON.</summary>
     public bool Parsed { get; }
 
-    /// <summary>True when the caller flagged the payload as truncated.</summary>
     public bool Truncated { get; }
 
-    /// <summary>Original snapshot text.</summary>
     public string Raw { get; }
 
-    /// <summary>Tree root. Null when <see cref="Parsed"/> is false.</summary>
-    public Node? Root { get; }
+    public Node? RootNode { get; }
   }
 
-  /// <summary>One node in a snapshot tree.</summary>
   public abstract class Node
   {
-    /// <summary>Property name, array index, or state type name.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Stable expansion key. Roots are the state type name; children append <c>.name</c> or <c>[index]</c>.</summary>
     public required string Path { get; init; }
   }
 
-  /// <summary>Object or array node.</summary>
   public sealed class Branch : Node
   {
-    /// <summary>True when this node is a JSON array.</summary>
     public bool Array { get; init; }
 
-    /// <summary>Child nodes. Object children are ordered by name.</summary>
     public IReadOnlyList<Node> Children { get; init; } = [];
   }
 
-  /// <summary>JSON scalar.</summary>
   public sealed class Scalar : Node
   {
-    /// <summary>Display text. Strings are unquoted.</summary>
     public required string Text { get; init; }
 
-    /// <summary>Scalar kind used to colour the value.</summary>
-    public required ValueKind Kind { get; init; }
+    public required ValueKind KindValueKind { get; init; }
   }
 
-  /// <summary>Colour class for a scalar.</summary>
   public enum ValueKind
   {
-    /// <summary>JSON string.</summary>
     String = 0,
 
-    /// <summary>JSON number.</summary>
     Number = 1,
 
-    /// <summary>JSON true or false.</summary>
     Boolean = 2,
 
-    /// <summary>JSON null.</summary>
     Null = 3
   }
 }

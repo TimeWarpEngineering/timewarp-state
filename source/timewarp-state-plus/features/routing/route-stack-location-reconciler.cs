@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Features.Routing;
 
-/// <summary>
-/// Truncates <see cref="RouteState"/> to the URL of a navigation that committed.
-/// </summary>
 public sealed class RouteStackLocationReconciler : IDisposable
 {
   private readonly NavigationManager NavigationManager;
@@ -40,7 +37,6 @@ public sealed class RouteStackLocationReconciler : IDisposable
     NavigationManager.LocationChanged += OnLocationChanged;
   }
 
-  /// <inheritdoc />
   public void Dispose()
   {
     if (Disposed)
@@ -52,13 +48,13 @@ public sealed class RouteStackLocationReconciler : IDisposable
     NavigationManager.LocationChanged -= OnLocationChanged;
   }
 
-  private void OnLocationChanged(object? sender, LocationChangedEventArgs eventArgs)
+  private void OnLocationChanged(object? sender, LocationChangedEventArgs locationChangedEventArgs)
   {
     try
     {
       ValueTask send = Sender.Send
       (
-        new RouteState.ReconcileRouteStackActionSet.Action(eventArgs.Location),
+        new RouteState.ReconcileRouteStackActionSet.Action(locationChangedEventArgs.Location),
         CancellationToken.None
       );
 
@@ -68,11 +64,11 @@ public sealed class RouteStackLocationReconciler : IDisposable
         return;
       }
 
-      _ = CompleteSendAsync(send, eventArgs.Location);
+      _ = CompleteSendAsync(send, locationChangedEventArgs.Location);
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
-      LogReconciliationFailure(exception, eventArgs.Location);
+      LogReconciliationFailure(exception, locationChangedEventArgs.Location);
     }
   }
 

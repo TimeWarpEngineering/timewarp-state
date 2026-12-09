@@ -6,13 +6,13 @@
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
 // the truncation rule, and the JsonTypeInfo lookup. Callers decide whether a missing type info
 // skips the activity. This type never constructs JsonSerializerOptions and never reflects properties.
+
+// Serializes stateType and, when the JSON changed, adds a snapshot or diff event.
+// Returns false when no event was added. Does not throw.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
 
-/// <summary>
-/// Writes opt-in state JSON onto an <see cref="Activity"/>.
-/// </summary>
 internal static class StateSnapshotRecorder
 {
   internal const string ActionTagName = "timewarp.state.action";
@@ -28,27 +28,23 @@ internal static class StateSnapshotRecorder
 
   internal static JsonSerializerOptions? ResolveOptions
   (
-    TimeWarpStateTelemetryOptions? telemetryOptions,
+    TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions
   ) =>
-    telemetryOptions?.JsonSerializerOptions ?? timeWarpStateOptions?.JsonSerializerOptions;
+    timeWarpStateTelemetryOptions?.JsonSerializerOptions ?? timeWarpStateOptions?.JsonSerializerOptions;
 
   internal static JsonTypeInfo? ResolveTypeInfo(Type stateType, JsonSerializerOptions? jsonSerializerOptions) =>
     jsonSerializerOptions?.TypeInfoResolver?.GetTypeInfo(stateType, jsonSerializerOptions);
 
-  /// <summary>
-  /// Serializes <paramref name="stateType"/> and, when the JSON changed, adds a snapshot or diff event.
-  /// Returns false when no event was added. Does not throw.
-  /// </summary>
   internal static bool TryRecord
   (
     Activity activity,
     IStore store,
     Type stateType,
     string logName,
-    TimeWarpStateTelemetryOptions? telemetryOptions,
+    TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions,
-    StateSnapshotCache? cache,
+    StateSnapshotCache? stateSnapshotCache,
     ILogger logger
   )
   {
@@ -57,12 +53,12 @@ internal static class StateSnapshotRecorder
       return false;
     }
 
-    if (telemetryOptions is null || !telemetryOptions.IncludeSnapshots || cache is null)
+    if (timeWarpStateTelemetryOptions is null || !timeWarpStateTelemetryOptions.IncludeSnapshots || stateSnapshotCache is null)
     {
       return false;
     }
 
-    if (!TryCaptureJson(store, stateType, logName, telemetryOptions, timeWarpStateOptions, logger, out string json))
+    if (!TryCaptureJson(store, stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger, out string json))
     {
       return false;
     }
@@ -70,21 +66,21 @@ internal static class StateSnapshotRecorder
     try
     {
       string cacheKey = stateType.FullName ?? stateType.Name;
-      SnapshotChange snapshotChange = cache.Record(cacheKey, json);
+      SnapshotChange snapshotChange = stateSnapshotCache.Record(cacheKey, json);
       if (snapshotChange == SnapshotChange.Unchanged)
       {
         return false;
       }
 
       string eventName = snapshotChange == SnapshotChange.Initial ? SnapshotEventName : DiffEventName;
-      AddEvent(activity, eventName, json, telemetryOptions.MaxSnapshotChars);
+      AddEvent(activity, eventName, json, timeWarpStateTelemetryOptions.MaxSnapshotChars);
       return true;
     }
     catch (Exception exception)
     {
       logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotFailed,
+        EventIds.TelemetryBehavior_SnapshotFailedEventId,
         exception,
         "Snapshot recording failed for {ActionType}",
         logName
@@ -98,19 +94,19 @@ internal static class StateSnapshotRecorder
     IStore store,
     Type stateType,
     string logName,
-    TimeWarpStateTelemetryOptions telemetryOptions,
+    TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions,
     ILogger logger,
     out string json
   )
   {
     json = "";
-    JsonSerializerOptions? jsonSerializerOptions = ResolveOptions(telemetryOptions, timeWarpStateOptions);
+    JsonSerializerOptions? jsonSerializerOptions = ResolveOptions(timeWarpStateTelemetryOptions, timeWarpStateOptions);
     if (jsonSerializerOptions is null)
     {
       logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotSkipped,
+        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
         "Skipping snapshot for {ActionType}: no JsonSerializerOptions",
         logName
       );
@@ -122,7 +118,7 @@ internal static class StateSnapshotRecorder
     {
       logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotSkipped,
+        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
         "Skipping snapshot for {ActionType}: no JsonTypeInfo for {StateType}",
         logName,
         stateType.Name
@@ -140,7 +136,7 @@ internal static class StateSnapshotRecorder
     {
       logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotFailed,
+        EventIds.TelemetryBehavior_SnapshotFailedEventId,
         exception,
         "Snapshot serialization failed for {ActionType}",
         logName

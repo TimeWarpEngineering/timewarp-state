@@ -6,13 +6,12 @@
 // Calls the obsolete EnsureAction/Reset directly (CS0618 suppressed) and finishes with a real Send to prove a
 // suppressed dummy instance does not stop the next BlueState action from re-rendering a subscriber. TestableComponent
 // counts ReRender calls.
+
+// Instance-keyed RenderSubscriptionContext must not leak across dispatches of the same action type.
 #endregion
 
 namespace RenderSubscriptionContextTests;
 
-/// <summary>
-/// Instance-keyed RenderSubscriptionContext must not leak across dispatches of the same action type.
-/// </summary>
 public class RenderSubscriptionContext_Should : BaseTest
 {
   public RenderSubscriptionContext_Should(ClientHost clientHost) : base(clientHost) { }
@@ -85,17 +84,17 @@ public class RenderSubscriptionContext_Should : BaseTest
 
   public async Task Send_Still_ReRenders_After_EnsureAction_On_Another_Instance()
   {
-    var component = new TestableComponent("blue-leak-1");
-    Subscriptions.Add<BlueState>(component);
+    var testableComponent = new TestableComponent("blue-leak-1");
+    Subscriptions.Add<BlueState>(testableComponent);
 
-    var dummy = new BlueState.IncrementCountActionSet.Action { Amount = 1 };
+    var action = new BlueState.IncrementCountActionSet.Action { Amount = 1 };
 #pragma warning disable CS0618
-    RenderSubscriptionContext.EnsureAction(dummy, shouldFireSubscriptions: false);
+    RenderSubscriptionContext.EnsureAction(action, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
     await Send(new BlueState.IncrementCountActionSet.Action { Amount = 1 });
 
-    component.ReRenderCount.ShouldBe(1);
+    testableComponent.ReRenderCount.ShouldBe(1);
   }
 
   private sealed class TestableComponent : ITimeWarpStateComponent

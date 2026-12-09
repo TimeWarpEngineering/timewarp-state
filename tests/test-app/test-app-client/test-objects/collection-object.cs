@@ -24,8 +24,8 @@ public class CollectionObject : IEquatable<CollectionObject>
 
   public override bool Equals(object aObject)
   {
-    var basicObject = (CollectionObject)aObject;
-    return Equals(basicObject);
+    var collectionObject = (CollectionObject)aObject;
+    return Equals(collectionObject);
   }
 
   public bool Equals(CollectionObject other)

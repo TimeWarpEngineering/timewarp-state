@@ -70,11 +70,11 @@ public class Should_
       }
       """;
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       () => PipelineBehaviorRegistry.Read(ManifestJson)
     );
-    exception.Message.ShouldContain("profile");
+    invalidOperationException.Message.ShouldContain("profile");
   }
 
   public void Reject_A_Version_Other_Than_2()
@@ -87,10 +87,10 @@ public class Should_
       }
       """;
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>
     (
       () => PipelineBehaviorRegistry.Read(ManifestJson)
     );
-    exception.Message.ShouldContain("version");
+    invalidOperationException.Message.ShouldContain("version");
   }
 }

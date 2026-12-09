@@ -11,6 +11,8 @@
 // analyzer does: it reads AttributeData from IAssemblySymbol.GetAttributes() on a compiled reference.
 // [TrackAction] and LoadPersistentStateRequest (which the generated Load sends) live in TimeWarp.State.Plus, which
 // the host does not reference, so the source declares stand-ins with the same metadata names.
+
+// What a consumer analyzer (for example an architecture coverage check) does: read the attribute from metadata.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -82,13 +84,13 @@ internal static class ManifestSources
 
   public static (GeneratorDriver Driver, Compilation Output) Run(string source, string assemblyName = "Manifest.Tests")
   {
-    (GeneratorDriver driver, Compilation output, _) =
+    (GeneratorDriver generatorDriver, Compilation compilation, _) =
       GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source, assemblyName), new TimeWarpStateGenerator());
-    return (driver, output);
+    return (generatorDriver, compilation);
   }
 
-  public static string? ManifestSource(GeneratorDriver driver) =>
-    driver.GetRunResult().Results
+  public static string? ManifestSource(GeneratorDriver generatorDriver) =>
+    generatorDriver.GetRunResult().Results
       .SelectMany(result => result.GeneratedSources)
       .Where(source => source.HintName == ManifestEmitter.HintName)
       .Select(source => source.SourceText.ToString())
@@ -96,10 +98,10 @@ internal static class ManifestSources
 
   public static byte[] Emit(Compilation compilation)
   {
-    using MemoryStream image = new();
-    Microsoft.CodeAnalysis.Emit.EmitResult result = compilation.Emit(image);
-    result.Success.ShouldBeTrue(string.Join(Environment.NewLine, result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
-    return image.ToArray();
+    using MemoryStream memoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(memoryStream);
+    emitResult.Success.ShouldBeTrue(string.Join(Environment.NewLine, emitResult.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
+    return memoryStream.ToArray();
   }
 }
 
@@ -107,24 +109,24 @@ public class Should_Emit_Manifest
 {
   public static void Given_States_And_Actions()
   {
-    (GeneratorDriver driver, Compilation output) = ManifestSources.Run(ManifestSources.Counter);
+    (GeneratorDriver generatorDriver, Compilation compilation) = ManifestSources.Run(ManifestSources.Counter);
 
-    string source = ManifestSources.ManifestSource(driver).ShouldNotBeNull();
+    string source = ManifestSources.ManifestSource(generatorDriver).ShouldNotBeNull();
     source.ShouldContain("[assembly: global::TimeWarp.State.StateManifestAttribute(global::Manifest.Tests.TimeWarpStateManifest.Version, global::Manifest.Tests.TimeWarpStateManifest.Json)]");
     source.ShouldContain("internal static class TimeWarpStateManifest");
     source.ShouldContain("public const int Version = 1;");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_States_The_Json_Is_Exact()
   {
-    (GeneratorDriver driver, Compilation output) = ManifestSources.Run(ManifestSources.Counter);
-    GeneratorTestHost.ShouldCompile(output);
+    (GeneratorDriver generatorDriver, Compilation compilation) = ManifestSources.Run(ManifestSources.Counter);
+    GeneratorTestHost.ShouldCompile(compilation);
 
-    INamedTypeSymbol manifest = output.GetTypeByMetadataName("Manifest.Tests.TimeWarpStateManifest").ShouldNotBeNull();
-    IFieldSymbol json = manifest.GetMembers("Json").OfType<IFieldSymbol>().Single();
-    json.ConstantValue.ShouldBe(ManifestSources.ExpectedJson);
-    ManifestSources.ManifestSource(driver).ShouldNotBeNull();
+    INamedTypeSymbol namedTypeSymbol = compilation.GetTypeByMetadataName("Manifest.Tests.TimeWarpStateManifest").ShouldNotBeNull();
+    IFieldSymbol fieldSymbol = namedTypeSymbol.GetMembers("Json").OfType<IFieldSymbol>().Single();
+    fieldSymbol.ConstantValue.ShouldBe(ManifestSources.ExpectedJson);
+    ManifestSources.ManifestSource(generatorDriver).ShouldNotBeNull();
   }
 
   public static void Given_No_State_Emits_Nothing()
@@ -136,13 +138,13 @@ public class Should_Emit_Manifest
       public sealed class Plain { }
       """;
 
-    (GeneratorDriver driver, _) = ManifestSources.Run(Source);
-    ManifestSources.ManifestSource(driver).ShouldBeNull();
+    (GeneratorDriver generatorDriver, _) = ManifestSources.Run(Source);
+    ManifestSources.ManifestSource(generatorDriver).ShouldBeNull();
   }
 
   public static void Given_No_TimeWarp_State_Reference_Emits_Nothing()
   {
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "Manifest.Bare",
       syntaxTrees: [GeneratorTestHost.Parse("namespace App { public interface IState { } public sealed class S : IState { } }", "Host.cs")],
@@ -150,8 +152,8 @@ public class Should_Emit_Manifest
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
     );
 
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
-    ManifestSources.ManifestSource(driver).ShouldBeNull();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
+    ManifestSources.ManifestSource(generatorDriver).ShouldBeNull();
   }
 }
 
@@ -159,41 +161,41 @@ public class Should_Read_Manifest
 {
   public static void Given_Parse()
   {
-    StateManifest manifest = StateManifest.Parse(ManifestSources.ExpectedJson);
+    StateManifest stateManifest = StateManifest.Parse(ManifestSources.ExpectedJson);
 
-    manifest.Version.ShouldBe(StateManifest.CurrentVersion);
-    manifest.AssemblyName.ShouldBe("Manifest.Tests");
-    manifest.States.Select(state => state.Name).ShouldBe(["CounterState", "EmptyState"]);
+    stateManifest.Version.ShouldBe(StateManifest.CurrentVersion);
+    stateManifest.AssemblyName.ShouldBe("Manifest.Tests");
+    stateManifest.States.Select(state => state.Name).ShouldBe(["CounterState", "EmptyState"]);
 
-    StateManifestState counter = manifest.States[0];
-    counter.Type.ShouldBe("App.Counter.CounterState");
-    counter.Persistent.ShouldBe("LocalStorage");
-    counter.CloneKind.ShouldBe("generated");
-    counter.Actions.Count.ShouldBe(2);
+    StateManifestState stateManifestState = stateManifest.States[0];
+    stateManifestState.Type.ShouldBe("App.Counter.CounterState");
+    stateManifestState.Persistent.ShouldBe("LocalStorage");
+    stateManifestState.CloneKind.ShouldBe("generated");
+    stateManifestState.Actions.Count.ShouldBe(2);
 
-    StateManifestAction add = counter.Actions[0];
-    add.Name.ShouldBe("AddActionSet.Action");
-    add.Method.ShouldBe("Add");
-    add.CatalogName.ShouldBe("Counter.Add");
-    add.Tracked.ShouldBeTrue();
-    add.Parameters.ShouldBe([new StateManifestParameter("Amount", "int", null, true), new StateManifestParameter("Note", "string", "\"x\"", false)]);
+    StateManifestAction stateManifestAction = stateManifestState.Actions[0];
+    stateManifestAction.Name.ShouldBe("AddActionSet.Action");
+    stateManifestAction.Method.ShouldBe("Add");
+    stateManifestAction.CatalogName.ShouldBe("Counter.Add");
+    stateManifestAction.Tracked.ShouldBeTrue();
+    stateManifestAction.Parameters.ShouldBe([new StateManifestParameter("Amount", "int", null, true), new StateManifestParameter("Note", "string", "\"x\"", false)]);
 
-    manifest.States[1].CloneKind.ShouldBe("cloneable");
-    manifest.States[1].Actions.ShouldBeEmpty();
+    stateManifest.States[1].CloneKind.ShouldBe("cloneable");
+    stateManifest.States[1].Actions.ShouldBeEmpty();
   }
 
   public static void Given_Newer_Version_With_Unknown_Fields()
   {
-    StateManifest manifest = StateManifest.Parse
+    StateManifest stateManifest = StateManifest.Parse
     (
       """{"version":2,"assembly":"A","extra":1,"states":[{"type":"A.S","name":"S","future":{},"actions":[{"type":"A.S+XActionSet+Action","name":"XActionSet.Action"}]}]}"""
     );
 
-    manifest.Version.ShouldBe(2);
-    StateManifestAction action = manifest.States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
-    action.Method.ShouldBeNull();
-    action.Parameters.ShouldBeEmpty();
-    action.Tracked.ShouldBeFalse();
+    stateManifest.Version.ShouldBe(2);
+    StateManifestAction stateManifestAction = stateManifest.States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
+    stateManifestAction.Method.ShouldBeNull();
+    stateManifestAction.Parameters.ShouldBeEmpty();
+    stateManifestAction.Tracked.ShouldBeFalse();
   }
 
   public static void Given_Not_A_Manifest_Throws()
@@ -204,63 +206,62 @@ public class Should_Read_Manifest
 
   public static void Given_Non_Object_Array_Items_Skips_Them()
   {
-    StateManifest manifest = StateManifest.Parse
+    StateManifest stateManifest = StateManifest.Parse
     (
       """{"version":1,"assembly":"App","states":[1,"x",null,[],{"type":"App.S","name":"S","clone":"generated","actions":[true,{"type":"App.S+A","name":"A","parameters":[2,{"name":"p","type":"int","required":true}]}]}]}"""
     );
 
-    manifest.States.Count.ShouldBe(1);
-    manifest.States[0].Name.ShouldBe("S");
-    manifest.States[0].Actions.Count.ShouldBe(1);
-    manifest.States[0].Actions[0].Parameters.Count.ShouldBe(1);
-    manifest.States[0].Actions[0].Parameters[0].Required.ShouldBeTrue();
+    stateManifest.States.Count.ShouldBe(1);
+    stateManifest.States[0].Name.ShouldBe("S");
+    stateManifest.States[0].Actions.Count.ShouldBe(1);
+    stateManifest.States[0].Actions[0].Parameters.Count.ShouldBe(1);
+    stateManifest.States[0].Actions[0].Parameters[0].Required.ShouldBeTrue();
   }
 
   public static void Given_Non_Array_Collections_Reads_Them_As_Empty()
   {
-    StateManifest manifest = StateManifest.Parse("""{"version":1,"states":{"type":"App.S"}}""");
-    manifest.States.ShouldBeEmpty();
-    manifest.AssemblyName.ShouldBe("");
+    StateManifest stateManifest = StateManifest.Parse("""{"version":1,"states":{"type":"App.S"}}""");
+    stateManifest.States.ShouldBeEmpty();
+    stateManifest.AssemblyName.ShouldBe("");
   }
 
   public static void Given_Loaded_Assembly()
   {
-    (_, Compilation output) = ManifestSources.Run(ManifestSources.Counter);
-    byte[] image = ManifestSources.Emit(output);
+    (_, Compilation compilation) = ManifestSources.Run(ManifestSources.Counter);
+    byte[] image = ManifestSources.Emit(compilation);
 
-    AssemblyLoadContext context = new("manifest-round-trip", isCollectible: true);
+    AssemblyLoadContext assemblyLoadContext = new("manifest-round-trip", isCollectible: true);
     try
     {
-      Assembly loaded = context.LoadFromStream(new MemoryStream(image));
-      StateManifest manifest = StateManifest.FromAssembly(loaded).ShouldNotBeNull();
-      manifest.Json.ShouldBe(ManifestSources.ExpectedJson);
-      manifest.States.Select(state => state.Type).ShouldBe(["App.Counter.CounterState", "App.Counter.EmptyState"]);
-      loaded.GetType(manifest.States[0].Type).ShouldNotBeNull();
-      loaded.GetType(manifest.States[0].Actions[0].Type).ShouldNotBeNull();
+      Assembly loadedAssembly = assemblyLoadContext.LoadFromStream(new MemoryStream(image));
+      StateManifest stateManifest = StateManifest.FromAssembly(loadedAssembly).ShouldNotBeNull();
+      stateManifest.Json.ShouldBe(ManifestSources.ExpectedJson);
+      stateManifest.States.Select(state => state.Type).ShouldBe(["App.Counter.CounterState", "App.Counter.EmptyState"]);
+      loadedAssembly.GetType(stateManifest.States[0].Type).ShouldNotBeNull();
+      loadedAssembly.GetType(stateManifest.States[0].Actions[0].Type).ShouldNotBeNull();
     }
     finally
     {
-      context.Unload();
+      assemblyLoadContext.Unload();
     }
   }
 
   public static void Given_Assembly_Without_States() =>
     StateManifest.FromAssembly(typeof(Should_Read_Manifest).Assembly).ShouldBeNull();
 
-  // What a consumer analyzer (for example an architecture coverage check) does: read the attribute from metadata.
   public static void Given_Referenced_Assembly_Metadata()
   {
-    (_, Compilation output) = ManifestSources.Run(ManifestSources.Counter);
-    MetadataReference reference = MetadataReference.CreateFromImage(ManifestSources.Emit(output));
+    (_, Compilation compilation) = ManifestSources.Run(ManifestSources.Counter);
+    MetadataReference metadataReference = MetadataReference.CreateFromImage(ManifestSources.Emit(compilation));
 
-    CSharpCompilation consumer = GeneratorTestHost.CreateCompilation("namespace Consumer; public static class C { }", "Consumer")
-      .AddReferences(reference);
-    IAssemblySymbol referenced = (IAssemblySymbol)consumer.GetAssemblyOrModuleSymbol(reference).ShouldNotBeNull();
+    CSharpCompilation consumerCSharpCompilation = GeneratorTestHost.CreateCompilation("namespace Consumer; public static class C { }", "Consumer")
+      .AddReferences(metadataReference);
+    IAssemblySymbol assemblySymbol = (IAssemblySymbol)consumerCSharpCompilation.GetAssemblyOrModuleSymbol(metadataReference).ShouldNotBeNull();
 
-    AttributeData attribute = referenced.GetAttributes()
+    AttributeData attributeData = assemblySymbol.GetAttributes()
       .Single(data => data.AttributeClass?.ToDisplayString() == ManifestEmitter.AttributeMetadataName);
-    attribute.ConstructorArguments[0].Value.ShouldBe(StateManifest.CurrentVersion);
-    string json = (string)attribute.ConstructorArguments[1].Value!;
+    attributeData.ConstructorArguments[0].Value.ShouldBe(StateManifest.CurrentVersion);
+    string json = (string)attributeData.ConstructorArguments[1].Value!;
     StateManifest.Parse(json).States.Select(state => state.Name).ShouldBe(["CounterState", "EmptyState"]);
   }
 }

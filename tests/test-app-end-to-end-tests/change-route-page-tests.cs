@@ -5,6 +5,14 @@
 #region Design
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode.
+
+// Navigate to the Change Route page
+// Define the locators for the change route button
+// Validate Server Side
+// Reload
+// Validate in Wasm
+// Click the change route button
+// Validate that the route changes to the home page
 #endregion
 
 namespace ChangeRoutePageTests;
@@ -20,25 +28,20 @@ public class ChangeRouteTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl();
 
-    // Navigate to the Change Route page
     await Page.GotoAsync($"{SutBaseUrl}/ChangeRoutePage");
 
-    // Define the locators for the change route button
     ChangeRouteButtonLocator = Page.Locator("[data-qa='change-route-button']");
   }
 
   [TestMethod]
   public async Task TestChangeRoute()
   {
-    // Validate Server Side
     await ValidateChangeRoute(RenderModes.Server);
 
-    // Reload
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
     await Page.GotoAsync($"{SutBaseUrl}/ChangeRoutePage");
     
-    // Validate in Wasm
     await ValidateChangeRoute(RenderModes.Wasm);
   }
 
@@ -46,10 +49,8 @@ public class ChangeRouteTests : PageTest
   {
     await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
 
-    // Click the change route button
     await ChangeRouteButtonLocator.ClickAsync();
 
-    // Validate that the route changes to the home page
     await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/");
   }
 }

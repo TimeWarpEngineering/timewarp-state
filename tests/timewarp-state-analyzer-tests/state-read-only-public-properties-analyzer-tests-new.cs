@@ -28,14 +28,14 @@ public class Should_Not_Trigger_TWS0012
       }
       """;
 
-    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = TestCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
-    AnalyzerReference.AddReferences(analyzerTest);
-    await analyzerTest.RunAsync();
+    AnalyzerReference.AddReferences(analyzerTestCSharpAnalyzerTest);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -55,11 +55,11 @@ public class Should_Trigger_TWS0012
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
+    DiagnosticResult diagnosticResult = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
       .WithSpan(5, 14, 5, 28)
       .WithArguments("PublicProperty");
 
-    await Run(TestCode, expectedDiagnostic);
+    await Run(TestCode, diagnosticResult);
   }
 
   public static async Task Given_TimeWarpState_WithProtectedSetter()
@@ -76,11 +76,11 @@ public class Should_Trigger_TWS0012
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
+    DiagnosticResult diagnosticResult = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
       .WithSpan(5, 14, 5, 19)
       .WithArguments("Value");
 
-    await Run(TestCode, expectedDiagnostic);
+    await Run(TestCode, diagnosticResult);
   }
 
   public static async Task Given_PartialTimeWarpState_ReportsOnce()
@@ -102,24 +102,24 @@ public class Should_Trigger_TWS0012
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
+    DiagnosticResult diagnosticResult = new DiagnosticResult("TWS0012", DiagnosticSeverity.Error)
       .WithSpan(5, 14, 5, 28)
       .WithArguments("PublicProperty");
 
-    await Run(TestCode, expectedDiagnostic);
+    await Run(TestCode, diagnosticResult);
   }
 
-  private static async Task Run(string testCode, DiagnosticResult expectedDiagnostic)
+  private static async Task Run(string testCode, DiagnosticResult diagnosticResult)
   {
-    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = testCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
-    AnalyzerReference.AddReferences(analyzerTest);
-    await analyzerTest.RunAsync();
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
+    AnalyzerReference.AddReferences(analyzerTestCSharpAnalyzerTest);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -181,22 +181,22 @@ public class Should_Allow_Init_Internal_And_Positional_Properties
 
   private static async Task RunWithoutDiagnostics(string testCode)
   {
-    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = testCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
-    AnalyzerReference.AddReferences(analyzerTest);
-    await analyzerTest.RunAsync();
+    AnalyzerReference.AddReferences(analyzerTestCSharpAnalyzerTest);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
 file static class AnalyzerReference
 {
-  public static void AddReferences(CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTest)
+  public static void AddReferences(CSharpAnalyzerTest<StateReadOnlyPublicPropertiesAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest)
   {
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(@"TimeWarp.State.dll"));
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(@"TimeWarp.Mediator.dll"));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(@"TimeWarp.State.dll"));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(@"TimeWarp.Mediator.dll"));
   }
 }

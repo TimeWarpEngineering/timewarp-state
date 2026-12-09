@@ -7,17 +7,16 @@
 // Sender.Send does not re-enter this behavior. Cached per closed generic.
 // Do not inject TimerState; only Store.GetState assigns Sender. Direct send matches
 // ActiveActionBehavior and forwards the request token.
+
+// Pipeline behavior that resets the activity timers after every non-internal request.
+// Opt-in: the host declares [assembly: MediatorBehavior(typeof(MultiTimerPostProcessor<,>), order: ..., Scope = typeof(ClientPipeline))].
+// IInternalAction requests, including ResetTimersOnActivityActionSet.Action, skip the reset so the nested send does not recurse.
 #endregion
 
 namespace TimeWarp.State.Plus.Features.Timers;
 
 using static TimerState;
 
-/// <summary>
-/// Pipeline behavior that resets the activity timers after every non-internal request.
-/// Opt-in: the host declares <c>[assembly: MediatorBehavior(typeof(MultiTimerPostProcessor&lt;,&gt;), order: ..., Scope = typeof(ClientPipeline))]</c>.
-/// <see cref="IInternalAction"/> requests, including <c>ResetTimersOnActivityActionSet.Action</c>, skip the reset so the nested send does not recurse.
-/// </summary>
 public sealed class MultiTimerPostProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull
 {
@@ -48,7 +47,7 @@ public sealed class MultiTimerPostProcessor<TRequest, TResponse> : IPipelineBeha
       return response;
     }
 
-    Logger.LogDebug(EventIds.MultiTimerPostProcessor_ProcessingRequest, message: "Processing request and checking timers");
+    Logger.LogDebug(EventIds.MultiTimerPostProcessor_ProcessingRequestEventId, message: "Processing request and checking timers");
     await Sender.Send(new ResetTimersOnActivityActionSet.Action(), cancellationToken);
     return response;
   }

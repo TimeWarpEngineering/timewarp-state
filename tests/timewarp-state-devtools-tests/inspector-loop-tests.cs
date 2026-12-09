@@ -14,59 +14,59 @@ public class InspectorLoop_Should
 {
   public static async Task ShowInspectedActionsAndHideItsOwn()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
 
-    HttpResponseMessage first = await client.PostAsJsonAsync
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsJsonAsync
     (
       "/ingest/spans",
       AppSpan("IncrementCount", """{"Count":4}"""),
       SpanIngestJsonContext.Default.SpanIngestDocument
     );
-    first.EnsureSuccessStatusCode();
-    (await first.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
+    httpResponseMessage.EnsureSuccessStatusCode();
+    (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
 
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    log.Snapshot().Count.ShouldBe(1);
-    log.Snapshot()[0].SnapshotJson.ShouldBe("""{"Count":4}""");
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    inspectorLog.Snapshot().Count.ShouldBe(1);
+    inspectorLog.Snapshot()[0].SnapshotJson.ShouldBe("""{"Count":4}""");
 
-    using IServiceScope scope = factory.Services.CreateScope();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
     await sender.Send(new InspectorState.SetFilterActionSet.Action("count"));
     await sender.Send(new InspectorState.SelectEntryActionSet.Action(1));
     await sender.Send(new InspectorState.NoteDataChangedActionSet.Action());
     await sender.Send(new InspectorState.TogglePauseActionSet.Action());
 
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
-    InspectorState state = store.GetState<InspectorState>();
-    state.Filter.ShouldBe("count");
-    state.Paused.ShouldBeTrue();
-    state.SelectedSequence.ShouldBe(1);
-    Names(log).ShouldBe(["IncrementCount"]);
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
+    InspectorState inspectorState = store.GetState<InspectorState>();
+    inspectorState.Filter.ShouldBe("count");
+    inspectorState.Paused.ShouldBeTrue();
+    inspectorState.SelectedSequence.ShouldBe(1);
+    Names(inspectorLog).ShouldBe(["IncrementCount"]);
 
-    HttpResponseMessage whilePaused = await client.PostAsJsonAsync
+    HttpResponseMessage whilePausedHttpResponseMessage = await httpClient.PostAsJsonAsync
     (
       "/ingest/spans",
       AppSpan("IncrementCount", """{"Count":5}"""),
       SpanIngestJsonContext.Default.SpanIngestDocument
     );
-    whilePaused.EnsureSuccessStatusCode();
-    Names(log).ShouldBe(["IncrementCount"]);
+    whilePausedHttpResponseMessage.EnsureSuccessStatusCode();
+    Names(inspectorLog).ShouldBe(["IncrementCount"]);
 
     await sender.Send(new InspectorState.TogglePauseActionSet.Action());
     store.GetState<InspectorState>().Paused.ShouldBeFalse();
-    Names(log).ShouldBe(["IncrementCount", "IncrementCount"]);
+    Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
 
-    HttpResponseMessage inspectorSpan = await client.PostAsJsonAsync
+    HttpResponseMessage inspectorSpanHttpResponseMessage = await httpClient.PostAsJsonAsync
     (
       "/ingest/spans",
       InspectorSpan(),
       SpanIngestJsonContext.Default.SpanIngestDocument
     );
-    inspectorSpan.EnsureSuccessStatusCode();
-    (await inspectorSpan.Content.ReadFromJsonAsync<int>()).ShouldBe(0);
-    Names(log).ShouldBe(["IncrementCount", "IncrementCount"]);
-    log.Snapshot().ShouldAllBe(entry => entry.StateTypeName != InspectorCapture.InspectorStateTypeName);
+    inspectorSpanHttpResponseMessage.EnsureSuccessStatusCode();
+    (await inspectorSpanHttpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(0);
+    Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
+    inspectorLog.Snapshot().ShouldAllBe(entry => entry.StateTypeName != InspectorCapture.InspectorStateTypeName);
 
     await sender.Send(new InspectorState.SelectStoreActionSet.Action("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
     store.GetState<InspectorState>().SelectedStoreId.ShouldBe("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -76,24 +76,24 @@ public class InspectorLoop_Should
     store.GetState<InspectorState>().SelectedStoreId.ShouldBe("");
 
     await sender.Send(new InspectorState.ClearLogActionSet.Action());
-    log.Snapshot().ShouldBeEmpty();
+    inspectorLog.Snapshot().ShouldBeEmpty();
     store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
     store.GetState<InspectorState>().SelectedStoreId.ShouldBeNull();
   }
 
   public static void RejectABodyThatIsNotTheDocument()
   {
-    using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    using StringContent content = new("{", System.Text.Encoding.UTF8, "application/json");
-    HttpResponseMessage response = client.PostAsync("/ingest/spans", content).GetAwaiter().GetResult();
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    using StringContent stringContent = new("{", System.Text.Encoding.UTF8, "application/json");
+    HttpResponseMessage httpResponseMessage = httpClient.PostAsync("/ingest/spans", stringContent).GetAwaiter().GetResult();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
   }
 
   public static void RegisterInspectorStateOnlyInTheDevToolsAssembly()
   {
-    IState clone = StateCloneRegistry.Clone(new InspectorState());
-    clone.ShouldBeOfType<InspectorState>();
+    IState state = StateCloneRegistry.Clone(new InspectorState());
+    state.ShouldBeOfType<InspectorState>();
 
     Assembly assembly = typeof(Program).Assembly;
     assembly.GetReferencedAssemblies()
@@ -107,24 +107,24 @@ public class InspectorLoop_Should
 
   public static async Task ToggleFromTheSharedPauseFlag()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
 
-    using IServiceScope tabA = factory.Services.CreateScope();
-    using IServiceScope tabB = factory.Services.CreateScope();
-    ISender<ClientPipeline> senderA = tabA.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    ISender<ClientPipeline> senderB = tabB.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    using IServiceScope tabBServiceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    ISender<ClientPipeline> senderBSender = tabBServiceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
 
-    await senderA.Send(new InspectorState.TogglePauseActionSet.Action());
-    log.IsPaused.ShouldBeTrue();
+    await sender.Send(new InspectorState.TogglePauseActionSet.Action());
+    inspectorLog.IsPaused.ShouldBeTrue();
 
-    await senderB.Send(new InspectorState.TogglePauseActionSet.Action());
-    log.IsPaused.ShouldBeFalse();
-    tabB.ServiceProvider.GetRequiredService<IStore>().GetState<InspectorState>().Paused.ShouldBeFalse();
+    await senderBSender.Send(new InspectorState.TogglePauseActionSet.Action());
+    inspectorLog.IsPaused.ShouldBeFalse();
+    tabBServiceScope.ServiceProvider.GetRequiredService<IStore>().GetState<InspectorState>().Paused.ShouldBeFalse();
   }
 
-  private static List<string> Names(InspectorLog log) =>
-    log.Snapshot().Select(entry => entry.ActionName).ToList();
+  private static List<string> Names(InspectorLog inspectorLog) =>
+    inspectorLog.Snapshot().Select(entry => entry.ActionName).ToList();
 
   private static SpanIngestDocument AppSpan(string actionName, string snapshotJson) =>
     new()
@@ -188,16 +188,16 @@ public class InspectorLoop_Should
 
   private static IReadOnlyList<string> MethodNames(string assemblyPath)
   {
-    using FileStream stream = File.OpenRead(assemblyPath);
-    using PEReader pe = new(stream);
-    MetadataReader reader = pe.GetMetadataReader();
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    using PEReader pePEReader = new(fileStream);
+    MetadataReader metadataReader = pePEReader.GetMetadataReader();
     List<string> names = [];
-    foreach (TypeDefinitionHandle handle in reader.TypeDefinitions)
+    foreach (TypeDefinitionHandle typeDefinitionHandle in metadataReader.TypeDefinitions)
     {
-      TypeDefinition type = reader.GetTypeDefinition(handle);
-      foreach (MethodDefinitionHandle methodHandle in type.GetMethods())
+      TypeDefinition typeDefinition = metadataReader.GetTypeDefinition(typeDefinitionHandle);
+      foreach (MethodDefinitionHandle methodDefinitionHandle in typeDefinition.GetMethods())
       {
-        names.Add(reader.GetString(reader.GetMethodDefinition(methodHandle).Name));
+        names.Add(metadataReader.GetString(metadataReader.GetMethodDefinition(methodDefinitionHandle).Name));
       }
     }
 

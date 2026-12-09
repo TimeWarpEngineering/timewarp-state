@@ -27,12 +27,12 @@ public class Clone_Should
 
     RouteState.Initialize(routeStack);
 
-    RouteState clone = (RouteState)((ICloneable)RouteState).Clone();
+    RouteState routeState = (RouteState)((ICloneable)RouteState).Clone();
 
-    clone.ShouldNotBeSameAs(RouteState);
-    clone.Sender.ShouldBe(RouteState.Sender);
-    clone.Routes.ShouldNotBeNull();
-    clone.Guid.ShouldNotBe(RouteState.Guid);
-    clone.Routes.Select(routeInfo => routeInfo.Url).ShouldBe(RouteState.Routes.Select(routeInfo => routeInfo.Url));
+    routeState.ShouldNotBeSameAs(RouteState);
+    routeState.Sender.ShouldBe(RouteState.Sender);
+    routeState.Routes.ShouldNotBeNull();
+    routeState.Guid.ShouldNotBe(RouteState.Guid);
+    routeState.Routes.Select(routeInfo => routeInfo.Url).ShouldBe(RouteState.Routes.Select(routeInfo => routeInfo.Url));
   }
 }

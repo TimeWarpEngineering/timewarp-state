@@ -6,6 +6,8 @@
 // GuardingNavigationManager runs NotifyLocationChangingAsync inside NavigateTo and skips the URI update when a
 // handler calls PreventNavigation. ReconcileSender can return a completed fault so the location handler's
 // synchronous path is covered. These types stay nested in the test class so the cases are the only public surface.
+
+// The base method throws. This override is what lets RegisterLocationChangingHandler record handlers.
 #endregion
 
 namespace GoBackNavigationCommit_;
@@ -15,23 +17,23 @@ public partial class GoBackNavigationCommit_Should
   private sealed class World
   (
     RouteState routeState,
-    GuardingNavigationManager navigation,
-    ReconcileSender sender,
-    RouteStackLocationReconciler reconciler,
-    TitleJsRuntime js,
-    RouteState.GoBackActionSet.Handler goBack,
-    RouteState.ChangeRouteActionSet.Handler changeRoute,
-    RouteState.PushRouteInfoActionSet.Handler push
+    GuardingNavigationManager guardingNavigationManager,
+    ReconcileSender reconcileSender,
+    RouteStackLocationReconciler routeStackLocationReconciler,
+    TitleJsRuntime titleJsRuntime,
+    RouteState.GoBackActionSet.Handler handler,
+    RouteState.ChangeRouteActionSet.Handler changeRouteHandler,
+    RouteState.PushRouteInfoActionSet.Handler pushHandler
   )
   {
     public RouteState RouteState { get; } = routeState;
-    public GuardingNavigationManager Navigation { get; } = navigation;
-    public ReconcileSender Sender { get; } = sender;
-    public RouteStackLocationReconciler Reconciler { get; } = reconciler;
-    public TitleJsRuntime Js { get; } = js;
-    public RouteState.GoBackActionSet.Handler GoBack { get; } = goBack;
-    public RouteState.ChangeRouteActionSet.Handler ChangeRoute { get; } = changeRoute;
-    public RouteState.PushRouteInfoActionSet.Handler Push { get; } = push;
+    public GuardingNavigationManager NavigationGuardingNavigationManager { get; } = guardingNavigationManager;
+    public ReconcileSender SenderReconcileSender { get; } = reconcileSender;
+    public RouteStackLocationReconciler ReconcilerRouteStackLocationReconciler { get; } = routeStackLocationReconciler;
+    public TitleJsRuntime JsTitleJsRuntime { get; } = titleJsRuntime;
+    public RouteState.GoBackActionSet.Handler GoBackHandler { get; } = handler;
+    public RouteState.ChangeRouteActionSet.Handler ChangeRouteHandler { get; } = changeRouteHandler;
+    public RouteState.PushRouteInfoActionSet.Handler PushHandler { get; } = pushHandler;
   }
 
   private sealed class ReconcileSender : ISender<ClientPipeline>
@@ -40,13 +42,13 @@ public partial class GoBackNavigationCommit_Should
 
     public int Sends { get; private set; }
 
-    public Exception? Fault { get; set; }
+    public Exception? FaultException { get; set; }
 
     public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
     {
-      if (Fault is not null)
+      if (FaultException is not null)
       {
-        return ValueTask.FromException<TResponse>(Fault);
+        return ValueTask.FromException<TResponse>(FaultException);
       }
 
       Dispatch(request, cancellationToken);
@@ -55,9 +57,9 @@ public partial class GoBackNavigationCommit_Should
 
     public ValueTask Send<TRequest>(TRequest request, CancellationToken cancellationToken = default) where TRequest : IRequest
     {
-      if (Fault is not null)
+      if (FaultException is not null)
       {
-        return ValueTask.FromException(Fault);
+        return ValueTask.FromException(FaultException);
       }
 
       Dispatch(request, cancellationToken);
@@ -66,9 +68,9 @@ public partial class GoBackNavigationCommit_Should
 
     public ValueTask<object?> Send(object request, CancellationToken cancellationToken = default)
     {
-      if (Fault is not null)
+      if (FaultException is not null)
       {
-        return ValueTask.FromException<object?>(Fault);
+        return ValueTask.FromException<object?>(FaultException);
       }
 
       Dispatch(request, cancellationToken);
@@ -102,7 +104,6 @@ public partial class GoBackNavigationCommit_Should
 
     protected override void SetNavigationLockState(bool value)
     {
-      // The base method throws. This override is what lets RegisterLocationChangingHandler record handlers.
     }
 
     protected override void NavigateToCore(string uri, bool forceLoad) =>

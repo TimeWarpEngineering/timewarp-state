@@ -10,9 +10,6 @@
 
 namespace TestApp.Client.Integration.Tests.Infrastructure;
 
-/// <summary>
-/// Base class for all tests
-/// </summary>
 public abstract class BaseTest
 {
   private readonly ISender<ClientPipeline> Sender;
@@ -33,9 +30,5 @@ public abstract class BaseTest
 
   protected IServiceProvider ServiceProvider { get; }
 
-  /// <summary>
-  /// Send a request to the TimeWarp.Mediator pipeline
-  /// </summary>
-  /// <param name="request"></param>
   protected async Task Send(IRequest request) => await Sender.Send(request);
 }

@@ -8,6 +8,10 @@
 // Namespace symbols belong to one module, so equality against Thread's namespace misses CancellationTokenSource
 // in the reference pack. A null or polyfill result from GetTypeByMetadataName would also miss ICloneable,
 // ReferenceAssemblyAttribute, and the shared BCL names. An empty metadata name does not call GetTypeByMetadataName.
+
+// IsTupleType is the named-element form, such as (string Name, Item It). TupleUnderlyingType
+// is the System.ValueTuple`N the planner already normalizes away before classification.
+// Non-generic metadata names only. Generic definitions carry an arity the plain name does not.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -37,10 +41,10 @@ internal sealed class StateCloneTypeCatalog
   public StateCloneTypeCatalog(Compilation compilation)
   {
     Compilation = compilation;
-    StateType = Resolve("TimeWarp.State.State`1");
-    JsonIgnoreCondition = Resolve("System.Text.Json.Serialization.JsonIgnoreCondition");
-    NotTest = Resolve("TimeWarp.Fixie.NotTest");
-    NotTestAttribute = Resolve("TimeWarp.Fixie.NotTestAttribute");
+    NamedTypeSymbol = Resolve("TimeWarp.State.State`1");
+    JsonIgnoreConditionNamedTypeSymbol = Resolve("System.Text.Json.Serialization.JsonIgnoreCondition");
+    NotTestNamedTypeSymbol = Resolve("TimeWarp.Fixie.NotTest");
+    NotTestAttributeNamedTypeSymbol = Resolve("TimeWarp.Fixie.NotTestAttribute");
 
     AssignableTypes =
     [
@@ -55,29 +59,29 @@ internal sealed class StateCloneTypeCatalog
       Resolve("System.IServiceProvider")
     ];
 
-    NonGenericEqualityComparer = Resolve("System.Collections.IEqualityComparer");
-    NonGenericComparer = Resolve("System.Collections.IComparer");
-    GenericEqualityComparer = Resolve("System.Collections.Generic.IEqualityComparer`1");
-    GenericComparer = Resolve("System.Collections.Generic.IComparer`1");
-    Enumerable = Resolve("System.Collections.Generic.IEnumerable`1");
-    Dictionary = Resolve("System.Collections.Generic.IDictionary`2");
-    ReadOnlyDictionary = Resolve("System.Collections.Generic.IReadOnlyDictionary`2");
+    NonGenericEqualityComparerNamedTypeSymbol = Resolve("System.Collections.IEqualityComparer");
+    NonGenericComparerNamedTypeSymbol = Resolve("System.Collections.IComparer");
+    GenericEqualityComparerNamedTypeSymbol = Resolve("System.Collections.Generic.IEqualityComparer`1");
+    GenericComparerNamedTypeSymbol = Resolve("System.Collections.Generic.IComparer`1");
+    EnumerableNamedTypeSymbol = Resolve("System.Collections.Generic.IEnumerable`1");
+    DictionaryNamedTypeSymbol = Resolve("System.Collections.Generic.IDictionary`2");
+    ReadOnlyDictionaryNamedTypeSymbol = Resolve("System.Collections.Generic.IReadOnlyDictionary`2");
 
     InterfaceKinds = BuildInterfaceKinds();
     ConcreteKinds = BuildConcreteKinds();
   }
 
-  public INamedTypeSymbol? StateType { get; }
-  public INamedTypeSymbol? JsonIgnoreCondition { get; }
-  public INamedTypeSymbol? NotTest { get; }
-  public INamedTypeSymbol? NotTestAttribute { get; }
-  public INamedTypeSymbol? NonGenericEqualityComparer { get; }
-  public INamedTypeSymbol? NonGenericComparer { get; }
-  public INamedTypeSymbol? GenericEqualityComparer { get; }
-  public INamedTypeSymbol? GenericComparer { get; }
-  public INamedTypeSymbol? Enumerable { get; }
-  public INamedTypeSymbol? Dictionary { get; }
-  public INamedTypeSymbol? ReadOnlyDictionary { get; }
+  public INamedTypeSymbol? NamedTypeSymbol { get; }
+  public INamedTypeSymbol? JsonIgnoreConditionNamedTypeSymbol { get; }
+  public INamedTypeSymbol? NotTestNamedTypeSymbol { get; }
+  public INamedTypeSymbol? NotTestAttributeNamedTypeSymbol { get; }
+  public INamedTypeSymbol? NonGenericEqualityComparerNamedTypeSymbol { get; }
+  public INamedTypeSymbol? NonGenericComparerNamedTypeSymbol { get; }
+  public INamedTypeSymbol? GenericEqualityComparerNamedTypeSymbol { get; }
+  public INamedTypeSymbol? GenericComparerNamedTypeSymbol { get; }
+  public INamedTypeSymbol? EnumerableNamedTypeSymbol { get; }
+  public INamedTypeSymbol? DictionaryNamedTypeSymbol { get; }
+  public INamedTypeSymbol? ReadOnlyDictionaryNamedTypeSymbol { get; }
   public INamedTypeSymbol?[] AssignableTypes { get; }
   public (INamedTypeSymbol? Definition, CollectionKind Kind)[] InterfaceKinds { get; }
   public (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName)[] ConcreteKinds { get; }
@@ -89,32 +93,32 @@ internal sealed class StateCloneTypeCatalog
       return null;
     }
 
-    if (ByMetadataName.TryGetValue(metadataName, out INamedTypeSymbol? cached))
+    if (ByMetadataName.TryGetValue(metadataName, out INamedTypeSymbol? namedTypeSymbol))
     {
-      return cached;
+      return namedTypeSymbol;
     }
 
-    INamedTypeSymbol? symbol = Compilation.GetTypeByMetadataName(metadataName);
-    ByMetadataName.Add(metadataName, symbol);
-    return symbol;
+    INamedTypeSymbol? symbolNamedTypeSymbol = Compilation.GetTypeByMetadataName(metadataName);
+    ByMetadataName.Add(metadataName, symbolNamedTypeSymbol);
+    return symbolNamedTypeSymbol;
   }
 
-  public bool SymbolEquals(INamedTypeSymbol type, string metadataName)
+  public bool SymbolEquals(INamedTypeSymbol namedTypeSymbol, string metadataName)
   {
     if (string.IsNullOrEmpty(metadataName))
     {
       return false;
     }
 
-    INamedTypeSymbol? definition = Resolve(metadataName);
-    return definition is not null && SymbolEqualityComparer.Default.Equals(type, definition);
+    INamedTypeSymbol? definitionNamedTypeSymbol = Resolve(metadataName);
+    return definitionNamedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(namedTypeSymbol, definitionNamedTypeSymbol);
   }
 
-  public bool IsSharedNamedType(ITypeSymbol type)
+  public bool IsSharedNamedType(ITypeSymbol typeSymbol)
   {
     foreach (string metadataName in SharedMetadataNames)
     {
-      if (HasMetadataName(type, metadataName))
+      if (HasMetadataName(typeSymbol, metadataName))
       {
         return true;
       }
@@ -123,12 +127,12 @@ internal sealed class StateCloneTypeCatalog
     return false;
   }
 
-  public static bool HasReferenceAssemblyAttribute(IAssemblySymbol assembly)
+  public static bool HasReferenceAssemblyAttribute(IAssemblySymbol assemblySymbol)
   {
-    foreach (AttributeData attribute in assembly.GetAttributes())
+    foreach (AttributeData attributeData in assemblySymbol.GetAttributes())
     {
-      if (attribute.AttributeClass is { } attributeClass
-          && HasMetadataName(attributeClass, "System.Runtime.CompilerServices.ReferenceAssemblyAttribute"))
+      if (attributeData.AttributeClass is { } namedTypeSymbol
+          && HasMetadataName(namedTypeSymbol, "System.Runtime.CompilerServices.ReferenceAssemblyAttribute"))
       {
         return true;
       }
@@ -137,12 +141,12 @@ internal sealed class StateCloneTypeCatalog
     return false;
   }
 
-  public bool ImplementsICloneable(ITypeSymbol type)
+  public bool ImplementsICloneable(ITypeSymbol typeSymbol)
   {
-    foreach (INamedTypeSymbol implemented in type.AllInterfaces)
+    foreach (INamedTypeSymbol namedTypeSymbol in typeSymbol.AllInterfaces)
     {
-      if (HasMetadataName(implemented, "System.ICloneable")
-          || HasMetadataName(implemented.OriginalDefinition, "System.ICloneable"))
+      if (HasMetadataName(namedTypeSymbol, "System.ICloneable")
+          || HasMetadataName(namedTypeSymbol.OriginalDefinition, "System.ICloneable"))
       {
         return true;
       }
@@ -151,27 +155,24 @@ internal sealed class StateCloneTypeCatalog
     return false;
   }
 
-  // IsTupleType is the named-element form, such as (string Name, Item It). TupleUnderlyingType
-  // is the System.ValueTuple`N the planner already normalizes away before classification.
-  public bool IsValueTuple(INamedTypeSymbol type)
+  public bool IsValueTuple(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.IsTupleType)
+    if (namedTypeSymbol.IsTupleType)
     {
       return true;
     }
 
-    return type.IsValueType
-      && type.Arity > 0
-      && type.Name == "ValueTuple"
-      && InNamespace(type.ContainingNamespace, "System");
+    return namedTypeSymbol.IsValueType
+      && namedTypeSymbol.Arity > 0
+      && namedTypeSymbol.Name == "ValueTuple"
+      && InNamespace(namedTypeSymbol.ContainingNamespace, "System");
   }
 
-  public bool InThreadingNamespace(ITypeSymbol type) =>
-    InNamespace(type.ContainingNamespace, "System.Threading")
-    || InNamespace(type.ContainingNamespace, "System.Threading.Tasks");
+  public bool InThreadingNamespace(ITypeSymbol typeSymbol) =>
+    InNamespace(typeSymbol.ContainingNamespace, "System.Threading")
+    || InNamespace(typeSymbol.ContainingNamespace, "System.Threading.Tasks");
 
-  // Non-generic metadata names only. Generic definitions carry an arity the plain name does not.
-  public static bool HasMetadataName(ITypeSymbol type, string metadataName)
+  public static bool HasMetadataName(ITypeSymbol typeSymbol, string metadataName)
   {
     if (string.IsNullOrEmpty(metadataName))
     {
@@ -180,13 +181,13 @@ internal sealed class StateCloneTypeCatalog
 
     int dot = metadataName.LastIndexOf('.');
     string name = dot < 0 ? metadataName : metadataName.Substring(dot + 1);
-    if (type.Name != name || type is INamedTypeSymbol { Arity: > 0 })
+    if (typeSymbol.Name != name || typeSymbol is INamedTypeSymbol { Arity: > 0 })
     {
       return false;
     }
 
     string dottedNamespace = dot < 0 ? string.Empty : metadataName.Substring(0, dot);
-    return InNamespace(type.ContainingNamespace, dottedNamespace);
+    return InNamespace(typeSymbol.ContainingNamespace, dottedNamespace);
   }
 
   public static bool InNamespace(INamespaceSymbol? namespaceSymbol, string dottedNamespace)
@@ -202,26 +203,26 @@ internal sealed class StateCloneTypeCatalog
     }
 
     int end = dottedNamespace.Length;
-    INamespaceSymbol current = namespaceSymbol;
+    INamespaceSymbol currentNamespaceSymbol = namespaceSymbol;
     while (end > 0)
     {
-      if (current.IsGlobalNamespace)
+      if (currentNamespaceSymbol.IsGlobalNamespace)
       {
         return false;
       }
 
       int start = dottedNamespace.LastIndexOf('.', end - 1);
       int segmentStart = start + 1;
-      if (!current.Name.AsSpan().Equals(dottedNamespace.AsSpan(segmentStart, end - segmentStart), StringComparison.Ordinal))
+      if (!currentNamespaceSymbol.Name.AsSpan().Equals(dottedNamespace.AsSpan(segmentStart, end - segmentStart), StringComparison.Ordinal))
       {
         return false;
       }
 
       end = start;
-      current = current.ContainingNamespace;
+      currentNamespaceSymbol = currentNamespaceSymbol.ContainingNamespace;
     }
 
-    return current.IsGlobalNamespace;
+    return currentNamespaceSymbol.IsGlobalNamespace;
   }
 
   private (INamedTypeSymbol? Definition, CollectionKind Kind)[] BuildInterfaceKinds() =>
@@ -265,6 +266,6 @@ internal sealed class StateCloneTypeCatalog
     Entry("System.Collections.Frozen.FrozenSet`1", CollectionKind.FrozenSet)
   ];
 
-  private (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName) Entry(string metadataName, CollectionKind kind) =>
-    (Resolve(metadataName), kind, metadataName);
+  private (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName) Entry(string metadataName, CollectionKind collectionKind) =>
+    (Resolve(metadataName), collectionKind, metadataName);
 }

@@ -9,20 +9,17 @@
 // The attribute wins over IgnoreDataMember, NonSerialized, and JsonIgnore. Those attributes govern
 // serialization; they do not null a member that is also marked [CloneShared].
 // Construction passes default arguments, so a service parameter must accept null.
+
+// Copies this field or auto-property by reference when the state is cloned.
+// The generated clone assigns the member from the source and does not walk its type.
+// Use this for an injected service such as ILogger<T>, HttpClient,
+// NavigationManager, or IJSRuntime. Construction passes default for each
+// parameter, so a constructor that takes the service must accept null; the member is assigned
+// after construction. IgnoreDataMember, NonSerialized, and JsonIgnore leave
+// the constructor value. When a member has both, CloneSharedAttribute wins for cloning.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Copies this field or auto-property by reference when the state is cloned.
-/// </summary>
-/// <remarks>
-/// The generated clone assigns the member from the source and does not walk its type.
-/// Use this for an injected service such as <c>ILogger&lt;T&gt;</c>, <c>HttpClient</c>,
-/// <c>NavigationManager</c>, or <c>IJSRuntime</c>. Construction passes <c>default</c> for each
-/// parameter, so a constructor that takes the service must accept null; the member is assigned
-/// after construction. <c>IgnoreDataMember</c>, <c>NonSerialized</c>, and <c>JsonIgnore</c> leave
-/// the constructor value. When a member has both, <see cref="CloneSharedAttribute"/> wins for cloning.
-/// </remarks>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = false, AllowMultiple = false)]
 public sealed class CloneSharedAttribute : Attribute;

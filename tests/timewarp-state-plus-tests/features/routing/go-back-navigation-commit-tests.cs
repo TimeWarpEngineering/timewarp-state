@@ -28,20 +28,20 @@ public partial class GoBackNavigationCommit_Should
     string[] titlesBefore = Titles(world.RouteState);
     string[] during = [];
 
-    using IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       during = Urls(world.RouteState);
       context.PreventNavigation();
       return ValueTask.CompletedTask;
     });
 
-    await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+    await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
 
     during.ShouldBe([UrlC, UrlB, UrlA]);
-    world.Navigation.Uri.ShouldBe(UrlC);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlC);
     Urls(world.RouteState).ShouldBe(urlsBefore);
     Titles(world.RouteState).ShouldBe(titlesBefore);
-    world.Sender.Sends.ShouldBe(0);
+    world.SenderReconcileSender.Sends.ShouldBe(0);
   }
 
   public async Task Leave_Truncates_To_The_Target_And_PushRouteInfo_Sets_The_Title()
@@ -50,17 +50,17 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       during = Urls(world.RouteState);
       return ValueTask.CompletedTask;
     });
 
-    await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+    await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
     await PushAsync(world, UrlB, "B rendered");
 
     during.ShouldBe([UrlC, UrlB, UrlA]);
-    world.Navigation.Uri.ShouldBe(UrlB);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlB);
     Urls(world.RouteState).ShouldBe([UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["B rendered", "A"]);
   }
@@ -81,21 +81,21 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    using (IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       context.PreventNavigation();
       return ValueTask.CompletedTask;
     }))
     {
-      await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+      await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
     }
 
-    world.Navigation.Uri.ShouldBe(UrlC);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlC);
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
 
-    await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+    await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
 
-    world.Navigation.Uri.ShouldBe(UrlB);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlB);
     Urls(world.RouteState).ShouldBe([UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["B", "A"]);
   }
@@ -105,18 +105,18 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    using (IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       context.PreventNavigation();
       return ValueTask.CompletedTask;
     }))
     {
-      await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+      await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
     }
 
-    await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
+    await world.ChangeRouteHandler.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
 
-    world.Navigation.Uri.ShouldBe(UrlD);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlD);
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
   }
@@ -126,8 +126,8 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlB);
     Seed(world.RouteState, Info(UrlA, "Kept"), Info(UrlB, "Current"));
 
-    world.Navigation.SetUri(UrlA);
-    world.Navigation.RaiseLocationChanged();
+    world.NavigationGuardingNavigationManager.SetUri(UrlA);
+    world.NavigationGuardingNavigationManager.RaiseLocationChanged();
 
     Urls(world.RouteState).ShouldBe([UrlA]);
     Titles(world.RouteState).ShouldBe(["Kept"]);
@@ -138,7 +138,7 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlA);
     await PushAsync(world, UrlA, "Kept");
 
-    world.Navigation.RaiseLocationChanged();
+    world.NavigationGuardingNavigationManager.RaiseLocationChanged();
 
     Urls(world.RouteState).ShouldBe([UrlA]);
     Titles(world.RouteState).ShouldBe(["Kept"]);
@@ -150,20 +150,20 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       during = Urls(world.RouteState);
       context.PreventNavigation();
       return ValueTask.CompletedTask;
     });
 
-    await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
+    await world.ChangeRouteHandler.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
 
     during.ShouldBe([UrlC, UrlB, UrlA]);
-    world.Navigation.Uri.ShouldBe(UrlC);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlC);
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
-    world.Sender.Sends.ShouldBe(0);
+    world.SenderReconcileSender.Sends.ShouldBe(0);
   }
 
   public async Task ChangeRoute_Keeps_The_Current_Stack_When_The_Committed_Url_Is_New()
@@ -172,16 +172,16 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable registration = world.Navigation.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
     {
       during = Urls(world.RouteState);
       return ValueTask.CompletedTask;
     });
 
-    await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
+    await world.ChangeRouteHandler.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
 
     during.ShouldBe([UrlC, UrlB, UrlA]);
-    world.Navigation.Uri.ShouldBe(UrlD);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlD);
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
   }
@@ -191,8 +191,8 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    world.Navigation.SetUri(UrlD);
-    world.Navigation.RaiseLocationChanged();
+    world.NavigationGuardingNavigationManager.SetUri(UrlD);
+    world.NavigationGuardingNavigationManager.RaiseLocationChanged();
 
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
@@ -211,17 +211,17 @@ public partial class GoBackNavigationCommit_Should
 
   public void LocationChanged_Logs_A_Fault_From_A_Completed_Send()
   {
-    CapturingLogger logger = new();
-    World world = CreateWorld(UrlC, logger);
+    CapturingLogger capturingLogger = new();
+    World world = CreateWorld(UrlC, capturingLogger);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
-    InvalidOperationException fault = new("reconcile failed");
-    world.Sender.Fault = fault;
+    InvalidOperationException invalidOperationException = new("reconcile failed");
+    world.SenderReconcileSender.FaultException = invalidOperationException;
 
-    Should.NotThrow(() => world.Navigation.RaiseLocationChanged());
+    Should.NotThrow(() => world.NavigationGuardingNavigationManager.RaiseLocationChanged());
 
     Urls(world.RouteState).ShouldBe([UrlC, UrlB, UrlA]);
     Titles(world.RouteState).ShouldBe(["C", "B", "A"]);
-    logger.Exceptions.ShouldBe([fault]);
+    capturingLogger.Exceptions.ShouldBe([invalidOperationException]);
   }
 
   public async Task Leave_Clamps_To_The_Root_When_The_Amount_Exceeds_The_Stack()
@@ -229,44 +229,44 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(amount: 10), CancellationToken.None);
+    await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(amount: 10), CancellationToken.None);
 
-    world.Navigation.Uri.ShouldBe(UrlA);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlA);
     Urls(world.RouteState).ShouldBe([UrlA]);
     Titles(world.RouteState).ShouldBe(["A"]);
   }
 
   public void Routing_Registration_Subscribes_Before_Navigation_And_Dispose_Unsubscribes()
   {
-    GuardingNavigationManager navigation = new(UrlC);
-    ReconcileSender sender = new();
-    ServiceCollection services = new();
-    services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-    services.AddSingleton<NavigationManager>(navigation);
-    services.AddSingleton<ISender<ClientPipeline>>(sender);
-    services.AddTimeWarpStateRouting();
+    GuardingNavigationManager guardingNavigationManager = new(UrlC);
+    ReconcileSender reconcileSender = new();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+    serviceCollection.AddSingleton<NavigationManager>(guardingNavigationManager);
+    serviceCollection.AddSingleton<ISender<ClientPipeline>>(reconcileSender);
+    serviceCollection.AddTimeWarpStateRouting();
 
-    ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope scope = provider.CreateScope();
-    RouteState routeState = scope.ServiceProvider.GetRequiredService<RouteState>();
+    ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    RouteState routeState = serviceScope.ServiceProvider.GetRequiredService<RouteState>();
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
-    sender.Handler = new RouteState.ReconcileRouteStackActionSet.Handler(store);
+    reconcileSender.Handler = new RouteState.ReconcileRouteStackActionSet.Handler(store);
     Seed(routeState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    navigation.NavigateTo(UrlA);
+    guardingNavigationManager.NavigateTo(UrlA);
 
-    navigation.Uri.ShouldBe(UrlA);
+    guardingNavigationManager.Uri.ShouldBe(UrlA);
     Urls(routeState).ShouldBe([UrlA]);
     Titles(routeState).ShouldBe(["A"]);
-    sender.Sends.ShouldBe(1);
+    reconcileSender.Sends.ShouldBe(1);
 
-    scope.Dispose();
-    navigation.NavigateTo(UrlB);
+    serviceScope.Dispose();
+    guardingNavigationManager.NavigateTo(UrlB);
 
-    sender.Sends.ShouldBe(1);
+    reconcileSender.Sends.ShouldBe(1);
     Urls(routeState).ShouldBe([UrlA]);
-    provider.Dispose();
+    serviceProvider.Dispose();
   }
 
   private static async Task<(string[] Urls, string[] Titles)> RunNewUrlOrderAsync(bool locationChangedFirst)
@@ -276,13 +276,13 @@ public partial class GoBackNavigationCommit_Should
 
     if (locationChangedFirst)
     {
-      await world.ChangeRoute.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
+      await world.ChangeRouteHandler.Handle(new RouteState.ChangeRouteActionSet.Action(UrlD), CancellationToken.None);
       await PushAsync(world, UrlD, "D rendered");
     }
     else
     {
       await PushAsync(world, UrlD, "D rendered");
-      world.Navigation.RaiseLocationChanged();
+      world.NavigationGuardingNavigationManager.RaiseLocationChanged();
     }
 
     return (Urls(world.RouteState), Titles(world.RouteState));
@@ -295,13 +295,13 @@ public partial class GoBackNavigationCommit_Should
 
     if (locationChangedFirst)
     {
-      await world.GoBack.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+      await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
       await PushAsync(world, UrlB, "B rendered");
     }
     else
     {
       await PushAsync(world, UrlB, "B rendered");
-      world.Navigation.RaiseLocationChanged();
+      world.NavigationGuardingNavigationManager.RaiseLocationChanged();
     }
 
     return (Urls(world.RouteState), Titles(world.RouteState));
@@ -309,9 +309,9 @@ public partial class GoBackNavigationCommit_Should
 
   private static async Task PushAsync(World world, string url, string title)
   {
-    world.Navigation.SetUri(url);
-    world.Js.Title = title;
-    await world.Push.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
+    world.NavigationGuardingNavigationManager.SetUri(url);
+    world.JsTitleJsRuntime.Title = title;
+    await world.PushHandler.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
   }
 
   private static World CreateWorld(string currentUri, ILogger<RouteStackLocationReconciler>? logger = null)
@@ -320,32 +320,32 @@ public partial class GoBackNavigationCommit_Should
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
 
-    GuardingNavigationManager navigation = new(currentUri);
-    ReconcileSender sender = new();
-    sender.Handler = new RouteState.ReconcileRouteStackActionSet.Handler(store);
-    RouteStackLocationReconciler reconciler = new
+    GuardingNavigationManager guardingNavigationManager = new(currentUri);
+    ReconcileSender reconcileSender = new();
+    reconcileSender.Handler = new RouteState.ReconcileRouteStackActionSet.Handler(store);
+    RouteStackLocationReconciler routeStackLocationReconciler = new
     (
-      navigation,
-      sender,
+      guardingNavigationManager,
+      reconcileSender,
       logger ?? NullLogger<RouteStackLocationReconciler>.Instance
     );
-    TitleJsRuntime jsRuntime = new();
+    TitleJsRuntime titleJsRuntime = new();
 
     return new World
     (
       routeState,
-      navigation,
-      sender,
-      reconciler,
-      jsRuntime,
-      new RouteState.GoBackActionSet.Handler(store, navigation),
+      guardingNavigationManager,
+      reconcileSender,
+      routeStackLocationReconciler,
+      titleJsRuntime,
+      new RouteState.GoBackActionSet.Handler(store, guardingNavigationManager),
       new RouteState.ChangeRouteActionSet.Handler
       (
         store,
-        navigation,
+        guardingNavigationManager,
         NullLogger<RouteState.ChangeRouteActionSet.Handler>.Instance
       ),
-      new RouteState.PushRouteInfoActionSet.Handler(navigation, jsRuntime, store)
+      new RouteState.PushRouteInfoActionSet.Handler(guardingNavigationManager, titleJsRuntime, store)
     );
   }
 

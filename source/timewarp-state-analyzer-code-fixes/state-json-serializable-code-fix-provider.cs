@@ -12,6 +12,14 @@
 // With no context, the fix adds state-json-context.cs (kebab-case, TimeWarp convention) beside the state's file,
 // declaring internal sealed partial StateJsonContext in the state's namespace. Wiring it as TypeInfoResolver stays the
 // developer's one line in AddTimeWarpState; the generated summary says so.
+
+// Batch fixing would race one edit per state against the same context declaration.
+// generated (for example the System.Text.Json half of the partial)
+// The declaration's leading trivia (doc comment, indentation) moves to the new first line.
+// A public state gets a public context so a host project (hosted WASM server, Auto/prerender server) can wire it as
+// TypeInfoResolver. A non-public state keeps the context internal: a public context exposing JsonTypeInfo for an
+// internal type would not compile.
+// Shorten typeof(global::Ns.State) to what the new file's namespace allows.
 #endregion
 
 namespace TimeWarp.State.Analyzer.CodeFixes;
@@ -27,49 +35,48 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
 
   public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(StateJsonSerializableAnalyzer.DiagnosticId);
 
-  // Batch fixing would race one edit per state against the same context declaration.
   public override FixAllProvider? GetFixAllProvider() => null;
 
   public override async Task RegisterCodeFixesAsync(CodeFixContext context)
   {
     Document document = context.Document;
-    SyntaxNode? root = await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
+    SyntaxNode? syntaxNode = await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
     SemanticModel? semanticModel = await document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-    if (root is null || semanticModel is null)
+    if (syntaxNode is null || semanticModel is null)
       return;
 
     Diagnostic diagnostic = context.Diagnostics[0];
-    TypeDeclarationSyntax? stateDeclaration = root.FindToken(diagnostic.Location.SourceSpan.Start).Parent?
+    TypeDeclarationSyntax? typeDeclarationSyntax = syntaxNode.FindToken(diagnostic.Location.SourceSpan.Start).Parent?
       .AncestorsAndSelf()
       .OfType<TypeDeclarationSyntax>()
       .FirstOrDefault();
-    if (stateDeclaration is null)
+    if (typeDeclarationSyntax is null)
       return;
 
-    if (semanticModel.GetDeclaredSymbol(stateDeclaration, context.CancellationToken) is not INamedTypeSymbol state)
+    if (semanticModel.GetDeclaredSymbol(typeDeclarationSyntax, context.CancellationToken) is not INamedTypeSymbol namedTypeSymbol)
       return;
 
-    INamedTypeSymbol? jsonSerializerContext = semanticModel.Compilation
+    INamedTypeSymbol? jsonSerializerContextNamedTypeSymbol = semanticModel.Compilation
       .GetTypeByMetadataName(StateJsonSerializableAnalyzer.JsonSerializerContextMetadataName);
-    if (jsonSerializerContext is null)
+    if (jsonSerializerContextNamedTypeSymbol is null)
       return;
 
-    string stateTypeName = state.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string stateShortName = state.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+    string stateTypeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string stateShortName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
     Solution solution = document.Project.Solution;
 
     List<(INamedTypeSymbol Context, Document ContextDocument, TypeDeclarationSyntax Declaration)> targets = [];
-    foreach (INamedTypeSymbol contextType in FindContexts(semanticModel.Compilation.Assembly.GlobalNamespace, jsonSerializerContext))
+    foreach (INamedTypeSymbol contextTypeNamedTypeSymbol in FindContexts(semanticModel.Compilation.Assembly.GlobalNamespace, jsonSerializerContextNamedTypeSymbol))
     {
-      foreach (SyntaxReference reference in contextType.DeclaringSyntaxReferences)
+      foreach (SyntaxReference syntaxReference in contextTypeNamedTypeSymbol.DeclaringSyntaxReferences)
       {
-        Document? contextDocument = solution.GetDocument(reference.SyntaxTree);
+        Document? contextDocument = solution.GetDocument(syntaxReference.SyntaxTree);
         if (contextDocument is null)
-          continue; // generated (for example the System.Text.Json half of the partial)
+          continue;
 
-        if (await reference.GetSyntaxAsync(context.CancellationToken).ConfigureAwait(false) is TypeDeclarationSyntax declaration)
+        if (await syntaxReference.GetSyntaxAsync(context.CancellationToken).ConfigureAwait(false) is TypeDeclarationSyntax declarationTypeDeclarationSyntax)
         {
-          targets.Add((contextType, contextDocument, declaration));
+          targets.Add((contextTypeNamedTypeSymbol, contextDocument, declarationTypeDeclarationSyntax));
           break;
         }
       }
@@ -82,7 +89,7 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
         CodeAction.Create
         (
           $"Create {NewContextName} with [JsonSerializable(typeof({stateShortName}))]",
-          cancellationToken => CreateContextAsync(document, state, stateTypeName, cancellationToken),
+          cancellationToken => CreateContextAsync(document, namedTypeSymbol, stateTypeName, cancellationToken),
           equivalenceKey: nameof(CreateContextAsync)
         ),
         diagnostic
@@ -90,15 +97,15 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
       return;
     }
 
-    foreach ((INamedTypeSymbol contextType, Document contextDocument, TypeDeclarationSyntax declaration) in targets.OrderBy(target => target.Context.Name, StringComparer.Ordinal))
+    foreach ((INamedTypeSymbol contextType2NamedTypeSymbol, Document contextDocument, TypeDeclarationSyntax declaration2TypeDeclarationSyntax) in targets.OrderBy(target => target.Context.Name, StringComparer.Ordinal))
     {
       context.RegisterCodeFix
       (
         CodeAction.Create
         (
-          $"Add [JsonSerializable(typeof({stateShortName}))] to {contextType.Name}",
-          cancellationToken => AddAttributeAsync(contextDocument, declaration.Span, stateTypeName, cancellationToken),
-          equivalenceKey: nameof(AddAttributeAsync) + contextType.ToDisplayString()
+          $"Add [JsonSerializable(typeof({stateShortName}))] to {contextType2NamedTypeSymbol.Name}",
+          cancellationToken => AddAttributeAsync(contextDocument, declaration2TypeDeclarationSyntax.Span, stateTypeName, cancellationToken),
+          equivalenceKey: nameof(AddAttributeAsync) + contextType2NamedTypeSymbol.ToDisplayString()
         ),
         diagnostic
       );
@@ -108,82 +115,78 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
   private static async Task<Document> AddAttributeAsync
   (
     Document contextDocument,
-    TextSpan declarationSpan,
+    TextSpan textSpan,
     string stateTypeName,
     CancellationToken cancellationToken
   )
   {
-    SyntaxNode? root = await contextDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-    TypeDeclarationSyntax? declaration = root?.FindNode(declarationSpan).AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
-    if (root is null || declaration is null)
+    SyntaxNode? syntaxNode = await contextDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+    TypeDeclarationSyntax? typeDeclarationSyntax = syntaxNode?.FindNode(textSpan).AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+    if (syntaxNode is null || typeDeclarationSyntax is null)
       return contextDocument;
 
-    SyntaxTrivia endOfLine = FindEndOfLine(root);
-    AttributeListSyntax attributeList = CreateAttributeList(stateTypeName);
-    TypeDeclarationSyntax newDeclaration;
+    SyntaxTrivia syntaxTrivia = FindEndOfLine(syntaxNode);
+    AttributeListSyntax attributeListSyntax = CreateAttributeList(stateTypeName);
+    TypeDeclarationSyntax newDeclarationTypeDeclarationSyntax;
 
-    if (declaration.AttributeLists.Count > 0)
+    if (typeDeclarationSyntax.AttributeLists.Count > 0)
     {
-      AttributeListSyntax last = declaration.AttributeLists.Last();
-      attributeList = attributeList
-        .WithLeadingTrivia(Indentation(last.GetLeadingTrivia()))
-        .WithTrailingTrivia(last.GetTrailingTrivia());
-      newDeclaration = declaration.WithAttributeLists(declaration.AttributeLists.Add(attributeList));
+      AttributeListSyntax lastAttributeListSyntax = typeDeclarationSyntax.AttributeLists.Last();
+      attributeListSyntax = attributeListSyntax
+        .WithLeadingTrivia(Indentation(lastAttributeListSyntax.GetLeadingTrivia()))
+        .WithTrailingTrivia(lastAttributeListSyntax.GetTrailingTrivia());
+      newDeclarationTypeDeclarationSyntax = typeDeclarationSyntax.WithAttributeLists(typeDeclarationSyntax.AttributeLists.Add(attributeListSyntax));
     }
     else
     {
-      // The declaration's leading trivia (doc comment, indentation) moves to the new first line.
-      SyntaxTriviaList leading = declaration.GetLeadingTrivia();
-      attributeList = attributeList
-        .WithLeadingTrivia(leading)
-        .WithTrailingTrivia(endOfLine);
-      newDeclaration = declaration
+      SyntaxTriviaList syntaxTriviaList = typeDeclarationSyntax.GetLeadingTrivia();
+      attributeListSyntax = attributeListSyntax
+        .WithLeadingTrivia(syntaxTriviaList)
+        .WithTrailingTrivia(syntaxTrivia);
+      newDeclarationTypeDeclarationSyntax = typeDeclarationSyntax
         .WithoutLeadingTrivia()
-        .WithLeadingTrivia(Indentation(leading))
-        .WithAttributeLists(SyntaxFactory.SingletonList(attributeList));
+        .WithLeadingTrivia(Indentation(syntaxTriviaList))
+        .WithAttributeLists(SyntaxFactory.SingletonList(attributeListSyntax));
     }
 
-    return contextDocument.WithSyntaxRoot(root.ReplaceNode(declaration, newDeclaration));
+    return contextDocument.WithSyntaxRoot(syntaxNode.ReplaceNode(typeDeclarationSyntax, newDeclarationTypeDeclarationSyntax));
   }
 
   private static async Task<Solution> CreateContextAsync
   (
     Document stateDocument,
-    INamedTypeSymbol state,
+    INamedTypeSymbol namedTypeSymbol,
     string stateTypeName,
     CancellationToken cancellationToken
   )
   {
-    SyntaxNode? root = await stateDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-    string newLine = root is null ? "\n" : FindEndOfLine(root).ToFullString();
+    SyntaxNode? syntaxNode = await stateDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+    string newLine = syntaxNode is null ? "\n" : FindEndOfLine(syntaxNode).ToFullString();
     bool fileScopedNamespace = stateDocument.Project.ParseOptions is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp10 };
-    string? namespaceName = state.ContainingNamespace is { IsGlobalNamespace: false } containingNamespace
-      ? containingNamespace.ToDisplayString()
+    string? namespaceName = namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
+      ? namespaceSymbol.ToDisplayString()
       : null;
 
     string indent = namespaceName is not null && !fileScopedNamespace ? "  " : "";
-    StringBuilder text = new();
-    text.Append("using System.Text.Json.Serialization;").Append(newLine).Append(newLine);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("using System.Text.Json.Serialization;").Append(newLine).Append(newLine);
     if (namespaceName is not null)
     {
-      text.Append("namespace ").Append(namespaceName);
-      text.Append(fileScopedNamespace ? ";" + newLine + newLine : newLine + "{" + newLine);
+      stringBuilder.Append("namespace ").Append(namespaceName);
+      stringBuilder.Append(fileScopedNamespace ? ";" + newLine + newLine : newLine + "{" + newLine);
     }
 
-    text.Append(indent).Append("/// <summary>").Append(newLine);
-    text.Append(indent).Append("/// Source-generated JSON type info for TimeWarp.State persistence and telemetry snapshots. Wire it with").Append(newLine);
-    text.Append(indent).Append("/// <c>AddTimeWarpState(options => options.JsonSerializerOptions.TypeInfoResolver = ").Append(NewContextName).Append(".Default)</c>.").Append(newLine);
-    text.Append(indent).Append("/// </summary>").Append(newLine);
-    text.Append(indent).Append("[JsonSerializable(typeof(").Append(stateTypeName).Append("))]").Append(newLine);
-    // A public state gets a public context so a host project (hosted WASM server, Auto/prerender server) can wire it as
-    // TypeInfoResolver. A non-public state keeps the context internal: a public context exposing JsonTypeInfo for an
-    // internal type would not compile.
-    string accessibility = IsEffectivelyPublic(state) ? "public" : "internal";
-    text.Append(indent).Append(accessibility).Append(" sealed partial class ").Append(NewContextName).Append(" : JsonSerializerContext").Append(newLine);
-    text.Append(indent).Append('{').Append(newLine);
-    text.Append(indent).Append('}').Append(newLine);
+    stringBuilder.Append(indent).Append("/// <summary>").Append(newLine);
+    stringBuilder.Append(indent).Append("/// Source-generated JSON type info for TimeWarp.State persistence and telemetry snapshots. Wire it with").Append(newLine);
+    stringBuilder.Append(indent).Append("/// <c>AddTimeWarpState(options => options.JsonSerializerOptions.TypeInfoResolver = ").Append(NewContextName).Append(".Default)</c>.").Append(newLine);
+    stringBuilder.Append(indent).Append("/// </summary>").Append(newLine);
+    stringBuilder.Append(indent).Append("[JsonSerializable(typeof(").Append(stateTypeName).Append("))]").Append(newLine);
+    string accessibility = IsEffectivelyPublic(namedTypeSymbol) ? "public" : "internal";
+    stringBuilder.Append(indent).Append(accessibility).Append(" sealed partial class ").Append(NewContextName).Append(" : JsonSerializerContext").Append(newLine);
+    stringBuilder.Append(indent).Append('{').Append(newLine);
+    stringBuilder.Append(indent).Append('}').Append(newLine);
     if (namespaceName is not null && !fileScopedNamespace)
-      text.Append('}').Append(newLine);
+      stringBuilder.Append('}').Append(newLine);
 
     Project project = stateDocument.Project;
     string fileName = UniqueFileName(project, stateDocument.Folders);
@@ -191,25 +194,24 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
       ? System.IO.Path.Combine(directory, fileName)
       : null;
 
-    Document newDocument = project.AddDocument(fileName, text.ToString(), stateDocument.Folders, filePath);
-    SyntaxNode? newRoot = await newDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-    if (newRoot is null)
+    Document newDocument = project.AddDocument(fileName, stringBuilder.ToString(), stateDocument.Folders, filePath);
+    SyntaxNode? newRootSyntaxNode = await newDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+    if (newRootSyntaxNode is null)
       return newDocument.Project.Solution;
 
-    // Shorten typeof(global::Ns.State) to what the new file's namespace allows.
-    SyntaxNode annotatedRoot = newRoot.ReplaceNodes
+    SyntaxNode annotatedRootSyntaxNode = newRootSyntaxNode.ReplaceNodes
     (
-      newRoot.DescendantNodes().OfType<TypeOfExpressionSyntax>(),
+      newRootSyntaxNode.DescendantNodes().OfType<TypeOfExpressionSyntax>(),
       (_, typeOf) => typeOf.WithType(typeOf.Type.WithAdditionalAnnotations(Simplifier.Annotation))
     );
-    return newDocument.WithSyntaxRoot(annotatedRoot).Project.Solution;
+    return newDocument.WithSyntaxRoot(annotatedRootSyntaxNode).Project.Solution;
   }
 
-  private static bool IsEffectivelyPublic(INamedTypeSymbol state)
+  private static bool IsEffectivelyPublic(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? type = state; type is not null; type = type.ContainingType)
+    for (INamedTypeSymbol? typeNamedTypeSymbol = namedTypeSymbol; typeNamedTypeSymbol is not null; typeNamedTypeSymbol = typeNamedTypeSymbol.ContainingType)
     {
-      if (type.DeclaredAccessibility != Accessibility.Public)
+      if (typeNamedTypeSymbol.DeclaredAccessibility != Accessibility.Public)
         return false;
     }
 
@@ -234,7 +236,7 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
 
   private static AttributeListSyntax CreateAttributeList(string stateTypeName)
   {
-    AttributeSyntax attribute = SyntaxFactory.Attribute
+    AttributeSyntax attributeSyntax = SyntaxFactory.Attribute
     (
       SyntaxFactory.ParseName(JsonSerializableAttributeName).WithAdditionalAnnotations(Simplifier.Annotation),
       SyntaxFactory.AttributeArgumentList
@@ -252,53 +254,53 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
       )
     );
 
-    return SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(attribute));
+    return SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(attributeSyntax));
   }
 
-  private static SyntaxTriviaList Indentation(SyntaxTriviaList trivia)
+  private static SyntaxTriviaList Indentation(SyntaxTriviaList syntaxTriviaList)
   {
-    SyntaxTrivia last = trivia.LastOrDefault();
-    return last.IsKind(SyntaxKind.WhitespaceTrivia) ? SyntaxFactory.TriviaList(last) : SyntaxFactory.TriviaList();
+    SyntaxTrivia syntaxTrivia = syntaxTriviaList.LastOrDefault();
+    return syntaxTrivia.IsKind(SyntaxKind.WhitespaceTrivia) ? SyntaxFactory.TriviaList(syntaxTrivia) : SyntaxFactory.TriviaList();
   }
 
-  private static SyntaxTrivia FindEndOfLine(SyntaxNode root)
+  private static SyntaxTrivia FindEndOfLine(SyntaxNode syntaxNode)
   {
-    SyntaxTrivia endOfLine = root.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
-    return endOfLine.IsKind(SyntaxKind.EndOfLineTrivia) ? endOfLine : SyntaxFactory.EndOfLine("\n");
+    SyntaxTrivia syntaxTrivia = syntaxNode.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+    return syntaxTrivia.IsKind(SyntaxKind.EndOfLineTrivia) ? syntaxTrivia : SyntaxFactory.EndOfLine("\n");
   }
 
-  private static IEnumerable<INamedTypeSymbol> FindContexts(INamespaceSymbol namespaceSymbol, INamedTypeSymbol jsonSerializerContext)
+  private static IEnumerable<INamedTypeSymbol> FindContexts(INamespaceSymbol namespaceSymbol, INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamespaceOrTypeSymbol member in namespaceSymbol.GetMembers())
+    foreach (INamespaceOrTypeSymbol namespaceOrTypeSymbol in namespaceSymbol.GetMembers())
     {
-      if (member is INamespaceSymbol childNamespace)
+      if (namespaceOrTypeSymbol is INamespaceSymbol childNamespaceNamespaceSymbol)
       {
-        foreach (INamedTypeSymbol context in FindContexts(childNamespace, jsonSerializerContext))
-          yield return context;
+        foreach (INamedTypeSymbol contextNamedTypeSymbol in FindContexts(childNamespaceNamespaceSymbol, namedTypeSymbol))
+          yield return contextNamedTypeSymbol;
       }
-      else if (member is INamedTypeSymbol type)
+      else if (namespaceOrTypeSymbol is INamedTypeSymbol typeNamedTypeSymbol)
       {
-        foreach (INamedTypeSymbol context in FindContextTypes(type, jsonSerializerContext))
-          yield return context;
+        foreach (INamedTypeSymbol context2NamedTypeSymbol in FindContextTypes(typeNamedTypeSymbol, namedTypeSymbol))
+          yield return context2NamedTypeSymbol;
       }
     }
   }
 
-  private static IEnumerable<INamedTypeSymbol> FindContextTypes(INamedTypeSymbol type, INamedTypeSymbol jsonSerializerContext)
+  private static IEnumerable<INamedTypeSymbol> FindContextTypes(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol jsonSerializerContextNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current, jsonSerializerContext))
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, jsonSerializerContextNamedTypeSymbol))
       {
-        yield return type;
+        yield return namedTypeSymbol;
         break;
       }
     }
 
-    foreach (INamedTypeSymbol nestedType in type.GetTypeMembers())
+    foreach (INamedTypeSymbol nestedTypeNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      foreach (INamedTypeSymbol context in FindContextTypes(nestedType, jsonSerializerContext))
-        yield return context;
+      foreach (INamedTypeSymbol contextNamedTypeSymbol in FindContextTypes(nestedTypeNamedTypeSymbol, jsonSerializerContextNamedTypeSymbol))
+        yield return contextNamedTypeSymbol;
     }
   }
 }

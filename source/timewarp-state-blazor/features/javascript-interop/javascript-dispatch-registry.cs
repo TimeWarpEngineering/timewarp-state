@@ -21,19 +21,21 @@
 // One instance per IServiceCollection: GetOrAdd finds the registered singleton instance so
 // AddJavaScriptDispatch and AddTimeWarpState can run in any order. The registry is written during
 // service registration only and read-only afterwards (not thread-safe to mutate).
+
+// The request types that JavaScript may dispatch via timeWarpState.DispatchRequest.
+// Populate it with ServiceCollectionExtensions.AddJavaScriptDispatch.
+// Validate every name before adding any, so a collision leaves the registry unchanged.
+// Resolves a wire name sent from JavaScript against the allow-list only.
+// "Ns.Type+Nested, Assembly, Version=…, Culture=…, PublicKeyToken=…" → "Ns.Type+Nested, Assembly".
+// Generic names contain nested brackets and commas; they only match exactly.
 #endregion
 
 namespace TimeWarp.Features.JavaScriptInterop;
 
-/// <summary>
-/// The request types that JavaScript may dispatch via <c>timeWarpState.DispatchRequest</c>.
-/// </summary>
-/// <remarks>Populate it with <see cref="ServiceCollectionExtensions.AddJavaScriptDispatch"/>.</remarks>
 public sealed class JavaScriptDispatchRegistry
 {
   private readonly Dictionary<string, Type> TypesByName = new(StringComparer.Ordinal);
 
-  /// <summary>The distinct allowed request types.</summary>
   public IReadOnlyCollection<Type> AllowedTypes => TypesByName.Values.Distinct().ToArray();
 
   internal void Add(Type requestType, string? alias = null)
@@ -51,19 +53,17 @@ public sealed class JavaScriptDispatchRegistry
     if (requestType.AssemblyQualifiedName is not null) names.Add(requestType.AssemblyQualifiedName);
     if (alias is not null) names.Add(alias);
 
-    // Validate every name before adding any, so a collision leaves the registry unchanged.
     foreach (string name in names)
     {
-      if (TypesByName.TryGetValue(name, out Type? existing) && existing != requestType)
+      if (TypesByName.TryGetValue(name, out Type? existingType) && existingType != requestType)
       {
-        throw new ArgumentException($"JavaScript dispatch name '{name}' is already allowed for '{existing.FullName}'.", nameof(alias));
+        throw new ArgumentException($"JavaScript dispatch name '{name}' is already allowed for '{existingType.FullName}'.", nameof(alias));
       }
     }
 
     foreach (string name in names) TypesByName[name] = requestType;
   }
 
-  /// <summary>Resolves a wire name sent from JavaScript against the allow-list only.</summary>
   public bool TryResolve(string requestTypeName, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Type? requestType)
   {
     requestType = null;
@@ -72,8 +72,6 @@ public sealed class JavaScriptDispatchRegistry
     string name = requestTypeName.Trim();
     if (TypesByName.TryGetValue(name, out requestType)) return true;
 
-    // "Ns.Type+Nested, Assembly, Version=…, Culture=…, PublicKeyToken=…" → "Ns.Type+Nested, Assembly".
-    // Generic names contain nested brackets and commas; they only match exactly.
     if (name.Contains('[', StringComparison.Ordinal)) return false;
 
     string[] segments = name.Split(',', 3, StringSplitOptions.TrimEntries);
@@ -84,16 +82,16 @@ public sealed class JavaScriptDispatchRegistry
 
   internal static JavaScriptDispatchRegistry GetOrAdd(IServiceCollection serviceCollection)
   {
-    JavaScriptDispatchRegistry? registry = serviceCollection
+    JavaScriptDispatchRegistry? javaScriptDispatchRegistry = serviceCollection
       .Where(serviceDescriptor => serviceDescriptor.ServiceType == typeof(JavaScriptDispatchRegistry))
       .Select(serviceDescriptor => serviceDescriptor.ImplementationInstance)
       .OfType<JavaScriptDispatchRegistry>()
       .FirstOrDefault();
 
-    if (registry is not null) return registry;
+    if (javaScriptDispatchRegistry is not null) return javaScriptDispatchRegistry;
 
-    registry = new JavaScriptDispatchRegistry();
-    serviceCollection.AddSingleton(registry);
-    return registry;
+    javaScriptDispatchRegistry = new JavaScriptDispatchRegistry();
+    serviceCollection.AddSingleton(javaScriptDispatchRegistry);
+    return javaScriptDispatchRegistry;
   }
 }

@@ -12,19 +12,29 @@
 // A fresh CI runner has no cache, so CI still installs. --with-deps (apt packages, needs root) is added only in CI
 // or on request, and is dropped with a warning when not root and `sudo -n true` fails, so sudo never prompts.
 // The install gets empty stdin and a timeout, so nothing can wait on a terminal.
+
+// Plain text edit: reflection-based System.Text.Json is disabled for this runfile.
+// Ask MSBuild for the Debug output so the target framework is not hard-coded here.
+// Best effort: a cached or partial browser may still let the tests run, so a failed install only warns.
+// The folder Playwright installs browsers into, or null when PLAYWRIGHT_BROWSERS_PATH=0 (browsers live inside
+// the driver package) or the OS cache folder cannot be found.
+// The chromium revision in Playwright's browsers.json, or null when the file is missing or unreadable.
+// JsonDocument is not reflection-based, so it works with reflection serialization disabled.
+// True when every required browser folder for this revision has Playwright's INSTALLATION_COMPLETE marker.
+// Folder names follow Playwright's registry: dashes in the browser name become underscores, then -revision.
+// True when --with-deps can run without a password prompt: not Linux (Playwright handles it), already root, or
+// passwordless sudo works.
 #endregion
 
-/// <summary>A required e2e step failed. Run reports the message and exits 1.</summary>
 sealed class E2eStepFailedException(string message) : Exception(message);
 
 static partial class App
 {
-  static readonly Regex UseHttpSetting = new("\"UseHttp\"\\s*:\\s*(?:true|false)", RegexOptions.CultureInvariant);
+  static readonly Regex UseHttpSettingRegex = new("\"UseHttp\"\\s*:\\s*(?:true|false)", RegexOptions.CultureInvariant);
   static readonly string[] RequiredBrowsers = ["chromium", "chromium-headless-shell"];
   static readonly TimeSpan BrowserInstallTimeout = TimeSpan.FromMinutes(10);
   static readonly TimeSpan SudoCheckTimeout = TimeSpan.FromSeconds(10);
 
-  /// <summary>True on GitHub Actions or any runner that sets CI.</summary>
   static bool IsCi() =>
     IsTrueEnvironmentVariable("GITHUB_ACTIONS") || IsTrueEnvironmentVariable("CI");
 
@@ -81,15 +91,14 @@ static partial class App
       throw new E2eStepFailedException($"Client appsettings not found at {appSettingsPath}.");
     }
 
-    // Plain text edit: reflection-based System.Text.Json is disabled for this runfile.
     string json = File.ReadAllText(appSettingsPath);
-    if (!UseHttpSetting.IsMatch(json))
+    if (!UseHttpSettingRegex.IsMatch(json))
     {
       throw new E2eStepFailedException($"{appSettingsPath} has no \"UseHttp\": true|false setting to update.");
     }
 
     string value = useHttp ? "true" : "false";
-    string updatedJson = UseHttpSetting.Replace(json, $"\"UseHttp\": {value}");
+    string updatedJson = UseHttpSettingRegex.Replace(json, $"\"UseHttp\": {value}");
     if (updatedJson != json)
     {
       File.WriteAllText(appSettingsPath, updatedJson);
@@ -133,14 +142,13 @@ static partial class App
 
   static async Task EnsureBrowsersInstalled(string testProjectPath, bool withDepsRequested)
   {
-    // Ask MSBuild for the Debug output so the target framework is not hard-coded here.
-    CommandOutput targetPath = await DotNet.MsBuild(testProjectPath)
+    CommandOutput commandOutput = await DotNet.MsBuild(testProjectPath)
       .WithGetProperty("TargetPath")
       .WithProperty("Configuration", "Debug")
       .CaptureAsync();
-    EnsureSuccess(targetPath.ExitCode, "dotnet msbuild -getProperty:TargetPath (tests)");
+    EnsureSuccess(commandOutput.ExitCode, "dotnet msbuild -getProperty:TargetPath (tests)");
 
-    string outputDirectory = Path.GetDirectoryName(targetPath.Stdout.Trim()) ?? ".";
+    string outputDirectory = Path.GetDirectoryName(commandOutput.Stdout.Trim()) ?? ".";
     string playwrightPath = Path.Combine(outputDirectory, "playwright.ps1");
     if (!File.Exists(playwrightPath))
     {
@@ -172,7 +180,6 @@ static partial class App
     bool ci = IsCi();
     bool withDeps = (ci || withDepsRequested) && await CanInstallSystemDependencies(playwrightPath);
 
-    // Best effort: a cached or partial browser may still let the tests run, so a failed install only warns.
     List<string> arguments = [playwrightPath, "install", "chromium"];
     if (withDeps)
     {
@@ -197,10 +204,6 @@ static partial class App
     }
   }
 
-  /// <summary>
-  /// The folder Playwright installs browsers into, or null when PLAYWRIGHT_BROWSERS_PATH=0 (browsers live inside
-  /// the driver package) or the OS cache folder cannot be found.
-  /// </summary>
   static string? ResolvePlaywrightBrowsersPath()
   {
     string? overridePath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
@@ -235,7 +238,6 @@ static partial class App
     return Path.Combine(cacheHome, "ms-playwright");
   }
 
-  /// <summary>The chromium revision in Playwright's browsers.json, or null when the file is missing or unreadable.</summary>
   static string? ReadChromiumRevision(string browsersJsonPath)
   {
     if (!File.Exists(browsersJsonPath))
@@ -245,9 +247,8 @@ static partial class App
 
     try
     {
-      // JsonDocument is not reflection-based, so it works with reflection serialization disabled.
-      using JsonDocument document = JsonDocument.Parse(File.ReadAllText(browsersJsonPath));
-      foreach (JsonElement browser in document.RootElement.GetProperty("browsers").EnumerateArray())
+      using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(browsersJsonPath));
+      foreach (JsonElement browser in jsonDocument.RootElement.GetProperty("browsers").EnumerateArray())
       {
         if (browser.GetProperty("name").GetString() == "chromium")
         {
@@ -255,26 +256,18 @@ static partial class App
         }
       }
     }
-    catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IOException)
+    catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or IOException)
     {
-      WriteLine($"Warning: could not parse {browsersJsonPath}: {ex.Message}");
+      WriteLine($"Warning: could not parse {browsersJsonPath}: {exception.Message}");
     }
 
     return null;
   }
 
-  /// <summary>
-  /// True when every required browser folder for this revision has Playwright's INSTALLATION_COMPLETE marker.
-  /// Folder names follow Playwright's registry: dashes in the browser name become underscores, then -revision.
-  /// </summary>
   static bool AreBrowsersInstalled(string browsersPath, string revision) =>
     RequiredBrowsers.All(name =>
       File.Exists(Path.Combine(browsersPath, $"{name.Replace('-', '_')}-{revision}", "INSTALLATION_COMPLETE")));
 
-  /// <summary>
-  /// True when --with-deps can run without a password prompt: not Linux (Playwright handles it), already root, or
-  /// passwordless sudo works.
-  /// </summary>
   static async Task<bool> CanInstallSystemDependencies(string playwrightPath)
   {
     if (!OperatingSystem.IsLinux() || Environment.UserName == "root")
@@ -285,17 +278,17 @@ static partial class App
     int sudoExitCode;
     try
     {
-      CommandOutput sudoCheck = await Shell.Builder("sudo")
+      CommandOutput commandOutput = await Shell.Builder("sudo")
         .WithArguments("-n", "true")
         .WithStandardInput(string.Empty)
         .WithTimeout(SudoCheckTimeout)
         .WithNoValidation()
         .CaptureAsync();
-      sudoExitCode = sudoCheck.ExitCode;
+      sudoExitCode = commandOutput.ExitCode;
     }
-    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+    catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
     {
-      WriteLine($"Warning: could not run sudo ({ex.Message}); installing without --with-deps.");
+      WriteLine($"Warning: could not run sudo ({exception.Message}); installing without --with-deps.");
       return false;
     }
 

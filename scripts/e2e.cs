@@ -21,16 +21,19 @@
 // Environment.ExitCode to 1. The handler returns normally, so ScriptContext disposes; Environment.Exit is never called.
 // --skip-setup skips tool restore, dev certs, and the browser step for a box that is already set up; clean and the
 // builds still run. --with-deps asks for Playwright's system packages outside CI (CI always asks; see e2e-build.cs).
+
+// workflow.yml sets UseHttp; default to http when the variable is unset or unparseable.
+// DisposeAsync never throws, and the logs are read only after the writers are closed.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .Map("--skip-setup --with-deps")
     .WithHandler(App.Run)
     .AsCommand()
     .Done()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);
 
 static partial class App
 {
@@ -47,12 +50,11 @@ static partial class App
 
   public static async Task Run(bool skipSetup, bool withDeps)
   {
-    using ScriptContext context = ScriptContext.FromRelativePath("..");
+    using ScriptContext scriptContext = ScriptContext.FromRelativePath("..");
     DevCli.NuGetPackageIsolation.Isolation isolation =
       DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
     WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
 
-    // workflow.yml sets UseHttp; default to http when the variable is unset or unparseable.
     bool useHttp = !bool.TryParse(Environment.GetEnvironmentVariable("UseHttp"), out bool parsedUseHttp) || parsedUseHttp;
     string sutUrl = $"{(useHttp ? "http" : "https")}://localhost:{SutPort}";
 
@@ -103,9 +105,9 @@ static partial class App
         Environment.ExitCode = 1;
       }
     }
-    catch (E2eStepFailedException ex)
+    catch (E2eStepFailedException e2eStepFailedException)
     {
-      WriteLine($"E2E run failed: {ex.Message}");
+      WriteLine($"E2E run failed: {e2eStepFailedException.Message}");
       Environment.ExitCode = 1;
     }
   }
@@ -113,13 +115,13 @@ static partial class App
   static async Task<bool> RunTestsAgainstSut(string sutUrl, bool useHttp, string coverageDirectory)
   {
     WriteStepHeader("Start-Sut");
-    SutHost sut = SutHost.Start(OutputPath, sutUrl, useHttp);
+    SutHost sutHost = SutHost.Start(OutputPath, sutUrl, useHttp);
     WriteStepFooter("Start-Sut");
 
     bool testsPassed = false;
     try
     {
-      await RunStep("Wait-For-Sut", () => sut.WaitUntilReadyAsync(MaxReadyAttempts, ReadyRetryInterval));
+      await RunStep("Wait-For-Sut", () => sutHost.WaitUntilReadyAsync(MaxReadyAttempts, ReadyRetryInterval));
 
       WriteStepHeader("Run-Tests");
       testsPassed = await RunTests(TestProjectDir, useHttp, coverageDirectory);
@@ -127,17 +129,16 @@ static partial class App
     }
     finally
     {
-      // DisposeAsync never throws, and the logs are read only after the writers are closed.
-      await sut.DisposeAsync();
+      await sutHost.DisposeAsync();
       if (testsPassed)
       {
         WriteLine("Tests passed. SUT logs available at:");
-        WriteLine($"Output log: {sut.OutputLogPath}");
-        WriteLine($"Error log: {sut.ErrorLogPath}");
+        WriteLine($"Output log: {sutHost.OutputLogPath}");
+        WriteLine($"Error log: {sutHost.ErrorLogPath}");
       }
       else
       {
-        await sut.DisplayLogsAsync();
+        await sutHost.DisplayLogsAsync();
       }
     }
 

@@ -5,6 +5,9 @@
 #region Design
 // Global using directives only. The PersistentStateAttribute alias points [PersistentState] at
 // TimeWarp.Features.Persistence.
+
+// .NET 10 added Microsoft.AspNetCore.Components.PersistentStateAttribute. The Blazor WebAssembly
+// SDK imports that namespace globally, so [PersistentState] is ambiguous without this alias.
 #endregion
 
 global using System.Text.Json.Serialization;
@@ -19,6 +22,4 @@ global using TimeWarp.Mediator.Generated;
 global using TimeWarp.State;
 global using TimeWarp.State.Plus;
 global using TimeWarp.State.Plus.Extensions;
-// .NET 10 added Microsoft.AspNetCore.Components.PersistentStateAttribute. The Blazor WebAssembly
-// SDK imports that namespace globally, so [PersistentState] is ambiguous without this alias.
 global using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;

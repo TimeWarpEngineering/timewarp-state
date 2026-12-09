@@ -5,18 +5,16 @@
 #region Design
 // Registered in mediator-behaviors.cs at order 540 on ClientPipeline. It sends AddEvent through
 // ISender<ClientPipeline> before and after next(), and skips AddEvent itself so it does not recurse.
+
+// Every event that comes through the pipeline adds an object to the EventStreamState
+// To avoid infinite recursion don't add AddEvent to the event stream
+// Skip to avoid recursion
 #endregion
 
 namespace Test.App.Client.Features.EventStream;
 
 using static EventStreamState;
 
-/// <summary>
-/// Every event that comes through the pipeline adds an object to the EventStreamState
-/// </summary>
-/// <typeparam name="TRequest"></typeparam>
-/// <typeparam name="TResponse"></typeparam>
-/// <remarks>To avoid infinite recursion don't add AddEvent to the event stream</remarks>
 public class EventStreamBehavior<TRequest, TResponse>
 (
   ILogger<EventStreamBehavior<TRequest, TResponse>> logger,
@@ -43,7 +41,7 @@ public class EventStreamBehavior<TRequest, TResponse>
 
   private async Task AddEventToStream(TRequest request, string tag)
   {
-    if (request is not AddEventActionSet.Action)//Skip to avoid recursion
+    if (request is not AddEventActionSet.Action)
     {
       string requestTypeName = request.GetType().FullName ?? "Unknown";
       string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");

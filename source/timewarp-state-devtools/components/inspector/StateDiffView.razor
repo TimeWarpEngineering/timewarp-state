@@ -36,11 +36,11 @@
     <button
       type="button"
       class="row"
-      data-change="@ChangeName(Node.Kind)"
+      data-change="@ChangeName(Node.KindChangeKind)"
       @onclick="Toggle"
       aria-expanded="@(Expanded ? "true" : "false")">
       <span class="chevron" data-open="@(Expanded ? "true" : "false")"></span>
-      <span class="mark" data-change="@ChangeName(Node.Kind)"></span>
+      <span class="mark" data-change="@ChangeName(Node.KindChangeKind)"></span>
       <span class="key">@Node.Name</span>
     </button>
     @if (Expanded)
@@ -55,16 +55,16 @@
   }
   else
   {
-    <div class="row leaf" data-change="@ChangeName(Node.Kind)">
-      <span class="mark" data-change="@ChangeName(Node.Kind)"></span>
+    <div class="row leaf" data-change="@ChangeName(Node.KindChangeKind)">
+      <span class="mark" data-change="@ChangeName(Node.KindChangeKind)"></span>
       <span class="key">@Node.Name</span>
-      @if (Node.Kind == StateDiff.ChangeKind.Changed)
+      @if (Node.KindChangeKind == StateDiff.ChangeKind.Changed)
       {
         <span class="value before">@Node.BeforeText</span>
         <span class="arrow">→</span>
         <span class="value after" data-kind="@(Node.ValueKind is null ? "" : KindName(Node.ValueKind.Value))">@Node.AfterText</span>
       }
-      else if (Node.Kind == StateDiff.ChangeKind.Removed)
+      else if (Node.KindChangeKind == StateDiff.ChangeKind.Removed)
       {
         <span class="value">@Node.BeforeText</span>
       }

@@ -21,32 +21,32 @@ public class Should_
 
   public static void Skip_And_Not_Read_RendererInfo_When_No_Kind_Is_Registered()
   {
-    using ServiceProvider provider = new ServiceCollection().BuildServiceProvider();
+    using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
     bool read = false;
-    StateRenderKindObserver.Observe(provider, () => read = true);
+    StateRenderKindObserver.Observe(serviceProvider, () => read = true);
     read.ShouldBeFalse();
   }
 
   public static void Leave_The_Kind_Unset_When_RendererInfo_Throws()
   {
     StateRenderKind stateRenderKind = new();
-    using ServiceProvider provider = Provider(stateRenderKind);
-    StateRenderKindObserver.Observe(provider, () => throw new InvalidOperationException("No renderer."));
+    using ServiceProvider serviceProvider = Provider(stateRenderKind);
+    StateRenderKindObserver.Observe(serviceProvider, () => throw new InvalidOperationException("No renderer."));
     stateRenderKind.Name.ShouldBeNull();
   }
 
   public static void Record_Interactive_From_RendererInfo()
   {
     StateRenderKind stateRenderKind = new();
-    using ServiceProvider provider = Provider(stateRenderKind);
-    StateRenderKindObserver.Observe(provider, () => true);
+    using ServiceProvider serviceProvider = Provider(stateRenderKind);
+    StateRenderKindObserver.Observe(serviceProvider, () => true);
     stateRenderKind.Name.ShouldBe(StateRenderKinds.Interactive);
   }
 
   private static ServiceProvider Provider(StateRenderKind stateRenderKind)
   {
-    ServiceCollection services = new();
-    services.AddSingleton<IStateRenderKind>(stateRenderKind);
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton<IStateRenderKind>(stateRenderKind);
+    return serviceCollection.BuildServiceProvider();
   }
 }

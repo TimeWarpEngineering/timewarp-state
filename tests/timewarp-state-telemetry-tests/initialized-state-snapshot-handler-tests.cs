@@ -17,8 +17,8 @@ public class InitializedStateSnapshotHandler_Should
     RecordingStore recordingStore = new(telemetryTestState);
     StateSnapshotCache stateSnapshotCache = new();
     TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = SnapshotOptions();
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, timeWarpStateTelemetryOptions, stateSnapshotCache);
-    TelemetryBehavior<TelemetryTestState.IncrementAction, Unit> incrementBehavior = Behavior
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, timeWarpStateTelemetryOptions, stateSnapshotCache);
+    TelemetryBehavior<TelemetryTestState.IncrementAction, Unit> telemetryBehavior = Behavior
     (
       recordingStore,
       timeWarpStateTelemetryOptions,
@@ -26,10 +26,10 @@ public class InitializedStateSnapshotHandler_Should
     );
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     telemetryTestState.Count = 2;
-    await incrementBehavior.Handle
+    await telemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -37,27 +37,27 @@ public class InitializedStateSnapshotHandler_Should
     );
 
     activityListenerHarness.Activities.Count.ShouldBe(2);
-    RecordedActivity initialized = activityListenerHarness.Activities[0];
-    initialized.DisplayName.ShouldBe("TelemetryTestState.Initialized");
-    initialized.Status.ShouldBe(ActivityStatusCode.Ok);
-    TagValue(initialized, "timewarp.state.action").ShouldBe("init");
-    TagValue(initialized, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
-    TagValue(initialized, "timewarp.state.kind").ShouldBe("init");
-    TagValue(initialized, "timewarp.state.store").ShouldBe(recordingStore.Guid.ToString("D"));
-    ActivityEvent snapshotEvent = initialized.Events.ShouldHaveSingleItem();
-    snapshotEvent.Name.ShouldBe("state.snapshot");
-    EventJson(snapshotEvent).ShouldContain("\"count\":1");
+    RecordedActivity recordedActivity = activityListenerHarness.Activities[0];
+    recordedActivity.DisplayName.ShouldBe("TelemetryTestState.Initialized");
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
+    TagValue(recordedActivity, "timewarp.state.action").ShouldBe("init");
+    TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
+    TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("init");
+    TagValue(recordedActivity, "timewarp.state.store").ShouldBe(recordingStore.Guid.ToString("D"));
+    ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
+    activityEvent.Name.ShouldBe("state.snapshot");
+    EventJson(activityEvent).ShouldContain("\"count\":1");
 
-    ActivityEvent diffEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
-    diffEvent.Name.ShouldBe("state.diff");
-    EventJson(diffEvent).ShouldContain("\"count\":2");
+    ActivityEvent diffEventActivityEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
+    diffEventActivityEvent.Name.ShouldBe("state.diff");
+    EventJson(diffEventActivityEvent).ShouldContain("\"count\":2");
     recordingStore.GetStateCallCount.ShouldBe(2);
   }
 
   public async Task Tag_Init_With_The_Render_Kind_When_The_Host_Supplies_One()
   {
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 });
-    InitializedStateSnapshotHandler handler = new
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = new
     (
       NullLogger<InitializedStateSnapshotHandler>.Instance,
       recordingStore,
@@ -68,12 +68,12 @@ public class InitializedStateSnapshotHandler_Should
     );
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    RecordedActivity initialized = activityListenerHarness.Activities.ShouldHaveSingleItem();
-    TagValue(initialized, "timewarp.state.store").ShouldBe(recordingStore.Guid.ToString("D"));
-    TagValue(initialized, "timewarp.state.render").ShouldBe(StateRenderKinds.Prerender);
-    TagValue(initialized, "timewarp.state.kind").ShouldBe("init");
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    TagValue(recordedActivity, "timewarp.state.store").ShouldBe(recordingStore.Guid.ToString("D"));
+    TagValue(recordedActivity, "timewarp.state.render").ShouldBe(StateRenderKinds.Prerender);
+    TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("init");
   }
 
   public async Task Truncate_The_Init_Snapshot_Past_MaxSnapshotChars()
@@ -81,30 +81,30 @@ public class InitializedStateSnapshotHandler_Should
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 });
     TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = SnapshotOptions();
     timeWarpStateTelemetryOptions.MaxSnapshotChars = 8;
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    RecordedActivity initialized = activityListenerHarness.Activities.ShouldHaveSingleItem();
-    initialized.Status.ShouldBe(ActivityStatusCode.Ok);
-    ActivityEvent snapshotEvent = initialized.Events.ShouldHaveSingleItem();
-    snapshotEvent.Name.ShouldBe("state.snapshot");
-    EventJson(snapshotEvent).ShouldContain("…(truncated)");
-    snapshotEvent.Tags.Single(tag => tag.Key == "snapshot.truncated").Value.ShouldBe(true);
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
+    ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
+    activityEvent.Name.ShouldBe("state.snapshot");
+    EventJson(activityEvent).ShouldContain("…(truncated)");
+    activityEvent.Tags.Single(tag => tag.Key == "snapshot.truncated").Value.ShouldBe(true);
   }
 
   public async Task Set_Error_Status_When_Serialization_Fails()
   {
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 }) { ThrowOnGetState = true };
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, SnapshotOptions(), new StateSnapshotCache());
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, SnapshotOptions(), new StateSnapshotCache());
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    RecordedActivity initialized = activityListenerHarness.Activities.ShouldHaveSingleItem();
-    initialized.Status.ShouldBe(ActivityStatusCode.Error);
-    initialized.Events.ShouldBeEmpty();
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
+    recordedActivity.Events.ShouldBeEmpty();
   }
 
   public async Task Skip_When_IncludeSnapshots_Is_False()
@@ -112,10 +112,10 @@ public class InitializedStateSnapshotHandler_Should
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 0 });
     TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = SnapshotOptions();
     timeWarpStateTelemetryOptions.IncludeSnapshots = false;
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     activityListenerHarness.Activities.ShouldBeEmpty();
     recordingStore.GetStateCallCount.ShouldBe(0);
@@ -132,10 +132,10 @@ public class InitializedStateSnapshotHandler_Should
         TypeInfoResolver = new EmptyJsonTypeInfoResolver()
       }
     };
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
 
     using ActivityListenerHarness activityListenerHarness = new();
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     activityListenerHarness.Activities.ShouldBeEmpty();
     recordingStore.GetStateCallCount.ShouldBe(0);
@@ -144,9 +144,9 @@ public class InitializedStateSnapshotHandler_Should
   public async Task Skip_When_No_Listener_Is_Attached()
   {
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 0 });
-    InitializedStateSnapshotHandler handler = Handler(recordingStore, SnapshotOptions(), new StateSnapshotCache());
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, SnapshotOptions(), new StateSnapshotCache());
 
-    await handler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     recordingStore.GetStateCallCount.ShouldBe(0);
   }

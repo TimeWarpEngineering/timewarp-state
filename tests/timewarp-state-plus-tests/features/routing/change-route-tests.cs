@@ -12,31 +12,31 @@ public class ChangeRoute_Should
 {
   public async Task Navigate_When_The_Route_Differs()
   {
-    RecordingNavigationManager navigationManager = new("http://localhost/current");
-    RouteState.ChangeRouteActionSet.Handler handler = Create(navigationManager);
+    RecordingNavigationManager recordingNavigationManager = new("http://localhost/current");
+    RouteState.ChangeRouteActionSet.Handler handler = Create(recordingNavigationManager);
 
     await handler.Handle(new RouteState.ChangeRouteActionSet.Action("/next"), CancellationToken.None);
 
-    navigationManager.Navigated.ShouldBe(["http://localhost/next"]);
+    recordingNavigationManager.Navigated.ShouldBe(["http://localhost/next"]);
   }
 
   public async Task Skip_Navigation_When_The_Route_Is_Already_Current()
   {
-    RecordingNavigationManager navigationManager = new("http://localhost/current");
-    RouteState.ChangeRouteActionSet.Handler handler = Create(navigationManager);
+    RecordingNavigationManager recordingNavigationManager = new("http://localhost/current");
+    RouteState.ChangeRouteActionSet.Handler handler = Create(recordingNavigationManager);
 
     await handler.Handle(new RouteState.ChangeRouteActionSet.Action("/current"), CancellationToken.None);
 
-    navigationManager.Navigated.ShouldBeEmpty();
+    recordingNavigationManager.Navigated.ShouldBeEmpty();
   }
 
-  private static RouteState.ChangeRouteActionSet.Handler Create(RecordingNavigationManager navigationManager)
+  private static RouteState.ChangeRouteActionSet.Handler Create(RecordingNavigationManager recordingNavigationManager)
   {
     IStore store = A.Fake<IStore>();
     return new RouteState.ChangeRouteActionSet.Handler
     (
       store,
-      navigationManager,
+      recordingNavigationManager,
       NullLogger<RouteState.ChangeRouteActionSet.Handler>.Instance
     );
   }

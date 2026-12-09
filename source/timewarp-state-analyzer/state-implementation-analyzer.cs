@@ -16,14 +16,14 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWS0009";
 
-  private static readonly LocalizableString Title = "State implementation must implement ICloneable or have an accessible constructor";
-  private static readonly LocalizableString MessageFormat = "The state implementation '{0}' must implement ICloneable or have a constructor the clone source generator can call";
-  private static readonly LocalizableString Description = "Concrete states need ICloneable or a public or same-assembly internal constructor so the clone source generator can construct a clone. Abstract states are exempt.";
+  private static readonly LocalizableString TitleLocalizableString = "State implementation must implement ICloneable or have an accessible constructor";
+  private static readonly LocalizableString MessageFormatLocalizableString = "The state implementation '{0}' must implement ICloneable or have a constructor the clone source generator can call";
+  private static readonly LocalizableString DescriptionLocalizableString = "Concrete states need ICloneable or a public or same-assembly internal constructor so the clone source generator can construct a clone. Abstract states are exempt.";
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor Rule = new(DiagnosticId, Title, MessageFormat, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description: Description);
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor = new(DiagnosticId, TitleLocalizableString, MessageFormatLocalizableString, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description: DescriptionLocalizableString);
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get { return ImmutableArray.Create(Rule); } }
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get { return ImmutableArray.Create(RuleDiagnosticDescriptor); } }
 
   public override void Initialize(AnalysisContext context)
   {
@@ -32,53 +32,53 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
 
     context.RegisterCompilationStartAction(static compilationStartContext =>
     {
-      INamedTypeSymbol? timeWarpState = StateSymbolFacts.GetTimeWarpStateType(compilationStartContext.Compilation);
-      if (timeWarpState is null)
+      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilationStartContext.Compilation);
+      if (namedTypeSymbol is null)
         return;
 
       compilationStartContext.RegisterSymbolAction(
-        symbolContext => AnalyzeSymbol(symbolContext, timeWarpState),
+        symbolContext => AnalyzeSymbol(symbolContext, namedTypeSymbol),
         SymbolKind.NamedType);
     });
   }
 
-  private static void AnalyzeSymbol(SymbolAnalysisContext context, INamedTypeSymbol timeWarpState)
+  private static void AnalyzeSymbol(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol timeWarpStateNamedTypeSymbol)
   {
-    INamedTypeSymbol namedTypeSymbol = (INamedTypeSymbol)context.Symbol;
+    INamedTypeSymbol namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
     if (namedTypeSymbol.IsAbstract)
       return;
 
-    if (!StateSymbolFacts.IsTimeWarpState(namedTypeSymbol.BaseType, timeWarpState))
+    if (!StateSymbolFacts.IsTimeWarpState(namedTypeSymbol.BaseType, timeWarpStateNamedTypeSymbol))
       return;
 
     if (!ImplementsICloneable(namedTypeSymbol) && !HasAccessibleConstructor(namedTypeSymbol))
     {
-      Diagnostic diagnostic = Diagnostic.Create(Rule, namedTypeSymbol.Locations[0], namedTypeSymbol.Name);
-      context.ReportDiagnostic(diagnostic);
+      Diagnostic diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, namedTypeSymbol.Locations[0], namedTypeSymbol.Name);
+      symbolAnalysisContext.ReportDiagnostic(diagnostic);
     }
   }
 
-  private static bool ImplementsICloneable(INamedTypeSymbol symbol)
+  private static bool ImplementsICloneable(INamedTypeSymbol namedTypeSymbol)
   {
-    return symbol.AllInterfaces.Any(i => i.Name == "ICloneable");
+    return namedTypeSymbol.AllInterfaces.Any(i => i.Name == "ICloneable");
   }
 
-  private static bool HasAccessibleConstructor(INamedTypeSymbol symbol)
+  private static bool HasAccessibleConstructor(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (IMethodSymbol constructor in symbol.InstanceConstructors)
+    foreach (IMethodSymbol methodSymbol in namedTypeSymbol.InstanceConstructors)
     {
-      if (constructor.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
+      if (methodSymbol.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
       {
         continue;
       }
 
-      if (constructor.DeclaredAccessibility == Accessibility.Public)
+      if (methodSymbol.DeclaredAccessibility == Accessibility.Public)
       {
         return true;
       }
 
-      if (constructor.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedOrInternal)
+      if (methodSymbol.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedOrInternal)
       {
         return true;
       }

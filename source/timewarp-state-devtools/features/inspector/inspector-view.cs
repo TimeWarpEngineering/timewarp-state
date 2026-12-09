@@ -7,63 +7,55 @@
 // its panels read one consistent snapshot. Nothing here dispatches or writes. The fold follows the
 // selected row when that row belongs to the shown store, otherwise the store's latest fold.
 // SelectedDiff pairs the selected row with its diff, so a panel cannot see one without the other.
+
+// Selected row, or null when nothing is selected or the row is gone.
+// True when the fold stops at the selected row.
+// States whose type name contains filter. When the filter matches the shown
+// store's badge, every state is kept.
 #endregion
 
 namespace TimeWarp.State.DevTools.Features.Inspector;
 
-/// <summary>
-/// Render snapshot of the Inspector page.
-/// </summary>
 public sealed class InspectorView
 {
-  /// <summary>Log rows that pass the filter.</summary>
   public required IReadOnlyList<ActionLogEntry> Entries { get; init; }
 
-  /// <summary>Selected row, or null when nothing is selected or the row is gone.</summary>
-  public ActionLogEntry? Selected { get; init; }
+  public ActionLogEntry? SelectedActionLogEntry { get; init; }
 
-  /// <summary>Selected row and its diff against the previous snapshot, or null with no selection.</summary>
-  public ActionDiff? SelectedDiff { get; init; }
+  public ActionDiff? SelectedDiffActionDiff { get; init; }
 
-  /// <summary>Stores seen in the log, newest first.</summary>
   public required IReadOnlyList<StoreSummary> Stores { get; init; }
 
-  /// <summary>Store the State panel folds.</summary>
   public required string StoreId { get; init; }
 
-  /// <summary>Every state in the fold, before the filter.</summary>
   public required IReadOnlyList<FoldedState> Folded { get; init; }
 
-  /// <summary>States in the fold that pass the filter.</summary>
   public required IReadOnlyList<FoldedState> States { get; init; }
 
-  /// <summary>True when the fold stops at the selected row.</summary>
   public bool StateAfterAction { get; init; }
 
-  /// <summary>A selected row with its structural diff.</summary>
-  public sealed record ActionDiff(ActionLogEntry Entry, StateDiff.Result Result);
+  public sealed record ActionDiff(ActionLogEntry actionLogEntry, StateDiff.Result Result);
 
-  /// <summary>Reads <paramref name="log"/> through the choices on <paramref name="state"/>.</summary>
-  public static InspectorView Create(InspectorLog log, InspectorState state)
+  public static InspectorView Create(InspectorLog inspectorLog, InspectorState inspectorState)
   {
-    ArgumentNullException.ThrowIfNull(log);
-    ArgumentNullException.ThrowIfNull(state);
+    ArgumentNullException.ThrowIfNull(inspectorLog);
+    ArgumentNullException.ThrowIfNull(inspectorState);
 
-    string filter = state.Filter.Trim();
-    ActionLogEntry? selected = SelectedEntry(log, state.SelectedSequence);
-    IReadOnlyList<StoreSummary> stores = log.ListStores();
-    string storeId = StoreSelection.Effective(stores, state.SelectedStoreId);
-    bool stateAfterAction = selected is not null
-      && string.Equals(selected.StoreId, storeId, StringComparison.Ordinal);
-    IReadOnlyList<FoldedState> folded = selected is not null && stateAfterAction
-      ? log.FoldThrough(selected.Sequence)
-      : log.FoldStore(storeId);
+    string filter = inspectorState.Filter.Trim();
+    ActionLogEntry? actionLogEntry = SelectedEntry(inspectorLog, inspectorState.SelectedSequence);
+    IReadOnlyList<StoreSummary> stores = inspectorLog.ListStores();
+    string storeId = StoreSelection.Effective(stores, inspectorState.SelectedStoreId);
+    bool stateAfterAction = actionLogEntry is not null
+      && string.Equals(actionLogEntry.StoreId, storeId, StringComparison.Ordinal);
+    IReadOnlyList<FoldedState> folded = actionLogEntry is not null && stateAfterAction
+      ? inspectorLog.FoldThrough(actionLogEntry.Sequence)
+      : inspectorLog.FoldStore(storeId);
 
     return new InspectorView
     {
-      Entries = FilterEntries(log.Snapshot(), filter),
-      Selected = selected,
-      SelectedDiff = selected is null ? null : new ActionDiff(selected, DiffFor(log, selected)),
+      Entries = FilterEntries(inspectorLog.Snapshot(), filter),
+      SelectedActionLogEntry = actionLogEntry,
+      SelectedDiffActionDiff = actionLogEntry is null ? null : new ActionDiff(actionLogEntry, DiffFor(inspectorLog, actionLogEntry)),
       Stores = stores,
       StoreId = storeId,
       Folded = folded,
@@ -72,10 +64,6 @@ public sealed class InspectorView
     };
   }
 
-  /// <summary>
-  /// Rows whose activity, action, state, or store badge contains <paramref name="filter"/>
-  /// (case-insensitive). An empty filter keeps every row.
-  /// </summary>
   public static IReadOnlyList<ActionLogEntry> FilterEntries(IReadOnlyList<ActionLogEntry> entries, string filter)
   {
     ArgumentNullException.ThrowIfNull(entries);
@@ -93,10 +81,6 @@ public sealed class InspectorView
       .ToArray();
   }
 
-  /// <summary>
-  /// States whose type name contains <paramref name="filter"/>. When the filter matches the shown
-  /// store's badge, every state is kept.
-  /// </summary>
   public static IReadOnlyList<FoldedState> FilterStates
   (
     IReadOnlyList<FoldedState> folded,
@@ -116,26 +100,26 @@ public sealed class InspectorView
       .ToArray();
   }
 
-  private static ActionLogEntry? SelectedEntry(InspectorLog log, long sequence)
+  private static ActionLogEntry? SelectedEntry(InspectorLog inspectorLog, long sequence)
   {
     if (sequence == 0)
     {
       return null;
     }
 
-    return log.TryGetEntry(sequence, out ActionLogEntry? entry) ? entry : null;
+    return inspectorLog.TryGetEntry(sequence, out ActionLogEntry? actionLogEntry) ? actionLogEntry : null;
   }
 
-  private static StateDiff.Result DiffFor(InspectorLog log, ActionLogEntry entry)
+  private static StateDiff.Result DiffFor(InspectorLog inspectorLog, ActionLogEntry actionLogEntry)
   {
-    string rootName = entry.StateTypeName.Length == 0 ? entry.Name : entry.StateTypeName;
-    log.TryGetPreviousSnapshot(entry.StateTypeName, entry.Sequence, out FoldedState? previous);
+    string rootName = actionLogEntry.StateTypeName.Length == 0 ? actionLogEntry.Name : actionLogEntry.StateTypeName;
+    inspectorLog.TryGetPreviousSnapshot(actionLogEntry.StateTypeName, actionLogEntry.Sequence, out FoldedState? foldedState);
     return StateDiff.Compare
     (
-      previous?.Json,
-      previous?.Truncated ?? false,
-      entry.SnapshotJson,
-      entry.SnapshotTruncated,
+      foldedState?.Json,
+      foldedState?.Truncated ?? false,
+      actionLogEntry.SnapshotJson,
+      actionLogEntry.SnapshotTruncated,
       rootName.Length == 0 ? "state" : rootName
     );
   }

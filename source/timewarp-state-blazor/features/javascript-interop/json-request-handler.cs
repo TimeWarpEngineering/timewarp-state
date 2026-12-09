@@ -13,6 +13,16 @@
 // circuit teardown can dispose after the JS runtime is already gone. InitAsync swallows it too:
 // a circuit that drops before first render has no page script left to initialize.
 // TimeWarpJavaScriptInterop also gates on firstRender; both guards stay.
+
+// Dispatches a request from JavaScript. Only types allow-listed with
+// ServiceCollectionExtensions.AddJavaScriptDispatch are dispatched; everything else is rejected.
+// The allowed type's full name, "FullName, AssemblyName", assembly-qualified name, or alias.
+// The request as JSON. Empty creates the request with its parameterless constructor.
+// The name is not allowed, the type is not dispatchable, or the payload is invalid.
+// Send returns ValueTask and throws before that for a null request or a missing handler.
+// AsTask keeps this JSInvokable method on Task, which is what the interop caller awaits.
+// Page script controls the name; cap what reaches Warning-level logs.
+// The circuit is already gone, so there is no page script to initialize.
 #endregion
 
 namespace TimeWarp.Features.JavaScriptInterop;
@@ -26,7 +36,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
   private readonly JavaScriptDispatchRegistry JavaScriptDispatchRegistry;
   private bool IsDisposed;
   private bool IsInitialized;
-  private DotNetObjectReference<JsonRequestHandler>? JsonRequestHandlerReference;
+  private DotNetObjectReference<JsonRequestHandler>? JsonRequestHandlerReferenceDotNetObjectReference;
 
   public JsonRequestHandler
   (
@@ -48,7 +58,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     {
       Logger.LogDebug
       (
-        EventIds.JsonRequestHandler_Initializing,
+        EventIds.JsonRequestHandler_InitializingEventId,
         "constructed with PropertyNamingPolicy {PropertyNamingPolicy} and {ConverterCount} converters",
         JsonSerializerOptions.PropertyNamingPolicy?.GetType().Name ?? "(none)",
         JsonSerializerOptions.Converters.Count
@@ -56,27 +66,18 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     }
   }
 
-  /// <summary>
-  /// Dispatches a request from JavaScript. Only types allow-listed with
-  /// <see cref="ServiceCollectionExtensions.AddJavaScriptDispatch"/> are dispatched; everything else is rejected.
-  /// </summary>
-  /// <param name="requestTypeAssemblyQualifiedName">
-  /// The allowed type's full name, "FullName, AssemblyName", assembly-qualified name, or alias.
-  /// </param>
-  /// <param name="requestAsJson">The request as JSON. Empty creates the request with its parameterless constructor.</param>
-  /// <exception cref="InvalidRequestTypeException">The name is not allowed, the type is not dispatchable, or the payload is invalid.</exception>
   [JSInvokable]
   public Task Handle(string requestTypeAssemblyQualifiedName, string? requestAsJson = null)
   {
     if (string.IsNullOrWhiteSpace(requestTypeAssemblyQualifiedName))
     {
-      Logger.LogWarning(EventIds.JsonRequestOfInvalidType, "Rejected JavaScript dispatch: request type name was empty");
+      Logger.LogWarning(EventIds.JsonRequestOfInvalidTypeEventId, "Rejected JavaScript dispatch: request type name was empty");
       throw new InvalidRequestTypeException("Request type name is empty.", requestTypeAssemblyQualifiedName ?? string.Empty);
     }
 
     Logger.LogDebug
     (
-      EventIds.JsonRequestReceived,
+      EventIds.JsonRequestReceivedEventId,
       "Handling request of type: {requestTypeAssemblyQualifiedName}: {requestAsJson}",
       requestTypeAssemblyQualifiedName,
       requestAsJson
@@ -86,7 +87,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     {
       Logger.LogWarning
       (
-        EventIds.JsonRequestOfInvalidType,
+        EventIds.JsonRequestOfInvalidTypeEventId,
         "Rejected JavaScript dispatch of {requestTypeName}: not allowed. Allow it with AddJavaScriptDispatch",
         Truncate(requestTypeAssemblyQualifiedName)
       );
@@ -101,7 +102,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     {
       Logger.LogWarning
       (
-        EventIds.JsonRequestOfInvalidType,
+        EventIds.JsonRequestOfInvalidTypeEventId,
         "Rejected JavaScript dispatch of {requestTypeAssemblyQualifiedName}: {requestType} is not an action",
         requestTypeAssemblyQualifiedName,
         requestType.FullName
@@ -111,10 +112,8 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
 
     object instance = CreateRequest(requestTypeAssemblyQualifiedName, requestType, requestAsJson);
 
-    // Send returns ValueTask and throws before that for a null request or a missing handler.
-    // AsTask keeps this JSInvokable method on Task, which is what the interop caller awaits.
     Task<object?> result = Sender.Send(instance).AsTask();
-    Logger.LogDebug(EventIds.JsonRequestHandled, "Request Handled");
+    Logger.LogDebug(EventIds.JsonRequestHandledEventId, "Request Handled");
     return result;
   }
 
@@ -142,7 +141,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
 
     Logger.LogWarning
     (
-      EventIds.JsonRequestInvalidPayload,
+      EventIds.JsonRequestInvalidPayloadEventId,
       innerException,
       "Rejected JavaScript dispatch of {requestType}: could not create the request from its JSON payload",
       requestType.FullName
@@ -157,7 +156,6 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     );
   }
 
-  // Page script controls the name; cap what reaches Warning-level logs.
   private static string Truncate(string value) => value.Length <= 256 ? value : $"{value[..256]}…";
 
   public async ValueTask InitAsync()
@@ -167,18 +165,17 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
       return;
     }
 
-    Logger.LogDebug(EventIds.JsonRequestHandler_Initializing, "Initializing");
-    JsonRequestHandlerReference = DotNetObjectReference.Create(this);
+    Logger.LogDebug(EventIds.JsonRequestHandler_InitializingEventId, "Initializing");
+    JsonRequestHandlerReferenceDotNetObjectReference = DotNetObjectReference.Create(this);
     IsInitialized = true;
     const string initializeJavaScriptInteropName = "InitializeJavaScriptInterop";
     try
     {
-      await JsRuntime.InvokeVoidAsync(initializeJavaScriptInteropName, JsonRequestHandlerReference);
+      await JsRuntime.InvokeVoidAsync(initializeJavaScriptInteropName, JsonRequestHandlerReferenceDotNetObjectReference);
     }
     catch (JSDisconnectedException)
     {
-      // The circuit is already gone, so there is no page script to initialize.
-      Logger.LogDebug(EventIds.JsonRequestHandler_Initializing, "JS runtime disconnected before initialization");
+      Logger.LogDebug(EventIds.JsonRequestHandler_InitializingEventId, "JS runtime disconnected before initialization");
     }
   }
 
@@ -204,12 +201,12 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
     IsDisposed = true;
     try
     {
-      JsonRequestHandlerReference?.Dispose();
+      JsonRequestHandlerReferenceDotNetObjectReference?.Dispose();
     }
     catch (JSDisconnectedException)
     {
     }
 
-    JsonRequestHandlerReference = null;
+    JsonRequestHandlerReferenceDotNetObjectReference = null;
   }
 }

@@ -13,18 +13,11 @@
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Generated <see cref="State{TState}"/> DI registrations, keyed by the assembly that declared them.
-/// </summary>
 public static class StateRegistrationRegistry
 {
   private static ImmutableDictionary<Assembly, Action<IServiceCollection>> Registrars =
     ImmutableDictionary<Assembly, Action<IServiceCollection>>.Empty;
 
-  /// <summary>
-  /// Stores the registration delegate for <paramref name="assembly"/>.
-  /// A later call for the same assembly replaces the previous delegate.
-  /// </summary>
   public static void Register(Assembly assembly, Action<IServiceCollection> register)
   {
     ArgumentNullException.ThrowIfNull(assembly);

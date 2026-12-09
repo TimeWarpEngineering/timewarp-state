@@ -26,13 +26,13 @@ public class Should_Report_TWSG001_For_Nested_PersistentState
       }
       """;
 
-    GeneratorDriverRunResult runResult = PersistenceGeneratorTestDriver.Run(Source);
+    GeneratorDriverRunResult generatorDriverRunResult = PersistenceGeneratorTestDriver.Run(Source);
 
-    Diagnostic diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
     diagnostic.Id.ShouldBe(StateGeneratorDiagnostics.NestedPersistentStateId);
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     diagnostic.GetMessage().ShouldContain("NestedWidgetState");
-    runResult.Results[0].GeneratedSources.ShouldBeEmpty();
+    generatorDriverRunResult.Results[0].GeneratedSources.ShouldBeEmpty();
   }
 }
 
@@ -61,12 +61,12 @@ public class Should_Not_Throw_When_Two_Nested_Types_Share_A_Simple_Name
       }
       """;
 
-    GeneratorDriverRunResult runResult = Should.NotThrow(() => PersistenceGeneratorTestDriver.Run(Source));
+    GeneratorDriverRunResult generatorDriverRunResult = Should.NotThrow(() => PersistenceGeneratorTestDriver.Run(Source));
 
-    runResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldAllBe(id => id == StateGeneratorDiagnostics.NestedPersistentStateId);
-    runResult.Diagnostics.Length.ShouldBe(2);
-    runResult.Results[0].GeneratedSources.ShouldBeEmpty();
-    runResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "SG001");
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.Id).ShouldAllBe(id => id == StateGeneratorDiagnostics.NestedPersistentStateId);
+    generatorDriverRunResult.Diagnostics.Length.ShouldBe(2);
+    generatorDriverRunResult.Results[0].GeneratedSources.ShouldBeEmpty();
+    generatorDriverRunResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "SG001");
   }
 }
 
@@ -84,14 +84,14 @@ public class Should_Emit_Load_For_Top_Level_PersistentState
       }
       """;
 
-    GeneratorDriverRunResult runResult = PersistenceGeneratorTestDriver.Run(Source);
+    GeneratorDriverRunResult generatorDriverRunResult = PersistenceGeneratorTestDriver.Run(Source);
 
-    runResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.NestedPersistentStateId);
-    runResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "SG001");
-    GeneratedSourceResult generatedSource = runResult.Results[0].GeneratedSources.ShouldHaveSingleItem();
-    generatedSource.HintName.ShouldBe("App.WidgetState_Persistence.g.cs");
-    generatedSource.SourceText.ToString().ShouldContain("\npartial class WidgetState");
-    generatedSource.SourceText.ToString().ShouldContain("LoadPersistentStateRequest");
+    generatorDriverRunResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.NestedPersistentStateId);
+    generatorDriverRunResult.Diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == "SG001");
+    GeneratedSourceResult generatedSourceResult = generatorDriverRunResult.Results[0].GeneratedSources.ShouldHaveSingleItem();
+    generatedSourceResult.HintName.ShouldBe("App.WidgetState_Persistence.g.cs");
+    generatedSourceResult.SourceText.ToString().ShouldContain("\npartial class WidgetState");
+    generatedSourceResult.SourceText.ToString().ShouldContain("LoadPersistentStateRequest");
   }
 }
 
@@ -117,11 +117,11 @@ public class Should_Use_Containing_Types_In_Hint_Names
       }
       """;
 
-    GeneratorDriverRunResult runResult = Should.NotThrow(() => PersistenceGeneratorTestDriver.Run(Source));
+    GeneratorDriverRunResult generatorDriverRunResult = Should.NotThrow(() => PersistenceGeneratorTestDriver.Run(Source));
 
-    runResult.Diagnostics.ShouldHaveSingleItem().Id.ShouldBe(StateGeneratorDiagnostics.NestedPersistentStateId);
-    GeneratedSourceResult generatedSource = runResult.Results[0].GeneratedSources.ShouldHaveSingleItem();
-    generatedSource.HintName.ShouldBe("App.WidgetState_Persistence.g.cs");
-    generatedSource.SourceText.ToString().ShouldContain("\npartial class WidgetState");
+    generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem().Id.ShouldBe(StateGeneratorDiagnostics.NestedPersistentStateId);
+    GeneratedSourceResult generatedSourceResult = generatorDriverRunResult.Results[0].GeneratedSources.ShouldHaveSingleItem();
+    generatedSourceResult.HintName.ShouldBe("App.WidgetState_Persistence.g.cs");
+    generatedSourceResult.SourceText.ToString().ShouldContain("\npartial class WidgetState");
   }
 }

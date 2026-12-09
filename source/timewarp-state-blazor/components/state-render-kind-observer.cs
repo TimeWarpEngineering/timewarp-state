@@ -7,22 +7,17 @@
 // when AddTimeWarpStateBlazor has not registered IStateRenderKind. Missing means no render tag.
 // The interactive flag is a delegate so RendererInfo is read only when a kind is registered.
 // RendererInfo throws when the component has no renderer; that call is skipped.
+
+// Records the render kind when an IStateRenderKind is registered.
+// The component service provider. Null skips the call.
+// Reads whether the renderer is interactive. Invoked only when a kind is registered.
+// RendererInfo throws when this component has no renderer.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Writes <see cref="IStateRenderKind"/> from a component that knows <c>RendererInfo</c>.
-/// </summary>
 internal static class StateRenderKindObserver
 {
-  /// <summary>
-  /// Records the render kind when an <see cref="IStateRenderKind"/> is registered.
-  /// </summary>
-  /// <param name="serviceProvider">The component service provider. Null skips the call.</param>
-  /// <param name="isInteractive">
-  /// Reads whether the renderer is interactive. Invoked only when a kind is registered.
-  /// </param>
   internal static void Observe(IServiceProvider? serviceProvider, Func<bool> isInteractive)
   {
     ArgumentNullException.ThrowIfNull(isInteractive);
@@ -38,7 +33,6 @@ internal static class StateRenderKindObserver
     }
     catch (InvalidOperationException)
     {
-      // RendererInfo throws when this component has no renderer.
       return;
     }
 

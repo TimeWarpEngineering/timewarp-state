@@ -14,6 +14,8 @@
 // that PNG. The response is 200 image/png and matches assets/logo.png. The nupkg lists
 // tools/wwwroot/logo.png. The package must not ship appsettings.Development.json, tsconfig.json,
 // web.config, or XML doc files.
+
+// Package paths are tools/file, not a tfm folder plus /tools/.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -138,7 +140,7 @@ public class PackagedDevToolsApp_Should
       appPath.Contains("timewarp-state-devtools.csproj", StringComparison.Ordinal).ShouldBeFalse();
       Path.GetFullPath(appPath).StartsWith(Path.GetFullPath(packages), StringComparison.Ordinal).ShouldBeTrue();
 
-      IDistributedApplicationBuilder appBuilder = DistributedApplication.CreateBuilder
+      IDistributedApplicationBuilder distributedApplicationBuilder = DistributedApplication.CreateBuilder
       (
         new DistributedApplicationOptions
         {
@@ -149,50 +151,50 @@ public class PackagedDevToolsApp_Should
           ProjectDirectory = Path.Combine(repo, "samples/04-telemetry/apphost")
         }
       );
-      IResourceBuilder<ExecutableResource> devtools = appBuilder.AddTimeWarpStateDevTools();
-      string command = devtools.Resource.Command;
+      IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+      string command = resourceBuilder.Resource.Command;
       command.ShouldBe(TimeWarpStateDevToolsHosting.ResolveAppLaunchCommand());
-      devtools.Resource.WorkingDirectory.ShouldNotBeNullOrWhiteSpace();
+      resourceBuilder.Resource.WorkingDirectory.ShouldNotBeNullOrWhiteSpace();
 
       int port = FreePort();
       string? directory = Path.GetDirectoryName(appPath);
       directory.ShouldNotBeNullOrWhiteSpace();
-      using CancellationTokenSource lifetime = new(TimeSpan.FromSeconds(45));
+      using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(45));
       Task<CommandOutput> running = Shell.Builder(command)
         .WithArguments(appPath)
         .WithWorkingDirectory(directory)
         .WithEnvironmentVariable(TimeWarpStateDevToolsHosting.HttpPortsEnvironmentVariable, port.ToString())
         .WithNoValidation()
-        .CaptureAsync(lifetime.Token);
+        .CaptureAsync(cancellationTokenSource.Token);
       try
       {
-        using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(2) };
+        using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(2) };
         string? body = null;
-        HttpStatusCode? scriptStatus = null;
+        HttpStatusCode? httpStatusCode = null;
         DateTime deadline = DateTime.UtcNow.AddSeconds(40);
         while (DateTime.UtcNow < deadline)
         {
           if (running.IsCompleted)
           {
-            CommandOutput exited = await running;
-            throw new InvalidOperationException($"Inspector exited {exited.ExitCode}. {exited.Stderr}");
+            CommandOutput commandOutput = await running;
+            throw new InvalidOperationException($"Inspector exited {commandOutput.ExitCode}. {commandOutput.Stderr}");
           }
 
           try
           {
-            using HttpResponseMessage page = await client.GetAsync($"http://127.0.0.1:{port}/");
-            if (!page.IsSuccessStatusCode)
+            using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync($"http://127.0.0.1:{port}/");
+            if (!httpResponseMessage.IsSuccessStatusCode)
             {
               await Task.Delay(250);
               continue;
             }
 
-            body = await page.Content.ReadAsStringAsync();
-            using HttpResponseMessage script = await client.GetAsync
+            body = await httpResponseMessage.Content.ReadAsStringAsync();
+            using HttpResponseMessage scriptHttpResponseMessage = await httpClient.GetAsync
             (
               $"http://127.0.0.1:{port}/_framework/blazor.web.js"
             );
-            scriptStatus = script.StatusCode;
+            httpStatusCode = scriptHttpResponseMessage.StatusCode;
             break;
           }
           catch (HttpRequestException)
@@ -203,17 +205,17 @@ public class PackagedDevToolsApp_Should
 
         body.ShouldNotBeNullOrWhiteSpace();
         body.ShouldContain("TimeWarp DevTools");
-        scriptStatus.ShouldBe(HttpStatusCode.OK);
+        httpStatusCode.ShouldBe(HttpStatusCode.OK);
         AssertIcon(body, repo);
-        using HttpResponseMessage icon = await client.GetAsync($"http://127.0.0.1:{port}/logo.png");
-        icon.StatusCode.ShouldBe(HttpStatusCode.OK);
-        icon.Content.Headers.ContentType?.MediaType.ShouldBe("image/png");
-        byte[] served = await icon.Content.ReadAsByteArrayAsync();
+        using HttpResponseMessage iconHttpResponseMessage = await httpClient.GetAsync($"http://127.0.0.1:{port}/logo.png");
+        iconHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+        iconHttpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("image/png");
+        byte[] served = await iconHttpResponseMessage.Content.ReadAsByteArrayAsync();
         served.ShouldBe(File.ReadAllBytes(Path.Combine(repo, "assets", "logo.png")));
       }
       finally
       {
-        await lifetime.CancelAsync();
+        await cancellationTokenSource.CancelAsync();
         try
         {
           await running;
@@ -237,9 +239,9 @@ public class PackagedDevToolsApp_Should
 
   private static void AssertPackagedTools(string packagePath)
   {
-    using FileStream stream = File.OpenRead(packagePath);
-    using System.IO.Compression.ZipArchive package = new(stream, System.IO.Compression.ZipArchiveMode.Read);
-    var names = package.Entries
+    using FileStream fileStream = File.OpenRead(packagePath);
+    using System.IO.Compression.ZipArchive zipArchive = new(fileStream, System.IO.Compression.ZipArchiveMode.Read);
+    var names = zipArchive.Entries
       .Select(entry => entry.FullName.Replace('\\', '/'))
       .ToList();
     names.ShouldContain(name => name.EndsWith("tools/wwwroot/_framework/blazor.web.js", StringComparison.Ordinal));
@@ -251,14 +253,14 @@ public class PackagedDevToolsApp_Should
     names.ShouldNotContain(name => IsToolsPackageEntry(name) && name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
     names.ShouldContain(name => IsToolsPackageEntry(name) && name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase));
 
-    System.IO.Compression.ZipArchiveEntry icon = package.Entries.Single
+    System.IO.Compression.ZipArchiveEntry zipArchiveEntry = zipArchive.Entries.Single
     (
       entry => entry.FullName.Replace('\\', '/').EndsWith("tools/wwwroot/logo.png", StringComparison.Ordinal)
     );
-    using Stream iconStream = icon.Open();
-    using MemoryStream copy = new();
-    iconStream.CopyTo(copy);
-    copy.ToArray().ShouldBe(File.ReadAllBytes(Path.Combine(RepoPaths.Root(), "assets", "logo.png")));
+    using Stream iconStream = zipArchiveEntry.Open();
+    using MemoryStream memoryStream = new();
+    iconStream.CopyTo(memoryStream);
+    memoryStream.ToArray().ShouldBe(File.ReadAllBytes(Path.Combine(RepoPaths.Root(), "assets", "logo.png")));
   }
 
   private static void AssertIcon(string body, string repo)
@@ -276,7 +278,6 @@ public class PackagedDevToolsApp_Should
     File.Exists(Path.Combine(repo, "source", "timewarp-state-devtools", "wwwroot", "logo.png")).ShouldBeFalse();
   }
 
-  // Package paths are tools/file, not a tfm folder plus /tools/.
   private static bool IsToolsPackageEntry(string name)
   {
     return name.StartsWith("tools/", StringComparison.OrdinalIgnoreCase)
@@ -303,76 +304,76 @@ public class PackagedDevToolsApp_Should
     IReadOnlyDictionary<string, string>? environment = null
   )
   {
-    ShellBuilder builder = Shell.Builder(fileName)
+    ShellBuilder shellBuilder = Shell.Builder(fileName)
       .WithArguments(arguments.ToArray())
       .WithWorkingDirectory(workingDirectory)
       .WithTimeout(TimeSpan.FromMinutes(20))
       .WithNoValidation();
     if (environment is not null)
     {
-      foreach (KeyValuePair<string, string> variable in environment)
+      foreach (KeyValuePair<string, string> keyValuePair in environment)
       {
-        builder = builder.WithEnvironmentVariable(variable.Key, variable.Value);
+        shellBuilder = shellBuilder.WithEnvironmentVariable(keyValuePair.Key, keyValuePair.Value);
       }
     }
 
-    CommandOutput output = await builder.CaptureAsync();
+    CommandOutput commandOutput = await shellBuilder.CaptureAsync();
 
-    if (output.TimedOut)
+    if (commandOutput.TimedOut)
     {
       throw new TimeoutException
       (
-        $"{fileName} {string.Join(' ', arguments)} did not finish.{Environment.NewLine}{output.Stdout}{Environment.NewLine}{output.Stderr}"
+        $"{fileName} {string.Join(' ', arguments)} did not finish.{Environment.NewLine}{commandOutput.Stdout}{Environment.NewLine}{commandOutput.Stderr}"
       );
     }
 
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
       throw new InvalidOperationException
       (
-        $"{fileName} {string.Join(' ', arguments)} exited {output.ExitCode}.{Environment.NewLine}{output.Stdout}{Environment.NewLine}{output.Stderr}"
+        $"{fileName} {string.Join(' ', arguments)} exited {commandOutput.ExitCode}.{Environment.NewLine}{commandOutput.Stdout}{Environment.NewLine}{commandOutput.Stderr}"
       );
     }
   }
 
   private static int FreePort()
   {
-    using TcpListener listener = new(IPAddress.Loopback, 0);
-    listener.Start();
-    return ((IPEndPoint)listener.LocalEndpoint).Port;
+    using TcpListener tcpListener = new(IPAddress.Loopback, 0);
+    tcpListener.Start();
+    return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
   }
 
   private static string? ReadAppPath(string assemblyPath)
   {
-    using FileStream stream = File.OpenRead(assemblyPath);
-    using PEReader pe = new(stream);
-    MetadataReader reader = pe.GetMetadataReader();
-    AssemblyDefinition assembly = reader.GetAssemblyDefinition();
-    foreach (CustomAttributeHandle handle in assembly.GetCustomAttributes())
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    using PEReader pePEReader = new(fileStream);
+    MetadataReader metadataReader = pePEReader.GetMetadataReader();
+    AssemblyDefinition assemblyDefinition = metadataReader.GetAssemblyDefinition();
+    foreach (CustomAttributeHandle customAttributeHandle in assemblyDefinition.GetCustomAttributes())
     {
-      CustomAttribute attribute = reader.GetCustomAttribute(handle);
-      if (attribute.Constructor.Kind != HandleKind.MemberReference)
+      CustomAttribute customAttribute = metadataReader.GetCustomAttribute(customAttributeHandle);
+      if (customAttribute.Constructor.Kind != HandleKind.MemberReference)
       {
         continue;
       }
 
-      MemberReference constructor = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
-      if (constructor.Parent.Kind != HandleKind.TypeReference)
+      MemberReference memberReference = metadataReader.GetMemberReference((MemberReferenceHandle)customAttribute.Constructor);
+      if (memberReference.Parent.Kind != HandleKind.TypeReference)
       {
         continue;
       }
 
-      TypeReference type = reader.GetTypeReference((TypeReferenceHandle)constructor.Parent);
-      if (!string.Equals(reader.GetString(type.Name), "AssemblyMetadataAttribute", StringComparison.Ordinal))
+      TypeReference typeReference = metadataReader.GetTypeReference((TypeReferenceHandle)memberReference.Parent);
+      if (!string.Equals(metadataReader.GetString(typeReference.Name), "AssemblyMetadataAttribute", StringComparison.Ordinal))
       {
         continue;
       }
 
-      CustomAttributeValue<string> decoded = attribute.DecodeValue(MetadataTypeProvider.Instance);
-      if (decoded.FixedArguments.Length == 2
-        && decoded.FixedArguments[0].Value is string key
+      CustomAttributeValue<string> customAttributeValue = customAttribute.DecodeValue(MetadataTypeProvider.InstanceMetadataTypeProvider);
+      if (customAttributeValue.FixedArguments.Length == 2
+        && customAttributeValue.FixedArguments[0].Value is string key
         && string.Equals(key, TimeWarpStateDevToolsHosting.AppPathMetadataKey, StringComparison.Ordinal)
-        && decoded.FixedArguments[1].Value is string value)
+        && customAttributeValue.FixedArguments[1].Value is string value)
       {
         return value;
       }
@@ -383,7 +384,7 @@ public class PackagedDevToolsApp_Should
 
   private sealed class MetadataTypeProvider : ICustomAttributeTypeProvider<string>
   {
-    internal static readonly MetadataTypeProvider Instance = new();
+    internal static readonly MetadataTypeProvider InstanceMetadataTypeProvider = new();
 
     public string GetPrimitiveType(PrimitiveTypeCode typeCode) => typeCode.ToString();
 

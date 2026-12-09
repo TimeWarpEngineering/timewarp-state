@@ -9,8 +9,5 @@
 
 namespace Sample04Server;
 
-/// <summary>
-/// JSON contract for the telemetry sample's counter state.
-/// </summary>
 [JsonSerializable(typeof(CounterState))]
 public sealed partial class SampleJsonContext : JsonSerializerContext;

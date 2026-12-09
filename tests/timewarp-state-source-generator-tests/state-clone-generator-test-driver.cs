@@ -11,6 +11,12 @@
 // CloneSource reads the clone file by hint name: the one generator also emits dispatch methods and the manifest.
 // LoadReferenceClone runs the clone: the generator reads a reference assembly and the loaded image is the
 // implementation, so private backing fields exist at run time.
+
+// A metadata-only image without private members is what a project reference compiles against
+// (ProduceReferenceAssembly): it carries [ReferenceAssembly] and drops private class fields.
+// The generator sees a reference assembly. The loaded clone runs against the implementation image, which has the
+// private backing fields the reference assembly stripped.
+// Metadata references are immutable and safe to share across compilations; building them re-reads every TPA assembly.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator.Tests;
@@ -22,7 +28,7 @@ internal static class StateCloneGeneratorTestDriver
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
     IEnumerable<MetadataReference> references = PlatformReferences();
 
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "CloneGeneratorTests",
       syntaxTrees: [syntaxTree],
@@ -35,13 +41,13 @@ internal static class StateCloneGeneratorTestDriver
       )
     );
 
-    return Run(compilation, new TimeWarpStateGenerator());
+    return Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
   }
 
   public static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) RunAgainstReferencePack(string source)
   {
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "CloneGeneratorRefPackTests",
       syntaxTrees: [syntaxTree],
@@ -53,41 +59,41 @@ internal static class StateCloneGeneratorTestDriver
       )
     );
 
-    return Run(compilation, new TimeWarpStateGenerator());
+    return Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
   }
 
   public static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) Run
   (
     string source,
-    IIncrementalGenerator generator,
+    IIncrementalGenerator incrementalGenerator,
     bool allowUnsafe = false
   )
   {
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
-    CSharpCompilation compilation = CompilationFor(source: null, syntaxTree, allowUnsafe);
-    return Run(compilation, generator);
+    CSharpCompilation compilationCSharpCompilation = CompilationFor(source: null, syntaxTree, allowUnsafe);
+    return Run(compilationCSharpCompilation, incrementalGenerator);
   }
 
   private static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) Run
   (
-    CSharpCompilation compilation,
-    IIncrementalGenerator generator
+    CSharpCompilation compilationCSharpCompilation,
+    IIncrementalGenerator incrementalGenerator
   )
   {
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(generator.AsSourceGenerator());
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
-    return (driver.GetRunResult(), outputCompilation);
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(incrementalGenerator.AsSourceGenerator());
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(compilationCSharpCompilation, out Compilation outputCompilation, out _);
+    return (generatorDriver.GetRunResult(), outputCompilation);
   }
 
   private static CSharpCompilation CompilationFor(string? source, SyntaxTree? syntaxTree, bool allowUnsafe)
   {
-    SyntaxTree tree = syntaxTree ?? CSharpSyntaxTree.ParseText(source!, new CSharpParseOptions(LanguageVersion.Latest));
+    SyntaxTree treeSyntaxTree = syntaxTree ?? CSharpSyntaxTree.ParseText(source!, new CSharpParseOptions(LanguageVersion.Latest));
     IEnumerable<MetadataReference> references = PlatformReferences();
 
     return CSharpCompilation.Create
     (
       assemblyName: "CloneGeneratorTests",
-      syntaxTrees: [tree],
+      syntaxTrees: [treeSyntaxTree],
       references: references,
       options: new CSharpCompilationOptions
       (
@@ -98,8 +104,8 @@ internal static class StateCloneGeneratorTestDriver
     );
   }
 
-  public static string? CloneSource(GeneratorDriverRunResult runResult) =>
-    runResult.Results
+  public static string? CloneSource(GeneratorDriverRunResult generatorDriverRunResult) =>
+    generatorDriverRunResult.Results
       .SelectMany(result => result.GeneratedSources)
       .Where(generated => generated.HintName == CloneEmitter.HintName)
       .Select(generated => generated.SourceText.ToString())
@@ -111,75 +117,71 @@ internal static class StateCloneGeneratorTestDriver
     bool referenceAssembly = false,
     string baseAssemblyName = "CloneGeneratorBase")
   {
-    CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
+    CSharpParseOptions parseOptionsCSharpParseOptions = new(LanguageVersion.Latest);
     IEnumerable<MetadataReference> platform = PlatformReferences();
 
-    CSharpCompilation baseCompilation = CSharpCompilation.Create
+    CSharpCompilation baseCompilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: baseAssemblyName,
-      syntaxTrees: [CSharpSyntaxTree.ParseText(baseSource, parseOptions)],
+      syntaxTrees: [CSharpSyntaxTree.ParseText(baseSource, parseOptionsCSharpParseOptions)],
       references: platform,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
     );
 
-    using MemoryStream baseImage = new();
-    // A metadata-only image without private members is what a project reference compiles against
-    // (ProduceReferenceAssembly): it carries [ReferenceAssembly] and drops private class fields.
+    using MemoryStream memoryStream = new();
     Microsoft.CodeAnalysis.Emit.EmitOptions emitOptions = new(metadataOnly: referenceAssembly, includePrivateMembers: !referenceAssembly);
-    Microsoft.CodeAnalysis.Emit.EmitResult emit = baseCompilation.Emit(baseImage, options: emitOptions);
-    if (!emit.Success)
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = baseCompilationCSharpCompilation.Emit(memoryStream, options: emitOptions);
+    if (!emitResult.Success)
     {
-      throw new InvalidOperationException(string.Join(Environment.NewLine, emit.Diagnostics));
+      throw new InvalidOperationException(string.Join(Environment.NewLine, emitResult.Diagnostics));
     }
 
-    baseImage.Position = 0;
-    IEnumerable<MetadataReference> references = platform.Append(MetadataReference.CreateFromStream(baseImage));
-    CSharpCompilation compilation = CSharpCompilation.Create
+    memoryStream.Position = 0;
+    IEnumerable<MetadataReference> references = platform.Append(MetadataReference.CreateFromStream(memoryStream));
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "CloneGeneratorTests",
-      syntaxTrees: [CSharpSyntaxTree.ParseText(derivedSource, parseOptions)],
+      syntaxTrees: [CSharpSyntaxTree.ParseText(derivedSource, parseOptionsCSharpParseOptions)],
       references: references,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator().AsSourceGenerator());
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
-    return (driver.GetRunResult(), outputCompilation);
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator().AsSourceGenerator());
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(compilationCSharpCompilation, out Compilation outputCompilation, out _);
+    return (generatorDriver.GetRunResult(), outputCompilation);
   }
 
-  // The generator sees a reference assembly. The loaded clone runs against the implementation image, which has the
-  // private backing fields the reference assembly stripped.
   public static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation, Assembly Loaded) LoadReferenceClone(
     string baseSource,
     string derivedSource,
     string baseAssemblyName)
   {
-    CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
+    CSharpParseOptions parseOptionsCSharpParseOptions = new(LanguageVersion.Latest);
     IEnumerable<MetadataReference> platform = PlatformReferences();
-    CSharpCompilation baseCompilation = CSharpCompilation.Create
+    CSharpCompilation baseCompilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: baseAssemblyName,
-      syntaxTrees: [CSharpSyntaxTree.ParseText(baseSource, parseOptions)],
+      syntaxTrees: [CSharpSyntaxTree.ParseText(baseSource, parseOptionsCSharpParseOptions)],
       references: platform,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
     );
 
-    byte[] implementation = EmitImage(baseCompilation, metadataOnly: false);
-    byte[] reference = EmitImage(baseCompilation, metadataOnly: true);
-    CSharpCompilation compilation = CSharpCompilation.Create
+    byte[] implementation = EmitImage(baseCompilationCSharpCompilation, metadataOnly: false);
+    byte[] reference = EmitImage(baseCompilationCSharpCompilation, metadataOnly: true);
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "CloneGeneratorTests",
-      syntaxTrees: [CSharpSyntaxTree.ParseText(derivedSource, parseOptions)],
+      syntaxTrees: [CSharpSyntaxTree.ParseText(derivedSource, parseOptionsCSharpParseOptions)],
       references: platform.Append(MetadataReference.CreateFromImage(reference)),
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator().AsSourceGenerator());
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator().AsSourceGenerator());
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(compilationCSharpCompilation, out Compilation outputCompilation, out _);
     byte[] generated = EmitImage(outputCompilation, metadataOnly: false);
-    ReferenceCloneLoadContext loadContext = new(baseAssemblyName, implementation);
-    Assembly loaded = loadContext.LoadFromStream(new MemoryStream(generated));
-    return (driver.GetRunResult(), outputCompilation, loaded);
+    ReferenceCloneLoadContext referenceCloneLoadContext = new(baseAssemblyName, implementation);
+    Assembly loadedAssembly = referenceCloneLoadContext.LoadFromStream(new MemoryStream(generated));
+    return (generatorDriver.GetRunResult(), outputCompilation, loadedAssembly);
   }
 
   private static IEnumerable<MetadataReference> ReferencePackReferences()
@@ -218,8 +220,7 @@ internal static class StateCloneGeneratorTestDriver
       .Append(MetadataReference.CreateFromFile(typeof(TimeWarp.Mediator.IAction).Assembly.Location));
   }
 
-  // Metadata references are immutable and safe to share across compilations; building them re-reads every TPA assembly.
-  private static readonly Lazy<MetadataReference[]> CachedPlatformReferences = new(() =>
+  private static readonly Lazy<MetadataReference[]> CachedPlatformReferencesLazy = new(() =>
     ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
     .Split(Path.PathSeparator)
     .Select(path => MetadataReference.CreateFromFile(path))
@@ -227,20 +228,20 @@ internal static class StateCloneGeneratorTestDriver
     .Append(MetadataReference.CreateFromFile(typeof(TimeWarp.Mediator.IAction).Assembly.Location))
     .ToArray());
 
-  private static IEnumerable<MetadataReference> PlatformReferences() => CachedPlatformReferences.Value;
+  private static IEnumerable<MetadataReference> PlatformReferences() => CachedPlatformReferencesLazy.Value;
 
   private static byte[] EmitImage(Compilation compilation, bool metadataOnly)
   {
-    using MemoryStream image = new();
-    Microsoft.CodeAnalysis.Emit.EmitResult emit = compilation.Emit(
-      image,
+    using MemoryStream memoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(
+      memoryStream,
       options: new Microsoft.CodeAnalysis.Emit.EmitOptions(metadataOnly: metadataOnly, includePrivateMembers: !metadataOnly));
-    if (!emit.Success)
+    if (!emitResult.Success)
     {
-      throw new InvalidOperationException(string.Join(Environment.NewLine, emit.Diagnostics));
+      throw new InvalidOperationException(string.Join(Environment.NewLine, emitResult.Diagnostics));
     }
 
-    return image.ToArray();
+    return memoryStream.ToArray();
   }
 
   private sealed class ReferenceCloneLoadContext : AssemblyLoadContext

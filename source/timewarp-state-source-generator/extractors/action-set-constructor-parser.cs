@@ -27,6 +27,12 @@
 // the state's scope.
 // JsonSchema covers primitives, string, Guid, date/time and enums. Complex types (for example a Command) return null
 // and are recorded by CLR type name only (v1).
+
+// Parameters only, in method order. Used by the catalog generator.
+// A primary constructor's declaring syntax is the type declaration that carries the parameter list. A record's
+// copy constructor is implicitly declared and has one parameter of the record's own type, so it is excluded.
+// Source text that binds the same way in any scope: a literal, `default`, `default(T)` of a predefined type, or a
+// signed numeric literal.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -45,7 +51,7 @@ internal sealed record ActionParameterModel
 
 internal sealed record ActionConstruction
 (
-  IMethodSymbol? Constructor,
+  IMethodSymbol? methodSymbol,
   List<ActionParameterModel> Parameters,
   List<ITypeSymbol> ParameterTypes
 );
@@ -54,16 +60,16 @@ internal static class ActionSetConstructorParser
 {
   private const string SetsRequiredMembersAttribute = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
 
-  public static ActionConstruction Parse(INamedTypeSymbol action, CancellationToken cancellationToken)
+  public static ActionConstruction Parse(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    IMethodSymbol? constructor = SelectConstructor(action, cancellationToken);
-    List<(ActionParameterModel Model, ITypeSymbol Type)> constructorParameters = constructor is null
+    IMethodSymbol? methodSymbol = SelectConstructor(namedTypeSymbol, cancellationToken);
+    List<(ActionParameterModel Model, ITypeSymbol Type)> constructorParameters = methodSymbol is null
       ? []
-      : constructor.Parameters.Select(parameter => (FromParameter(parameter, cancellationToken), parameter.Type)).ToList();
+      : methodSymbol.Parameters.Select(parameter => (FromParameter(parameter, cancellationToken), parameter.Type)).ToList();
 
-    bool setsRequiredMembers = constructor?.GetAttributes()
+    bool setsRequiredMembers = methodSymbol?.GetAttributes()
       .Any(attribute => attribute.AttributeClass?.ToDisplayString() == SetsRequiredMembersAttribute) == true;
-    List<(ActionParameterModel Model, ITypeSymbol Type)> requiredMembers = setsRequiredMembers ? [] : GetRequiredMembers(action);
+    List<(ActionParameterModel Model, ITypeSymbol Type)> requiredMembers = setsRequiredMembers ? [] : GetRequiredMembers(namedTypeSymbol);
 
     int firstOptional = constructorParameters.FindIndex(parameter => parameter.Model.DefaultValue is not null);
     if (firstOptional < 0) firstOptional = constructorParameters.Count;
@@ -74,30 +80,29 @@ internal static class ActionSetConstructorParser
     parameters.AddRange(constructorParameters.Skip(firstOptional));
     return new ActionConstruction
     (
-      constructor,
+      methodSymbol,
       parameters.Select(parameter => parameter.Model).ToList(),
       parameters.Select(parameter => parameter.Type).ToList()
     );
   }
 
-  /// <summary>Parameters only, in method order. Used by the catalog generator.</summary>
-  public static List<ActionParameterModel> GetParameters(INamedTypeSymbol action, CancellationToken cancellationToken) =>
-    Parse(action, cancellationToken).Parameters;
+  public static List<ActionParameterModel> GetParameters(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken) =>
+    Parse(namedTypeSymbol, cancellationToken).Parameters;
 
-  private static IMethodSymbol? SelectConstructor(INamedTypeSymbol action, CancellationToken cancellationToken)
+  private static IMethodSymbol? SelectConstructor(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    IMethodSymbol? primary = action.InstanceConstructors
+    IMethodSymbol? methodSymbol = namedTypeSymbol.InstanceConstructors
       .FirstOrDefault(constructor => IsPrimaryConstructor(constructor, cancellationToken));
-    bool explicitFirst = action is { TypeKind: TypeKind.Class, IsRecord: false };
-    if (primary is not null && !explicitFirst)
-      return primary;
+    bool explicitFirst = namedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false };
+    if (methodSymbol is not null && !explicitFirst)
+      return methodSymbol;
 
-    return FirstExplicitConstructor(action, cancellationToken) ?? primary;
+    return FirstExplicitConstructor(namedTypeSymbol, cancellationToken) ?? methodSymbol;
   }
 
-  private static IMethodSymbol? FirstExplicitConstructor(INamedTypeSymbol action, CancellationToken cancellationToken)
+  private static IMethodSymbol? FirstExplicitConstructor(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    return action.InstanceConstructors
+    return namedTypeSymbol.InstanceConstructors
       .Where(constructor => !constructor.IsImplicitlyDeclared)
       .Select(constructor => (Constructor: constructor, Syntax: constructor.DeclaringSyntaxReferences.FirstOrDefault()))
       .Where(candidate => candidate.Syntax?.GetSyntax(cancellationToken) is ConstructorDeclarationSyntax)
@@ -107,21 +112,19 @@ internal static class ActionSetConstructorParser
       .FirstOrDefault();
   }
 
-  // A primary constructor's declaring syntax is the type declaration that carries the parameter list. A record's
-  // copy constructor is implicitly declared and has one parameter of the record's own type, so it is excluded.
-  private static bool IsPrimaryConstructor(IMethodSymbol constructor, CancellationToken cancellationToken)
+  private static bool IsPrimaryConstructor(IMethodSymbol methodSymbol, CancellationToken cancellationToken)
   {
-    foreach (SyntaxReference reference in constructor.DeclaringSyntaxReferences)
+    foreach (SyntaxReference syntaxReference in methodSymbol.DeclaringSyntaxReferences)
     {
-      if (reference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax { ParameterList: { } parameterList })
+      if (syntaxReference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax { ParameterList: { } parameterListSyntax })
         continue;
 
-      if (parameterList.Parameters.Count != constructor.Parameters.Length)
+      if (parameterListSyntax.Parameters.Count != methodSymbol.Parameters.Length)
         continue;
 
-      bool isCopyConstructor = constructor.IsImplicitlyDeclared
-        && constructor.Parameters.Length == 1
-        && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, constructor.ContainingType);
+      bool isCopyConstructor = methodSymbol.IsImplicitlyDeclared
+        && methodSymbol.Parameters.Length == 1
+        && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[0].Type, methodSymbol.ContainingType);
       if (!isCopyConstructor)
         return true;
     }
@@ -129,22 +132,22 @@ internal static class ActionSetConstructorParser
     return false;
   }
 
-  private static ActionParameterModel FromParameter(IParameterSymbol parameter, CancellationToken cancellationToken)
+  private static ActionParameterModel FromParameter(IParameterSymbol parameterSymbol, CancellationToken cancellationToken)
   {
-    ParameterSyntax? syntax = parameter.DeclaringSyntaxReferences
+    ParameterSyntax? parameterSyntax = parameterSymbol.DeclaringSyntaxReferences
       .Select(reference => reference.GetSyntax(cancellationToken))
       .OfType<ParameterSyntax>()
       .FirstOrDefault();
 
-    string fullTypeName = parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string typeOfName = parameter.Type
+    string fullTypeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeOfName = parameterSymbol.Type
       .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
       .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    ExpressionSyntax? defaultSyntax = syntax?.Default?.Value;
-    string? defaultValue = defaultSyntax?.ToString();
-    string? defaultExpression = defaultSyntax is null ? null : GetDefaultExpression(parameter, defaultSyntax);
-    string name = syntax?.Identifier.Text ?? Escape(parameter.Name);
+    ExpressionSyntax? expressionSyntax = parameterSyntax?.Default?.Value;
+    string? defaultValue = expressionSyntax?.ToString();
+    string? defaultExpression = expressionSyntax is null ? null : GetDefaultExpression(parameterSymbol, expressionSyntax);
+    string name = parameterSyntax?.Identifier.Text ?? Escape(parameterSymbol.Name);
 
     return new ActionParameterModel
     (
@@ -152,48 +155,48 @@ internal static class ActionSetConstructorParser
       name,
       defaultValue,
       typeOfName,
-      GetJsonSchema(parameter.Type),
-      parameter.Name,
+      GetJsonSchema(parameterSymbol.Type),
+      parameterSymbol.Name,
       defaultExpression,
       InitializerMember: null
     );
   }
 
-  private static List<(ActionParameterModel Model, ITypeSymbol Type)> GetRequiredMembers(INamedTypeSymbol action)
+  private static List<(ActionParameterModel Model, ITypeSymbol Type)> GetRequiredMembers(INamedTypeSymbol namedTypeSymbol)
   {
     List<INamedTypeSymbol> chain = [];
-    for (INamedTypeSymbol? current = action; current is not null; current = current.BaseType)
-      chain.Insert(0, current);
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
+      chain.Insert(0, currentNamedTypeSymbol);
 
     HashSet<string> seen = new(StringComparer.Ordinal);
     List<(ActionParameterModel Model, ITypeSymbol Type)> parameters = [];
-    foreach (INamedTypeSymbol type in chain)
+    foreach (INamedTypeSymbol typeNamedTypeSymbol in chain)
     {
-      foreach (ISymbol member in type.GetMembers())
+      foreach (ISymbol symbol in typeNamedTypeSymbol.GetMembers())
       {
-        ITypeSymbol? memberType = member switch
+        ITypeSymbol? typeSymbol = symbol switch
         {
-          IPropertySymbol { IsRequired: true } property => property.Type,
-          IFieldSymbol { IsRequired: true } field => field.Type,
+          IPropertySymbol { IsRequired: true } propertySymbol => propertySymbol.Type,
+          IFieldSymbol { IsRequired: true } fieldSymbol => fieldSymbol.Type,
           _ => null
         };
-        if (memberType is null || !seen.Add(member.Name)) continue;
+        if (typeSymbol is null || !seen.Add(symbol.Name)) continue;
 
-        string catalogName = CamelCase(member.Name);
+        string catalogName = CamelCase(symbol.Name);
         parameters.Add
         ((
           new ActionParameterModel
           (
-            memberType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             Escape(catalogName),
             DefaultValue: null,
-            memberType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            GetJsonSchema(memberType),
+            typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            GetJsonSchema(typeSymbol),
             catalogName,
             DefaultExpression: null,
-            InitializerMember: Escape(member.Name)
+            InitializerMember: Escape(symbol.Name)
           ),
-          memberType
+          typeSymbol
         ));
       }
     }
@@ -201,33 +204,33 @@ internal static class ActionSetConstructorParser
     return parameters;
   }
 
-  private static string? GetDefaultExpression(IParameterSymbol parameter, ExpressionSyntax syntax)
+  private static string? GetDefaultExpression(IParameterSymbol parameterSymbol, ExpressionSyntax expressionSyntax)
   {
-    if (IsSelfContained(syntax) || !parameter.HasExplicitDefaultValue)
-      return syntax.ToString();
+    if (IsSelfContained(expressionSyntax) || !parameterSymbol.HasExplicitDefaultValue)
+      return expressionSyntax.ToString();
 
-    object? value = parameter.ExplicitDefaultValue;
-    ITypeSymbol type = parameter.Type;
-    if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
-      type = nullable.TypeArguments[0];
+    object? value = parameterSymbol.ExplicitDefaultValue;
+    ITypeSymbol typeSymbol = parameterSymbol.Type;
+    if (typeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } namedTypeSymbol)
+      typeSymbol = namedTypeSymbol.TypeArguments[0];
 
     if (value is null)
-      return parameter.Type.IsValueType && parameter.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
+      return parameterSymbol.Type.IsValueType && parameterSymbol.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
         ? "default"
         : "null";
 
-    if (type.TypeKind == TypeKind.Enum)
-      return $"({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})";
+    if (typeSymbol.TypeKind == TypeKind.Enum)
+      return $"({typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false)})";
 
     switch (value)
     {
       case double number when double.IsNaN(number) || double.IsInfinity(number):
       case float single when float.IsNaN(single) || float.IsInfinity(single):
-        return syntax.ToString();
+        return expressionSyntax.ToString();
     }
 
     string? literal = SymbolDisplay.FormatPrimitive(value, quoteStrings: true, useHexadecimalNumbers: false);
-    if (literal is null) return syntax.ToString();
+    if (literal is null) return expressionSyntax.ToString();
     return value switch
     {
       float => literal + "F",
@@ -240,14 +243,12 @@ internal static class ActionSetConstructorParser
     };
   }
 
-  // Source text that binds the same way in any scope: a literal, `default`, `default(T)` of a predefined type, or a
-  // signed numeric literal.
-  private static bool IsSelfContained(ExpressionSyntax syntax) => syntax switch
+  private static bool IsSelfContained(ExpressionSyntax expressionSyntax) => expressionSyntax switch
   {
     LiteralExpressionSyntax => true,
     DefaultExpressionSyntax { Type: PredefinedTypeSyntax } => true,
     PrefixUnaryExpressionSyntax { Operand: LiteralExpressionSyntax } => true,
-    ParenthesizedExpressionSyntax parenthesized => IsSelfContained(parenthesized.Expression),
+    ParenthesizedExpressionSyntax parenthesizedExpressionSyntax => IsSelfContained(parenthesizedExpressionSyntax.Expression),
     _ => false
   };
 
@@ -257,21 +258,21 @@ internal static class ActionSetConstructorParser
   internal static string Escape(string identifier) =>
     SyntaxFacts.GetKeywordKind(identifier) == SyntaxKind.None ? identifier : "@" + identifier;
 
-  private static string? GetJsonSchema(ITypeSymbol type)
+  private static string? GetJsonSchema(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
-      type = nullable.TypeArguments[0];
+    if (typeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } namedTypeSymbol)
+      typeSymbol = namedTypeSymbol.TypeArguments[0];
 
-    if (type.TypeKind == TypeKind.Enum)
+    if (typeSymbol.TypeKind == TypeKind.Enum)
     {
-      IEnumerable<string> members = type.GetMembers()
+      IEnumerable<string> members = typeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
         .Where(field => field.HasConstantValue)
         .Select(field => $"\"{field.Name}\"");
       return $"{{\"type\":\"string\",\"enum\":[{string.Join(",", members)}]}}";
     }
 
-    switch (type.SpecialType)
+    switch (typeSymbol.SpecialType)
     {
       case SpecialType.System_Boolean:
         return "{\"type\":\"boolean\"}";
@@ -295,7 +296,7 @@ internal static class ActionSetConstructorParser
         return "{\"type\":\"string\",\"format\":\"date-time\"}";
     }
 
-    return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch
+    return typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch
     {
       "global::System.Guid" => "{\"type\":\"string\",\"format\":\"uuid\"}",
       "global::System.DateTimeOffset" => "{\"type\":\"string\",\"format\":\"date-time\"}",

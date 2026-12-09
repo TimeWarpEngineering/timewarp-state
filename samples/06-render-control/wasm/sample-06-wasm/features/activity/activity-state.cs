@@ -10,9 +10,6 @@
 
 namespace Sample06Wasm.Features.Activity;
 
-/// <summary>
-/// A count the UI can pin, plus a beat that moves on its own.
-/// </summary>
 public sealed partial class ActivityState : State<ActivityState>
 {
   public int Count { get; private set; }

@@ -66,9 +66,9 @@ internal static class NuspecDependencyAllowList
   internal static IReadOnlyList<string> ReadDependencyIds(string nuspecXml) =>
     ReadDependencyIds(System.Xml.Linq.XDocument.Parse(nuspecXml));
 
-  internal static IReadOnlyList<string> ReadDependencyIds(System.Xml.Linq.XDocument document)
+  internal static IReadOnlyList<string> ReadDependencyIds(System.Xml.Linq.XDocument documentXDocument)
   {
-    return document
+    return documentXDocument
       .Descendants()
       .Where(element => element.Name.LocalName == "dependency")
       .Select(element => (string?)element.Attribute("id"))
@@ -81,13 +81,13 @@ internal static class NuspecDependencyAllowList
 
   internal static IReadOnlyList<string> FindDisallowed(string packageId, IEnumerable<string> dependencyIds)
   {
-    if (!AllowedByPackageId.TryGetValue(packageId, out IReadOnlySet<string>? allowed))
+    if (!AllowedByPackageId.TryGetValue(packageId, out IReadOnlySet<string>? readOnlySet))
     {
       return [$"<no allow-list for {packageId}>"];
     }
 
     return dependencyIds
-      .Where(id => !allowed.Contains(id))
+      .Where(id => !readOnlySet.Contains(id))
       .Distinct(StringComparer.Ordinal)
       .OrderBy(id => id, StringComparer.Ordinal)
       .ToArray();
@@ -95,18 +95,18 @@ internal static class NuspecDependencyAllowList
 
   internal static IReadOnlyList<string> ReadDependencyIdsFromNupkg(string nupkgPath)
   {
-    using System.IO.Compression.ZipArchive archive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
-    System.IO.Compression.ZipArchiveEntry? entry = archive.Entries.FirstOrDefault(candidate =>
+    using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
+    System.IO.Compression.ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(candidate =>
       candidate.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)
       && !candidate.FullName.Contains('/', StringComparison.Ordinal));
 
-    if (entry is null)
+    if (zipArchiveEntry is null)
     {
       throw new InvalidOperationException($"No nuspec in {nupkgPath}.");
     }
 
-    using Stream stream = entry.Open();
-    System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Load(stream);
-    return ReadDependencyIds(document);
+    using Stream stream = zipArchiveEntry.Open();
+    System.Xml.Linq.XDocument documentXDocument = System.Xml.Linq.XDocument.Load(stream);
+    return ReadDependencyIds(documentXDocument);
   }
 }

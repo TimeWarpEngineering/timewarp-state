@@ -20,7 +20,7 @@
 // package ref or the note could not be published (ganda missing, auth, network). Exit 2 is a warning to
 // the walk; the pull request then runs the full pipeline.
 // The --from file goes under artifacts/ci (ignored), because ci-note write refuses untracked files.
-// why: task 150, RFC resolutions 3-5 under the no-signing override (2026-11-18)
+// why: task 150, RFC resolutions 3-5 under the no-signing override
 #endregion
 
 namespace DevCli.Commands;
@@ -36,14 +36,14 @@ internal sealed class CiCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<CiCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PipelineConsole Output;
+    private readonly PipelineConsole OutputPipelineConsole;
     private readonly IRepoCleanService RepoCleanService;
     private readonly IPackableProjectService PackableProjectService;
 
     public Handler(ITerminal terminal, IRepoCleanService repoCleanService, IPackableProjectService packableProjectService)
     {
       Terminal = terminal;
-      Output = new PipelineConsole(terminal);
+      OutputPipelineConsole = new PipelineConsole(terminal);
       RepoCleanService = repoCleanService;
       PackableProjectService = packableProjectService;
     }
@@ -54,7 +54,7 @@ internal sealed class CiCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<int> RunAsync(CancellationToken ct)
+    private async Task<int> RunAsync(CancellationToken cancellationToken)
     {
       string? repoRoot = Git.FindRoot();
       if (repoRoot is null)
@@ -63,31 +63,31 @@ internal sealed class CiCommand : ICommand<Unit>
         return StageFailedExit;
       }
 
-      string? dirty = await DirtyStatusAsync(repoRoot, ct);
+      string? dirty = await DirtyStatusAsync(repoRoot, cancellationToken);
       if (dirty is not null)
       {
         Terminal.WriteErrorLine($"dev ci: the worktree is not clean. The note covers HEAD's tree, so commit first.\n{dirty}".Red());
         return StageFailedExit;
       }
 
-      string tree = await GitAsync(repoRoot, ct, "rev-parse", "HEAD^{tree}");
-      string head = await GitAsync(repoRoot, ct, "rev-parse", "HEAD");
+      string tree = await GitAsync(repoRoot, cancellationToken, "rev-parse", "HEAD^{tree}");
+      string head = await GitAsync(repoRoot, cancellationToken, "rev-parse", "HEAD");
       Terminal.WriteLine($"\ndev ci — HEAD {head}, tree {tree}\n".Cyan());
 
-      PipelineResult result = await new PrPipeline(Output, RepoCleanService, PackableProjectService).RunAsync(repoRoot, ct);
-      if (!result.Succeeded)
+      PipelineResult pipelineResult = await new PrPipeline(OutputPipelineConsole, RepoCleanService, PackableProjectService).RunAsync(repoRoot, cancellationToken);
+      if (!pipelineResult.Succeeded)
       {
-        Terminal.WriteErrorLine($"dev ci: {result.FailureReason}. No CI note written.".Red());
+        Terminal.WriteErrorLine($"dev ci: {pipelineResult.FailureReason}. No CI note written.".Red());
         return StageFailedExit;
       }
 
-      if (await GitAsync(repoRoot, ct, "rev-parse", "HEAD") != head)
+      if (await GitAsync(repoRoot, cancellationToken, "rev-parse", "HEAD") != head)
       {
         Terminal.WriteErrorLine("dev ci: HEAD moved during the run. No CI note written.".Red());
         return StageFailedExit;
       }
 
-      dirty = await DirtyStatusAsync(repoRoot, ct);
+      dirty = await DirtyStatusAsync(repoRoot, cancellationToken);
       if (dirty is not null)
       {
         Terminal.WriteErrorLine($"dev ci: the run changed files git tracks, so it did not build tree {tree}. No CI note written.\n{dirty}".Red());
@@ -105,30 +105,30 @@ internal sealed class CiCommand : ICommand<Unit>
       }
 
       List<CiNotePackage> packages = [.. nupkgs.Select(path => new CiNotePackage(Path.GetFileName(path), CiNoteInput.Sha256Hex(path)))];
-      Dictionary<string, string> tools = await ReadToolsAsync(repoRoot, ct);
-      foreach (KeyValuePair<string, string> tool in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+      Dictionary<string, string> tools = await ReadToolsAsync(repoRoot, cancellationToken);
+      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
       {
-        Terminal.WriteLine($"  {tool.Key}: {tool.Value}");
+        Terminal.WriteLine($"  {keyValuePair.Key}: {keyValuePair.Value}");
       }
 
-      if (!await PushPackageRefAsync(repoRoot, tree, nupkgs, ct))
+      if (!await PushPackageRefAsync(repoRoot, tree, nupkgs, cancellationToken))
       {
         return PublishFailedExit;
       }
 
-      return await WriteNoteAsync(repoRoot, tools, packages, ct);
+      return await WriteNoteAsync(repoRoot, tools, packages, cancellationToken);
     }
 
-    private async Task<Dictionary<string, string>> ReadToolsAsync(string repoRoot, CancellationToken ct)
+    private async Task<Dictionary<string, string>> ReadToolsAsync(string repoRoot, CancellationToken cancellationToken)
     {
-      CommandOutput sdk = await DotNet.WithVersion()
+      CommandOutput commandOutput = await DotNet.WithVersion()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
 
       Dictionary<string, string> tools = new(StringComparer.Ordinal)
       {
-        [CiNoteInput.SdkTool] = sdk.ExitCode == 0 ? sdk.Stdout.Trim() : "unknown",
+        [CiNoteInput.SdkTool] = commandOutput.ExitCode == 0 ? commandOutput.Stdout.Trim() : "unknown",
         [CiNoteInput.RidTool] = CiNoteInput.CurrentRid(),
         [CiNoteInput.PlaywrightTool] = ReadPlaywrightVersion(repoRoot) ?? "unknown",
         [CiNoteInput.ChromiumTool] = ReadChromiumRevision(repoRoot) ?? "unknown"
@@ -167,7 +167,7 @@ internal sealed class CiCommand : ICommand<Unit>
       return browsersJson is null ? null : CiNoteInput.ReadChromiumRevision(File.ReadAllText(browsersJson));
     }
 
-    private async Task<bool> PushPackageRefAsync(string repoRoot, string tree, string[] nupkgs, CancellationToken ct)
+    private async Task<bool> PushPackageRefAsync(string repoRoot, string tree, string[] nupkgs, CancellationToken cancellationToken)
     {
       string packageRef = PackageRefPrefix + tree;
       try
@@ -175,45 +175,45 @@ internal sealed class CiCommand : ICommand<Unit>
         List<string> entries = [];
         foreach (string path in nupkgs)
         {
-          string blob = await GitAsync(repoRoot, ct, "hash-object", "-w", "--", path);
+          string blob = await GitAsync(repoRoot, cancellationToken, "hash-object", "-w", "--", path);
           entries.Add($"100644 blob {blob}\t{Path.GetFileName(path)}");
         }
 
-        CommandOutput mktree = await Shell.Builder("git")
+        CommandOutput commandOutput = await Shell.Builder("git")
           .WithArguments("mktree")
           .WithWorkingDirectory(repoRoot)
           .WithStandardInput(string.Join('\n', entries) + "\n")
           .WithNoValidation()
-          .CaptureAsync(ct);
-        if (mktree.ExitCode != 0)
+          .CaptureAsync(cancellationToken);
+        if (commandOutput.ExitCode != 0)
         {
-          throw new InvalidOperationException($"git mktree failed: {mktree.Stderr.Trim()}");
+          throw new InvalidOperationException($"git mktree failed: {commandOutput.Stderr.Trim()}");
         }
 
         string commit = await GitAsync(
           repoRoot,
-          ct,
+          cancellationToken,
           "-c", "user.name=dev ci",
           "-c", "user.email=dev-ci@timewarp.invalid",
-          "commit-tree", mktree.Stdout.Trim(),
+          "commit-tree", commandOutput.Stdout.Trim(),
           "-m", $"dev ci packages for tree {tree}");
 
         Terminal.WriteLine($"Pushing {nupkgs.Length} package(s) to {packageRef}...");
-        CommandOutput push = await Shell.Builder("git")
+        CommandOutput pushCommandOutput = await Shell.Builder("git")
           .WithArguments("push", "--force", "--quiet", "origin", $"{commit}:{packageRef}")
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
-          .CaptureAsync(ct);
-        if (push.ExitCode != 0)
+          .CaptureAsync(cancellationToken);
+        if (pushCommandOutput.ExitCode != 0)
         {
-          throw new InvalidOperationException($"git push {packageRef} failed: {push.Stderr.Trim()}");
+          throw new InvalidOperationException($"git push {packageRef} failed: {pushCommandOutput.Stderr.Trim()}");
         }
 
         return true;
       }
-      catch (InvalidOperationException exception)
+      catch (InvalidOperationException invalidOperationException)
       {
-        Terminal.WriteErrorLine($"dev ci warning: stages passed, but the package ref was not published ({exception.Message}). GitHub CI will run in full.".Yellow());
+        Terminal.WriteErrorLine($"dev ci warning: stages passed, but the package ref was not published ({invalidOperationException.Message}). GitHub CI will run in full.".Yellow());
         return false;
       }
     }
@@ -222,12 +222,12 @@ internal sealed class CiCommand : ICommand<Unit>
       string repoRoot,
       IReadOnlyDictionary<string, string> tools,
       IReadOnlyList<CiNotePackage> packages,
-      CancellationToken ct)
+      CancellationToken cancellationToken)
     {
       string ciDir = Path.Combine(repoRoot, "artifacts", "ci");
       Directory.CreateDirectory(ciDir);
       string inputPath = Path.Combine(ciDir, "ci-note-input.json");
-      await File.WriteAllTextAsync(inputPath, CiNoteInput.BuildJson(tools, packages), ct);
+      await File.WriteAllTextAsync(inputPath, CiNoteInput.BuildJson(tools, packages), cancellationToken);
 
       int exitCode;
       try
@@ -236,7 +236,7 @@ internal sealed class CiCommand : ICommand<Unit>
           .WithArguments("repo", "ci-note", "write", "--from", inputPath)
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
-          .RunAsync(ct);
+          .RunAsync(cancellationToken);
       }
       catch (Exception exception) when (exception is not OperationCanceledException)
       {
@@ -254,25 +254,25 @@ internal sealed class CiCommand : ICommand<Unit>
       return 0;
     }
 
-    private static async Task<string?> DirtyStatusAsync(string repoRoot, CancellationToken ct)
+    private static async Task<string?> DirtyStatusAsync(string repoRoot, CancellationToken cancellationToken)
     {
-      string status = await GitAsync(repoRoot, ct, "status", "--porcelain");
+      string status = await GitAsync(repoRoot, cancellationToken, "status", "--porcelain");
       return status.Length == 0 ? null : status;
     }
 
-    private static async Task<string> GitAsync(string repoRoot, CancellationToken ct, params string[] arguments)
+    private static async Task<string> GitAsync(string repoRoot, CancellationToken cancellationToken, params string[] arguments)
     {
-      CommandOutput output = await Shell.Builder("git")
+      CommandOutput commandOutput = await Shell.Builder("git")
         .WithArguments(arguments)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .CaptureAsync(ct);
-      if (output.ExitCode != 0)
+        .CaptureAsync(cancellationToken);
+      if (commandOutput.ExitCode != 0)
       {
-        throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {output.Stderr.Trim()}");
+        throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {commandOutput.Stderr.Trim()}");
       }
 
-      return output.Stdout.Trim();
+      return commandOutput.Stdout.Trim();
     }
   }
 }

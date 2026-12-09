@@ -88,19 +88,19 @@ internal static class DeclaredSources
     IIncrementalGenerator[] generators = sibling is null
       ? [new TimeWarpStateGenerator()]
       : [new SiblingGenerator(sibling), new TimeWarpStateGenerator()];
-    (GeneratorDriver driver, Compilation output, _) = GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(host, assemblyName), generators);
-    return (driver, output);
+    (GeneratorDriver generatorDriver, Compilation compilation, _) = GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(host, assemblyName), generators);
+    return (generatorDriver, compilation);
   }
 
-  public static string? Source(GeneratorDriver driver, string hintName) =>
-    GeneratorTestHost.Sources(driver)
+  public static string? Source(GeneratorDriver generatorDriver, string hintName) =>
+    GeneratorTestHost.Sources(generatorDriver)
       .Where(source => source.HintName == hintName)
       .Select(source => source.SourceText.ToString())
       .SingleOrDefault();
 
-  public static StateManifest Manifest(Compilation output)
+  public static StateManifest Manifest(Compilation compilation)
   {
-    INamedTypeSymbol manifest = output.GetTypeByMetadataName("Declared.Tests.TimeWarpStateManifest").ShouldNotBeNull();
-    return StateManifest.Parse((string)manifest.GetMembers("Json").OfType<IFieldSymbol>().Single().ConstantValue!);
+    INamedTypeSymbol namedTypeSymbol = compilation.GetTypeByMetadataName("Declared.Tests.TimeWarpStateManifest").ShouldNotBeNull();
+    return StateManifest.Parse((string)namedTypeSymbol.GetMembers("Json").OfType<IFieldSymbol>().Single().ConstantValue!);
   }
 }

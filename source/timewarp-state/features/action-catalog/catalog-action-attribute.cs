@@ -11,48 +11,31 @@
 // empty or whitespace (TWS0008). It is never derived here: consumers choose their own fallback.
 // Permissions are opaque ids owned by the consumer; TimeWarp.State never enforces them.
 // Unrelated to [TrackAction], which only drives the busy indicator.
+
+// Opts an action into the generated action catalog so hosts can enumerate and execute it at runtime
+// (for example a command palette or agent tools).
+// Apply to the nested Action class of an *ActionSet. Actions without this attribute are never cataloged.
+// Catalog name. Defaults to <StateWithoutSuffix>.<ActionSetWithoutSuffix>,
+// for example Credentials.AddPasskey.
+// Human-facing label for UIs such as command palettes and menus, for example Link Microsoft 365.
+// Optional; when set it must not be empty or whitespace.
+// Name stays the stable identifier. TimeWarp.State does not derive a label when this is not set;
+// consumers decide how to fall back.
+// Who the action is offered to. Defaults to ActionVisibility.Human.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Opts an action into the generated action catalog so hosts can enumerate and execute it at runtime
-/// (for example a command palette or agent tools).
-/// </summary>
-/// <remarks>
-/// Apply to the nested <c>Action</c> class of an <c>*ActionSet</c>. Actions without this attribute are never cataloged.
-/// </remarks>
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
 public sealed class CatalogActionAttribute : Attribute
 {
-  /// <summary>
-  /// One plain sentence that tells a human or an agent what the action does. Required.
-  /// </summary>
   public string Description { get; set; } = string.Empty;
 
-  /// <summary>
-  /// Catalog name. Defaults to <c>&lt;StateWithoutSuffix&gt;.&lt;ActionSetWithoutSuffix&gt;</c>,
-  /// for example <c>Credentials.AddPasskey</c>.
-  /// </summary>
   public string? Name { get; set; }
 
-  /// <summary>
-  /// Human-facing label for UIs such as command palettes and menus, for example <c>Link Microsoft 365</c>.
-  /// Optional; when set it must not be empty or whitespace.
-  /// </summary>
-  /// <remarks>
-  /// <see cref="Name"/> stays the stable identifier. TimeWarp.State does not derive a label when this is not set;
-  /// consumers decide how to fall back.
-  /// </remarks>
   public string? DisplayName { get; set; }
 
-  /// <summary>
-  /// Consumer-defined permission or policy ids. Opaque to TimeWarp.State; the consumer enforces them.
-  /// </summary>
   public string[] Permissions { get; set; } = [];
 
-  /// <summary>
-  /// Who the action is offered to. Defaults to <see cref="ActionVisibility.Human"/>.
-  /// </summary>
-  public ActionVisibility Visibility { get; set; } = ActionVisibility.Human;
+  public ActionVisibility VisibilityActionVisibility { get; set; } = ActionVisibility.Human;
 }

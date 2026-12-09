@@ -8,6 +8,14 @@
 // CaptureRenderCaller, calls AddTimeWarpStateBlazor, registers the action catalog and JavaScript dispatch for
 // IncrementCount, and an HttpClient for localhost:7011. The culture is fixed to en-US with ISO date patterns so tests
 // see stable formatting.
+
+// AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
+// generator into this host assembly. It registers ISender<ClientPipeline>/IPublisher<ClientPipeline>
+// plus the client-scoped handlers of this app, TimeWarp.State and TimeWarp.State.Plus. Pipeline
+// behaviors are declared at compile time via [assembly: MediatorBehavior] (see mediator-behaviors.cs).
+// The unscoped AddGeneratedMediator() is intentionally not called so an accidental ISender
+// injection fails fast.
+// JavaScriptInteropPage dispatches this action from Test.App.Client.lib.module.js.
 #endregion
 
 namespace Test.App.Client;
@@ -16,15 +24,15 @@ public class Program
 {
   private static async Task Main(string[] args)
   {
-    var builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.Logging.AddConfiguration(builder.Configuration.GetSection("Logging"));
+    var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.Logging.AddConfiguration(webAssemblyHostBuilder.Configuration.GetSection("Logging"));
     SetIsoCulture();
-    ConfigureServices(builder.Services, builder.Configuration);
+    ConfigureServices(webAssemblyHostBuilder.Services, webAssemblyHostBuilder.Configuration);
 
-    WebAssemblyHost webAssemblyHost = builder.Build();
+    WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
     ILogger<Program> logger = webAssemblyHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
     logger.LogInformation("Starting up Client...");
-    builder.Services.LogTimeWarpStateMiddleware(logger, TimeWarp.Mediator.Generated.MediatorManifest.Json);
+    webAssemblyHostBuilder.Services.LogTimeWarpStateMiddleware(logger, TimeWarp.Mediator.Generated.MediatorManifest.Json);
 
     await webAssemblyHost.RunAsync();
   }
@@ -34,12 +42,6 @@ public class Program
     serviceCollection.AddBlazoredSessionStorage();
     serviceCollection.AddBlazoredLocalStorage();
 
-    // AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
-    // generator into this host assembly. It registers ISender<ClientPipeline>/IPublisher<ClientPipeline>
-    // plus the client-scoped handlers of this app, TimeWarp.State and TimeWarp.State.Plus. Pipeline
-    // behaviors are declared at compile time via [assembly: MediatorBehavior] (see mediator-behaviors.cs).
-    // The unscoped AddGeneratedMediator() is intentionally not called so an accidental ISender
-    // injection fails fast.
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
 
     serviceCollection.AddTimeWarpState
@@ -57,7 +59,6 @@ public class Program
     );
     serviceCollection.AddTimeWarpStateBlazor();
     serviceCollection.AddActionCatalog(typeof(Test.App.Client.AssemblyMarker).Assembly);
-    // JavaScriptInteropPage dispatches this action from Test.App.Client.lib.module.js.
     serviceCollection.AddJavaScriptDispatch(b => b.Allow<Test.App.Client.Features.Counter.CounterState.IncrementCountActionSet.Action>());
     serviceCollection.AddTimeWarpStatePersistence();
     serviceCollection.AddSingleton(serviceCollection);
@@ -76,7 +77,7 @@ public class Program
 
   private static void SetIsoCulture()
   {
-    var isoCulture =
+    var cultureInfo =
       new CultureInfo("en-US")
       {
         DateTimeFormat =
@@ -85,7 +86,7 @@ public class Program
         }
       };
 
-    CultureInfo.DefaultThreadCurrentCulture = isoCulture;
-    CultureInfo.DefaultThreadCurrentUICulture = isoCulture;
+    CultureInfo.DefaultThreadCurrentCulture = cultureInfo;
+    CultureInfo.DefaultThreadCurrentUICulture = cultureInfo;
   }
 }

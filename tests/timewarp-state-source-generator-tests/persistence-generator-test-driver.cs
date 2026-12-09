@@ -14,14 +14,14 @@ internal static class PersistenceGeneratorTestDriver
   public static GeneratorDriverRunResult Run(string source)
   {
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create(
       assemblyName: "PersistenceGeneratorTests",
       syntaxTrees: [syntaxTree],
       references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator());
-    driver = driver.RunGenerators(compilation);
-    return driver.GetRunResult();
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new TimeWarpStateGenerator());
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation);
+    return generatorDriver.GetRunResult();
   }
 }

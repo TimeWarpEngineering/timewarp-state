@@ -4,6 +4,19 @@
 
 #region Design
 // TimeWarp.State assemblies are trusted. An implementation assembly is re-imported with MetadataImportOptions.All. A reference assembly is accepted only when every instance property is an auto-property and every instance method is a constructor, an accessor, or compiler-generated.
+
+// A type from another assembly is cloned field by field only when its full field list is known. TimeWarp.State's
+// own bases are trusted. An implementation assembly is re-imported with private members to check for hidden state.
+// A reference assembly strips private class fields, and only keeps placeholders for struct fields, so its classes
+// and managed structs are accepted only when nothing visible could hold hidden state (ReferenceAssemblyProblem:
+// auto-properties, constructors, accessors and compiler-generated record members); the rest are TWSG002.
+// The generated clone never enumerates a hidden field, so CloneShared on it cannot be honored. Report that
+// instead of dropping it silently (CloneShared wins over an ignore attribute) or advising CloneShared again.
+// TimeWarp.State's own bases (State<T>, TimeWarpCacheableState<T>, ...) keep only ignored private state.
+// A reference assembly (a project reference, or a framework reference pack) hides private class fields. A type is
+// accepted only when nothing visible could hold or use hidden state: every instance property is an auto-property and
+// every instance method is a constructor, an accessor, or compiler-generated (records).
+// Synthesized record EqualityContract has a compiler-generated getter and no backing field.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,95 +24,87 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private bool IsFromSource(INamedTypeSymbol type) =>
-    SymbolEqualityComparer.Default.Equals(type.OriginalDefinition.ContainingAssembly, Compilation.Assembly);
+  private bool IsFromSource(INamedTypeSymbol namedTypeSymbol) =>
+    SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition.ContainingAssembly, Compilation.Assembly);
 
-  // A type from another assembly is cloned field by field only when its full field list is known. TimeWarp.State's
-  // own bases are trusted. An implementation assembly is re-imported with private members to check for hidden state.
-  // A reference assembly strips private class fields, and only keeps placeholders for struct fields, so its classes
-  // and managed structs are accepted only when nothing visible could hold hidden state (ReferenceAssemblyProblem:
-  // auto-properties, constructors, accessors and compiler-generated record members); the rest are TWSG002.
-  private string? MetadataProblem(INamedTypeSymbol type)
+  private string? MetadataProblem(INamedTypeSymbol namedTypeSymbol)
   {
-    INamedTypeSymbol definition = type.OriginalDefinition;
-    if (MetadataProblems.TryGetValue(definition, out string? cached))
+    INamedTypeSymbol definitionNamedTypeSymbol = namedTypeSymbol.OriginalDefinition;
+    if (MetadataProblems.TryGetValue(definitionNamedTypeSymbol, out string? cached))
     {
       return cached;
     }
 
-    string? problem = FindMetadataProblem(definition);
-    MetadataProblems.Add(definition, problem);
+    string? problem = FindMetadataProblem(definitionNamedTypeSymbol);
+    MetadataProblems.Add(definitionNamedTypeSymbol, problem);
     return problem;
   }
 
-  private string? FindMetadataProblem(INamedTypeSymbol definition)
+  private string? FindMetadataProblem(INamedTypeSymbol namedTypeSymbol)
   {
-    IAssemblySymbol assembly = definition.ContainingAssembly;
-    if (IsTimeWarpStateAssembly(assembly))
+    IAssemblySymbol assemblySymbol = namedTypeSymbol.ContainingAssembly;
+    if (IsTimeWarpStateAssembly(assemblySymbol))
     {
       return null;
     }
 
-    if (StateCloneTypeCatalog.HasReferenceAssemblyAttribute(assembly))
+    if (StateCloneTypeCatalog.HasReferenceAssemblyAttribute(assemblySymbol))
     {
-      return ReferenceAssemblyProblem(definition, assembly);
+      return ReferenceAssemblyProblem(namedTypeSymbol, assemblySymbol);
     }
 
-    INamedTypeSymbol? full = FullView(definition);
-    if (full is null)
+    INamedTypeSymbol? fullNamedTypeSymbol = FullView(namedTypeSymbol);
+    if (fullNamedTypeSymbol is null)
     {
-      return $"the fields of '{definition.ToDisplayString()}' in '{assembly.Name}' could not be inspected";
+      return $"the fields of '{namedTypeSymbol.ToDisplayString()}' in '{assemblySymbol.Name}' could not be inspected";
     }
 
     HashSet<string> visibleFields = new(
-      definition.GetMembers().OfType<IFieldSymbol>().Select(field => field.Name),
+      namedTypeSymbol.GetMembers().OfType<IFieldSymbol>().Select(field => field.Name),
       StringComparer.Ordinal);
-    HashSet<string> events = new(full.GetMembers().OfType<IEventSymbol>().Select(item => item.Name), StringComparer.Ordinal);
-    foreach (IFieldSymbol field in full.GetMembers().OfType<IFieldSymbol>())
+    HashSet<string> events = new(fullNamedTypeSymbol.GetMembers().OfType<IEventSymbol>().Select(item => item.Name), StringComparer.Ordinal);
+    foreach (IFieldSymbol fieldSymbol in fullNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>())
     {
-      if (field.IsStatic || field.IsConst || visibleFields.Contains(field.Name) || events.Contains(field.Name))
+      if (fieldSymbol.IsStatic || fieldSymbol.IsConst || visibleFields.Contains(fieldSymbol.Name) || events.Contains(fieldSymbol.Name))
       {
         continue;
       }
 
-      string propertyName = DisplayMemberName(field.Name);
-      IPropertySymbol? hidden = propertyName != field.Name
-        ? full.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault()
+      string propertyName = DisplayMemberName(fieldSymbol.Name);
+      IPropertySymbol? propertySymbol = propertyName != fieldSymbol.Name
+        ? fullNamedTypeSymbol.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault()
         : null;
 
-      // The generated clone never enumerates a hidden field, so CloneShared on it cannot be honored. Report that
-      // instead of dropping it silently (CloneShared wins over an ignore attribute) or advising CloneShared again.
-      if (HasCloneSharedAttribute(field) || (hidden is not null && HasCloneSharedAttribute(hidden)))
+      if (HasCloneSharedAttribute(fieldSymbol) || (propertySymbol is not null && HasCloneSharedAttribute(propertySymbol)))
       {
-        return $"'{definition.ToDisplayString()}' has private member '{propertyName}' marked [CloneShared] that generated code cannot see";
+        return $"'{namedTypeSymbol.ToDisplayString()}' has private member '{propertyName}' marked [CloneShared] that generated code cannot see";
       }
 
-      if (HasIgnoreAttribute(field))
+      if (HasIgnoreAttribute(fieldSymbol))
       {
         continue;
       }
 
-      if (propertyName != field.Name)
+      if (propertyName != fieldSymbol.Name)
       {
-        IPropertySymbol? property = definition.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
-        if (property is not null && IsAutoProperty(property))
+        IPropertySymbol? propertyPropertySymbol = namedTypeSymbol.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
+        if (propertyPropertySymbol is not null && IsAutoProperty(propertyPropertySymbol))
         {
           continue;
         }
 
-        if (hidden is not null && HasIgnoreAttribute(hidden))
+        if (propertySymbol is not null && HasIgnoreAttribute(propertySymbol))
         {
           continue;
         }
       }
 
-      return $"'{definition.ToDisplayString()}' has private field '{field.Name}' that generated code cannot see";
+      return $"'{namedTypeSymbol.ToDisplayString()}' has private field '{fieldSymbol.Name}' that generated code cannot see";
     }
 
     return null;
   }
 
-  // TimeWarp.State's own bases (State<T>, TimeWarpCacheableState<T>, ...) keep only ignored private state.
   private static readonly HashSet<string> TimeWarpStateAssemblies = new(StringComparer.Ordinal)
   {
     "TimeWarp.State",
@@ -110,37 +115,33 @@ internal sealed partial class StateClonePlanner
     "timewarp-state-plus"
   };
 
-  private static bool IsTimeWarpStateAssembly(IAssemblySymbol assembly) => TimeWarpStateAssemblies.Contains(assembly.Name);
+  private static bool IsTimeWarpStateAssembly(IAssemblySymbol assemblySymbol) => TimeWarpStateAssemblies.Contains(assemblySymbol.Name);
 
-  // A reference assembly (a project reference, or a framework reference pack) hides private class fields. A type is
-  // accepted only when nothing visible could hold or use hidden state: every instance property is an auto-property and
-  // every instance method is a constructor, an accessor, or compiler-generated (records).
-  private static string? ReferenceAssemblyProblem(INamedTypeSymbol definition, IAssemblySymbol assembly)
+  private static string? ReferenceAssemblyProblem(INamedTypeSymbol namedTypeSymbol, IAssemblySymbol assemblySymbol)
   {
     string? offending = null;
-    foreach (ISymbol member in definition.GetMembers())
+    foreach (ISymbol symbol in namedTypeSymbol.GetMembers())
     {
-      if (member.IsStatic || member.IsImplicitlyDeclared)
+      if (symbol.IsStatic || symbol.IsImplicitlyDeclared)
       {
         continue;
       }
 
-      // Synthesized record EqualityContract has a compiler-generated getter and no backing field.
-      if (member is IPropertySymbol equality && IsSynthesizedEqualityContract(equality))
+      if (symbol is IPropertySymbol propertySymbol && IsSynthesizedEqualityContract(propertySymbol))
       {
         continue;
       }
 
-      if (member is IPropertySymbol property && !IsAutoProperty(property))
+      if (symbol is IPropertySymbol propertyPropertySymbol && !IsAutoProperty(propertyPropertySymbol))
       {
-        offending = $"property '{property.Name}' is not an auto-property";
+        offending = $"property '{propertyPropertySymbol.Name}' is not an auto-property";
         break;
       }
 
-      if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.Destructor } method
-          && !HasCompilerGenerated(method))
+      if (symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.Destructor } methodSymbol
+          && !HasCompilerGenerated(methodSymbol))
       {
-        offending = $"method '{method.Name}' may use them";
+        offending = $"method '{methodSymbol.Name}' may use them";
         break;
       }
     }
@@ -150,39 +151,39 @@ internal sealed partial class StateClonePlanner
       return null;
     }
 
-    string problem = $"'{definition.ToDisplayString()}' comes from reference assembly '{assembly.Name}', which hides private fields, " +
+    string problem = $"'{namedTypeSymbol.ToDisplayString()}' comes from reference assembly '{assemblySymbol.Name}', which hides private fields, " +
       $"and {offending}";
-    return IsFrameworkAssembly(assembly)
+    return IsFrameworkAssembly(assemblySymbol)
       ? problem
-      : problem + $" (build '{assembly.Name}' with ProduceReferenceAssembly=false so the generator can inspect its fields)";
+      : problem + $" (build '{assemblySymbol.Name}' with ProduceReferenceAssembly=false so the generator can inspect its fields)";
   }
 
-  private INamedTypeSymbol? FullView(INamedTypeSymbol definition)
+  private INamedTypeSymbol? FullView(INamedTypeSymbol namedTypeSymbol)
   {
-    if (Compilation.GetMetadataReference(definition.ContainingAssembly) is not { } reference)
+    if (Compilation.GetMetadataReference(namedTypeSymbol.ContainingAssembly) is not { } metadataReference)
     {
       return null;
     }
 
     FullCompilation ??= Compilation.WithOptions(Compilation.Options.WithMetadataImportOptions(MetadataImportOptions.All));
-    if (FullCompilation.GetAssemblyOrModuleSymbol(reference) is not IAssemblySymbol assembly)
+    if (FullCompilation.GetAssemblyOrModuleSymbol(metadataReference) is not IAssemblySymbol assemblySymbol)
     {
       return null;
     }
 
-    return assembly.GetTypeByMetadataName(MetadataName(definition));
+    return assemblySymbol.GetTypeByMetadataName(MetadataName(namedTypeSymbol));
   }
 
-  private static string MetadataName(INamedTypeSymbol type)
+  private static string MetadataName(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.ContainingType is { } containing)
+    if (namedTypeSymbol.ContainingType is { } containingNamedTypeSymbol)
     {
-      return MetadataName(containing) + "+" + type.MetadataName;
+      return MetadataName(containingNamedTypeSymbol) + "+" + namedTypeSymbol.MetadataName;
     }
 
-    return type.ContainingNamespace is null || type.ContainingNamespace.IsGlobalNamespace
-      ? type.MetadataName
-      : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
+    return namedTypeSymbol.ContainingNamespace is null || namedTypeSymbol.ContainingNamespace.IsGlobalNamespace
+      ? namedTypeSymbol.MetadataName
+      : namedTypeSymbol.ContainingNamespace.ToDisplayString() + "." + namedTypeSymbol.MetadataName;
   }
 
 }

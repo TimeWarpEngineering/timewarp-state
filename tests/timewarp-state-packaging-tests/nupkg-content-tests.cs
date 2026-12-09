@@ -44,28 +44,28 @@ public class NupkgContent_Should_
 
     foreach (string nupkgPath in nupkgPaths)
     {
-      using ZipArchive archive = ZipFile.OpenRead(nupkgPath);
-      string packageId = ReadPackageId(archive);
-      string[] entries = archive.Entries
+      using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
+      string packageId = ReadPackageId(zipArchive);
+      string[] entries = zipArchive.Entries
         .Select(entry => Normalize(entry.FullName))
         .Where(path => path.Length > 0 && !path.EndsWith('/'))
         .ToArray();
 
-      AssertLayout(packageId, archive, entries);
+      AssertLayout(packageId, zipArchive, entries);
     }
   }
 
   public static void IgnoreACommentInContentFilesTsconfig()
   {
-    using ZipArchive archive = Archive(
+    using ZipArchive zipArchive = Archive(
       ("contentFiles/any/net11.0/tsconfig.json", """{ /* comment */ "compilerOptions": {} }"""));
 
-    HasAssetPair(archive, PlusDocumentTitleScript, PlusContentBase).ShouldBeFalse();
+    HasAssetPair(zipArchive, PlusDocumentTitleScript, PlusContentBase).ShouldBeFalse();
   }
 
   public static void PairAManifestWhenThePackageAlsoContainsJsonc()
   {
-    using ZipArchive archive = Archive(
+    using ZipArchive zipArchive = Archive(
       ("contentFiles/any/net11.0/tsconfig.json", """{ /* comment */ "compilerOptions": {} }"""),
       (
         "build/TimeWarp.State.Plus.PackageAssets.json",
@@ -80,12 +80,12 @@ public class NupkgContent_Should_
         }
         """));
 
-    HasAssetPair(archive, PlusDocumentTitleScript, PlusContentBase).ShouldBeTrue();
+    HasAssetPair(zipArchive, PlusDocumentTitleScript, PlusContentBase).ShouldBeTrue();
   }
 
   public static void FailPlusWhenDownloadFileIsMissing()
   {
-    using ZipArchive archive = Archive(
+    using ZipArchive zipArchive = Archive(
       ("staticwebassets/js/document-title.js", "script"),
       ("lib/net11.0/timewarp-state-plus.dll", "dll"),
       (
@@ -100,33 +100,33 @@ public class NupkgContent_Should_
           }
         }
         """));
-    string[] entries = archive.Entries
+    string[] entries = zipArchive.Entries
       .Select(entry => Normalize(entry.FullName))
       .Where(path => path.Length > 0 && !path.EndsWith('/'))
       .ToArray();
 
-    Should.Throw<ShouldAssertException>(() => AssertLayout("TimeWarp.State.Plus", archive, entries));
+    Should.Throw<ShouldAssertException>(() => AssertLayout("TimeWarp.State.Plus", zipArchive, entries));
   }
 
   private static ZipArchive Archive(params (string Path, string Text)[] files)
   {
-    MemoryStream stream = new();
-    using (ZipArchive writing = new(stream, ZipArchiveMode.Create, leaveOpen: true))
+    MemoryStream memoryStream = new();
+    using (ZipArchive zipArchive = new(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
     {
       foreach ((string path, string text) in files)
       {
-        ZipArchiveEntry entry = writing.CreateEntry(path);
-        using Stream entryStream = entry.Open();
-        using StreamWriter writer = new(entryStream);
-        writer.Write(text);
+        ZipArchiveEntry zipArchiveEntry = zipArchive.CreateEntry(path);
+        using Stream entryStream = zipArchiveEntry.Open();
+        using StreamWriter streamWriter = new(entryStream);
+        streamWriter.Write(text);
       }
     }
 
-    stream.Position = 0;
-    return new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
+    memoryStream.Position = 0;
+    return new ZipArchive(memoryStream, ZipArchiveMode.Read, leaveOpen: false);
   }
 
-  private static void AssertLayout(string packageId, ZipArchive archive, string[] entries)
+  private static void AssertLayout(string packageId, ZipArchive zipArchive, string[] entries)
   {
     switch (packageId)
     {
@@ -138,13 +138,13 @@ public class NupkgContent_Should_
         break;
 
       case "TimeWarp.State.Blazor":
-        AssertStaticWebAsset(packageId, archive, entries, BlazorModuleScript, BlazorContentBase);
+        AssertStaticWebAsset(packageId, zipArchive, entries, BlazorModuleScript, BlazorContentBase);
         entries.ShouldContain("lib/net11.0/TimeWarp.State.Blazor.dll");
         break;
 
       case "TimeWarp.State.Plus":
-        AssertStaticWebAsset(packageId, archive, entries, PlusDocumentTitleScript, PlusContentBase);
-        AssertStaticWebAsset(packageId, archive, entries, PlusDownloadFileScript, PlusContentBase);
+        AssertStaticWebAsset(packageId, zipArchive, entries, PlusDocumentTitleScript, PlusContentBase);
+        AssertStaticWebAsset(packageId, zipArchive, entries, PlusDownloadFileScript, PlusContentBase);
         entries.ShouldContain("lib/net11.0/timewarp-state-plus.dll");
         break;
 
@@ -173,7 +173,7 @@ public class NupkgContent_Should_
 
   private static void AssertStaticWebAsset(
     string packageId,
-    ZipArchive archive,
+    ZipArchive zipArchive,
     string[] entries,
     string scriptName,
     string basePath)
@@ -182,13 +182,13 @@ public class NupkgContent_Should_
       entry.Contains("staticwebassets/", StringComparison.Ordinal)
       && entry.EndsWith(scriptName, StringComparison.Ordinal))
       .ShouldBeTrue($"{packageId} is missing a staticwebassets entry ending in {scriptName}.");
-    HasAssetPair(archive, scriptName, basePath)
-      .ShouldBeTrue(PairFailure(packageId, scriptName, basePath, archive));
+    HasAssetPair(zipArchive, scriptName, basePath)
+      .ShouldBeTrue(PairFailure(packageId, scriptName, basePath, zipArchive));
   }
 
-  private static string PairFailure(string packageId, string scriptName, string basePath, ZipArchive archive)
+  private static string PairFailure(string packageId, string scriptName, string basePath, ZipArchive zipArchive)
   {
-    string bases = string.Join(", ", ReadBasePaths(archive).Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.Ordinal));
+    string bases = string.Join(", ", ReadBasePaths(zipArchive).Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.Ordinal));
     if (bases.Length == 0)
     {
       bases = "(none)";
@@ -197,25 +197,25 @@ public class NupkgContent_Should_
     return $"{packageId} has no {scriptName} asset paired with BasePath {basePath}. Base paths seen: {bases}.";
   }
 
-  private static bool HasAssetPair(ZipArchive archive, string scriptName, string basePath)
+  private static bool HasAssetPair(ZipArchive zipArchive, string scriptName, string basePath)
   {
-    foreach (ZipArchiveEntry entry in archive.Entries)
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      string name = Normalize(entry.FullName);
+      string name = Normalize(zipArchiveEntry.FullName);
       if (IsStaticWebAssetManifest(name))
       {
-        using Stream stream = entry.Open();
-        using JsonDocument document = JsonDocument.Parse(stream);
-        if (JsonHasPair(document.RootElement, scriptName, basePath))
+        using Stream stream = zipArchiveEntry.Open();
+        using JsonDocument jsonDocument = JsonDocument.Parse(stream);
+        if (JsonHasPair(jsonDocument.RootElement, scriptName, basePath))
         {
           return true;
         }
       }
       else if (name.EndsWith(".props", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".targets", StringComparison.OrdinalIgnoreCase))
       {
-        using Stream stream = entry.Open();
-        XDocument document = XDocument.Load(stream);
-        if (XmlHasPair(document, scriptName, basePath))
+        using Stream stream = zipArchiveEntry.Open();
+        XDocument documentXDocument = XDocument.Load(stream);
+        if (XmlHasPair(documentXDocument, scriptName, basePath))
         {
           return true;
         }
@@ -255,9 +255,9 @@ public class NupkgContent_Should_
           return true;
         }
 
-        foreach (JsonProperty property in element.EnumerateObject())
+        foreach (JsonProperty jsonProperty in element.EnumerateObject())
         {
-          if (JsonHasPair(property.Value, scriptName, basePath))
+          if (JsonHasPair(jsonProperty.Value, scriptName, basePath))
           {
             return true;
           }
@@ -295,14 +295,14 @@ public class NupkgContent_Should_
 
     bool sawScript = false;
     bool sawBase = false;
-    foreach (JsonProperty property in element.EnumerateObject())
+    foreach (JsonProperty jsonProperty in element.EnumerateObject())
     {
-      if (property.Value.ValueKind != JsonValueKind.String)
+      if (jsonProperty.Value.ValueKind != JsonValueKind.String)
       {
         continue;
       }
 
-      string value = Normalize(property.Value.GetString() ?? "");
+      string value = Normalize(jsonProperty.Value.GetString() ?? "");
       if (value.EndsWith(scriptName, StringComparison.Ordinal) && value.StartsWith(basePath + "/", StringComparison.Ordinal))
       {
         return true;
@@ -332,12 +332,12 @@ public class NupkgContent_Should_
     return property.GetString();
   }
 
-  private static bool XmlHasPair(XDocument document, string scriptName, string basePath)
+  private static bool XmlHasPair(XDocument documentXDocument, string scriptName, string basePath)
   {
-    foreach (XElement element in document.Descendants())
+    foreach (XElement elementXElement in documentXDocument.Descendants())
     {
-      string? relativePath = ChildOrAttribute(element, "RelativePath");
-      string? declaredBase = ChildOrAttribute(element, "BasePath");
+      string? relativePath = ChildOrAttribute(elementXElement, "RelativePath");
+      string? declaredBase = ChildOrAttribute(elementXElement, "BasePath");
       if (relativePath is null || declaredBase is null)
       {
         continue;
@@ -353,29 +353,29 @@ public class NupkgContent_Should_
     return false;
   }
 
-  private static string? ChildOrAttribute(XElement element, string localName)
+  private static string? ChildOrAttribute(XElement elementXElement, string localName)
   {
-    string? attribute = element.Attributes().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
+    string? attribute = elementXElement.Attributes().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
     if (!string.IsNullOrWhiteSpace(attribute))
     {
       return attribute;
     }
 
-    return element.Elements().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
+    return elementXElement.Elements().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
   }
 
-  private static IEnumerable<string> ReadBasePaths(ZipArchive archive)
+  private static IEnumerable<string> ReadBasePaths(ZipArchive zipArchive)
   {
-    foreach (ZipArchiveEntry entry in archive.Entries)
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      string name = Normalize(entry.FullName);
+      string name = Normalize(zipArchiveEntry.FullName);
       if (name.EndsWith(".props", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".targets", StringComparison.OrdinalIgnoreCase))
       {
-        using Stream stream = entry.Open();
-        XDocument document = XDocument.Load(stream);
-        foreach (XElement element in document.Descendants())
+        using Stream stream = zipArchiveEntry.Open();
+        XDocument documentXDocument = XDocument.Load(stream);
+        foreach (XElement elementXElement in documentXDocument.Descendants())
         {
-          string? declaredBase = ChildOrAttribute(element, "BasePath");
+          string? declaredBase = ChildOrAttribute(elementXElement, "BasePath");
           if (!string.IsNullOrWhiteSpace(declaredBase))
           {
             yield return Normalize(declaredBase);
@@ -385,29 +385,29 @@ public class NupkgContent_Should_
     }
   }
 
-  private static string ReadPackageId(ZipArchive archive)
+  private static string ReadPackageId(ZipArchive zipArchive)
   {
-    ZipArchiveEntry? nuspec = archive.Entries.FirstOrDefault(entry =>
+    ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(entry =>
       entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
-    nuspec.ShouldNotBeNull();
-    using Stream stream = nuspec.Open();
-    XDocument document = XDocument.Load(stream);
-    string? packageId = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "id")?.Value.Trim();
+    zipArchiveEntry.ShouldNotBeNull();
+    using Stream stream = zipArchiveEntry.Open();
+    XDocument documentXDocument = XDocument.Load(stream);
+    string? packageId = documentXDocument.Descendants().FirstOrDefault(element => element.Name.LocalName == "id")?.Value.Trim();
     packageId.ShouldNotBeNullOrWhiteSpace();
     return packageId;
   }
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(directory.FullName, "timewarp-state.slnx")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-state.slnx")))
       {
-        return directory.FullName;
+        return directoryInfo.FullName;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not find timewarp-state.slnx walking up from the test assembly.");

@@ -8,17 +8,14 @@
 // RenderSubscriptionContext holds only the in-flight action instance (reference equality).
 // CompleteDispatch runs in finally around the whole Handle, including when next() throws, so a
 // flag cannot leak to a later send of the same instance or pin it for the scoped lifetime.
+
+// Pipeline behavior that re-renders the subscribers of the enclosing state after an action is handled.
+// Woven by [assembly: MediatorBehavior] in the TimeWarp.State.Blazor assembly marker; closes only onto IAction requests.
+// Public (not internal): the consuming host's generated mediator resolves the closed behavior type by name.
 #endregion
 
 namespace TimeWarp.Features.RenderSubscriptions;
 
-/// <summary>
-/// Pipeline behavior that re-renders the subscribers of the enclosing state after an action is handled.
-/// Woven by <c>[assembly: MediatorBehavior]</c> in the TimeWarp.State.Blazor assembly marker; closes only onto <see cref="IAction"/> requests.
-/// </summary>
-/// <remarks>
-/// Public (not internal): the consuming host's generated mediator resolves the closed behavior type by name.
-/// </remarks>
 public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
@@ -61,7 +58,7 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
         {
           Logger.LogDebug
           (
-            EventIds.RenderSubscriptionsPostProcessor_SkippedReRender,
+            EventIds.RenderSubscriptionsPostProcessor_SkippedReRenderEventId,
             "Skipped re-rendering subscribers for action: {ActionType}",
             requestType.FullName
           );
@@ -75,7 +72,7 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
       {
         Logger.LogDebug
         (
-          EventIds.RenderSubscriptionsPostProcessor_Exception,
+          EventIds.RenderSubscriptionsPostProcessor_ExceptionEventId,
           exception,
           "Error re-rendering subscriptions"
         );

@@ -21,21 +21,21 @@ public class Program
 {
   public static void Main(string[] args)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
 
-    builder.Services.AddRazorComponents()
+    webApplicationBuilder.Services.AddRazorComponents()
       .AddInteractiveServerComponents()
       .AddInteractiveWebAssemblyComponents();
 
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
-    builder.Services.AddTimeWarpState();
-    builder.Services.AddTimeWarpStateBlazor();
+    webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
+    webApplicationBuilder.Services.AddTimeWarpState();
+    webApplicationBuilder.Services.AddTimeWarpStateBlazor();
 
     string? devToolsEndpoint = Environment.GetEnvironmentVariable
     (
       TimeWarpStateDevToolsExport.EndpointEnvironmentVariable
     );
-    builder.Services.AddTimeWarpStateTelemetry
+    webApplicationBuilder.Services.AddTimeWarpStateTelemetry
     (
       options =>
       {
@@ -49,7 +49,7 @@ public class Program
       }
     );
 
-    builder.Services.AddOpenTelemetry()
+    webApplicationBuilder.Services.AddOpenTelemetry()
       .WithTracing
       (
         tracing =>
@@ -68,27 +68,27 @@ public class Program
         }
       );
 
-    WebApplication app = builder.Build();
+    WebApplication webApplication = webApplicationBuilder.Build();
 
-    if (!app.Environment.IsDevelopment())
+    if (!webApplication.Environment.IsDevelopment())
     {
-      app.UseExceptionHandler("/Error");
-      app.UseHsts();
+      webApplication.UseExceptionHandler("/Error");
+      webApplication.UseHsts();
     }
 
-    app.UseHttpsRedirection();
-    app.UseStaticFiles();
-    StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
-    app.MapStaticAssets();
-    app.UseAntiforgery();
+    webApplication.UseHttpsRedirection();
+    webApplication.UseStaticFiles();
+    StaticWebAssetsLoader.UseStaticWebAssets(webApplication.Environment, webApplication.Configuration);
+    webApplication.MapStaticAssets();
+    webApplication.UseAntiforgery();
 
-    app.MapRazorComponents<App>()
+    webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode()
       .AddInteractiveWebAssemblyRenderMode()
       .AddAdditionalAssemblies(typeof(Sample04Wasm.Program).Assembly);
 
-    app.MapTimeWarpStateDevToolsClientConfig();
+    webApplication.MapTimeWarpStateDevToolsClientConfig();
 
-    app.Run();
+    webApplication.Run();
   }
 }

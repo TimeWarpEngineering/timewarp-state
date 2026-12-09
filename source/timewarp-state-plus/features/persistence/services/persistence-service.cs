@@ -8,19 +8,16 @@
 // Key lookup is FullName then Name: new writes use FullName; leftover simple-name entries still load.
 // Session and local storage services are optional. A missing service logs and loads nothing, matching
 // PersistentStatePostProcessor. Register both with AddTimeWarpStatePersistence plus the Blazored helpers.
+
+// Loads persisted state from browser storage.
+// New writes (see PersistentStatePostProcessor) store under the state's FullName.
+// Load tries that key first, then the simple Name so existing session/local entries are not dropped.
+// JSON uses a case-insensitive clone of TimeWarpStateOptions.JsonSerializerOptions
+// so leftover Blazored PascalCase payloads under the simple Name key still bind.
 #endregion
 
 namespace TimeWarp.Features.Persistence;
 
-/// <summary>
-/// Loads persisted state from browser storage.
-/// </summary>
-/// <remarks>
-/// New writes (see <c>PersistentStatePostProcessor</c>) store under the state's <c>FullName</c>.
-/// Load tries that key first, then the simple <c>Name</c> so existing session/local entries are not dropped.
-/// JSON uses a case-insensitive clone of <see cref="TimeWarpStateOptions.JsonSerializerOptions"/>
-/// so leftover Blazored PascalCase payloads under the simple Name key still bind.
-/// </remarks>
 public class PersistenceService : IPersistenceService
 {
   private readonly JsonSerializerOptions JsonSerializerOptions;
@@ -56,7 +53,7 @@ public class PersistenceService : IPersistenceService
   {
     string writeKey = PersistentStateStorageKey.ForWrite(stateType);
 
-    Logger.LogInformation(EventIds.PersistenceService_LoadState, message: "Loading State for {stateType}", stateType);
+    Logger.LogInformation(EventIds.PersistenceService_LoadStateEventId, message: "Loading State for {stateType}", stateType);
 
     string? serializedState = await ReadSerializedState(writeKey, persistentStateMethod);
     if (string.IsNullOrEmpty(serializedState))
@@ -70,7 +67,7 @@ public class PersistenceService : IPersistenceService
 
     Logger.LogTrace
     (
-      EventIds.PersistenceService_LoadState_SerializedState,
+      EventIds.PersistenceService_LoadState_SerializedStateEventId,
       message: "Serialized State: {serializedState}",
       serializedState
     );
@@ -86,7 +83,7 @@ public class PersistenceService : IPersistenceService
       {
         Logger.LogError
         (
-          EventIds.PersistenceService_LoadState_DeserializationError,
+          EventIds.PersistenceService_LoadState_DeserializationErrorEventId,
           jsonException,
           message: "Error deserializing state for {stateType}",
           stateType
@@ -125,7 +122,7 @@ public class PersistenceService : IPersistenceService
   private void LogMissingStorage<TService>() =>
     Logger.LogWarning
     (
-      EventIds.PersistenceService_StorageNotRegistered,
+      EventIds.PersistenceService_StorageNotRegisteredEventId,
       "No {ServiceName} is registered; skipping persistence load. Register it (for example AddBlazoredSessionStorage or AddBlazoredLocalStorage) in the host.",
       typeof(TService).Name
     );

@@ -16,24 +16,24 @@ namespace DevCli.Commands;
 
 internal sealed class PrPipeline
 {
-  private readonly PipelineConsole Output;
+  private readonly PipelineConsole OutputPipelineConsole;
   private readonly IRepoCleanService RepoCleanService;
   private readonly IPackableProjectService PackableProjectService;
 
-  public PrPipeline(PipelineConsole output, IRepoCleanService repoCleanService, IPackableProjectService packableProjectService)
+  public PrPipeline(PipelineConsole pipelineConsole, IRepoCleanService repoCleanService, IPackableProjectService packableProjectService)
   {
-    Output = output;
+    OutputPipelineConsole = pipelineConsole;
     RepoCleanService = repoCleanService;
     PackableProjectService = packableProjectService;
   }
 
-  private ITerminal Terminal => Output.Terminal;
+  private ITerminal Terminal => OutputPipelineConsole.Terminal;
 
-  public async Task<PipelineResult> RunAsync(string repoRoot, CancellationToken ct)
+  public async Task<PipelineResult> RunAsync(string repoRoot, CancellationToken cancellationToken)
   {
     Terminal.WriteLine("Pipeline: assert-version-ssot (derived TimeWarpStateVersion == Version) → clean → build → test → e2e → verify-samples\n");
 
-    if (await new RepoVersionService(Terminal, repoRoot).AssertVersionSsot(ct) is null)
+    if (await new RepoVersionService(Terminal, repoRoot).AssertVersionSsot(cancellationToken) is null)
     {
       Terminal.WriteErrorLine("\nPipeline FAILED — Assert Version SSOT failed".Red());
       return PipelineResult.Failed("Assert Version SSOT failed");
@@ -41,22 +41,22 @@ internal sealed class PrPipeline
 
     (string Name, Func<Task> Run)[] steps =
     [
-      ("Clean", () => new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), ct).AsTask()),
-      ("Build", () => new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), ct).AsTask()),
-      ("Test", () => new TestCommand.Handler(Terminal).Handle(new TestCommand(), ct).AsTask()),
-      ("E2E", () => new E2eCommand.Handler(Terminal).Handle(new E2eCommand(), ct).AsTask()),
-      ("Verify Samples", () => new VerifySamplesCommand.Handler(Terminal, PackableProjectService).Handle(new VerifySamplesCommand(), ct).AsTask())
+      ("Clean", () => new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), cancellationToken).AsTask()),
+      ("Build", () => new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), cancellationToken).AsTask()),
+      ("Test", () => new TestCommand.Handler(Terminal).Handle(new TestCommand(), cancellationToken).AsTask()),
+      ("E2E", () => new E2eCommand.Handler(Terminal).Handle(new E2eCommand(), cancellationToken).AsTask()),
+      ("Verify Samples", () => new VerifySamplesCommand.Handler(Terminal, PackableProjectService).Handle(new VerifySamplesCommand(), cancellationToken).AsTask())
     ];
 
     foreach ((string name, Func<Task> run) in steps)
     {
-      if (await Output.RunStepAsync(name, run, ct) != StepOutcome.Succeeded)
+      if (await OutputPipelineConsole.RunStepAsync(name, run, cancellationToken) != StepOutcome.Succeeded)
       {
         return PipelineResult.Failed($"{name} failed");
       }
     }
 
     Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
-    return PipelineResult.Success;
+    return PipelineResult.SuccessPipelineResult;
   }
 }

@@ -4,6 +4,11 @@
 
 #region Design
 // Normalize drops tuple underlying types and nullable annotations so one slot serves both. Classification order is shared, pointer, array, ICloneable, nullable, KeyValuePair, ValueTuple, StringBuilder, collection, interface, unmanaged, then object. A non-sealed class wraps its clone in a runtime-type dispatch.
+
+// A non-sealed class can hold a subtype at run time. The old reflection cloner cloned by runtime type, so the
+// generated cloner dispatches: known derived types, then the exact cloner. A known BCL collection keeps
+// materializing unknown subclasses into itself; any other known subtype the switch cannot name is TWSG002, and a
+// subtype the generator never saw throws.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,176 +16,172 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private Slot Build(ITypeSymbol type)
+  private Slot Build(ITypeSymbol typeSymbol)
   {
-    type = Normalize(type);
-    if (Slots.TryGetValue(type, out Slot? existing))
+    typeSymbol = Normalize(typeSymbol);
+    if (Slots.TryGetValue(typeSymbol, out Slot? existingSlot))
     {
-      return existing;
+      return existingSlot;
     }
 
-    Slot slot = GetOrCreate(type);
-    Classify(slot, type);
-    if (slot.Kind == SlotKind.Clone && !slot.IsDispatch && !slot.IsCloneable && type is INamedTypeSymbol named)
+    Slot slot = GetOrCreate(typeSymbol);
+    Classify(slot, typeSymbol);
+    if (slot.KindSlotKind == SlotKind.Clone && !slot.IsDispatch && !slot.IsCloneable && typeSymbol is INamedTypeSymbol namedTypeSymbol)
     {
-      WrapForRuntimeType(slot, named);
+      WrapForRuntimeType(slot, namedTypeSymbol);
     }
 
     return slot;
   }
 
-  private static ITypeSymbol Normalize(ITypeSymbol type)
+  private static ITypeSymbol Normalize(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol { IsTupleType: true, TupleUnderlyingType: { } underlying })
+    if (typeSymbol is INamedTypeSymbol { IsTupleType: true, TupleUnderlyingType: { } namedTypeSymbol })
     {
-      type = underlying;
+      typeSymbol = namedTypeSymbol;
     }
 
-    return type.WithNullableAnnotation(NullableAnnotation.None);
+    return typeSymbol.WithNullableAnnotation(NullableAnnotation.None);
   }
 
-  private Slot GetOrCreate(ITypeSymbol type)
+  private Slot GetOrCreate(ITypeSymbol typeSymbol)
   {
-    type = Normalize(type);
-    if (Slots.TryGetValue(type, out Slot? existing))
+    typeSymbol = Normalize(typeSymbol);
+    if (Slots.TryGetValue(typeSymbol, out Slot? existingSlot))
     {
-      return existing;
+      return existingSlot;
     }
 
-    string fullyQualified = type.ToDisplayString(Format);
+    string fullyQualified = typeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     Slot slot = new()
     {
-      Type = type,
+      TypeSymbol = typeSymbol,
       FullyQualified = fullyQualified,
-      MethodName = UniqueName("Clone_" + Sanitize(type.ToDisplayString()), fullyQualified),
-      IsValueType = type.IsValueType,
-      Kind = SlotKind.Pending
+      MethodName = UniqueName("Clone_" + Sanitize(typeSymbol.ToDisplayString()), fullyQualified),
+      IsValueType = typeSymbol.IsValueType,
+      KindSlotKind = SlotKind.Pending
     };
-    Slots.Add(type, slot);
+    Slots.Add(typeSymbol, slot);
     return slot;
   }
 
-  private void Classify(Slot slot, ITypeSymbol type)
+  private void Classify(Slot slot, ITypeSymbol typeSymbol)
   {
-    if (type is IErrorTypeSymbol || type.TypeKind == TypeKind.Error)
+    if (typeSymbol is IErrorTypeSymbol || typeSymbol.TypeKind == TypeKind.Error)
     {
-      Fail(slot, "the type could not be resolved", LocationOf(type));
+      Fail(slot, "the type could not be resolved", LocationOf(typeSymbol));
       return;
     }
 
-    if (type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer)
+    if (typeSymbol.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer)
     {
-      Fail(slot, "pointer types are not supported", LocationOf(type));
+      Fail(slot, "pointer types are not supported", LocationOf(typeSymbol));
       return;
     }
 
-    if (IsShared(type))
+    if (IsShared(typeSymbol))
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      ClassifyArray(slot, array);
+      ClassifyArray(slot, arrayTypeSymbol);
       return;
     }
 
-    if (type is not INamedTypeSymbol named)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
     {
-      Fail(slot, $"type '{type.ToDisplayString()}' is not supported", LocationOf(type));
+      Fail(slot, $"type '{typeSymbol.ToDisplayString()}' is not supported", LocationOf(typeSymbol));
       return;
     }
 
-    if (!CanNameDeep(named))
+    if (!CanNameDeep(namedTypeSymbol))
     {
-      Fail(slot, $"'{named.ToDisplayString()}' is not accessible to generated code", LocationOf(named));
+      Fail(slot, $"'{namedTypeSymbol.ToDisplayString()}' is not accessible to generated code", LocationOf(namedTypeSymbol));
       return;
     }
 
-    if (ImplementsICloneable(named))
+    if (ImplementsICloneable(namedTypeSymbol))
     {
-      ClassifyCloneable(slot, named);
+      ClassifyCloneable(slot, namedTypeSymbol);
       return;
     }
 
-    if (named.SpecialType == SpecialType.System_Object)
+    if (namedTypeSymbol.SpecialType == SpecialType.System_Object)
     {
-      Fail(slot, "System.Object can hold any runtime value", LocationOf(named));
+      Fail(slot, "System.Object can hold any runtime value", LocationOf(namedTypeSymbol));
       return;
     }
 
-    if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+    if (namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
     {
-      ClassifyNullable(slot, named);
+      ClassifyNullable(slot, namedTypeSymbol);
       return;
     }
 
-    if (SymbolEquals(named.OriginalDefinition, "System.Collections.Generic.KeyValuePair`2"))
+    if (SymbolEquals(namedTypeSymbol.OriginalDefinition, "System.Collections.Generic.KeyValuePair`2"))
     {
-      ClassifyKeyValuePair(slot, named);
+      ClassifyKeyValuePair(slot, namedTypeSymbol);
       return;
     }
 
-    if (IsValueTuple(named))
+    if (IsValueTuple(namedTypeSymbol))
     {
-      ClassifyTuple(slot, named);
+      ClassifyTuple(slot, namedTypeSymbol);
       return;
     }
 
-    if (SymbolEquals(named, "System.Text.StringBuilder"))
+    if (SymbolEquals(namedTypeSymbol, "System.Text.StringBuilder"))
     {
-      ClassifyStringBuilder(slot, named);
+      ClassifyStringBuilder(slot, namedTypeSymbol);
       return;
     }
 
-    CollectionKind collectionKind = CollectionKindOf(named);
+    CollectionKind collectionKind = CollectionKindOf(namedTypeSymbol);
     if (collectionKind != CollectionKind.None)
     {
-      ClassifyCollection(slot, named, collectionKind);
+      ClassifyCollection(slot, namedTypeSymbol, collectionKind);
       return;
     }
 
-    if (named.TypeKind == TypeKind.Interface || named.IsAbstract)
+    if (namedTypeSymbol.TypeKind == TypeKind.Interface || namedTypeSymbol.IsAbstract)
     {
-      ClassifyInterface(slot, named);
+      ClassifyInterface(slot, namedTypeSymbol);
       return;
     }
 
-    if (named.IsRefLikeType)
+    if (namedTypeSymbol.IsRefLikeType)
     {
-      Fail(slot, "ref structs are not supported", LocationOf(named));
+      Fail(slot, "ref structs are not supported", LocationOf(namedTypeSymbol));
       return;
     }
 
-    if (named.IsValueType && named.IsUnmanagedType)
+    if (namedTypeSymbol.IsValueType && namedTypeSymbol.IsUnmanagedType)
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
-    ClassifyObject(slot, named);
+    ClassifyObject(slot, namedTypeSymbol);
   }
 
-  // A non-sealed class can hold a subtype at run time. The old reflection cloner cloned by runtime type, so the
-  // generated cloner dispatches: known derived types, then the exact cloner. A known BCL collection keeps
-  // materializing unknown subclasses into itself; any other known subtype the switch cannot name is TWSG002, and a
-  // subtype the generator never saw throws.
-  private void WrapForRuntimeType(Slot slot, INamedTypeSymbol type)
+  private void WrapForRuntimeType(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind != TypeKind.Class || type.IsSealed || type.IsAbstract || type.IsStatic)
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsSealed || namedTypeSymbol.IsAbstract || namedTypeSymbol.IsStatic)
     {
       return;
     }
 
-    bool knownCollection = MatchConcrete(type) != CollectionKind.None;
-    if (!knownCollection && FindHiddenSubtype(type, implementations: false) is { } hidden)
+    bool knownCollection = MatchConcrete(namedTypeSymbol) != CollectionKind.None;
+    if (!knownCollection && FindHiddenSubtype(namedTypeSymbol, implementations: false) is { } hiddenNamedTypeSymbol)
     {
-      Fail(slot, HiddenSubtypeDetail(hidden), LocationOf(hidden));
+      Fail(slot, HiddenSubtypeDetail(hiddenNamedTypeSymbol), LocationOf(hiddenNamedTypeSymbol));
       return;
     }
 
-    List<INamedTypeSymbol> derived = FindDerived(type);
+    List<INamedTypeSymbol> derived = FindDerived(namedTypeSymbol);
     if (knownCollection && derived.Count == 0)
     {
       return;
@@ -188,20 +189,20 @@ internal sealed partial class StateClonePlanner
 
     string exactName = slot.MethodName + "_Exact";
     UsedNames.Add(exactName);
-    slot.Exact = new Slot
+    slot.ExactSlot = new Slot
     {
-      Type = type,
+      TypeSymbol = namedTypeSymbol,
       FullyQualified = slot.FullyQualified,
       MethodName = exactName,
-      Kind = SlotKind.Clone,
+      KindSlotKind = SlotKind.Clone,
       Statements = slot.Statements
     };
     slot.ExactIsFallback = knownCollection;
     slot.IsDispatch = true;
     slot.Statements = null;
-    foreach (INamedTypeSymbol subtype in derived)
+    foreach (INamedTypeSymbol subtypeNamedTypeSymbol in derived)
     {
-      AddCase(slot, subtype, "typed", required: true, guard: false);
+      AddCase(slot, subtypeNamedTypeSymbol, "typed", required: true, guard: false);
     }
   }
 

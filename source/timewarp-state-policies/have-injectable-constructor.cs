@@ -18,9 +18,9 @@ public class HaveInjectableConstructor : ICustomRule
     return constructors.Any(IsInjectableConstructor);
   }
 
-  private static bool IsInjectableConstructor(ConstructorInfo constructor)
+  private static bool IsInjectableConstructor(ConstructorInfo constructorInfo)
   {
-    ParameterInfo[] parameters = constructor.GetParameters();
+    ParameterInfo[] parameters = constructorInfo.GetParameters();
     return parameters.Length == 0 || parameters.All(p => !p.ParameterType.IsPrimitive && p.ParameterType != typeof(string));
   }
 }

@@ -5,6 +5,16 @@
 #region Design
 // EmitHeader, EmitExtensionMethods, EmitCloneMethods, EmitInitializers, and EmitHolders each append to one builder.
 // Method names carry a stable FNV-1a hash so they never collide across builds. ICloneable states are rooted for trimming and registered with TryAddTransient.
+
+// An ICloneable subtype goes to the ICloneable case, which casts its Clone() result to this slot's type.
+// TimeWarp.Fixie discovers every public method. Clone has parameters, so each one shows up as a skipped test.
+// The attribute type is TimeWarp.Fixie.NotTest (no Attribute suffix).
+// A public extension cannot name an internal or nested non-public type (CS0050/CS0051).
+// ICloneable states keep their own Clone(). TryAddTransient<T> names the DI constructor. Clone()
+// is still an interface call, so this root keeps the public methods for the trimmer.
+// File-local types, private, protected, and private protected types, internals from another assembly, and type
+// arguments of those shapes cannot appear in the generated file. CanNameDeep is the same check the field cloner uses.
+// FNV-1a over the fully qualified name: stable across builds and machines, unlike string.GetHashCode.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -16,7 +26,7 @@ internal sealed partial class StateClonePlanner
   {
     foreach (Slot slot in Slots.Values)
     {
-      if (!slot.IsDispatch || slot.Kind != SlotKind.Clone)
+      if (!slot.IsDispatch || slot.KindSlotKind != SlotKind.Clone)
       {
         continue;
       }
@@ -30,11 +40,11 @@ internal sealed partial class StateClonePlanner
         "}"
       ];
 
-      if (slot.Exact is not null && !slot.ExactIsFallback)
+      if (slot.ExactSlot is not null && !slot.ExactIsFallback)
       {
         lines.Add($"if (source.GetType() == typeof({name}))");
         lines.Add("{");
-        lines.Add($"  return {slot.Exact.MethodName}(source, map);");
+        lines.Add($"  return {slot.ExactSlot.MethodName}(source, map);");
         lines.Add("}");
       }
 
@@ -46,40 +56,39 @@ internal sealed partial class StateClonePlanner
       bool cloneableCase = !slot.ExactIsFallback;
       foreach (CaseRequest caseRequest in slot.Cases)
       {
-        ITypeSymbol type = Normalize(caseRequest.Type);
-        if (!Slots.TryGetValue(type, out Slot? target) || target.Kind is not (SlotKind.Clone or SlotKind.Share))
+        ITypeSymbol typeSymbol = Normalize(caseRequest.TypeSymbol);
+        if (!Slots.TryGetValue(typeSymbol, out Slot? targetSlot) || targetSlot.KindSlotKind is not (SlotKind.Clone or SlotKind.Share))
         {
           continue;
         }
 
-        // An ICloneable subtype goes to the ICloneable case, which casts its Clone() result to this slot's type.
-        if (target.IsCloneable)
+        if (targetSlot.IsCloneable)
         {
           cloneableCase = true;
           continue;
         }
 
-        if (!seen.Add(type.ToDisplayString(Format)))
+        if (!seen.Add(typeSymbol.ToDisplayString(FormatSymbolDisplayFormat)))
         {
           continue;
         }
 
         string variable = caseRequest.Variable == "typed" ? $"typed{typedIndex++}" : caseRequest.Variable;
-        int depth = type is INamedTypeSymbol named ? Depth(named) : 1;
-        ordered.Add(new CaseRequest(type, variable, depth, caseRequest.Guard));
+        int depth = typeSymbol is INamedTypeSymbol namedTypeSymbol ? Depth(namedTypeSymbol) : 1;
+        ordered.Add(new CaseRequest(typeSymbol, variable, depth, caseRequest.Guard));
       }
 
       foreach (CaseRequest caseRequest in ordered
         .OrderByDescending(item => item.Depth)
         .ThenBy(item => item.Variable, StringComparer.Ordinal))
       {
-        Slot target = Slots[Normalize(caseRequest.Type)];
-        string display = caseRequest.Type.ToDisplayString(Format);
+        Slot target2Slot = Slots[Normalize(caseRequest.TypeSymbol)];
+        string display = caseRequest.TypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
         string guard = caseRequest.Guard ? $" when {caseRequest.Variable}.GetType() == typeof({display})" : string.Empty;
         lines.Add($"  case {display} {caseRequest.Variable}{guard}:");
-        lines.Add(target.Kind == SlotKind.Share
+        lines.Add(target2Slot.KindSlotKind == SlotKind.Share
           ? "    return source;"
-          : $"    return {target.MethodName}({caseRequest.Variable}, map);");
+          : $"    return {target2Slot.MethodName}({caseRequest.Variable}, map);");
       }
 
       if (cloneableCase)
@@ -97,10 +106,10 @@ internal sealed partial class StateClonePlanner
         lines.Add("  }");
       }
 
-      if (slot.Exact is not null && slot.ExactIsFallback)
+      if (slot.ExactSlot is not null && slot.ExactIsFallback)
       {
         lines.Add("  default:");
-        lines.Add($"    return {slot.Exact.MethodName}(source, map);");
+        lines.Add($"    return {slot.ExactSlot.MethodName}(source, map);");
         lines.Add("}");
         slot.Statements = lines;
         continue;
@@ -113,7 +122,7 @@ internal sealed partial class StateClonePlanner
       }
       else
       {
-        string message = $"Cannot clone \" + source.GetType().FullName + \" as {slot.Type.ToDisplayString().Replace("\"", "\\\"")}: " +
+        string message = $"Cannot clone \" + source.GetType().FullName + \" as {slot.TypeSymbol.ToDisplayString().Replace("\"", "\\\"")}: " +
           "the clone source generator did not see that type at build time (it is declared in an assembly this project " +
           "does not reference, or in a framework assembly). Implement ICloneable on it.";
         lines.Add($"    throw new global::System.InvalidOperationException(\"{message}\");");
@@ -126,13 +135,13 @@ internal sealed partial class StateClonePlanner
 
   private string? Emit()
   {
-    PlanningCancellation.ThrowIfCancellationRequested();
+    PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
     List<Slot> methods = Slots.Values
-      .Where(slot => slot.Kind == SlotKind.Clone && slot.Statements is not null)
-      .SelectMany(slot => slot.Exact is null ? [slot] : new[] { slot, slot.Exact })
+      .Where(slot => slot.KindSlotKind == SlotKind.Clone && slot.Statements is not null)
+      .SelectMany(slot => slot.ExactSlot is null ? [slot] : new[] { slot, slot.ExactSlot })
       .OrderBy(slot => slot.MethodName, StringComparer.Ordinal)
       .ToList();
-    List<Slot> roots = Roots.Where(slot => slot.Kind == SlotKind.Clone).Distinct().ToList();
+    List<Slot> roots = Roots.Where(slot => slot.KindSlotKind == SlotKind.Clone).Distinct().ToList();
     List<INamedTypeSymbol> iCloneableStates = NamedICloneableStates();
     if (methods.Count == 0 && roots.Count == 0 && iCloneableStates.Count == 0)
     {
@@ -140,181 +149,176 @@ internal sealed partial class StateClonePlanner
     }
 
     const string Host = "global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones";
-    StringBuilder builder = new();
-    EmitHeader(builder);
-    EmitExtensionMethods(builder, roots, Host);
-    builder.AppendLine();
-    builder.AppendLine("namespace TimeWarp.State.Cloning.Generated");
-    builder.AppendLine("{");
-    builder.AppendLine("  file static class TimeWarpStateClones");
-    builder.AppendLine("  {");
-    EmitCloneMethods(builder, methods);
-    EmitInitializers(builder, roots, iCloneableStates);
-    builder.AppendLine("  }");
-    EmitHolders(builder);
-    builder.AppendLine("}");
-    return builder.ToString();
+    StringBuilder stringBuilder = new();
+    EmitHeader(stringBuilder);
+    EmitExtensionMethods(stringBuilder, roots, Host);
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("namespace TimeWarp.State.Cloning.Generated");
+    stringBuilder.AppendLine("{");
+    stringBuilder.AppendLine("  file static class TimeWarpStateClones");
+    stringBuilder.AppendLine("  {");
+    EmitCloneMethods(stringBuilder, methods);
+    EmitInitializers(stringBuilder, roots, iCloneableStates);
+    stringBuilder.AppendLine("  }");
+    EmitHolders(stringBuilder);
+    stringBuilder.AppendLine("}");
+    return stringBuilder.ToString();
   }
 
-  private static void EmitHeader(StringBuilder builder)
+  private static void EmitHeader(StringBuilder stringBuilder)
   {
-    builder.AppendLine("// <auto-generated/>");
-    builder.AppendLine("#nullable enable");
-    builder.AppendLine("#pragma warning disable CS1591");
-    builder.AppendLine("#pragma warning disable CS8600");
-    builder.AppendLine("#pragma warning disable CS8601");
-    builder.AppendLine("#pragma warning disable CS8602");
-    builder.AppendLine("#pragma warning disable CS8603");
-    builder.AppendLine("#pragma warning disable CS8604");
-    builder.AppendLine("#pragma warning disable CS8625");
-    builder.AppendLine();
+    stringBuilder.AppendLine("// <auto-generated/>");
+    stringBuilder.AppendLine("#nullable enable");
+    stringBuilder.AppendLine("#pragma warning disable CS1591");
+    stringBuilder.AppendLine("#pragma warning disable CS8600");
+    stringBuilder.AppendLine("#pragma warning disable CS8601");
+    stringBuilder.AppendLine("#pragma warning disable CS8602");
+    stringBuilder.AppendLine("#pragma warning disable CS8603");
+    stringBuilder.AppendLine("#pragma warning disable CS8604");
+    stringBuilder.AppendLine("#pragma warning disable CS8625");
+    stringBuilder.AppendLine();
   }
 
-  private void EmitExtensionMethods(StringBuilder builder, List<Slot> roots, string host)
+  private void EmitExtensionMethods(StringBuilder stringBuilder, List<Slot> roots, string host)
   {
-    builder.AppendLine("namespace TimeWarp.Features.Cloning");
-    builder.AppendLine("{");
-    // TimeWarp.Fixie discovers every public method. Clone has parameters, so each one shows up as a skipped test.
-    // The attribute type is TimeWarp.Fixie.NotTest (no Attribute suffix).
-    if (Catalog.NotTest is not null || Catalog.NotTestAttribute is not null)
+    stringBuilder.AppendLine("namespace TimeWarp.Features.Cloning");
+    stringBuilder.AppendLine("{");
+    if (CatalogStateCloneTypeCatalog.NotTestNamedTypeSymbol is not null || CatalogStateCloneTypeCatalog.NotTestAttributeNamedTypeSymbol is not null)
     {
-      builder.AppendLine("  [global::TimeWarp.Fixie.NotTest]");
+      stringBuilder.AppendLine("  [global::TimeWarp.Fixie.NotTest]");
     }
 
-    builder.AppendLine("  public static class GeneratedCloneExtensions");
-    builder.AppendLine("  {");
-    foreach (Slot root in roots)
+    stringBuilder.AppendLine("  public static class GeneratedCloneExtensions");
+    stringBuilder.AppendLine("  {");
+    foreach (Slot slot in roots)
     {
-      // A public extension cannot name an internal or nested non-public type (CS0050/CS0051).
-      string visibility = IsPubliclyVisible(root.Type) ? "public" : "internal";
-      if (root.IsValueType)
+      string visibility = IsPubliclyVisible(slot.TypeSymbol) ? "public" : "internal";
+      if (slot.IsValueType)
       {
-        builder.AppendLine($"    {visibility} static {root.FullyQualified} Clone(this {root.FullyQualified} source) =>");
-        builder.AppendLine($"      {host}.{root.MethodName}(source, new global::TimeWarp.Features.Cloning.CloneMap());");
+        stringBuilder.AppendLine($"    {visibility} static {slot.FullyQualified} Clone(this {slot.FullyQualified} source) =>");
+        stringBuilder.AppendLine($"      {host}.{slot.MethodName}(source, new global::TimeWarp.Features.Cloning.CloneMap());");
       }
       else
       {
-        builder.AppendLine($"    {visibility} static {root.FullyQualified}? Clone(this {root.FullyQualified}? source) =>");
-        builder.AppendLine($"      source is null ? null : {host}.{root.MethodName}(source, new global::TimeWarp.Features.Cloning.CloneMap());");
+        stringBuilder.AppendLine($"    {visibility} static {slot.FullyQualified}? Clone(this {slot.FullyQualified}? source) =>");
+        stringBuilder.AppendLine($"      source is null ? null : {host}.{slot.MethodName}(source, new global::TimeWarp.Features.Cloning.CloneMap());");
       }
 
-      builder.AppendLine();
+      stringBuilder.AppendLine();
     }
 
-    builder.AppendLine("  }");
-    builder.AppendLine("}");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine("}");
   }
 
-  private void EmitCloneMethods(StringBuilder builder, List<Slot> methods)
+  private void EmitCloneMethods(StringBuilder stringBuilder, List<Slot> methods)
   {
     foreach (Slot slot in methods)
     {
-      PlanningCancellation.ThrowIfCancellationRequested();
+      PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
       string parameters = $"{slot.FullyQualified} source, global::TimeWarp.Features.Cloning.CloneMap map";
-      builder.AppendLine($"    public static {slot.FullyQualified} {slot.MethodName}({parameters})");
-      builder.AppendLine("    {");
+      stringBuilder.AppendLine($"    public static {slot.FullyQualified} {slot.MethodName}({parameters})");
+      stringBuilder.AppendLine("    {");
       foreach (string statement in slot.Statements!)
       {
-        builder.Append("      ");
-        builder.AppendLine(statement);
+        stringBuilder.Append("      ");
+        stringBuilder.AppendLine(statement);
       }
 
-      builder.AppendLine("    }");
-      builder.AppendLine();
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
     }
   }
 
-  private void EmitInitializers(StringBuilder builder, List<Slot> roots, List<INamedTypeSymbol> iCloneableStates)
+  private void EmitInitializers(StringBuilder stringBuilder, List<Slot> roots, List<INamedTypeSymbol> iCloneableStates)
   {
     List<Slot> registrations = roots.Where(slot => slot.RegisterState && !slot.IsValueType).ToList();
     if (registrations.Count > 0)
     {
-      builder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-      builder.AppendLine("    internal static void Register()");
-      builder.AppendLine("    {");
+      stringBuilder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+      stringBuilder.AppendLine("    internal static void Register()");
+      stringBuilder.AppendLine("    {");
       foreach (Slot slot in registrations)
       {
-        builder.AppendLine($"      global::TimeWarp.Features.Cloning.StateCloneRegistry.Register<{slot.FullyQualified}>(static state => {slot.MethodName}(state, new global::TimeWarp.Features.Cloning.CloneMap()));");
+        stringBuilder.AppendLine($"      global::TimeWarp.Features.Cloning.StateCloneRegistry.Register<{slot.FullyQualified}>(static state => {slot.MethodName}(state, new global::TimeWarp.Features.Cloning.CloneMap()));");
       }
 
-      builder.AppendLine("    }");
+      stringBuilder.AppendLine("    }");
     }
 
     List<string> serviceTypes = ServiceTypes(registrations, iCloneableStates);
     if (iCloneableStates.Count > 0)
     {
-      builder.AppendLine();
-      // ICloneable states keep their own Clone(). TryAddTransient<T> names the DI constructor. Clone()
-      // is still an interface call, so this root keeps the public methods for the trimmer.
-      builder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-      builder.AppendLine("    internal static void RootICloneableStates()");
-      builder.AppendLine("    {");
-      foreach (INamedTypeSymbol type in iCloneableStates)
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+      stringBuilder.AppendLine("    internal static void RootICloneableStates()");
+      stringBuilder.AppendLine("    {");
+      foreach (INamedTypeSymbol namedTypeSymbol in iCloneableStates)
       {
-        PlanningCancellation.ThrowIfCancellationRequested();
-        if (!CanNameFromGeneratedCode(type))
+        PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
+        if (!CanNameFromGeneratedCode(namedTypeSymbol))
         {
           continue;
         }
 
-        builder.AppendLine($"      RootStateForTrim<{type.ToDisplayString(Format)}>();");
+        stringBuilder.AppendLine($"      RootStateForTrim<{namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)}>();");
       }
 
-      builder.AppendLine("    }");
-      builder.AppendLine();
-      builder.AppendLine("    private static void RootStateForTrim<");
-      builder.AppendLine("      [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
-      builder.AppendLine("        global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors");
-      builder.AppendLine("        | global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>()");
-      builder.AppendLine("      where T : class");
-      builder.AppendLine("    {");
-      builder.AppendLine("    }");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    private static void RootStateForTrim<");
+      stringBuilder.AppendLine("      [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+      stringBuilder.AppendLine("        global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors");
+      stringBuilder.AppendLine("        | global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods)] T>()");
+      stringBuilder.AppendLine("      where T : class");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine("    }");
     }
 
     if (serviceTypes.Count > 0)
     {
-      builder.AppendLine();
-      builder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-      builder.AppendLine("    internal static void RegisterServices()");
-      builder.AppendLine("    {");
-      builder.AppendLine("      global::TimeWarp.State.StateRegistrationRegistry.Register");
-      builder.AppendLine("      (");
-      builder.AppendLine("        typeof(RegistrationAnchor).Assembly,");
-      builder.AppendLine("        static services =>");
-      builder.AppendLine("        {");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
+      stringBuilder.AppendLine("    internal static void RegisterServices()");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine("      global::TimeWarp.State.StateRegistrationRegistry.Register");
+      stringBuilder.AppendLine("      (");
+      stringBuilder.AppendLine("        typeof(RegistrationAnchor).Assembly,");
+      stringBuilder.AppendLine("        static services =>");
+      stringBuilder.AppendLine("        {");
       foreach (string serviceType in serviceTypes)
       {
-        builder.AppendLine($"          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<{serviceType}>(services);");
+        stringBuilder.AppendLine($"          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<{serviceType}>(services);");
       }
 
-      builder.AppendLine("        }");
-      builder.AppendLine("      );");
-      builder.AppendLine("    }");
-      builder.AppendLine();
-      builder.AppendLine("    private sealed class RegistrationAnchor;");
+      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine("      );");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    private sealed class RegistrationAnchor;");
     }
   }
 
-  private void EmitHolders(StringBuilder builder)
+  private void EmitHolders(StringBuilder stringBuilder)
   {
     foreach (Holder holder in Holders.Values
       .Where(holder => holder.Problem is null && holder.Members.Count > 0)
       .OrderBy(holder => holder.Name, StringComparer.Ordinal))
     {
-      builder.AppendLine();
-      builder.AppendLine($"  file static class {holder.Name}{holder.TypeParameters}");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine($"  file static class {holder.Name}{holder.TypeParameters}");
       foreach (string constraint in holder.Constraints)
       {
-        builder.AppendLine($"    {constraint}");
+        stringBuilder.AppendLine($"    {constraint}");
       }
 
-      builder.AppendLine("  {");
+      stringBuilder.AppendLine("  {");
       foreach (string member in holder.Members)
       {
-        builder.AppendLine($"    {member}");
+        stringBuilder.AppendLine($"    {member}");
       }
 
-      builder.AppendLine("  }");
+      stringBuilder.AppendLine("  }");
     }
   }
 
@@ -323,7 +327,7 @@ internal sealed partial class StateClonePlanner
     List<string> serviceTypes = [];
     foreach (Slot slot in registrations)
     {
-      if (slot.Kind != SlotKind.Clone || slot.Type is not INamedTypeSymbol named || !CanNameFromGeneratedCode(named))
+      if (slot.KindSlotKind != SlotKind.Clone || slot.TypeSymbol is not INamedTypeSymbol namedTypeSymbol || !CanNameFromGeneratedCode(namedTypeSymbol))
       {
         continue;
       }
@@ -331,31 +335,31 @@ internal sealed partial class StateClonePlanner
       serviceTypes.Add(slot.FullyQualified);
     }
 
-    foreach (INamedTypeSymbol type in iCloneableStates)
+    foreach (INamedTypeSymbol typeNamedTypeSymbol in iCloneableStates)
     {
-      if (!CanNameFromGeneratedCode(type))
+      if (!CanNameFromGeneratedCode(typeNamedTypeSymbol))
       {
         continue;
       }
 
-      serviceTypes.Add(type.ToDisplayString(Format));
+      serviceTypes.Add(typeNamedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat));
     }
 
     return serviceTypes;
   }
 
-  private static bool IsPubliclyVisible(ITypeSymbol type)
+  private static bool IsPubliclyVisible(ITypeSymbol typeSymbol)
   {
-    switch (type)
+    switch (typeSymbol)
     {
-      case IArrayTypeSymbol array:
-        return IsPubliclyVisible(array.ElementType);
-      case IPointerTypeSymbol pointer:
-        return IsPubliclyVisible(pointer.PointedAtType);
-      case INamedTypeSymbol named:
-        foreach (ITypeSymbol argument in named.TypeArguments)
+      case IArrayTypeSymbol arrayTypeSymbol:
+        return IsPubliclyVisible(arrayTypeSymbol.ElementType);
+      case IPointerTypeSymbol pointerTypeSymbol:
+        return IsPubliclyVisible(pointerTypeSymbol.PointedAtType);
+      case INamedTypeSymbol namedTypeSymbol:
+        foreach (ITypeSymbol argumentTypeSymbol in namedTypeSymbol.TypeArguments)
         {
-          if (!IsPubliclyVisible(argument))
+          if (!IsPubliclyVisible(argumentTypeSymbol))
           {
             return false;
           }
@@ -364,7 +368,7 @@ internal sealed partial class StateClonePlanner
         break;
     }
 
-    for (ISymbol? symbol = type; symbol is not null and not INamespaceSymbol; symbol = symbol.ContainingSymbol)
+    for (ISymbol? symbol = typeSymbol; symbol is not null and not INamespaceSymbol; symbol = symbol.ContainingSymbol)
     {
       if (symbol is INamedTypeSymbol { IsFileLocal: true })
       {
@@ -380,34 +384,32 @@ internal sealed partial class StateClonePlanner
     return true;
   }
 
-  private void RememberICloneableState(INamedTypeSymbol type)
+  private void RememberICloneableState(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.IsGenericType && type.IsDefinition)
+    if (namedTypeSymbol.IsGenericType && namedTypeSymbol.IsDefinition)
     {
       return;
     }
 
-    if (!CanNameFromGeneratedCode(type))
+    if (!CanNameFromGeneratedCode(namedTypeSymbol))
     {
       return;
     }
 
-    if (!ICloneableStateSet.Add(type))
+    if (!ICloneableStateSet.Add(namedTypeSymbol))
     {
       return;
     }
 
-    ICloneableStates.Add(type);
+    ICloneableStates.Add(namedTypeSymbol);
   }
 
   private List<INamedTypeSymbol> NamedICloneableStates() =>
     ICloneableStates
-      .OrderBy(type => type.ToDisplayString(Format), StringComparer.Ordinal)
+      .OrderBy(type => type.ToDisplayString(FormatSymbolDisplayFormat), StringComparer.Ordinal)
       .ToList();
 
-  // File-local types, private, protected, and private protected types, internals from another assembly, and type
-  // arguments of those shapes cannot appear in the generated file. CanNameDeep is the same check the field cloner uses.
-  private bool CanNameFromGeneratedCode(ITypeSymbol type) => CanNameDeep(type);
+  private bool CanNameFromGeneratedCode(ITypeSymbol typeSymbol) => CanNameDeep(typeSymbol);
 
   private string UniqueName(string prefix, string identity)
   {
@@ -423,7 +425,6 @@ internal sealed partial class StateClonePlanner
     return candidate;
   }
 
-  // FNV-1a over the fully qualified name: stable across builds and machines, unlike string.GetHashCode.
   private static string StableHash(string text)
   {
     uint hash = 2166136261;
@@ -438,13 +439,13 @@ internal sealed partial class StateClonePlanner
 
   private static string Sanitize(string name)
   {
-    StringBuilder builder = new(name.Length);
+    StringBuilder stringBuilder = new(name.Length);
     foreach (char character in name)
     {
-      builder.Append(char.IsLetterOrDigit(character) ? character : '_');
+      stringBuilder.Append(char.IsLetterOrDigit(character) ? character : '_');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }
 

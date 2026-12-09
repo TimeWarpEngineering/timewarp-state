@@ -8,6 +8,8 @@
 // with no renderer; the InvalidOperationException thrown after the parameter checks is ignored.
 // CheckedParameterComponent overrides the primitive hook and calls the base method, so comparison runs
 // while collection and value-type checks stay on the base implementation.
+
+// No renderer in this unit test; parameter checks run before base.SetParametersAsync.
 #endregion
 
 namespace ParameterChangeTests;
@@ -16,27 +18,27 @@ public class Should_
 {
   public static void CheckComplexParameterChanged_Receives_Current_Then_Incoming()
   {
-    RecordingComplexParameterComponent sut = new();
-    SampleModel currentModel = new() { Version = 1 };
-    SampleModel incomingModel = new() { Version = 2 };
+    RecordingComplexParameterComponent recordingComplexParameterComponent = new();
+    SampleModel sampleModel = new() { Version = 1 };
+    SampleModel incomingModelSampleModel = new() { Version = 2 };
 
-    InvokeIgnoringMissingRenderer(() => SetModel(sut, currentModel));
-    sut.Model.ShouldBeSameAs(currentModel);
-    sut.LastCurrentValue.ShouldBeNull();
+    InvokeIgnoringMissingRenderer(() => SetModel(recordingComplexParameterComponent, sampleModel));
+    recordingComplexParameterComponent.ModelSampleModel.ShouldBeSameAs(sampleModel);
+    recordingComplexParameterComponent.LastCurrentValue.ShouldBeNull();
 
-    InvokeIgnoringMissingRenderer(() => SetModel(sut, incomingModel));
+    InvokeIgnoringMissingRenderer(() => SetModel(recordingComplexParameterComponent, incomingModelSampleModel));
 
-    sut.LastCurrentValue.ShouldBeSameAs(currentModel);
-    sut.LastIncomingValue.ShouldBeSameAs(incomingModel);
+    recordingComplexParameterComponent.LastCurrentValue.ShouldBeSameAs(sampleModel);
+    recordingComplexParameterComponent.LastIncomingValue.ShouldBeSameAs(incomingModelSampleModel);
   }
 
   public static void HandleUnregisteredParameter_True_Rerenders_Without_Throwing()
   {
-    AllowUnregisteredParameterComponent sut = new();
+    AllowUnregisteredParameterComponent allowUnregisteredParameterComponent = new();
 
     InvokeIgnoringMissingRenderer
     (
-      () => sut.SetParametersAsync
+      () => allowUnregisteredParameterComponent.SetParametersAsync
       (
         ParameterView.FromDictionary
         (
@@ -48,20 +50,20 @@ public class Should_
       )
     );
 
-    bool shouldRender = Should.NotThrow(() => sut.TriggerShouldRender());
+    bool shouldRender = Should.NotThrow(() => allowUnregisteredParameterComponent.TriggerShouldRender());
     shouldRender.ShouldBeTrue();
-    sut.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
-    sut.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
+    allowUnregisteredParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    allowUnregisteredParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
   }
 
   public static void SameCount_DifferentItems_Rerenders()
   {
-    SampleModel firstItem = new() { Version = 1 };
-    SampleModel secondItem = new() { Version = 2 };
-    CheckedParameterComponent models = ApplyReplacement
+    SampleModel sampleModel = new() { Version = 1 };
+    SampleModel secondItemSampleModel = new() { Version = 2 };
+    CheckedParameterComponent checkedParameterComponent = ApplyReplacement
     (
       nameof(CheckedParameterComponent.Models),
-      new List<SampleModel> { firstItem, secondItem },
+      new List<SampleModel> { sampleModel, secondItemSampleModel },
       new List<SampleModel>
       {
         new() { Version = 3 },
@@ -69,56 +71,56 @@ public class Should_
       }
     );
 
-    models.TriggerShouldRender().ShouldBeTrue();
-    models.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
-    models.RenderReasonDetail.ShouldBe("Parameter 'Models' changed");
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    checkedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Models' changed");
 
-    CheckedParameterComponent numbers = ApplyReplacement
+    CheckedParameterComponent numbersCheckedParameterComponent = ApplyReplacement
     (
       nameof(CheckedParameterComponent.Numbers),
       new List<int> { 1, 2 },
       new List<int> { 1, 3 }
     );
 
-    numbers.TriggerShouldRender().ShouldBeTrue();
-    numbers.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
+    numbersCheckedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    numbersCheckedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
   }
 
   public static void DifferentCount_Rerenders()
   {
-    CheckedParameterComponent numbers = ApplyReplacement
+    CheckedParameterComponent checkedParameterComponent = ApplyReplacement
     (
       nameof(CheckedParameterComponent.Numbers),
       new List<int> { 1, 2 },
       new List<int> { 1, 2, 3 }
     );
 
-    numbers.TriggerShouldRender().ShouldBeTrue();
-    numbers.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
   }
 
   public static void SameItems_DoNotReportAChange()
   {
-    SampleModel firstItem = new() { Version = 1 };
-    SampleModel secondItem = new() { Version = 2 };
-    CheckedParameterComponent models = ApplyReplacement
+    SampleModel sampleModel = new() { Version = 1 };
+    SampleModel secondItemSampleModel = new() { Version = 2 };
+    CheckedParameterComponent checkedParameterComponent = ApplyReplacement
     (
       nameof(CheckedParameterComponent.Models),
-      new List<SampleModel> { firstItem, secondItem },
-      new List<SampleModel> { firstItem, secondItem }
+      new List<SampleModel> { sampleModel, secondItemSampleModel },
+      new List<SampleModel> { sampleModel, secondItemSampleModel }
     );
 
-    models.TriggerShouldRender().ShouldBeFalse();
+    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
 
-    CheckedParameterComponent numbers = ApplyReplacement
+    CheckedParameterComponent numbersCheckedParameterComponent = ApplyReplacement
     (
       nameof(CheckedParameterComponent.Numbers),
       new List<int> { 1, 2 },
       new List<int> { 1, 2 }
     );
 
-    numbers.TriggerShouldRender().ShouldBeFalse();
-    numbers.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed: Null value change");
+    numbersCheckedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    numbersCheckedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed: Null value change");
   }
 
   public static void Equal_ValueType_Parameters_DoNotReportAChange()
@@ -149,13 +151,13 @@ public class Should_
     );
     AssertEqualValueDoesNotReportAChange
     (
-      nameof(CheckedParameterComponent.Kind),
+      nameof(CheckedParameterComponent.KindSampleKind),
       SampleKind.Some,
       SampleKind.Other
     );
     AssertEqualValueDoesNotReportAChange
     (
-      nameof(CheckedParameterComponent.Point),
+      nameof(CheckedParameterComponent.PointSamplePoint),
       new SamplePoint { X = 1, Y = 2 },
       new SamplePoint { X = 3, Y = 4 }
     );
@@ -163,30 +165,33 @@ public class Should_
 
   public static void Query_IsNotEnumerated_And_ADifferentInstance_Rerenders()
   {
-    CheckedParameterComponent sut = new();
-    ThrowingQuery query = new();
+    CheckedParameterComponent checkedParameterComponent = new();
+    ThrowingQuery throwingQuery = new();
 
-    Apply(sut, nameof(CheckedParameterComponent.Query), query);
-    sut.TriggerShouldRender().ShouldBeTrue();
+    Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), throwingQuery);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
 
-    ThrowingQuery replacement = new();
-    Apply(sut, nameof(CheckedParameterComponent.Query), replacement);
-    sut.TriggerShouldRender().ShouldBeTrue();
-    sut.RenderReasonDetail.ShouldBe("Parameter 'Query' changed");
+    ThrowingQuery replacementThrowingQuery = new();
+    Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), replacementThrowingQuery);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonDetail.ShouldBe
+    (
+      $"Parameter '{nameof(CheckedParameterComponent.Queryable)}' changed"
+    );
 
-    Apply(sut, nameof(CheckedParameterComponent.Query), replacement);
-    sut.TriggerShouldRender().ShouldBeFalse();
+    Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), replacementThrowingQuery);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
   }
 
-  private static Task SetModel(RecordingComplexParameterComponent component, SampleModel model)
+  private static Task SetModel(RecordingComplexParameterComponent recordingComplexParameterComponent, SampleModel sampleModel)
   {
-    return component.SetParametersAsync
+    return recordingComplexParameterComponent.SetParametersAsync
     (
       ParameterView.FromDictionary
       (
         new Dictionary<string, object?>
         {
-          [nameof(RecordingComplexParameterComponent.Model)] = model
+          [nameof(RecordingComplexParameterComponent.ModelSampleModel)] = sampleModel
         }
       )
     );
@@ -200,43 +205,42 @@ public class Should_
     }
     catch (InvalidOperationException)
     {
-      // No renderer in this unit test; parameter checks run before base.SetParametersAsync.
     }
   }
 
   private static CheckedParameterComponent ApplyReplacement(string parameterName, object current, object incoming)
   {
-    CheckedParameterComponent sut = new();
-    Apply(sut, parameterName, current);
-    sut.TriggerShouldRender().ShouldBeTrue();
-    sut.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    CheckedParameterComponent checkedParameterComponent = new();
+    Apply(checkedParameterComponent, parameterName, current);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
 
-    Apply(sut, parameterName, incoming);
-    return sut;
+    Apply(checkedParameterComponent, parameterName, incoming);
+    return checkedParameterComponent;
   }
 
   private static void AssertEqualValueDoesNotReportAChange(string parameterName, object value, object different)
   {
-    CheckedParameterComponent sut = new();
-    Apply(sut, parameterName, value);
-    sut.TriggerShouldRender().ShouldBeTrue();
-    sut.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
-    string? detailAfterChange = sut.RenderReasonDetail;
+    CheckedParameterComponent checkedParameterComponent = new();
+    Apply(checkedParameterComponent, parameterName, value);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    string? detailAfterChange = checkedParameterComponent.RenderReasonDetail;
 
-    Apply(sut, parameterName, value);
-    sut.TriggerShouldRender().ShouldBeFalse();
-    sut.RenderReasonDetail.ShouldBe(detailAfterChange);
+    Apply(checkedParameterComponent, parameterName, value);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    checkedParameterComponent.RenderReasonDetail.ShouldBe(detailAfterChange);
 
-    Apply(sut, parameterName, different);
-    sut.TriggerShouldRender().ShouldBeTrue();
-    sut.RenderReasonDetail.ShouldBe($"Parameter '{parameterName}' changed");
+    Apply(checkedParameterComponent, parameterName, different);
+    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.RenderReasonDetail.ShouldBe($"Parameter '{parameterName}' changed");
   }
 
-  private static void Apply(CheckedParameterComponent component, string parameterName, object? value)
+  private static void Apply(CheckedParameterComponent checkedParameterComponent, string parameterName, object? value)
   {
     InvokeIgnoringMissingRenderer
     (
-      () => component.SetParametersAsync
+      () => checkedParameterComponent.SetParametersAsync
       (
         ParameterView.FromDictionary
         (
@@ -295,7 +299,7 @@ public abstract class TestTimeWarpStateComponent : TimeWarpStateComponent
 [NotTest]
 public class RecordingComplexParameterComponent : TestTimeWarpStateComponent
 {
-  [Parameter] public SampleModel? Model { get; set; }
+  [Parameter] public SampleModel? ModelSampleModel { get; set; }
 
   public object? LastCurrentValue { get; private set; }
   public object? LastIncomingValue { get; private set; }
@@ -323,7 +327,7 @@ public class CheckedParameterComponent : TestTimeWarpStateComponent
 
   [Parameter] public List<int>? Numbers { get; set; }
 
-  [Parameter] public IQueryable? Query { get; set; }
+  [Parameter] public IQueryable? Queryable { get; set; }
 
   [Parameter] public DateTime Timestamp { get; set; }
 
@@ -333,9 +337,9 @@ public class CheckedParameterComponent : TestTimeWarpStateComponent
 
   [Parameter] public decimal? NullableAmount { get; set; }
 
-  [Parameter] public SampleKind Kind { get; set; }
+  [Parameter] public SampleKind KindSampleKind { get; set; }
 
-  [Parameter] public SamplePoint Point { get; set; }
+  [Parameter] public SamplePoint PointSamplePoint { get; set; }
 
   public bool TriggerShouldRender() => ShouldRender();
 

@@ -9,18 +9,15 @@
 
 namespace Test.App.Client.Features.Base.Components;
 
-/// <summary>
-/// Makes access to the State a little easier and exposes the render-mode fragment the test pages render.
-/// </summary>
 public abstract class BaseComponent : TimeWarpStateComponent
 {
-  protected readonly RenderFragment RenderModeDisplay;
+  protected readonly RenderFragment RenderModeDisplayRenderFragment;
 
   protected string RenderModeDisplayString => $"RendererInfo.Name: {RendererInfo.Name}\nAssignedRenderMode: {AssignedRenderMode?.GetType().Name ?? "None"}\nRendererInfo.IsInteractive: {RendererInfo.IsInteractive}";
 
   protected BaseComponent()
   {
-    RenderModeDisplay = builder =>
+    RenderModeDisplayRenderFragment = builder =>
     {
       builder.OpenComponent<TimeWarp.Features.Developer.RenderModeDisplay>(0);
       builder.AddComponentParameter(1, nameof(TimeWarp.Features.Developer.RenderModeDisplay.RendererInfoName), RendererInfo.Name);

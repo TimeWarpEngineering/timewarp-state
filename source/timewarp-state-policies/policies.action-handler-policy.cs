@@ -6,31 +6,25 @@
 // requirePublicHandlers picks public sealed for libraries such as Plus, because the host's generated mediator code
 // references them by concrete type. App handlers only need sealed and may stay internal. Partial Policies class,
 // one file per policy.
+
+// Creates the TimeWarp Action Handler Policy.
+// When true, Handlers must be `public sealed` (for libraries whose generated mediator code in the
+// consuming host references them by concrete type, e.g. TimeWarp.State.Plus). When false, Handlers
+// need only be `sealed`; they may stay internal because app handlers resolve inside the host assembly.
+// The assemblies to evaluate the policy against.
 #endregion
 
 namespace TimeWarp.State.Policies;
 
 public static partial class Policies
 {
-  /// <summary>
-  /// Creates the TimeWarp Action Handler Policy, requiring handlers to be public sealed.
-  /// </summary>
   public static PolicyDefinition CreateActionHandlerPolicy(params Assembly[] assemblies) =>
     CreateActionHandlerPolicy(requirePublicHandlers: true, assemblies);
 
-  /// <summary>
-  /// Creates the TimeWarp Action Handler Policy.
-  /// </summary>
-  /// <param name="requirePublicHandlers">
-  /// When true, Handlers must be `public sealed` (for libraries whose generated mediator code in the
-  /// consuming host references them by concrete type, e.g. TimeWarp.State.Plus). When false, Handlers
-  /// need only be `sealed`; they may stay internal because app handlers resolve inside the host assembly.
-  /// </param>
-  /// <param name="assemblies">The assemblies to evaluate the policy against.</param>
   public static PolicyDefinition CreateActionHandlerPolicy(bool requirePublicHandlers, params Assembly[] assemblies)
   {
-    BeNestedInStateCustomRule beNestedInState = new();
-    PolicyDefinition policy = Policy.Define("TimeWarp Action Handler Policy", "See https://timewarpengineering.github.io/timewarp-architecture/")
+    BeNestedInStateCustomRule beNestedInStateCustomRule = new();
+    PolicyDefinition policyDefinition = Policy.Define("TimeWarp Action Handler Policy", "See https://timewarpengineering.github.io/timewarp-architecture/")
       .For(Types.InAssemblies(assemblies))
       .Add
       (
@@ -40,14 +34,14 @@ public static partial class Policies
           .And()
           .AreNotAbstract()
           .Should()
-          .MeetCustomRule(beNestedInState),
+          .MeetCustomRule(beNestedInStateCustomRule),
         "Nest Handlers",
         "Action Handlers must be nested in the State they act upon."
       );
 
     if (requirePublicHandlers)
     {
-      policy = policy.Add
+      policyDefinition = policyDefinition.Add
       (
         t => t
           .That()
@@ -62,7 +56,7 @@ public static partial class Policies
     }
     else
     {
-      policy = policy.Add
+      policyDefinition = policyDefinition.Add
       (
         t => t
           .That()
@@ -76,6 +70,6 @@ public static partial class Policies
       );
     }
 
-    return policy;
+    return policyDefinition;
   }
 }

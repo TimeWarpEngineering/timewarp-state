@@ -11,18 +11,14 @@ namespace TimeWarp.State.DevTools.Features.Inspector;
 
 partial class InspectorState
 {
-  /// <summary>Notifies subscribers that <see cref="InspectorLog"/> or <see cref="InspectorManifest"/> changed.</summary>
   public static class NoteDataChangedActionSet
   {
-    /// <summary>The note-data-changed action.</summary>
     public sealed class Action : IAction;
 
-    /// <summary>Increments <see cref="InspectorState.Revision"/>.</summary>
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
     {
       private InspectorState InspectorState => Store.GetState<InspectorState>();
 
-      /// <inheritdoc />
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         InspectorState.Revision++;

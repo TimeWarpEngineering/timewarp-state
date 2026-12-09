@@ -13,9 +13,11 @@
 // unless a configuration is given) after listing SDKs and restoring tools. Both routes set NUGET_PACKAGES
 // to artifacts/nuget-packages before child dotnet processes. "clean" kills dotnet processes, clears the
 // isolated NuGet cache (skipped under CI), runs dotnet clean and removes artifacts and generated JS.
+
+// Ignore if pkill not found or no processes
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .Map("build {config?|Build configuration (Debug/Release)}")
     .WithHandler(App.Build)
     .AsCommand()
@@ -30,7 +32,7 @@ NuruApp app = NuruApp.CreateBuilder()
     .Done()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);
 
 static class App
 {
@@ -43,12 +45,12 @@ static class App
 
   static async Task BuildProjects(string configuration)
   {
-    using ScriptContext context = ScriptContext.FromRelativePath("..");
+    using ScriptContext scriptContext = ScriptContext.FromRelativePath("..");
     DevCli.NuGetPackageIsolation.Isolation isolation =
       DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
     WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
 
-    WriteLine($"Script location: {context.ScriptDirectory}");
+    WriteLine($"Script location: {scriptContext.ScriptDirectory}");
     WriteLine($"Working from: {Directory.GetCurrentDirectory()}");
     WriteLine($"Configuration: {configuration}");
 
@@ -91,7 +93,7 @@ static class App
 
   public static async Task CleanSolution()
   {
-    using ScriptContext context = ScriptContext.FromRelativePath("..");
+    using ScriptContext scriptContext = ScriptContext.FromRelativePath("..");
     DevCli.NuGetPackageIsolation.Isolation isolation =
       DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
     WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
@@ -106,7 +108,6 @@ static class App
     }
     catch
     {
-      // Ignore if pkill not found or no processes
     }
 
     if (Environment.GetEnvironmentVariable("CI") == "true")

@@ -5,6 +5,8 @@
 #region Design
 // The handler throws new Exception(action.Message). ThrowExceptionPage and its E2E test assert that CounterState.Guid
 // is unchanged afterwards, which shows StateTransactionBehavior restored the clone.
+
+// Intentionally throw so we can test exception handling.
 #endregion
 
 namespace Test.App.Client.Features.Counter;
@@ -27,9 +29,6 @@ public partial class CounterState
     {
       public Handler(IStore store) : base(store) {}
 
-      /// <summary>
-      /// Intentionally throw so we can test exception handling.
-      /// </summary>
       public override ValueTask Handle
       (
         Action action,

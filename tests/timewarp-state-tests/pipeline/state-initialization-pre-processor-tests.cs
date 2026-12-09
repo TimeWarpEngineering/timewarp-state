@@ -12,11 +12,11 @@ public class Should_
 {
   public async Task Pass_Through_When_No_Initialization_Task_Is_Registered()
   {
-    LookupStore store = new();
-    StateInitializationPreProcessor<ProbeState.TickAction, int> processor = Create(store);
+    LookupStore lookupStore = new();
+    StateInitializationPreProcessor<ProbeState.TickAction, int> stateInitializationPreProcessor = Create(lookupStore);
     int nextCalls = 0;
 
-    int result = await processor.Handle
+    int result = await stateInitializationPreProcessor.Handle
     (
       new ProbeState.TickAction(),
       (_, _) =>
@@ -29,17 +29,17 @@ public class Should_
 
     result.ShouldBe(7);
     nextCalls.ShouldBe(1);
-    store.FindCalls.ShouldBe(1);
+    lookupStore.FindCalls.ShouldBe(1);
   }
 
   public async Task Wait_For_The_Initialization_Task_Before_Next()
   {
-    TaskCompletionSource initialization = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    LookupStore store = new() { InitializationTask = initialization.Task };
-    StateInitializationPreProcessor<ProbeState.TickAction, int> processor = Create(store);
+    TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    LookupStore lookupStore = new() { InitializationTask = taskCompletionSource.Task };
+    StateInitializationPreProcessor<ProbeState.TickAction, int> stateInitializationPreProcessor = Create(lookupStore);
     int nextCalls = 0;
 
-    ValueTask<int> pending = processor.Handle
+    ValueTask<int> pending = stateInitializationPreProcessor.Handle
     (
       new ProbeState.TickAction(),
       (_, _) =>
@@ -53,7 +53,7 @@ public class Should_
     nextCalls.ShouldBe(0);
     pending.IsCompleted.ShouldBeFalse();
 
-    initialization.SetResult();
+    taskCompletionSource.SetResult();
     int result = await pending;
 
     result.ShouldBe(3);
@@ -62,15 +62,15 @@ public class Should_
 
   public async Task Rethrow_When_Initialization_Fails()
   {
-    TaskCompletionSource initialization = new();
-    initialization.SetException(new InvalidOperationException("load failed"));
-    LookupStore store = new() { InitializationTask = initialization.Task };
-    StateInitializationPreProcessor<ProbeState.TickAction, int> processor = Create(store);
+    TaskCompletionSource taskCompletionSource = new();
+    taskCompletionSource.SetException(new InvalidOperationException("load failed"));
+    LookupStore lookupStore = new() { InitializationTask = taskCompletionSource.Task };
+    StateInitializationPreProcessor<ProbeState.TickAction, int> stateInitializationPreProcessor = Create(lookupStore);
     int nextCalls = 0;
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
-      async () => await processor.Handle
+      async () => await stateInitializationPreProcessor.Handle
       (
         new ProbeState.TickAction(),
         (_, _) =>
@@ -82,12 +82,12 @@ public class Should_
       )
     );
 
-    exception.Message.ShouldBe("load failed");
+    invalidOperationException.Message.ShouldBe("load failed");
     nextCalls.ShouldBe(0);
   }
 
-  private static StateInitializationPreProcessor<ProbeState.TickAction, int> Create(LookupStore store) =>
-    new(store, NullLogger<StateInitializationPreProcessor<ProbeState.TickAction, int>>.Instance);
+  private static StateInitializationPreProcessor<ProbeState.TickAction, int> Create(LookupStore lookupStore) =>
+    new(lookupStore, NullLogger<StateInitializationPreProcessor<ProbeState.TickAction, int>>.Instance);
 
   private sealed class ProbeState : State<ProbeState>, ICloneable
   {

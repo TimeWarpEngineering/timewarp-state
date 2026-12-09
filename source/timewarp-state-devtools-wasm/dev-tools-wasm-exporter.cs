@@ -16,42 +16,35 @@
 // assert the loop completed and did not fault. InternalsVisibleTo would also expose the internal
 // copies of the ingest document this package compiles, which collide with the public exporter
 // types. Dispose does not wait for FlushTask: on WebAssembly that wait deadlocks the single thread.
+
+// Completes when the flush loop stops. A failed post does not fault it.
+// Waiting on it from the browser deadlocks the single thread. Dispose does not wait.
+// Starts listening and posting to ingestUri.
+// Absolute /ingest/spans URI.
+// HTTP handler. Null uses the default handler, which is the browser fetch handler in WebAssembly.
+// The exporter does not dispose a handler that the caller passed in.
+// How long to wait after the first queued span before posting. Default is 200 ms.
+// ingestUri is null.
+// ingestUri is not absolute.
+// coalesceDelay is negative.
+// Do not wait for FlushTask. On WebAssembly that wait deadlocks the single thread.
 #endregion
 
 namespace TimeWarp.State.DevTools.Wasm;
 
-/// <summary>
-/// Exports <see cref="Activity"/> spans from the browser to <c>POST /ingest/spans</c>.
-/// </summary>
 public sealed class DevToolsWasmExporter : IDisposable
 {
   private readonly HttpClient HttpClient;
   private readonly bool DisposeHandler;
   private readonly Uri IngestUri;
   private readonly TimeSpan CoalesceDelay;
-  private readonly Channel<SpanIngestItem> Queue;
-  private readonly ActivityListener Listener;
-  private readonly CancellationTokenSource Stop = new();
-  /// <summary>
-  /// Completes when the flush loop stops. A failed post does not fault it.
-  /// Waiting on it from the browser deadlocks the single thread. <see cref="Dispose"/> does not wait.
-  /// </summary>
+  private readonly Channel<SpanIngestItem> QueueChannel;
+  private readonly ActivityListener ListenerActivityListener;
+  private readonly CancellationTokenSource StopCancellationTokenSource = new();
   public Task FlushTask { get; }
   private int Disposed;
 
-  /// <summary>
-  /// Starts listening and posting to <paramref name="ingestUri"/>.
-  /// </summary>
-  /// <param name="ingestUri">Absolute <c>/ingest/spans</c> URI.</param>
-  /// <param name="handler">
-  /// HTTP handler. Null uses the default handler, which is the browser fetch handler in WebAssembly.
-  /// The exporter does not dispose a handler that the caller passed in.
-  /// </param>
-  /// <param name="coalesceDelay">How long to wait after the first queued span before posting. Default is 200 ms.</param>
-  /// <exception cref="ArgumentNullException"><paramref name="ingestUri"/> is null.</exception>
-  /// <exception cref="ArgumentException"><paramref name="ingestUri"/> is not absolute.</exception>
-  /// <exception cref="ArgumentOutOfRangeException"><paramref name="coalesceDelay"/> is negative.</exception>
-  public DevToolsWasmExporter(Uri ingestUri, HttpMessageHandler? handler = null, TimeSpan? coalesceDelay = null)
+  public DevToolsWasmExporter(Uri ingestUri, HttpMessageHandler? httpMessageHandler = null, TimeSpan? coalesceDelay = null)
   {
     ArgumentNullException.ThrowIfNull(ingestUri);
     if (!ingestUri.IsAbsoluteUri)
@@ -67,15 +60,15 @@ public sealed class DevToolsWasmExporter : IDisposable
 
     IngestUri = ingestUri;
     CoalesceDelay = delay;
-    DisposeHandler = handler is null;
-    HttpClient = handler is null
+    DisposeHandler = httpMessageHandler is null;
+    HttpClient = httpMessageHandler is null
       ? new HttpClient { Timeout = TimeSpan.FromSeconds(2) }
-      : new HttpClient(handler, disposeHandler: false)
+      : new HttpClient(httpMessageHandler, disposeHandler: false)
       {
         Timeout = TimeSpan.FromSeconds(2)
       };
 
-    Queue = Channel.CreateBounded<SpanIngestItem>
+    QueueChannel = Channel.CreateBounded<SpanIngestItem>
     (
       new BoundedChannelOptions(512)
       {
@@ -85,7 +78,7 @@ public sealed class DevToolsWasmExporter : IDisposable
       }
     );
 
-    Listener = new ActivityListener
+    ListenerActivityListener = new ActivityListener
     {
       ShouldListenTo = static source => string.Equals
       (
@@ -96,11 +89,10 @@ public sealed class DevToolsWasmExporter : IDisposable
       Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
       ActivityStopped = OnStopped
     };
-    ActivitySource.AddActivityListener(Listener);
+    ActivitySource.AddActivityListener(ListenerActivityListener);
     FlushTask = FlushLoopAsync();
   }
 
-  /// <inheritdoc />
   public void Dispose()
   {
     if (Interlocked.Exchange(ref Disposed, 1) != 0)
@@ -108,15 +100,14 @@ public sealed class DevToolsWasmExporter : IDisposable
       return;
     }
 
-    Listener.Dispose();
-    Stop.Cancel();
-    Queue.Writer.TryComplete();
+    ListenerActivityListener.Dispose();
+    StopCancellationTokenSource.Cancel();
+    QueueChannel.Writer.TryComplete();
     if (DisposeHandler)
     {
       HttpClient.Dispose();
     }
 
-    // Do not wait for FlushTask. On WebAssembly that wait deadlocks the single thread.
     GC.SuppressFinalize(this);
   }
 
@@ -129,14 +120,14 @@ public sealed class DevToolsWasmExporter : IDisposable
 
     try
     {
-      SpanIngestItem? item = SpanIngestMapping.FromActivity(activity);
-      if (item is null)
+      SpanIngestItem? spanIngestItem = SpanIngestMapping.FromActivity(activity);
+      if (spanIngestItem is null)
       {
         return;
       }
 
-      item.Attributes[InspectorCapture.RuntimeTagName] = InspectorCapture.WasmRuntime;
-      Queue.Writer.TryWrite(item);
+      spanIngestItem.Attributes[InspectorCapture.RuntimeTagName] = InspectorCapture.WasmRuntime;
+      QueueChannel.Writer.TryWrite(spanIngestItem);
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
@@ -147,17 +138,17 @@ public sealed class DevToolsWasmExporter : IDisposable
   {
     try
     {
-      while (await Queue.Reader.WaitToReadAsync(Stop.Token).ConfigureAwait(false))
+      while (await QueueChannel.Reader.WaitToReadAsync(StopCancellationTokenSource.Token).ConfigureAwait(false))
       {
         if (CoalesceDelay > TimeSpan.Zero)
         {
-          await Task.Delay(CoalesceDelay, Stop.Token).ConfigureAwait(false);
+          await Task.Delay(CoalesceDelay, StopCancellationTokenSource.Token).ConfigureAwait(false);
         }
 
         List<SpanIngestItem> batch = [];
-        while (batch.Count < 64 && Queue.Reader.TryRead(out SpanIngestItem? item))
+        while (batch.Count < 64 && QueueChannel.Reader.TryRead(out SpanIngestItem? spanIngestItem))
         {
-          batch.Add(item);
+          batch.Add(spanIngestItem);
         }
 
         if (batch.Count > 0)
@@ -175,17 +166,17 @@ public sealed class DevToolsWasmExporter : IDisposable
   {
     try
     {
-      SpanIngestDocument document = new()
+      SpanIngestDocument spanIngestDocument = new()
       {
         Spans = spans
       };
-      string json = JsonSerializer.Serialize(document, SpanIngestJsonContext.Default.SpanIngestDocument);
-      using HttpRequestMessage request = new(HttpMethod.Post, IngestUri)
+      string json = JsonSerializer.Serialize(spanIngestDocument, SpanIngestJsonContext.Default.SpanIngestDocument);
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
       {
         Content = new StringContent(json, Encoding.UTF8, "application/json")
       };
-      HttpResponseMessage response = await HttpClient.SendAsync(request, Stop.Token).ConfigureAwait(false);
-      response.Dispose();
+      HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, StopCancellationTokenSource.Token).ConfigureAwait(false);
+      httpResponseMessage.Dispose();
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {

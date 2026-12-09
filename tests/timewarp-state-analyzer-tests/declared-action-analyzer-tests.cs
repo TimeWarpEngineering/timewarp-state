@@ -52,15 +52,15 @@ public class Should_Report_TWS0015
 {
   public static async Task Given_Declared_Action_No_Generator_Emitted()
   {
-    CSharpAnalyzerTest<DeclaredActionAnalyzer, FixieVerifier> test = AnalyzerTestFactory.Create<DeclaredActionAnalyzer>(DeclaredActionSources.Host);
-    test.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<DeclaredActionAnalyzer, FixieVerifier> testCSharpAnalyzerTest = AnalyzerTestFactory.Create<DeclaredActionAnalyzer>(DeclaredActionSources.Host);
+    testCSharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       new DiagnosticResult(DeclaredActionAnalyzer.DiagnosticId, DiagnosticSeverity.Error)
         .WithLocation(0)
         .WithArguments("App.RoleState", "App.RoleState.DeleteRoleActionSet.Action", "App.RoleState")
     );
 
-    await test.RunAsync();
+    await testCSharpAnalyzerTest.RunAsync();
   }
 }
 

@@ -11,13 +11,12 @@
 // IsAllDataRequested false) does not prime the cache, so the first action then emits state.snapshot
 // rather than state.diff. The span carries the store Guid, and the render kind when the host
 // recorded one. No property reflection.
+
+// Publishes an initialization span for a state when snapshots are opted in.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
 
-/// <summary>
-/// Publishes an initialization span for a state when snapshots are opted in.
-/// </summary>
 public sealed class InitializedStateSnapshotHandler : INotificationHandler<StateInitializedNotification>
 {
   private readonly ILogger Logger;
@@ -27,9 +26,6 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
   private readonly StateSnapshotCache? StateSnapshotCache;
   private readonly IStateRenderKind? StateRenderKind;
 
-  /// <summary>
-  /// Creates the handler. Snapshot services are optional; without them the handler returns.
-  /// </summary>
   public InitializedStateSnapshotHandler
   (
     ILogger<InitializedStateSnapshotHandler> logger,
@@ -48,7 +44,6 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     StateRenderKind = stateRenderKind;
   }
 
-  /// <inheritdoc />
   public ValueTask Handle(StateInitializedNotification notification, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(notification);
@@ -60,7 +55,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     {
       Logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotFailed,
+        EventIds.TelemetryBehavior_SnapshotFailedEventId,
         exception,
         "Initialization snapshot failed for {StateType}",
         notification.StateType.Name
@@ -98,7 +93,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     {
       Logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotSkipped,
+        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
         "Skipping snapshot for {ActionType}: no JsonSerializerOptions",
         logName
       );
@@ -109,7 +104,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     {
       Logger.LogDebug
       (
-        EventIds.TelemetryBehavior_SnapshotSkipped,
+        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
         "Skipping snapshot for {ActionType}: no JsonTypeInfo for {StateType}",
         logName,
         stateTypeName

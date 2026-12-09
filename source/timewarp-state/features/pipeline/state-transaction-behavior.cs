@@ -12,28 +12,30 @@
 // committed clone, so the snapshot stays out of the store and the skip is logged. Actions are not serialized: a
 // per-state lock can deadlock a handler that waits on work which re-enters that state, and WaitAsync does not
 // remove that deadlock. In-place writes on the live clone are not a separate commit.
+
+// Represents a pipeline behavior in TimeWarp.State that clones the current state before processing a request.
+// This behavior ensures that the state can be reverted to its original form in case of an error during the request handling,
+// unless a later action has already committed a newer clone of that state.
+// A state that implements ICloneable is cloned with that method. Every other state is cloned with the
+// delegate the clone source generator registered in TimeWarp.Features.Cloning.StateCloneRegistry.
+// The clone does not block, so it stays safe on single-threaded browser WebAssembly. This behavior is
+// critical for maintaining application consistency and enables undo functionality.
+// This behavior is part of the TimeWarp.State pipeline, intercepting actions (requests) to clone the relevant state before
+// proceeding. If an action fails or is cancelled, and the store holds this action's clone, the behavior restores the
+// pre-action state. When the store holds a different instance, a concurrent action has committed a newer clone, the
+// behavior leaves that state in place, and it logs the skipped rollback. It uses TimeWarp.Mediator's pipeline behavior feature to hook into the request handling
+// process.
+// The behavior is woven at compile time; TimeWarpStateOptions.UseStateTransactionBehavior turns it off at runtime.
+// Analyzer will ensure the following. If IAction it has to be nested in a IState implementation.
+// We don't clone the Sender, it is an injected service and not part of state.
+// A newer clone belongs to a concurrent action. Restoring this snapshot would discard that commit.
+// Cancellation must propagate so callers stop chaining work. Handler exceptions propagate only
+// when the host opts in; the default keeps Send from faulting after ExceptionNotification.
+// It can be null, but we don't care since TimeWarp.Mediator handles null values gracefully.
 #endregion
 
 namespace TimeWarp.Features.StateTransactions;
 
-/// <summary>
-///   Represents a pipeline behavior in TimeWarp.State that clones the current state before processing a request.
-///   This behavior ensures that the state can be reverted to its original form in case of an error during the request handling,
-///   unless a later action has already committed a newer clone of that state.
-///   A state that implements <see cref="ICloneable"/> is cloned with that method. Every other state is cloned with the
-///   delegate the clone source generator registered in <see cref="TimeWarp.Features.Cloning.StateCloneRegistry"/>.
-///   The clone does not block, so it stays safe on single-threaded browser WebAssembly. This behavior is
-///   critical for maintaining application consistency and enables undo functionality.
-/// </summary>
-/// <remarks>
-///   This behavior is part of the TimeWarp.State pipeline, intercepting actions (requests) to clone the relevant state before
-///   proceeding. If an action fails or is cancelled, and the store holds this action's clone, the behavior restores the
-///   pre-action state. When the store holds a different instance, a concurrent action has committed a newer clone, the
-///   behavior leaves that state in place, and it logs the skipped rollback. It uses TimeWarp.Mediator's pipeline behavior feature to hook into the request handling
-///   process.
-/// </remarks>
-/// <typeparam name="TRequest"></typeparam>
-/// <typeparam name="TResponse"></typeparam>
 public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
@@ -54,7 +56,6 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
     Logger = logger;
     Store = store;
     Publisher = publisher;
-    // The behavior is woven at compile time; TimeWarpStateOptions.UseStateTransactionBehavior turns it off at runtime.
     Enabled = timeWarpStateOptions.UseStateTransactionBehavior;
     RethrowHandlerExceptions = timeWarpStateOptions.RethrowHandlerExceptions;
 
@@ -62,7 +63,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
 
     Logger.LogDebug
     (
-      EventIds.StateTransactionBehavior_Constructing,
+      EventIds.StateTransactionBehavior_ConstructingEventId,
       message: "constructing {ClassName}<{RequestType},{ResponseType}>",
       className,
       typeof(TRequest).Name,
@@ -79,14 +80,12 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
   {
     if (!Enabled) return await next(request, cancellationToken);
 
-    // Analyzer will ensure the following.  If IAction it has to be nested in a IState implementation.
     Type enclosingStateType = typeof(TRequest).GetEnclosingStateType();
     IState originalState = (IState)Store.GetState(enclosingStateType);
     IState newState = originalState is ICloneable cloneable
       ? (IState)cloneable.Clone()
       : StateCloneRegistry.Clone(originalState);
 
-    // We don't clone the Sender, it is an injected service and not part of state.
     newState.Sender = originalState.Sender;
 
     if (newState.Guid == Guid.Empty)
@@ -101,7 +100,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
 
     Logger.LogDebug
     (
-      EventIds.StateTransactionBehavior_Cloning,
+      EventIds.StateTransactionBehavior_CloningEventId,
       message: "Cloned State of type {declaringType} originalState.Guid:{originalState_Guid} newState.Guid:{newState_Guid}",
       enclosingStateType,
       originalState.Guid,
@@ -123,19 +122,18 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
       {
         Logger.LogWarning
         (
-          EventIds.StateTransactionBehavior_Exception,
+          EventIds.StateTransactionBehavior_ExceptionEventId,
           exception,
           message: "Error handling action. Type:{enclosingStateType}",
           enclosingStateType
         );
       }
 
-      // A newer clone belongs to a concurrent action. Restoring this snapshot would discard that commit.
       if (ReferenceEquals(Store.GetState(enclosingStateType), newState))
       {
         Logger.LogInformation
         (
-          EventIds.StateTransactionBehavior_Restoring,
+          EventIds.StateTransactionBehavior_RestoringEventId,
           message: "Attempting to restore State of type: {enclosingStateType}",
           enclosingStateType
         );
@@ -146,7 +144,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
       {
         Logger.LogWarning
         (
-          EventIds.StateTransactionBehavior_ConcurrentAdvance,
+          EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId,
           message: "Skipping rollback because a concurrent action advanced the state. Type:{enclosingStateType}",
           enclosingStateType
         );
@@ -163,14 +161,12 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
         await Publisher.Publish(exceptionNotification, CancellationToken.None);
       }
 
-      // Cancellation must propagate so callers stop chaining work. Handler exceptions propagate only
-      // when the host opts in; the default keeps Send from faulting after ExceptionNotification.
       if (isCancellation || RethrowHandlerExceptions)
       {
         throw;
       }
 
-      return default!;// It can be null, but we don't care since TimeWarp.Mediator handles null values gracefully.
+      return default!;
     }
   }
 }

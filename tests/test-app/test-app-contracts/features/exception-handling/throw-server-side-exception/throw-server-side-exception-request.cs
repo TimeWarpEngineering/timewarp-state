@@ -4,6 +4,8 @@
 
 #region Design
 // GetRoute appends SampleProperty, URL-encoded, as the exception message the server endpoint throws.
+
+// Message the server endpoint throws as InvalidOperationException.
 #endregion
 
 namespace Test.App.Contracts.Features.ExceptionHandlings;
@@ -12,9 +14,6 @@ public class ThrowServerSideExceptionRequest : IRequest<ThrowServerSideException
 {
   public const string RouteTemplate = "api/ExceptionHandlings/ThrowServerSideException";
 
-  /// <summary>
-  /// Message the server endpoint throws as <see cref="InvalidOperationException"/>.
-  /// </summary>
   public string? SampleProperty { get; set; }
 
   public string GetRoute() =>

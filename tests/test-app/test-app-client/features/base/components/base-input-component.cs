@@ -10,9 +10,6 @@
 // ReSharper disable UnusedMember.Global
 namespace Test.App.Client.Features.Base.Components;
 
-/// <summary>
-/// Makes access to the State a little easier for test-app input components.
-/// </summary>
 public abstract class BaseInputComponent<T> : TimeWarpStateInputComponent<T>
 {
   internal ApplicationState ApplicationState => GetState<ApplicationState>();

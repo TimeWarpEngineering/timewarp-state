@@ -19,27 +19,27 @@ public class Should_Emit_For_Declared_Actions
 {
   public static void Given_Sibling_Generator_The_Output_Compiles()
   {
-    (_, Compilation output) = DeclaredSources.Run(DeclaredSources.Host);
+    (_, Compilation compilation) = DeclaredSources.Run(DeclaredSources.Host);
 
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Declaration_Emits_Dispatch_Method_That_Sends_The_Action()
   {
-    (GeneratorDriver driver, _) = DeclaredSources.Run(DeclaredSources.Host);
+    (GeneratorDriver generatorDriver, _) = DeclaredSources.Run(DeclaredSources.Host);
 
-    string method = DeclaredSources.Source(driver, "App.RoleState.CreateRoleActionSet_Method.g.cs").ShouldNotBeNull();
+    string method = DeclaredSources.Source(generatorDriver, "App.RoleState.CreateRoleActionSet_Method.g.cs").ShouldNotBeNull();
     method.ShouldContain("partial class RoleState");
     method.ShouldContain("internal async Task CreateRole(global::App.RoleState.CreateRoleActionSet.Action action, CancellationToken? externalCancellationToken = null)");
     method.ShouldContain("        await Sender.Send\n        (\n            action,\n");
-    DeclaredSources.Source(driver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull();
+    DeclaredSources.Source(generatorDriver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull();
   }
 
   public static void Given_Declaration_Emits_Catalog_Entry_From_Contract_Attributes()
   {
-    (GeneratorDriver driver, _) = DeclaredSources.Run(DeclaredSources.Host);
+    (GeneratorDriver generatorDriver, _) = DeclaredSources.Run(DeclaredSources.Host);
 
-    string catalog = DeclaredSources.Source(driver, CatalogEmitter.HintName).ShouldNotBeNull();
+    string catalog = DeclaredSources.Source(generatorDriver, CatalogEmitter.HintName).ShouldNotBeNull();
     catalog.ShouldContain("name: \"Role.CreateRole\",");
     catalog.ShouldContain("description: \"Create a role.\",");
     catalog.ShouldContain("permissions: new string[] { \"roles.manage\" },");
@@ -52,25 +52,25 @@ public class Should_Emit_For_Declared_Actions
 
   public static void Given_Declaration_Emits_Manifest_Rows()
   {
-    (_, Compilation output) = DeclaredSources.Run(DeclaredSources.Host);
+    (_, Compilation compilation) = DeclaredSources.Run(DeclaredSources.Host);
 
-    StateManifestState role = DeclaredSources.Manifest(output).States.ShouldHaveSingleItem();
-    role.Type.ShouldBe("App.RoleState");
-    role.Actions.Select(action => action.Name).ShouldBe(["CreateRoleActionSet.Action", "DeleteRoleActionSet.Action"]);
+    StateManifestState stateManifestState = DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem();
+    stateManifestState.Type.ShouldBe("App.RoleState");
+    stateManifestState.Actions.Select(action => action.Name).ShouldBe(["CreateRoleActionSet.Action", "DeleteRoleActionSet.Action"]);
 
-    StateManifestAction create = role.Actions[0];
-    create.Type.ShouldBe("App.RoleState+CreateRoleActionSet+Action");
-    create.Method.ShouldBe("CreateRole");
-    create.CatalogName.ShouldBe("Role.CreateRole");
-    create.Origin.ShouldBe(StateManifestAction.DeclaredOrigin);
-    create.IsDeclared.ShouldBeTrue();
-    create.Handler.ShouldBe("App.RoleState+CreateRoleActionSet+Handler");
-    create.Response.ShouldBe("App.CreateRole.Response");
-    create.Parameters.ShouldBe([new StateManifestParameter("action", "App.RoleState.CreateRoleActionSet.Action", null, true)]);
+    StateManifestAction stateManifestAction = stateManifestState.Actions[0];
+    stateManifestAction.Type.ShouldBe("App.RoleState+CreateRoleActionSet+Action");
+    stateManifestAction.Method.ShouldBe("CreateRole");
+    stateManifestAction.CatalogName.ShouldBe("Role.CreateRole");
+    stateManifestAction.Origin.ShouldBe(StateManifestAction.DeclaredOrigin);
+    stateManifestAction.IsDeclared.ShouldBeTrue();
+    stateManifestAction.Handler.ShouldBe("App.RoleState+CreateRoleActionSet+Handler");
+    stateManifestAction.Response.ShouldBe("App.CreateRole.Response");
+    stateManifestAction.Parameters.ShouldBe([new StateManifestParameter("action", "App.RoleState.CreateRoleActionSet.Action", null, true)]);
 
-    StateManifestAction delete = role.Actions[1];
-    delete.Origin.ShouldBe(StateManifestAction.DeclaredOrigin);
-    delete.Response.ShouldBeNull();
+    StateManifestAction deleteStateManifestAction = stateManifestState.Actions[1];
+    deleteStateManifestAction.Origin.ShouldBe(StateManifestAction.DeclaredOrigin);
+    deleteStateManifestAction.Response.ShouldBeNull();
   }
 
   public static void Given_Derived_Attribute_With_Const_Templates()
@@ -102,11 +102,11 @@ public class Should_Emit_For_Declared_Actions
       }
       """;
 
-    (GeneratorDriver driver, Compilation output) = DeclaredSources.Run(Source);
+    (GeneratorDriver generatorDriver, Compilation compilation) = DeclaredSources.Run(Source);
 
-    DeclaredSources.Source(driver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull();
-    DeclaredSources.Manifest(output).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem().IsDeclared.ShouldBeTrue();
-    GeneratorTestHost.ShouldCompile(output);
+    DeclaredSources.Source(generatorDriver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull();
+    DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem().IsDeclared.ShouldBeTrue();
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -136,12 +136,12 @@ public class Should_Not_Emit_For_Declared_Actions
       }
       """;
 
-    (GeneratorDriver driver, Compilation output) = DeclaredSources.Run(Source, sibling: null);
+    (GeneratorDriver generatorDriver, Compilation compilation) = DeclaredSources.Run(Source, sibling: null);
 
-    DeclaredSources.Source(driver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull().ShouldContain("new DeleteRoleActionSet.Action()");
-    StateManifestAction action = DeclaredSources.Manifest(output).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
-    action.Origin.ShouldBe(StateManifestAction.SourceOrigin);
-    GeneratorTestHost.ShouldCompile(output);
+    DeclaredSources.Source(generatorDriver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldNotBeNull().ShouldContain("new DeleteRoleActionSet.Action()");
+    StateManifestAction stateManifestAction = DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
+    stateManifestAction.Origin.ShouldBe(StateManifestAction.SourceOrigin);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Request_Not_Under_A_State()
@@ -163,10 +163,10 @@ public class Should_Not_Emit_For_Declared_Actions
       }
       """;
 
-    (GeneratorDriver driver, Compilation output) = DeclaredSources.Run(Source, sibling: null);
+    (GeneratorDriver generatorDriver, Compilation compilation) = DeclaredSources.Run(Source, sibling: null);
 
-    GeneratorTestHost.Sources(driver).ShouldNotContain(source => source.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal));
-    DeclaredSources.Manifest(output).States.ShouldHaveSingleItem().Actions.ShouldBeEmpty();
+    GeneratorTestHost.Sources(generatorDriver).ShouldNotContain(source => source.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal));
+    DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem().Actions.ShouldBeEmpty();
   }
 
   public static void Given_The_State_Already_Has_The_Method()
@@ -190,13 +190,13 @@ public class Should_Not_Emit_For_Declared_Actions
       }
       """;
 
-    (GeneratorDriver driver, Compilation output) = DeclaredSources.Run(Source, sibling: null);
+    (GeneratorDriver generatorDriver, Compilation compilation) = DeclaredSources.Run(Source, sibling: null);
 
-    DeclaredSources.Source(driver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldBeNull();
-    DeclaredSources.Source(driver, CatalogEmitter.HintName).ShouldBeNull();
-    StateManifestAction action = DeclaredSources.Manifest(output).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
-    action.Method.ShouldBe("DeleteRole");
-    action.CatalogName.ShouldBeNull();
+    DeclaredSources.Source(generatorDriver, "App.RoleState.DeleteRoleActionSet_Method.g.cs").ShouldBeNull();
+    DeclaredSources.Source(generatorDriver, CatalogEmitter.HintName).ShouldBeNull();
+    StateManifestAction stateManifestAction = DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
+    stateManifestAction.Method.ShouldBe("DeleteRole");
+    stateManifestAction.CatalogName.ShouldBeNull();
   }
 }
 
@@ -233,27 +233,27 @@ public class Should_Read_Declared_Manifest_Fields
 {
   public static void Given_Origin_Handler_And_Response()
   {
-    StateManifestAction action = StateManifest.Parse
+    StateManifestAction stateManifestAction = StateManifest.Parse
     (
       """{"version":1,"assembly":"A","states":[{"type":"A.S","name":"S","actions":[{"type":"A.S+XActionSet+Action","name":"XActionSet.Action","origin":"declared","handler":"A.S+XActionSet+Handler","response":"A.X.Response"}]}]}"""
     ).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
 
-    action.IsDeclared.ShouldBeTrue();
-    action.Handler.ShouldBe("A.S+XActionSet+Handler");
-    action.Response.ShouldBe("A.X.Response");
+    stateManifestAction.IsDeclared.ShouldBeTrue();
+    stateManifestAction.Handler.ShouldBe("A.S+XActionSet+Handler");
+    stateManifestAction.Response.ShouldBe("A.X.Response");
   }
 
   public static void Given_No_Origin_Reads_As_Source()
   {
-    StateManifestAction action = StateManifest.Parse
+    StateManifestAction stateManifestAction = StateManifest.Parse
     (
       """{"version":1,"assembly":"A","states":[{"type":"A.S","name":"S","actions":[{"type":"A.S+XActionSet+Action","name":"XActionSet.Action"}]}]}"""
     ).States.ShouldHaveSingleItem().Actions.ShouldHaveSingleItem();
 
-    action.Origin.ShouldBe(StateManifestAction.SourceOrigin);
-    action.IsDeclared.ShouldBeFalse();
-    action.Handler.ShouldBeNull();
-    action.Response.ShouldBeNull();
+    stateManifestAction.Origin.ShouldBe(StateManifestAction.SourceOrigin);
+    stateManifestAction.IsDeclared.ShouldBeFalse();
+    stateManifestAction.Handler.ShouldBeNull();
+    stateManifestAction.Response.ShouldBeNull();
   }
 }
 
@@ -261,15 +261,15 @@ public class Should_Keep_Declared_Step_Cached
 {
   public static void Given_Unrelated_File_Added()
   {
-    CSharpCompilation compilation = GeneratorTestHost.CreateCompilation(DeclaredSources.Host, "Declared.Tests");
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
-    string[] first = GeneratorTestHost.GeneratedTexts(driver);
+    CSharpCompilation compilationCSharpCompilation = GeneratorTestHost.CreateCompilation(DeclaredSources.Host, "Declared.Tests");
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
+    string[] first = GeneratorTestHost.GeneratedTexts(generatorDriver);
 
-    driver = driver.RunGenerators(compilation.AddSyntaxTrees(GeneratorTestHost.Parse("namespace App; public sealed class Unrelated { }", "Unrelated.cs")));
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse("namespace App; public sealed class Unrelated { }", "Unrelated.cs")));
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Declared).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.GeneratedTexts(driver).ShouldBe(first);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Declared).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 }

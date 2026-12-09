@@ -8,23 +8,19 @@
 // DefaultApiHandler.HandleError can grandfather the toast-dispatch pattern during conversion.
 // Inherited walks the handler base chain; TWS0003 still fires on the attribute so the exemption
 // cannot silently rot. Reason is required — empty suppressions hide the conversion work.
+
+// Suppresses TWS0002 on a state action handler type or method so a dispatch may remain while it is
+// converted to a notification. TWS0003 reports the exemption as an info diagnostic.
+// Why this handler is allowed to send an action.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Suppresses TWS0002 on a state action handler type or method so a dispatch may remain while it is
-/// converted to a notification. TWS0003 reports the exemption as an info diagnostic.
-/// </summary>
-/// <param name="reason">Why this handler is allowed to send an action.</param>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true, AllowMultiple = false)]
 public sealed class AllowActionSendAttribute
 (
   string reason
 ) : Attribute
 {
-  /// <summary>
-  /// Why this handler is allowed to send an action.
-  /// </summary>
   public string Reason { get; } = reason;
 }

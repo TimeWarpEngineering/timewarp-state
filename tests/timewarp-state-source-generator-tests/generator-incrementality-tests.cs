@@ -84,11 +84,11 @@ internal static class IncrementalSources
   public static CSharpCompilation Both() =>
     GeneratorTestHost.CreateCompilation(ActionState).AddSyntaxTrees(GeneratorTestHost.Parse(PersistentState, "Widget.cs"));
 
-  public static GeneratorDriver ReplaceCounter(GeneratorDriver driver, CSharpCompilation compilation, Func<string, string> edit, out CSharpCompilation edited)
+  public static GeneratorDriver ReplaceCounter(GeneratorDriver generatorDriver, CSharpCompilation compilationCSharpCompilation, Func<string, string> edit, out CSharpCompilation editedCSharpCompilation)
   {
-    SyntaxTree tree = compilation.SyntaxTrees.First();
-    edited = compilation.ReplaceSyntaxTree(tree, GeneratorTestHost.Parse(edit(ActionState), tree.FilePath));
-    return driver.RunGenerators(edited);
+    SyntaxTree syntaxTree = compilationCSharpCompilation.SyntaxTrees.First();
+    editedCSharpCompilation = compilationCSharpCompilation.ReplaceSyntaxTree(syntaxTree, GeneratorTestHost.Parse(edit(ActionState), syntaxTree.FilePath));
+    return generatorDriver.RunGenerators(editedCSharpCompilation);
   }
 }
 
@@ -96,43 +96,43 @@ public class Should_Stay_Cached
 {
   public static void Given_Unrelated_File_Added()
   {
-    CSharpCompilation compilation = IncrementalSources.Both();
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
-    string[] first = GeneratorTestHost.GeneratedTexts(driver);
+    CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
+    string[] first = GeneratorTestHost.GeneratedTexts(generatorDriver);
     first.ShouldContain(text => text.StartsWith(CatalogEmitter.HintName, StringComparison.Ordinal));
     first.ShouldContain(text => text.StartsWith(ManifestEmitter.HintName, StringComparison.Ordinal));
     first.ShouldContain(text => text.StartsWith(CloneEmitter.HintName, StringComparison.Ordinal));
     first.ShouldContain(text => text.Contains("_Persistence.g.cs"));
     first.ShouldContain(text => text.Contains("_Method.g.cs"));
 
-    driver = driver.RunGenerators(compilation.AddSyntaxTrees(GeneratorTestHost.Parse(IncrementalSources.Unrelated, "Unrelated.cs")));
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse(IncrementalSources.Unrelated, "Unrelated.cs")));
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
     foreach (string step in new[] { TrackingNames.Actions, TrackingNames.Persistence, TrackingNames.States, TrackingNames.Assembly, TrackingNames.ClonePlan })
-      GeneratorTestHost.TrackedReasons(result, step).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason), step);
+      GeneratorTestHost.TrackedReasons(generatorRunResult, step).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason), step);
 
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
     foreach (string step in new[] { TrackingNames.EmitDispatch, TrackingNames.EmitPersistence, TrackingNames.EmitCatalog, TrackingNames.EmitManifest, TrackingNames.EmitClone })
-      GeneratorTestHost.TrackedReasons(result, step).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached, step);
+      GeneratorTestHost.TrackedReasons(generatorRunResult, step).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached, step);
 
-    GeneratorTestHost.OutputReasons(result).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.GeneratedTexts(driver).ShouldBe(first);
+    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 
   public static void Given_Edit_Above_The_Action_In_The_Same_File()
   {
-    CSharpCompilation compilation = IncrementalSources.Both();
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
-    string[] first = GeneratorTestHost.GeneratedTexts(driver);
+    CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
+    string[] first = GeneratorTestHost.GeneratedTexts(generatorDriver);
 
-    driver = IncrementalSources.ReplaceCounter(driver, compilation, IncrementalSources.WithLeadingMethod, out _);
+    generatorDriver = IncrementalSources.ReplaceCounter(generatorDriver, compilationCSharpCompilation, IncrementalSources.WithLeadingMethod, out _);
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Actions).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.States).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.OutputReasons(result).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.GeneratedTexts(driver).ShouldBe(first);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Actions).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.States).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 }
 
@@ -140,22 +140,22 @@ public class Should_Re_Emit_Only_What_Changed
 {
   public static void Given_Action_Parameter_Changed()
   {
-    CSharpCompilation compilation = IncrementalSources.Both();
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
+    CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
 
-    driver = IncrementalSources.ReplaceCounter(driver, compilation, IncrementalSources.WithChangedParameter, out _);
+    generatorDriver = IncrementalSources.ReplaceCounter(generatorDriver, compilationCSharpCompilation, IncrementalSources.WithChangedParameter, out _);
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Actions).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitDispatch).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitCatalog).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitManifest).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitPersistence).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitClone).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.OutputReasons(result).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Actions).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitDispatch).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitCatalog).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitManifest).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitPersistence).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitClone).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldContain(IncrementalStepRunReason.Modified);
 
-    string[] texts = GeneratorTestHost.GeneratedTexts(driver);
+    string[] texts = GeneratorTestHost.GeneratedTexts(generatorDriver);
     texts.ShouldContain(text => text.Contains("bool Animate = false"));
     texts.ShouldContain(text => text.StartsWith(CatalogEmitter.HintName, StringComparison.Ordinal) && text.Contains("\"Animate\""));
     texts.ShouldContain(text => text.StartsWith(ManifestEmitter.HintName, StringComparison.Ordinal) && text.Contains("Animate"));
@@ -163,34 +163,34 @@ public class Should_Re_Emit_Only_What_Changed
 
   public static void Given_State_Property_Added_Re_Plans_The_Clone_Only()
   {
-    CSharpCompilation compilation = IncrementalSources.Both();
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
+    CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
 
-    driver = IncrementalSources.ReplaceCounter(driver, compilation, IncrementalSources.WithLeadingProperty, out _);
+    generatorDriver = IncrementalSources.ReplaceCounter(generatorDriver, compilationCSharpCompilation, IncrementalSources.WithLeadingProperty, out _);
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.ClonePlan).ShouldAllBe(reason => reason == IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitClone).ShouldContain(IncrementalStepRunReason.Modified);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitDispatch).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitPersistence).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitCatalog).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitManifest).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.OutputReasons(result).Count(reason => reason == IncrementalStepRunReason.Modified).ShouldBe(1);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.ClonePlan).ShouldAllBe(reason => reason == IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitClone).ShouldContain(IncrementalStepRunReason.Modified);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitDispatch).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitPersistence).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitCatalog).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitManifest).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.OutputReasons(generatorRunResult).Count(reason => reason == IncrementalStepRunReason.Modified).ShouldBe(1);
   }
 
   public static void Given_New_Persistent_State()
   {
-    CSharpCompilation compilation = IncrementalSources.Both();
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
+    CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
 
-    driver = driver.RunGenerators(compilation.AddSyntaxTrees(GeneratorTestHost.Parse(
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse(
       IncrementalSources.PersistentState.Replace("WidgetState", "GadgetState"), "Gadget.cs")));
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Persistence).ShouldContain(IncrementalStepRunReason.New);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitPersistence).ShouldContain(IncrementalStepRunReason.New);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitDispatch).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    result.GeneratedSources.Count(source => source.HintName.EndsWith("_Persistence.g.cs", StringComparison.Ordinal)).ShouldBe(2);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Persistence).ShouldContain(IncrementalStepRunReason.New);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitPersistence).ShouldContain(IncrementalStepRunReason.New);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitDispatch).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    generatorRunResult.GeneratedSources.Count(source => source.HintName.EndsWith("_Persistence.g.cs", StringComparison.Ordinal)).ShouldBe(2);
   }
 }

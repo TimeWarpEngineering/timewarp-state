@@ -9,6 +9,11 @@
 // verifies the nupkg set with CiRunPromotion, rejects any nuspec dependency id
 // outside NuspecDependencyAllowList, then runs the nupkg content tests.
 // Those tests are not part of dev test: the workflow tests before this command packs.
+
+// source/Directory.Build.props sets GeneratePackageOnBuild=true. Under the .NET 11 SDK an
+// explicit `dotnet pack` of such a project skips Build and silently omits the Razor class
+// library's staticwebassets/ files (scoped CSS bundle, wwwroot JS) from the nupkg.
+// Packing with GeneratePackageOnBuild=false makes Pack depend on Build so they are included.
 #endregion
 
 namespace DevCli.Commands;
@@ -80,16 +85,12 @@ internal sealed class PackCommand : ICommand<Unit>
       Terminal.WriteLine($"Packable set ({packableProjects.Count}): {string.Join(", ", packableProjects.Select(project => project.PackageId))}");
       Terminal.WriteLine($"Output: {artifactsDir}");
 
-      foreach (PackableProject project in packableProjects)
+      foreach (PackableProject packableProject in packableProjects)
       {
-        Terminal.WriteLine($"Packing {project.PackageId} {version}...");
-        int packExit = await DotNet.Pack(project.ProjectPath)
+        Terminal.WriteLine($"Packing {packableProject.PackageId} {version}...");
+        int packExit = await DotNet.Pack(packableProject.ProjectPath)
           .WithConfiguration("Release")
           .WithOutput(artifactsDir)
-          // source/Directory.Build.props sets GeneratePackageOnBuild=true. Under the .NET 11 SDK an
-          // explicit `dotnet pack` of such a project skips Build and silently omits the Razor class
-          // library's staticwebassets/ files (scoped CSS bundle, wwwroot JS) from the nupkg.
-          // Packing with GeneratePackageOnBuild=false makes Pack depend on Build so they are included.
           .WithProperty("GeneratePackageOnBuild", "false")
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
@@ -97,7 +98,7 @@ internal sealed class PackCommand : ICommand<Unit>
 
         if (packExit != 0)
         {
-          Terminal.WriteErrorLine($"dotnet pack failed for {project.PackageId}.".Red());
+          Terminal.WriteErrorLine($"dotnet pack failed for {packableProject.PackageId}.".Red());
           Environment.ExitCode = packExit;
           return Unit.Value;
         }
@@ -105,18 +106,18 @@ internal sealed class PackCommand : ICommand<Unit>
 
       string[] actualNupkgPaths = Directory.GetFiles(artifactsDir, "*.nupkg");
       IReadOnlyList<string> actualFileNames = [.. actualNupkgPaths.Select(Path.GetFileName)!];
-      PackageSetVerification verification = CiRunPromotion.VerifyPackageSet(actualFileNames, packableProjects, version);
+      PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(actualFileNames, packableProjects, version);
 
-      if (!verification.IsMatch)
+      if (!packageSetVerification.IsMatch)
       {
-        if (verification.Missing.Count > 0)
+        if (packageSetVerification.Missing.Count > 0)
         {
-          Terminal.WriteErrorLine($"Pack failed: missing package(s): {string.Join(", ", verification.Missing)}.");
+          Terminal.WriteErrorLine($"Pack failed: missing package(s): {string.Join(", ", packageSetVerification.Missing)}.");
         }
 
-        if (verification.Unexpected.Count > 0)
+        if (packageSetVerification.Unexpected.Count > 0)
         {
-          Terminal.WriteErrorLine($"Pack failed: unexpected package(s): {string.Join(", ", verification.Unexpected)}.");
+          Terminal.WriteErrorLine($"Pack failed: unexpected package(s): {string.Join(", ", packageSetVerification.Unexpected)}.");
         }
 
         Environment.ExitCode = 1;
@@ -144,14 +145,14 @@ internal sealed class PackCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, CancellationToken ct)
+    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, CancellationToken cancellationToken)
     {
       Terminal.WriteLine("Checking nupkg content...");
       int toolRestore = await DotNet.Tool()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .Restore()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
       if (toolRestore != 0)
       {
         Terminal.WriteErrorLine("dotnet tool restore failed before the nupkg content tests.".Red());
@@ -167,7 +168,7 @@ internal sealed class PackCommand : ICommand<Unit>
         .WithConfiguration("Release")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
       if (buildExit != 0)
       {
         Terminal.WriteErrorLine("nupkg content test project failed to build.".Red());
@@ -179,7 +180,7 @@ internal sealed class PackCommand : ICommand<Unit>
         .WithNoValidation()
         .Run("fixie")
         .WithArguments("timewarp-state-packaging-tests")
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
       if (testExit != 0)
       {
         Terminal.WriteErrorLine("nupkg content tests failed.".Red());
@@ -232,8 +233,8 @@ internal sealed class PackCommand : ICommand<Unit>
         return null;
       }
 
-      XDocument document = XDocument.Load(propsPath);
-      string? value = document.Descendants("Version").FirstOrDefault()?.Value.Trim();
+      XDocument documentXDocument = XDocument.Load(propsPath);
+      string? value = documentXDocument.Descendants("Version").FirstOrDefault()?.Value.Trim();
       return string.IsNullOrWhiteSpace(value) ? null : value;
     }
   }

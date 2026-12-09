@@ -46,7 +46,7 @@ public partial class WeatherForecastsState
 
         ArgumentNullException.ThrowIfNull(getWeatherForecastsResponse);
 
-        WeatherForecastsState.WeatherForecastList = getWeatherForecastsResponse;
+        WeatherForecastsState.WeatherForecastListResponse = getWeatherForecastsResponse;
       }
     }
   }

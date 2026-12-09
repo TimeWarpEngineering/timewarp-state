@@ -17,6 +17,9 @@
 // samples/05-persistence stays on the project-reference build and does not
 // pass a feed. It sets VerifySamplesTrim instead of a global PublishTrimmed,
 // because that property would also mark the netstandard analyzer projects.
+
+// RestoreConfigFile is the MSBuild property behind `dotnet restore --configfile`;
+// DotNetRestoreBuilder has no --configfile option.
 #endregion
 
 namespace DevCli.Commands;
@@ -119,7 +122,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<bool> BuildSourceSampleAsync(string project, string repoRoot, CancellationToken ct)
+    private async Task<bool> BuildSourceSampleAsync(string project, string repoRoot, CancellationToken cancellationToken)
     {
       string relativePath = Path.GetRelativePath(repoRoot, project);
       Terminal.WriteLine($"\nBuilding {relativePath}...");
@@ -127,7 +130,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         .WithConfiguration("Release")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (exitCode != 0)
       {
@@ -139,7 +142,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> PublishPersistenceTrimmedAsync(string repoRoot, CancellationToken ct)
+    private async Task<bool> PublishPersistenceTrimmedAsync(string repoRoot, CancellationToken cancellationToken)
     {
       string persistenceProject = Path.Combine
       (
@@ -164,7 +167,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         .WithProperty("TrimmerSingleWarn", "false")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (publishExitCode != 0)
       {
@@ -176,18 +179,16 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> BuildPackagedSampleAsync(string project, string repoRoot, string configPath, CancellationToken ct)
+    private async Task<bool> BuildPackagedSampleAsync(string project, string repoRoot, string configPath, CancellationToken cancellationToken)
     {
       string relativePath = Path.GetRelativePath(repoRoot, project);
       Terminal.WriteLine($"\nRestoring {relativePath} from the local feed...");
       int restoreExitCode = await DotNet.Restore(project)
-        // RestoreConfigFile is the MSBuild property behind `dotnet restore --configfile`;
-        // DotNetRestoreBuilder has no --configfile option.
         .WithProperty("RestoreConfigFile", configPath)
         .WithForce()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (restoreExitCode != 0)
       {
@@ -202,7 +203,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         .WithNoRestore()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (buildExitCode != 0)
       {
@@ -214,7 +215,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> PurgePackedExtractsAsync(string repoRoot, CancellationToken ct)
+    private async Task<bool> PurgePackedExtractsAsync(string repoRoot, CancellationToken cancellationToken)
     {
       string? version = NuGetPackageIsolation.ReadProductVersion(repoRoot);
       if (string.IsNullOrWhiteSpace(version))
@@ -225,7 +226,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       }
 
       IReadOnlyList<PackableProject> packableProjects = await PackableProjectService
-        .GetPackableProjectsAsync(repoRoot, ct)
+        .GetPackableProjectsAsync(repoRoot, cancellationToken)
         .ConfigureAwait(false);
       if (packableProjects.Count == 0)
       {
@@ -273,7 +274,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       Directory.CreateDirectory(packageCache);
       Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
 
-      XDocument document = new(
+      XDocument documentXDocument = new(
         new XElement(
           "configuration",
           new XElement(
@@ -306,7 +307,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
               new XAttribute("key", "nuget.org"),
               new XElement("package", new XAttribute("pattern", "*"))))));
 
-      document.Save(configPath);
+      documentXDocument.Save(configPath);
     }
 
     private static bool IsPackagedConsumer(string projectPath)

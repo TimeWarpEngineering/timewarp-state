@@ -4,6 +4,8 @@
 
 #region Design
 // Equals leaves StringValue out of the comparison, matching the cloner rule that ignored members are not copied.
+
+// && other.StringValue == StringValue
 #endregion
 
 // ReSharper disable BaseObjectGetHashCodeCallInGetHashCode
@@ -32,8 +34,8 @@ public class BasicObjectWithIgnore : IEquatable<BasicObjectWithIgnore>
     if (aObject == null || aObject.GetType() != typeof(BasicObjectWithIgnore))
       return false;
 
-    var basicObject = (BasicObjectWithIgnore)aObject;
-    return Equals(basicObject);
+    var basicObjectWithIgnore = (BasicObjectWithIgnore)aObject;
+    return Equals(basicObjectWithIgnore);
   }
 
   public bool Equals(BasicObjectWithIgnore other)
@@ -44,7 +46,6 @@ public class BasicObjectWithIgnore : IEquatable<BasicObjectWithIgnore>
         && other.ByteValue == ByteValue
         && other.IntValue == IntValue
         && other.LongValue == LongValue
-        // && other.StringValue == StringValue
         ;
   }
 }

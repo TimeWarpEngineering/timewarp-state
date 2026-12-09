@@ -6,6 +6,10 @@
 // Registers an HttpClient for the host base address and AddGeneratedMediator<ClientPipeline>(). The
 // ActiveActionBehavior comes from mediator-behaviors.cs. AddTimeWarpState scans this assembly and the
 // TimeWarp.State.Plus assembly. AddTimeWarpStateBlazor registers render subscriptions.
+
+// AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
+// generator into this host assembly. Pipeline behaviors are declared at compile time via
+// [assembly: MediatorBehavior] (see mediator-behaviors.cs).
 #endregion
 
 namespace Sample02Wasm;
@@ -14,21 +18,18 @@ public class Program
 {
   public static async Task Main(string[] args)
   {
-    var builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.RootComponents.Add<App>("#app");
-    builder.RootComponents.Add<HeadOutlet>("head::after");
+    var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.RootComponents.Add<App>("#app");
+    webAssemblyHostBuilder.RootComponents.Add<HeadOutlet>("head::after");
 
-    builder.Services.AddScoped
+    webAssemblyHostBuilder.Services.AddScoped
     (
-      sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }
+      sp => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
     );
     
-    // AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
-    // generator into this host assembly. Pipeline behaviors are declared at compile time via
-    // [assembly: MediatorBehavior] (see mediator-behaviors.cs).
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
+    webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-    builder.Services.AddTimeWarpState
+    webAssemblyHostBuilder.Services.AddTimeWarpState
     (
       options =>
       {
@@ -39,8 +40,8 @@ public class Program
         };
       }
     );
-    builder.Services.AddTimeWarpStateBlazor();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
 
-    await builder.Build().RunAsync();
+    await webAssemblyHostBuilder.Build().RunAsync();
   }
 }

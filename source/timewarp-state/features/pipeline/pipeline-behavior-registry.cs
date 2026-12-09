@@ -8,53 +8,41 @@
 // no profile key. 15.0 does not register IPipelineBehavior<,> in the container, so this registry does
 // not match service descriptors. Read replaces the snapshot so a test can load one document at a time.
 // BehaviorNames walks requests in document order and keeps the first sighting of each simple name.
+
+// One request row from MediatorManifest.
+// Request display name.
+// Manifest kind: Action, Command, Query, IdempotentCommand, or Request.
+// Scope display name, or null when the request is unscoped.
+// Closed behavior display names in pipeline order.
+// Replaces the stored manifest with mediatorManifestJson.
+// MediatorManifest.Json from the host.
+// The document is not version 2, or it still has a profile key.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Request entries from a <c>MediatorManifest</c> version 2 JSON document.
-/// </summary>
 public static class PipelineBehaviorRegistry
 {
-  private static readonly Snapshot Empty = new([], []);
+  private static readonly Snapshot EmptySnapshot = new([], []);
 
-  private static Snapshot Current = Empty;
+  private static Snapshot CurrentSnapshot = EmptySnapshot;
 
-  /// <summary>
-  /// One request row from <c>MediatorManifest</c>.
-  /// </summary>
-  /// <param name="Request">Request display name.</param>
-  /// <param name="Kind">Manifest kind: Action, Command, Query, IdempotentCommand, or Request.</param>
-  /// <param name="Scope">Scope display name, or null when the request is unscoped.</param>
-  /// <param name="Behaviors">Closed behavior display names in pipeline order.</param>
   public readonly record struct ManifestRequest(
     string Request,
     string Kind,
     string? Scope,
     IReadOnlyList<string> Behaviors);
 
-  /// <summary>
-  /// Replaces the stored manifest with <paramref name="mediatorManifestJson"/>.
-  /// </summary>
-  /// <param name="mediatorManifestJson"><c>MediatorManifest.Json</c> from the host.</param>
-  /// <exception cref="InvalidOperationException">The document is not version 2, or it still has a profile key.</exception>
   public static void Read(string mediatorManifestJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(mediatorManifestJson);
     Snapshot snapshot = Parse(mediatorManifestJson);
-    Interlocked.Exchange(ref Current, snapshot);
+    Interlocked.Exchange(ref CurrentSnapshot, snapshot);
   }
 
-  /// <summary>
-  /// Requests from the last <see cref="Read"/> call, in document order.
-  /// </summary>
-  public static IReadOnlyList<ManifestRequest> Requests => Volatile.Read(ref Current).Requests;
+  public static IReadOnlyList<ManifestRequest> Requests => Volatile.Read(ref CurrentSnapshot).Requests;
 
-  /// <summary>
-  /// Distinct behavior simple names in first-seen pipeline order.
-  /// </summary>
-  public static IReadOnlyList<string> BehaviorNames() => Volatile.Read(ref Current).BehaviorNames;
+  public static IReadOnlyList<string> BehaviorNames() => Volatile.Read(ref CurrentSnapshot).BehaviorNames;
 
   internal static string SimpleName(string behaviorDisplay)
   {
@@ -66,8 +54,8 @@ public static class PipelineBehaviorRegistry
 
   private static Snapshot Parse(string mediatorManifestJson)
   {
-    using var document = JsonDocument.Parse(mediatorManifestJson);
-    JsonElement root = document.RootElement;
+    using var jsonDocument = JsonDocument.Parse(mediatorManifestJson);
+    JsonElement root = jsonDocument.RootElement;
     if (root.ValueKind != JsonValueKind.Object)
     {
       throw new InvalidOperationException("MediatorManifest JSON must be an object.");

@@ -9,6 +9,16 @@
 // Test.App.Server is referenced with the TestAppServer extern alias: both hosts InternalsVisibleTo this
 // assembly, so both internal AddGeneratedMediator extensions would be ambiguous. No Blazored storage is
 // registered, so persistence is inert here.
+
+// Need an HttpClient to talk to the Server side configured before calling AddTimeWarpState.
+// AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
+// generator into the Test.App.Client assembly. It weaves in every behavior that assembly declares
+// at compile time via [assembly: MediatorBehavior] (mediator-behaviors.cs): PrePipelineNotificationRequestPreProcessor,
+// PostPipelineNotificationRequestPostProcessor, PersistentStatePostProcessor, ActiveActionBehavior and
+// EventStreamBehavior, all scoped to the client-scoped pipeline. This host registers no Blazored storage
+// services, so PersistentStatePostProcessor is intentionally inert here (it logs
+// PersistentStatePostProcessor_StorageNotRegistered and skips the save).
+// Test.App.Server is referenced with Aliases=TestAppServer so its internal DI extension is not in scope.
 #endregion
 
 extern alias TestAppServer;
@@ -31,7 +41,7 @@ public class TestingConvention() : TimeWarp.Fixie.TestingConvention(ConfigureAdd
   private static void ConfigureWebAssemblyHost(IServiceCollection serviceCollection, HttpClient serverHttpClient)
   {
     ClientHostBuilder clientHostBuilder = ClientHostBuilder.CreateDefault();
-    ConfigureServices(clientHostBuilder.Services, serverHttpClient);
+    ConfigureServices(clientHostBuilder.ServicesServiceCollection, serverHttpClient);
   
     ClientHost clientHost = clientHostBuilder.Build();
     serviceCollection.AddSingleton(clientHost);
@@ -39,17 +49,8 @@ public class TestingConvention() : TimeWarp.Fixie.TestingConvention(ConfigureAdd
   
   private static void ConfigureServices(IServiceCollection serviceCollection, HttpClient serverHttpClient)
   {
-    // Need an HttpClient to talk to the Server side configured before calling AddTimeWarpState.
     serviceCollection.AddSingleton(serverHttpClient);
 
-    // AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
-    // generator into the Test.App.Client assembly. It weaves in every behavior that assembly declares
-    // at compile time via [assembly: MediatorBehavior] (mediator-behaviors.cs): PrePipelineNotificationRequestPreProcessor,
-    // PostPipelineNotificationRequestPostProcessor, PersistentStatePostProcessor, ActiveActionBehavior and
-    // EventStreamBehavior, all scoped to the client-scoped pipeline. This host registers no Blazored storage
-    // services, so PersistentStatePostProcessor is intentionally inert here (it logs
-    // PersistentStatePostProcessor_StorageNotRegistered and skips the save).
-    // Test.App.Server is referenced with Aliases=TestAppServer so its internal DI extension is not in scope.
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
 
     serviceCollection.AddTimeWarpState

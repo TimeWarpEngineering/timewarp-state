@@ -107,11 +107,11 @@
 
       @if (InspectorState.DetailTab == InspectorState.DetailTabAction)
       {
-        <ActionDetail Selected="view.Selected" />
+        <ActionDetail Selected="view.SelectedActionLogEntry" />
       }
       else if (InspectorState.DetailTab == InspectorState.DetailTabDiff)
       {
-        <DiffPanel InspectorState="InspectorState" SelectedDiff="view.SelectedDiff" />
+        <DiffPanel InspectorState="InspectorState" SelectedDiff="view.SelectedDiffActionDiff" />
       }
       else if (InspectorState.DetailTab == InspectorState.DetailTabManifest)
       {

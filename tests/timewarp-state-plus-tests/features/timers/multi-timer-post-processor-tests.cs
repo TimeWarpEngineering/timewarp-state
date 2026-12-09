@@ -16,24 +16,24 @@ public class MultiTimerPostProcessor_Should
   {
     ProcessorHarness processorHarness = new();
 
-    await processorHarness.UserProcessor.Handle
+    await processorHarness.UserProcessorMultiTimerPostProcessor.Handle
     (
       new UserRequest(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    processorHarness.Sender.Sent.Count.ShouldBe(1);
-    processorHarness.Sender.Sent[0].ShouldBeOfType<TimerState.ResetTimersOnActivityActionSet.Action>();
+    processorHarness.SenderRecordingSender.Sent.Count.ShouldBe(1);
+    processorHarness.SenderRecordingSender.Sent[0].ShouldBeOfType<TimerState.ResetTimersOnActivityActionSet.Action>();
 
-    await processorHarness.ResetProcessor.Handle
+    await processorHarness.ResetProcessorMultiTimerPostProcessor.Handle
     (
-      (TimerState.ResetTimersOnActivityActionSet.Action)processorHarness.Sender.Sent[0],
+      (TimerState.ResetTimersOnActivityActionSet.Action)processorHarness.SenderRecordingSender.Sent[0],
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    processorHarness.Sender.Sent.Count.ShouldBe(1);
+    processorHarness.SenderRecordingSender.Sent.Count.ShouldBe(1);
   }
 
   public async Task Skip_Reset_For_Start_And_Complete_Processing()
@@ -41,31 +41,31 @@ public class MultiTimerPostProcessor_Should
     ProcessorHarness processorHarness = new();
     UserRequest userRequest = new();
 
-    await processorHarness.StartProcessor.Handle
+    await processorHarness.StartProcessorMultiTimerPostProcessor.Handle
     (
       new ActionTrackingState.StartProcessingActionSet.Action(userRequest),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    await processorHarness.CompleteProcessor.Handle
+    await processorHarness.CompleteProcessorMultiTimerPostProcessor.Handle
     (
       new ActionTrackingState.CompleteProcessingActionSet.Action(userRequest),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    processorHarness.Sender.Sent.ShouldBeEmpty();
+    processorHarness.SenderRecordingSender.Sent.ShouldBeEmpty();
   }
 
   public async Task Terminate_When_Nested_Dispatch_Runs_The_Same_Processor()
   {
     ProcessorHarness processorHarness = new();
-    processorHarness.Sender.OnSend = async (request, cancellationToken) =>
+    processorHarness.SenderRecordingSender.OnSend = async (request, cancellationToken) =>
     {
       if (request is TimerState.ResetTimersOnActivityActionSet.Action resetAction)
       {
-        await processorHarness.ResetProcessor.Handle
+        await processorHarness.ResetProcessorMultiTimerPostProcessor.Handle
         (
           resetAction,
           (_, _) => new ValueTask<object>(new object()),
@@ -74,46 +74,46 @@ public class MultiTimerPostProcessor_Should
       }
     };
 
-    using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
-    await processorHarness.UserProcessor.Handle
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(2));
+    await processorHarness.UserProcessorMultiTimerPostProcessor.Handle
     (
       new UserRequest(),
       (_, _) => new ValueTask<object>(new object()),
-      timeout.Token
+      cancellationTokenSource.Token
     );
 
-    processorHarness.Sender.Sent.Count.ShouldBe(1);
-    processorHarness.Sender.Sent[0].ShouldBeOfType<TimerState.ResetTimersOnActivityActionSet.Action>();
+    processorHarness.SenderRecordingSender.Sent.Count.ShouldBe(1);
+    processorHarness.SenderRecordingSender.Sent[0].ShouldBeOfType<TimerState.ResetTimersOnActivityActionSet.Action>();
   }
 
   private sealed class UserRequest : IAction;
 
   private sealed class ProcessorHarness
   {
-    public RecordingSender Sender { get; }
-    public MultiTimerPostProcessor<UserRequest, object> UserProcessor { get; }
-    public MultiTimerPostProcessor<TimerState.ResetTimersOnActivityActionSet.Action, object> ResetProcessor { get; }
-    public MultiTimerPostProcessor<ActionTrackingState.StartProcessingActionSet.Action, object> StartProcessor { get; }
-    public MultiTimerPostProcessor<ActionTrackingState.CompleteProcessingActionSet.Action, object> CompleteProcessor { get; }
+    public RecordingSender SenderRecordingSender { get; }
+    public MultiTimerPostProcessor<UserRequest, object> UserProcessorMultiTimerPostProcessor { get; }
+    public MultiTimerPostProcessor<TimerState.ResetTimersOnActivityActionSet.Action, object> ResetProcessorMultiTimerPostProcessor { get; }
+    public MultiTimerPostProcessor<ActionTrackingState.StartProcessingActionSet.Action, object> StartProcessorMultiTimerPostProcessor { get; }
+    public MultiTimerPostProcessor<ActionTrackingState.CompleteProcessingActionSet.Action, object> CompleteProcessorMultiTimerPostProcessor { get; }
 
     public ProcessorHarness()
     {
-      Sender = new();
-      UserProcessor = new(NullLogger<MultiTimerPostProcessor<UserRequest, object>>.Instance, Sender);
-      ResetProcessor = new
+      SenderRecordingSender = new();
+      UserProcessorMultiTimerPostProcessor = new(NullLogger<MultiTimerPostProcessor<UserRequest, object>>.Instance, SenderRecordingSender);
+      ResetProcessorMultiTimerPostProcessor = new
       (
         NullLogger<MultiTimerPostProcessor<TimerState.ResetTimersOnActivityActionSet.Action, object>>.Instance,
-        Sender
+        SenderRecordingSender
       );
-      StartProcessor = new
+      StartProcessorMultiTimerPostProcessor = new
       (
         NullLogger<MultiTimerPostProcessor<ActionTrackingState.StartProcessingActionSet.Action, object>>.Instance,
-        Sender
+        SenderRecordingSender
       );
-      CompleteProcessor = new
+      CompleteProcessorMultiTimerPostProcessor = new
       (
         NullLogger<MultiTimerPostProcessor<ActionTrackingState.CompleteProcessingActionSet.Action, object>>.Instance,
-        Sender
+        SenderRecordingSender
       );
     }
   }

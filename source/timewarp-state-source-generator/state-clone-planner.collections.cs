@@ -4,6 +4,10 @@
 
 #region Design
 // Immutable collections with shared elements stay shared. A collection subclass passes source.Comparer when a constructor accepts it. Collection interfaces switch on known implementations and fall back to List, HashSet, or Dictionary.
+
+// Enumeration runs top to bottom, so push the copies back in reverse to keep the top on top.
+// BCL cases are optional: a type that cannot be cloned here falls through to the materializing fallback. A
+// non-sealed BCL type is matched only by exact runtime type, so an unknown subclass also falls through.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,74 +15,74 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private void ClassifyCollection(Slot slot, INamedTypeSymbol type, CollectionKind kind)
+  private void ClassifyCollection(Slot slot, INamedTypeSymbol namedTypeSymbol, CollectionKind collectionKind)
   {
-    if (IsDictionaryKind(kind))
+    if (IsDictionaryKind(collectionKind))
     {
-      if (!TryDictionaryArguments(type, out ITypeSymbol? key, out ITypeSymbol? value))
+      if (!TryDictionaryArguments(namedTypeSymbol, out ITypeSymbol? typeSymbol, out ITypeSymbol? valueTypeSymbol))
       {
-        Fail(slot, "the dictionary type arguments could not be resolved", LocationOf(type));
+        Fail(slot, "the dictionary type arguments could not be resolved", LocationOf(namedTypeSymbol));
         return;
       }
 
-      Slot keySlot = Build(key!);
-      Slot valueSlot = Build(value!);
+      Slot keySlot = Build(typeSymbol!);
+      Slot valueSlot = Build(valueTypeSymbol!);
       slot.Dependencies.Add(keySlot);
       slot.Dependencies.Add(valueSlot);
-      if (keySlot.Kind == SlotKind.Error || valueSlot.Kind == SlotKind.Error)
+      if (keySlot.KindSlotKind == SlotKind.Error || valueSlot.KindSlotKind == SlotKind.Error)
       {
-        Fail(slot, "a dictionary key or value cannot be cloned", LocationOf(type), keySlot.Kind == SlotKind.Error ? keySlot : valueSlot);
+        Fail(slot, "a dictionary key or value cannot be cloned", LocationOf(namedTypeSymbol), keySlot.KindSlotKind == SlotKind.Error ? keySlot : valueSlot);
         return;
       }
 
-      bool sharedElements = keySlot.Kind == SlotKind.Share && valueSlot.Kind == SlotKind.Share;
-      if (sharedElements && kind is CollectionKind.ImmutableDictionary or CollectionKind.ImmutableSortedDictionary or CollectionKind.FrozenDictionary)
+      bool sharedElements = keySlot.KindSlotKind == SlotKind.Share && valueSlot.KindSlotKind == SlotKind.Share;
+      if (sharedElements && collectionKind is CollectionKind.ImmutableDictionary or CollectionKind.ImmutableSortedDictionary or CollectionKind.FrozenDictionary)
       {
-        slot.Kind = SlotKind.Share;
+        slot.KindSlotKind = SlotKind.Share;
         return;
       }
 
-      if (kind == CollectionKind.DictionaryInterface)
+      if (collectionKind == CollectionKind.DictionaryInterface)
       {
-        ClassifyDictionaryInterface(slot, type, keySlot, valueSlot);
+        ClassifyDictionaryInterface(slot, namedTypeSymbol, keySlot, valueSlot);
         return;
       }
 
-      ClassifyDictionary(slot, type, kind, keySlot, valueSlot);
+      ClassifyDictionary(slot, namedTypeSymbol, collectionKind, keySlot, valueSlot);
       return;
     }
 
-    if (!TryElementType(type, out ITypeSymbol? elementType))
+    if (!TryElementType(namedTypeSymbol, out ITypeSymbol? elementTypeTypeSymbol))
     {
-      Fail(slot, "the collection element type could not be resolved", LocationOf(type));
+      Fail(slot, "the collection element type could not be resolved", LocationOf(namedTypeSymbol));
       return;
     }
 
-    Slot element = Build(elementType!);
-    slot.Dependencies.Add(element);
-    if (element.Kind == SlotKind.Error)
+    Slot elementSlot = Build(elementTypeTypeSymbol!);
+    slot.Dependencies.Add(elementSlot);
+    if (elementSlot.KindSlotKind == SlotKind.Error)
     {
-      Fail(slot, $"element '{elementType!.ToDisplayString()}' cannot be cloned", LocationOf(type), element);
+      Fail(slot, $"element '{elementTypeTypeSymbol!.ToDisplayString()}' cannot be cloned", LocationOf(namedTypeSymbol), elementSlot);
       return;
     }
 
-    if (element.Kind == SlotKind.Share && IsImmutableKind(kind))
+    if (elementSlot.KindSlotKind == SlotKind.Share && IsImmutableKind(collectionKind))
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
-    if (kind == CollectionKind.EnumerableInterface)
+    if (collectionKind == CollectionKind.EnumerableInterface)
     {
-      ClassifyEnumerableInterface(slot, type, element);
+      ClassifyEnumerableInterface(slot, namedTypeSymbol, elementSlot);
       return;
     }
 
-    ClassifyEnumerableCollection(slot, type, kind, element);
+    ClassifyEnumerableCollection(slot, namedTypeSymbol, collectionKind, elementSlot);
   }
 
-  private static bool IsDictionaryKind(CollectionKind kind) =>
-    kind is CollectionKind.Dictionary
+  private static bool IsDictionaryKind(CollectionKind collectionKind) =>
+    collectionKind is CollectionKind.Dictionary
       or CollectionKind.SortedDictionary
       or CollectionKind.SortedList
       or CollectionKind.ConcurrentDictionary
@@ -88,8 +92,8 @@ internal sealed partial class StateClonePlanner
       or CollectionKind.FrozenDictionary
       or CollectionKind.DictionaryInterface;
 
-  private static bool IsImmutableKind(CollectionKind kind) =>
-    kind is CollectionKind.ImmutableArray
+  private static bool IsImmutableKind(CollectionKind collectionKind) =>
+    collectionKind is CollectionKind.ImmutableArray
       or CollectionKind.ImmutableList
       or CollectionKind.ImmutableHashSet
       or CollectionKind.ImmutableSortedSet
@@ -97,14 +101,14 @@ internal sealed partial class StateClonePlanner
       or CollectionKind.ImmutableStack
       or CollectionKind.FrozenSet;
 
-  private void ClassifyDictionary(Slot slot, INamedTypeSymbol type, CollectionKind kind, Slot keySlot, Slot valueSlot)
+  private void ClassifyDictionary(Slot slot, INamedTypeSymbol namedTypeSymbol, CollectionKind collectionKind, Slot keySlot, Slot valueSlot)
   {
-    string name = type.ToDisplayString(Format);
+    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     string keyName = keySlot.FullyQualified;
     string valueName = valueSlot.FullyQualified;
     string keyCopy = CopyExpression(keySlot, "pair.Key");
     string valueCopy = CopyExpression(valueSlot, "pair.Value");
-    bool exact = SymbolEquals(type.OriginalDefinition, DefinitionName(kind));
+    bool exact = SymbolEquals(namedTypeSymbol.OriginalDefinition, DefinitionName(collectionKind));
     List<string> lines =
     [
       $"if (map.TryGet(source, out {name}? existing))",
@@ -113,11 +117,11 @@ internal sealed partial class StateClonePlanner
       "}"
     ];
 
-    switch (kind)
+    switch (collectionKind)
     {
       case CollectionKind.ImmutableDictionary:
       case CollectionKind.ImmutableSortedDictionary:
-        string factory = kind == CollectionKind.ImmutableDictionary ? "ImmutableDictionary" : "ImmutableSortedDictionary";
+        string factory = collectionKind == CollectionKind.ImmutableDictionary ? "ImmutableDictionary" : "ImmutableSortedDictionary";
         lines.Add($"var builder = global::System.Collections.Immutable.{factory}.CreateBuilder<{keyName}, {valueName}>(source.KeyComparer, source.ValueComparer);");
         AppendForEachPair(lines, $"builder.Add({keyCopy}, {valueCopy});");
         lines.Add($"{name} clone = builder.ToImmutable();");
@@ -134,7 +138,7 @@ internal sealed partial class StateClonePlanner
       case CollectionKind.ReadOnlyDictionary:
         if (!exact)
         {
-          Fail(slot, "a subclass of ReadOnlyDictionary cannot be rebuilt", LocationOf(type));
+          Fail(slot, "a subclass of ReadOnlyDictionary cannot be rebuilt", LocationOf(namedTypeSymbol));
           return;
         }
 
@@ -147,24 +151,24 @@ internal sealed partial class StateClonePlanner
       default:
         if (exact)
         {
-          lines.Add(kind switch
+          lines.Add(collectionKind switch
           {
             CollectionKind.SortedDictionary => $"{name} clone = new(source.Comparer);",
             CollectionKind.ConcurrentDictionary => $"{name} clone = new(source.Comparer);",
             _ => $"{name} clone = new(source.Count, source.Comparer);"
           });
         }
-        else if (!TryEmitSubclassConstruction(type, kind, lines, out string? problem))
+        else if (!TryEmitSubclassConstruction(namedTypeSymbol, collectionKind, lines, out string? problem))
         {
-          Fail(slot, problem!, LocationOf(type));
+          Fail(slot, problem!, LocationOf(namedTypeSymbol));
           return;
         }
 
         lines.Add("map.Add(source, clone);");
         if (!exact)
         {
-          AppendExtraFields(slot, type, lines, CollectionDefinition(type));
-          if (slot.Kind == SlotKind.Error)
+          AppendExtraFields(slot, namedTypeSymbol, lines, CollectionDefinition(namedTypeSymbol));
+          if (slot.KindSlotKind == SlotKind.Error)
           {
             return;
           }
@@ -172,13 +176,13 @@ internal sealed partial class StateClonePlanner
           lines.Add("clone.Clear();");
         }
 
-        string add = kind == CollectionKind.ConcurrentDictionary ? "TryAdd" : "Add";
+        string add = collectionKind == CollectionKind.ConcurrentDictionary ? "TryAdd" : "Add";
         AppendForEachPair(lines, $"clone.{add}({keyCopy}, {valueCopy});");
         lines.Add("return clone;");
         break;
     }
 
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements = lines;
   }
 
@@ -198,16 +202,16 @@ internal sealed partial class StateClonePlanner
     lines.Add("}");
   }
 
-  private void ClassifyEnumerableCollection(Slot slot, INamedTypeSymbol type, CollectionKind kind, Slot element)
+  private void ClassifyEnumerableCollection(Slot slot, INamedTypeSymbol namedTypeSymbol, CollectionKind collectionKind, Slot elementSlot)
   {
-    string name = type.ToDisplayString(Format);
-    string elementName = element.FullyQualified;
-    string copy = CopyExpression(element, "item");
-    bool exact = SymbolEquals(type.OriginalDefinition, DefinitionName(kind));
+    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
+    string elementName = elementSlot.FullyQualified;
+    string copy = CopyExpression(elementSlot, "item");
+    bool exact = SymbolEquals(namedTypeSymbol.OriginalDefinition, DefinitionName(collectionKind));
     List<string> lines = [];
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements = lines;
-    if (kind == CollectionKind.ImmutableArray)
+    if (collectionKind == CollectionKind.ImmutableArray)
     {
       lines.Add("if (source.IsDefault)");
       lines.Add("{");
@@ -223,12 +227,12 @@ internal sealed partial class StateClonePlanner
     lines.Add("{");
     lines.Add("  return existing;");
     lines.Add("}");
-    switch (kind)
+    switch (collectionKind)
     {
       case CollectionKind.ImmutableList:
       case CollectionKind.ImmutableHashSet:
       case CollectionKind.ImmutableSortedSet:
-        string factory = kind switch
+        string factory = collectionKind switch
         {
           CollectionKind.ImmutableHashSet => $"ImmutableHashSet.CreateBuilder<{elementName}>(source.KeyComparer)",
           CollectionKind.ImmutableSortedSet => $"ImmutableSortedSet.CreateBuilder<{elementName}>(source.KeyComparer)",
@@ -247,7 +251,6 @@ internal sealed partial class StateClonePlanner
         lines.Add("return clone;");
         return;
       case CollectionKind.ImmutableStack:
-        // Enumeration runs top to bottom, so push the copies back in reverse to keep the top on top.
         lines.Add($"{GenericList}<{elementName}> buffer = new();");
         AppendForEachItem(lines, $"buffer.Add({copy});");
         lines.Add($"{name} clone = {name}.Empty;");
@@ -268,7 +271,7 @@ internal sealed partial class StateClonePlanner
       case CollectionKind.ReadOnlyCollection:
         if (!exact)
         {
-          Fail(slot, "a subclass of ReadOnlyCollection cannot be rebuilt", LocationOf(type));
+          Fail(slot, "a subclass of ReadOnlyCollection cannot be rebuilt", LocationOf(namedTypeSymbol));
           return;
         }
 
@@ -282,24 +285,24 @@ internal sealed partial class StateClonePlanner
 
     if (exact)
     {
-      lines.Add(kind switch
+      lines.Add(collectionKind switch
       {
         CollectionKind.List or CollectionKind.Stack or CollectionKind.Queue => $"{name} clone = new(source.Count);",
         CollectionKind.HashSet or CollectionKind.SortedSet => $"{name} clone = new(source.Comparer);",
         _ => $"{name} clone = new();"
       });
     }
-    else if (!TryEmitSubclassConstruction(type, kind, lines, out string? problem))
+    else if (!TryEmitSubclassConstruction(namedTypeSymbol, collectionKind, lines, out string? problem))
     {
-      Fail(slot, problem!, LocationOf(type));
+      Fail(slot, problem!, LocationOf(namedTypeSymbol));
       return;
     }
 
     lines.Add("map.Add(source, clone);");
     if (!exact)
     {
-      AppendExtraFields(slot, type, lines, CollectionDefinition(type));
-      if (slot.Kind == SlotKind.Error)
+      AppendExtraFields(slot, namedTypeSymbol, lines, CollectionDefinition(namedTypeSymbol));
+      if (slot.KindSlotKind == SlotKind.Error)
       {
         return;
       }
@@ -307,13 +310,13 @@ internal sealed partial class StateClonePlanner
       lines.Add("clone.Clear();");
     }
 
-    switch (kind)
+    switch (collectionKind)
     {
       case CollectionKind.Stack:
         lines.Add($"{elementName}[] buffer = source.ToArray();");
         lines.Add("for (int index = buffer.Length - 1; index >= 0; index--)");
         lines.Add("{");
-        lines.Add($"  clone.Push({CopyExpression(element, "buffer[index]")});");
+        lines.Add($"  clone.Push({CopyExpression(elementSlot, "buffer[index]")});");
         lines.Add("}");
         break;
       case CollectionKind.Queue:
@@ -322,7 +325,7 @@ internal sealed partial class StateClonePlanner
       case CollectionKind.LinkedList:
         AppendForEachItem(lines, $"clone.AddLast({copy});");
         break;
-      case CollectionKind.List when exact && element.Kind == SlotKind.Share:
+      case CollectionKind.List when exact && elementSlot.KindSlotKind == SlotKind.Share:
         lines.Add("clone.AddRange(source);");
         break;
       default:
@@ -333,68 +336,68 @@ internal sealed partial class StateClonePlanner
     lines.Add("return clone;");
   }
 
-  private void ClassifyEnumerableInterface(Slot slot, INamedTypeSymbol type, Slot element)
+  private void ClassifyEnumerableInterface(Slot slot, INamedTypeSymbol namedTypeSymbol, Slot elementSlot)
   {
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.IsDispatch = true;
-    ITypeSymbol elementType = element.Type;
-    AddCase(slot, Compilation.CreateArrayTypeSymbol(elementType), "array", required: false, guard: false);
+    ITypeSymbol typeSymbol = elementSlot.TypeSymbol;
+    AddCase(slot, Compilation.CreateArrayTypeSymbol(typeSymbol), "array", required: false, guard: false);
     foreach (string metadataName in EnumerableCaseTypes)
     {
-      AddConstructedCase(slot, metadataName, [elementType]);
+      AddConstructedCase(slot, metadataName, [typeSymbol]);
     }
 
-    foreach (INamedTypeSymbol implementation in FindImplementations(type))
+    foreach (INamedTypeSymbol implementationNamedTypeSymbol in FindImplementations(namedTypeSymbol))
     {
-      AddCase(slot, implementation, "typed", required: true, guard: false);
+      AddCase(slot, implementationNamedTypeSymbol, "typed", required: true, guard: false);
     }
 
-    bool isSet = SymbolEquals(type.OriginalDefinition, "System.Collections.Generic.ISet`1")
-      || SymbolEquals(type.OriginalDefinition, "System.Collections.Generic.IReadOnlySet`1");
+    bool isSet = SymbolEquals(namedTypeSymbol.OriginalDefinition, "System.Collections.Generic.ISet`1")
+      || SymbolEquals(namedTypeSymbol.OriginalDefinition, "System.Collections.Generic.IReadOnlySet`1");
     string definition = isSet ? "System.Collections.Generic.HashSet`1" : "System.Collections.Generic.List`1";
-    INamedTypeSymbol? fallback = Catalog.Resolve(definition)?.Construct(elementType);
-    if (fallback is null || !Compilation.HasImplicitConversion(fallback, type))
+    INamedTypeSymbol? fallbackNamedTypeSymbol = CatalogStateCloneTypeCatalog.Resolve(definition)?.Construct(typeSymbol);
+    if (fallbackNamedTypeSymbol is null || !Compilation.HasImplicitConversion(fallbackNamedTypeSymbol, namedTypeSymbol))
     {
       return;
     }
 
     slot.Fallback = MaterializeFallback(
-      fallback,
+      fallbackNamedTypeSymbol,
       "foreach (var item in source)",
-      $"materialized.Add({CopyExpression(element, "item")});");
+      $"materialized.Add({CopyExpression(elementSlot, "item")});");
   }
 
-  private void ClassifyDictionaryInterface(Slot slot, INamedTypeSymbol type, Slot keySlot, Slot valueSlot)
+  private void ClassifyDictionaryInterface(Slot slot, INamedTypeSymbol namedTypeSymbol, Slot keySlot, Slot valueSlot)
   {
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.IsDispatch = true;
-    ITypeSymbol[] arguments = [keySlot.Type, valueSlot.Type];
+    ITypeSymbol[] arguments = [keySlot.TypeSymbol, valueSlot.TypeSymbol];
     foreach (string metadataName in DictionaryCaseTypes)
     {
       AddConstructedCase(slot, metadataName, arguments);
     }
 
-    foreach (INamedTypeSymbol implementation in FindImplementations(type))
+    foreach (INamedTypeSymbol implementationNamedTypeSymbol in FindImplementations(namedTypeSymbol))
     {
-      AddCase(slot, implementation, "typed", required: true, guard: false);
+      AddCase(slot, implementationNamedTypeSymbol, "typed", required: true, guard: false);
     }
 
-    INamedTypeSymbol? fallback = Catalog.Resolve("System.Collections.Generic.Dictionary`2")?.Construct(arguments);
-    if (fallback is null || !Compilation.HasImplicitConversion(fallback, type))
+    INamedTypeSymbol? fallbackNamedTypeSymbol = CatalogStateCloneTypeCatalog.Resolve("System.Collections.Generic.Dictionary`2")?.Construct(arguments);
+    if (fallbackNamedTypeSymbol is null || !Compilation.HasImplicitConversion(fallbackNamedTypeSymbol, namedTypeSymbol))
     {
       return;
     }
 
     slot.Fallback = MaterializeFallback(
-      fallback,
+      fallbackNamedTypeSymbol,
       "foreach (var pair in source)",
       $"materialized.Add({CopyExpression(keySlot, "pair.Key")}, {CopyExpression(valueSlot, "pair.Value")});");
   }
 
-  private static List<string> MaterializeFallback(INamedTypeSymbol fallback, string loop, string add) =>
+  private static List<string> MaterializeFallback(INamedTypeSymbol namedTypeSymbol, string loop, string add) =>
   [
     "{",
-    $"  {fallback.ToDisplayString(Format)} materialized = new();",
+    $"  {namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)} materialized = new();",
     "  map.Add(source, materialized);",
     $"  {loop}",
     "  {",
@@ -436,36 +439,34 @@ internal sealed partial class StateClonePlanner
     "System.Collections.Frozen.FrozenDictionary`2"
   ];
 
-  // BCL cases are optional: a type that cannot be cloned here falls through to the materializing fallback. A
-  // non-sealed BCL type is matched only by exact runtime type, so an unknown subclass also falls through.
-  private void AddConstructedCase(Slot parent, string metadataName, ITypeSymbol[] arguments)
+  private void AddConstructedCase(Slot slot, string metadataName, ITypeSymbol[] arguments)
   {
-    INamedTypeSymbol? definition = Catalog.Resolve(metadataName);
-    if (definition is null || definition.Arity != arguments.Length)
+    INamedTypeSymbol? namedTypeSymbol = CatalogStateCloneTypeCatalog.Resolve(metadataName);
+    if (namedTypeSymbol is null || namedTypeSymbol.Arity != arguments.Length)
     {
       return;
     }
 
-    INamedTypeSymbol constructed = definition.Construct(arguments);
-    bool guard = constructed.TypeKind == TypeKind.Class && !constructed.IsSealed && !constructed.IsAbstract;
-    AddCase(parent, constructed, "typed", required: false, guard);
+    INamedTypeSymbol constructedNamedTypeSymbol = namedTypeSymbol.Construct(arguments);
+    bool guard = constructedNamedTypeSymbol.TypeKind == TypeKind.Class && !constructedNamedTypeSymbol.IsSealed && !constructedNamedTypeSymbol.IsAbstract;
+    AddCase(slot, constructedNamedTypeSymbol, "typed", required: false, guard);
   }
 
-  private void AddCase(Slot parent, ITypeSymbol type, string variable, bool required, bool guard)
+  private void AddCase(Slot parentSlot, ITypeSymbol typeSymbol, string variable, bool required, bool guard)
   {
-    if (!CanName(type) || !Compilation.HasImplicitConversion(type, parent.Type))
+    if (!CanName(typeSymbol) || !Compilation.HasImplicitConversion(typeSymbol, parentSlot.TypeSymbol))
     {
       return;
     }
 
-    Slot slot = Build(type);
-    if (slot.Kind == SlotKind.Error && !required)
+    Slot slot = Build(typeSymbol);
+    if (slot.KindSlotKind == SlotKind.Error && !required)
     {
       return;
     }
 
-    parent.Dependencies.Add(slot);
-    parent.Cases.Add(new CaseRequest(type, variable, 0, guard));
+    parentSlot.Dependencies.Add(slot);
+    parentSlot.Cases.Add(new CaseRequest(typeSymbol, variable, 0, guard));
   }
 
 }

@@ -4,6 +4,9 @@
 
 #region Design
 // A generic declaring type gets a generic holder whose type parameters mirror the definition, which is the .NET 9 generic UnsafeAccessor rule. Field and constructor accessors are reused by name inside the holder.
+
+// Writes a type with the holder's type parameter names. Nullable reference annotations are dropped: the runtime
+// matches the field signature, which has none.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,17 +14,17 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private string? FieldAccessor(INamedTypeSymbol declaringType, string fieldName, ITypeSymbol definitionType, out string? problem)
+  private string? FieldAccessor(INamedTypeSymbol namedTypeSymbol, string fieldName, ITypeSymbol typeSymbol, out string? problem)
   {
-    Holder? holder = GetHolder(declaringType.OriginalDefinition, out problem);
+    Holder? holder = GetHolder(namedTypeSymbol.OriginalDefinition, out problem);
     if (holder is null)
     {
       return null;
     }
 
-    if (!CanNameDeep(definitionType))
+    if (!CanNameDeep(typeSymbol))
     {
-      problem = $"its type '{definitionType.ToDisplayString()}' is not accessible to generated code";
+      problem = $"its type '{typeSymbol.ToDisplayString()}' is not accessible to generated code";
       return null;
     }
 
@@ -30,25 +33,25 @@ internal sealed partial class StateClonePlanner
       method = $"F_{Sanitize(DisplayMemberName(fieldName))}_{StableHash(fieldName)}";
       holder.Methods.Add("field:" + fieldName, method);
       string literal = fieldName.Replace("\\", "\\\\").Replace("\"", "\\\"");
-      string reference = holder.Definition.IsReferenceType ? string.Empty : "ref ";
+      string reference = holder.NamedTypeSymbol.IsReferenceType ? string.Empty : "ref ";
       holder.Members.Add(
         $"[{UnsafeAccessor}({UnsafeAccessorKind}.Field, Name = \"{literal}\")] " +
-        $"internal static extern ref {TypeText(definitionType, holder.Map)} {method}({reference}{holder.Self} target);");
+        $"internal static extern ref {TypeText(typeSymbol, holder.Map)} {method}({reference}{holder.Self} target);");
     }
 
-    return holder.Name + HolderArguments(declaringType) + "." + method;
+    return holder.Name + HolderArguments(namedTypeSymbol) + "." + method;
   }
 
-  private string? ConstructorAccessor(INamedTypeSymbol type, IMethodSymbol constructor, out string? problem)
+  private string? ConstructorAccessor(INamedTypeSymbol namedTypeSymbol, IMethodSymbol methodSymbol, out string? problem)
   {
-    Holder? holder = GetHolder(type.OriginalDefinition, out problem);
+    Holder? holder = GetHolder(namedTypeSymbol.OriginalDefinition, out problem);
     if (holder is null)
     {
       return null;
     }
 
-    IMethodSymbol definition = constructor.OriginalDefinition;
-    string parameters = string.Join(", ", definition.Parameters.Select((parameter, index) => $"{TypeText(parameter.Type, holder.Map)} p{index}"));
+    IMethodSymbol definitionMethodSymbol = methodSymbol.OriginalDefinition;
+    string parameters = string.Join(", ", definitionMethodSymbol.Parameters.Select((parameter, index) => $"{TypeText(parameter.Type, holder.Map)} p{index}"));
     string key = "ctor:" + parameters;
     if (!holder.Methods.TryGetValue(key, out string? method))
     {
@@ -58,18 +61,18 @@ internal sealed partial class StateClonePlanner
         $"[{UnsafeAccessor}({UnsafeAccessorKind}.Constructor)] internal static extern {holder.Self} {method}({parameters});");
     }
 
-    return holder.Name + HolderArguments(type) + "." + method;
+    return holder.Name + HolderArguments(namedTypeSymbol) + "." + method;
   }
 
-  private Holder? GetHolder(INamedTypeSymbol definition, out string? problem)
+  private Holder? GetHolder(INamedTypeSymbol namedTypeSymbol, out string? problem)
   {
-    if (Holders.TryGetValue(definition, out Holder? existing))
+    if (Holders.TryGetValue(namedTypeSymbol, out Holder? existingHolder))
     {
-      problem = existing.Problem;
-      return existing.Problem is null ? existing : null;
+      problem = existingHolder.Problem;
+      return existingHolder.Problem is null ? existingHolder : null;
     }
 
-    List<ITypeParameterSymbol> parameters = AllTypeParameters(definition);
+    List<ITypeParameterSymbol> parameters = AllTypeParameters(namedTypeSymbol);
     Dictionary<ITypeParameterSymbol, string> map = new(SymbolEqualityComparer.Default);
     for (int index = 0; index < parameters.Count; index++)
     {
@@ -78,129 +81,127 @@ internal sealed partial class StateClonePlanner
 
     Holder holder = new()
     {
-      Definition = definition,
+      NamedTypeSymbol = namedTypeSymbol,
       Map = map,
-      Name = UniqueName("Access_" + Sanitize(definition.ToDisplayString()), "holder:" + definition.ToDisplayString(Format)),
+      Name = UniqueName("Access_" + Sanitize(namedTypeSymbol.ToDisplayString()), "holder:" + namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)),
       TypeParameters = parameters.Count == 0 ? string.Empty : "<" + string.Join(", ", parameters.Select(parameter => map[parameter])) + ">",
-      Self = TypeText(definition, map)
+      Self = TypeText(namedTypeSymbol, map)
     };
 
-    if (!CanName(definition))
+    if (!CanName(namedTypeSymbol))
     {
-      holder.Problem = $"'{definition.ToDisplayString()}' is not accessible to generated code";
+      holder.Problem = $"'{namedTypeSymbol.ToDisplayString()}' is not accessible to generated code";
     }
 
-    foreach (ITypeParameterSymbol parameter in parameters)
+    foreach (ITypeParameterSymbol typeParameterSymbol in parameters)
     {
-      if (parameter.ConstraintTypes.Any(constraint => !CanNameDeep(constraint)))
+      if (typeParameterSymbol.ConstraintTypes.Any(constraint => !CanNameDeep(constraint)))
       {
-        holder.Problem = $"a constraint on '{definition.ToDisplayString()}' is not accessible to generated code";
+        holder.Problem = $"a constraint on '{namedTypeSymbol.ToDisplayString()}' is not accessible to generated code";
       }
 
-      string? clause = ConstraintClause(parameter, map);
+      string? clause = ConstraintClause(typeParameterSymbol, map);
       if (clause is not null)
       {
         holder.Constraints.Add(clause);
       }
     }
 
-    Holders.Add(definition, holder);
+    Holders.Add(namedTypeSymbol, holder);
     problem = holder.Problem;
     return holder.Problem is null ? holder : null;
   }
 
-  private static string? ConstraintClause(ITypeParameterSymbol parameter, Dictionary<ITypeParameterSymbol, string> map)
+  private static string? ConstraintClause(ITypeParameterSymbol typeParameterSymbol, Dictionary<ITypeParameterSymbol, string> map)
   {
     List<string> parts = [];
-    if (parameter.HasReferenceTypeConstraint)
+    if (typeParameterSymbol.HasReferenceTypeConstraint)
     {
       parts.Add("class");
     }
-    else if (parameter.HasUnmanagedTypeConstraint)
+    else if (typeParameterSymbol.HasUnmanagedTypeConstraint)
     {
       parts.Add("unmanaged");
     }
-    else if (parameter.HasValueTypeConstraint)
+    else if (typeParameterSymbol.HasValueTypeConstraint)
     {
       parts.Add("struct");
     }
-    else if (parameter.HasNotNullConstraint)
+    else if (typeParameterSymbol.HasNotNullConstraint)
     {
       parts.Add("notnull");
     }
 
-    parts.AddRange(parameter.ConstraintTypes.Select(constraint => TypeText(constraint, map)));
-    if (parameter.HasConstructorConstraint && !parameter.HasValueTypeConstraint)
+    parts.AddRange(typeParameterSymbol.ConstraintTypes.Select(constraint => TypeText(constraint, map)));
+    if (typeParameterSymbol.HasConstructorConstraint && !typeParameterSymbol.HasValueTypeConstraint)
     {
       parts.Add("new()");
     }
 
-    if (parameter.AllowsRefLikeType)
+    if (typeParameterSymbol.AllowsRefLikeType)
     {
       parts.Add("allows ref struct");
     }
 
-    return parts.Count == 0 ? null : $"where {map[parameter]} : {string.Join(", ", parts)}";
+    return parts.Count == 0 ? null : $"where {map[typeParameterSymbol]} : {string.Join(", ", parts)}";
   }
 
-  private static List<ITypeParameterSymbol> AllTypeParameters(INamedTypeSymbol definition)
+  private static List<ITypeParameterSymbol> AllTypeParameters(INamedTypeSymbol namedTypeSymbol)
   {
-    List<ITypeParameterSymbol> parameters = definition.ContainingType is { } containing ? AllTypeParameters(containing) : [];
-    parameters.AddRange(definition.TypeParameters);
+    List<ITypeParameterSymbol> parameters = namedTypeSymbol.ContainingType is { } containingNamedTypeSymbol ? AllTypeParameters(containingNamedTypeSymbol) : [];
+    parameters.AddRange(namedTypeSymbol.TypeParameters);
     return parameters;
   }
 
-  private static List<ITypeSymbol> AllTypeArguments(INamedTypeSymbol type)
+  private static List<ITypeSymbol> AllTypeArguments(INamedTypeSymbol namedTypeSymbol)
   {
-    List<ITypeSymbol> arguments = type.ContainingType is { } containing ? AllTypeArguments(containing) : [];
-    arguments.AddRange(type.TypeArguments);
+    List<ITypeSymbol> arguments = namedTypeSymbol.ContainingType is { } containingNamedTypeSymbol ? AllTypeArguments(containingNamedTypeSymbol) : [];
+    arguments.AddRange(namedTypeSymbol.TypeArguments);
     return arguments;
   }
 
-  private static string HolderArguments(INamedTypeSymbol type)
+  private static string HolderArguments(INamedTypeSymbol namedTypeSymbol)
   {
-    List<ITypeSymbol> arguments = AllTypeArguments(type);
-    return arguments.Count == 0 ? string.Empty : "<" + string.Join(", ", arguments.Select(argument => argument.ToDisplayString(Format))) + ">";
+    List<ITypeSymbol> arguments = AllTypeArguments(namedTypeSymbol);
+    return arguments.Count == 0 ? string.Empty : "<" + string.Join(", ", arguments.Select(argument => argument.ToDisplayString(FormatSymbolDisplayFormat))) + ">";
   }
 
-  // Writes a type with the holder's type parameter names. Nullable reference annotations are dropped: the runtime
-  // matches the field signature, which has none.
-  private static string TypeText(ITypeSymbol type, Dictionary<ITypeParameterSymbol, string> map)
+  private static string TypeText(ITypeSymbol typeSymbol, Dictionary<ITypeParameterSymbol, string> map)
   {
-    switch (type)
+    switch (typeSymbol)
     {
-      case ITypeParameterSymbol parameter:
-        return map.TryGetValue(parameter, out string? name) ? name : parameter.Name;
-      case IArrayTypeSymbol array:
-        StringBuilder suffix = new();
-        ITypeSymbol element = array;
-        while (element is IArrayTypeSymbol current)
+      case ITypeParameterSymbol typeParameterSymbol:
+        return map.TryGetValue(typeParameterSymbol, out string? name) ? name : typeParameterSymbol.Name;
+      case IArrayTypeSymbol arrayTypeSymbol:
+        StringBuilder stringBuilder = new();
+        ITypeSymbol elementTypeSymbol = arrayTypeSymbol;
+        while (elementTypeSymbol is IArrayTypeSymbol currentArrayTypeSymbol)
         {
-          suffix.Append('[').Append(new string(',', current.Rank - 1)).Append(']');
-          element = current.ElementType;
+          stringBuilder.Append('[').Append(new string(',', currentArrayTypeSymbol.Rank - 1)).Append(']');
+          elementTypeSymbol = currentArrayTypeSymbol.ElementType;
         }
 
-        return TypeText(element, map) + suffix;
-      case IPointerTypeSymbol pointer:
-        return TypeText(pointer.PointedAtType, map) + "*";
-      case INamedTypeSymbol named:
-        if (named.IsTupleType && named.TupleUnderlyingType is { } underlying)
+        return TypeText(elementTypeSymbol, map) + stringBuilder;
+      case IPointerTypeSymbol pointerTypeSymbol:
+        return TypeText(pointerTypeSymbol.PointedAtType, map) + "*";
+      case INamedTypeSymbol namedTypeSymbol:
+        if (namedTypeSymbol.IsTupleType && namedTypeSymbol.TupleUnderlyingType is { } underlyingNamedTypeSymbol)
         {
-          named = underlying;
+          namedTypeSymbol = underlyingNamedTypeSymbol;
         }
 
-        string prefix = named.ContainingType is { } containingType
-          ? TypeText(containingType, map) + "."
-          : named.ContainingNamespace is null || named.ContainingNamespace.IsGlobalNamespace
+        string prefix = namedTypeSymbol.ContainingType is { } containingTypeNamedTypeSymbol
+          ? TypeText(containingTypeNamedTypeSymbol, map) + "."
+          : namedTypeSymbol.ContainingNamespace is null || namedTypeSymbol.ContainingNamespace.IsGlobalNamespace
             ? "global::"
-            : "global::" + named.ContainingNamespace.ToDisplayString() + ".";
-        string identifier = SyntaxFacts.GetKeywordKind(named.Name) == SyntaxKind.None ? named.Name : "@" + named.Name;
-        string arguments = named.TypeArguments.Length == 0
+            : "global::" + namedTypeSymbol.ContainingNamespace.ToDisplayString() + ".";
+        string identifier = SyntaxFacts.GetKeywordKind(namedTypeSymbol.Name) == SyntaxKind.None ? namedTypeSymbol.Name : "@" + namedTypeSymbol.Name;
+        string arguments = namedTypeSymbol.TypeArguments.Length == 0
           ? string.Empty
-          : "<" + string.Join(", ", named.TypeArguments.Select(argument => TypeText(argument, map))) + ">";
+          : "<" + string.Join(", ", namedTypeSymbol.TypeArguments.Select(argument => TypeText(argument, map))) + ">";
         return prefix + identifier + arguments;
       default:
-        return type.ToDisplayString(Format);
+        return typeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     }
   }
 

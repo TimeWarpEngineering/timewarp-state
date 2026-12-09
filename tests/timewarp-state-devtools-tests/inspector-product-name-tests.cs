@@ -14,9 +14,9 @@ public class InspectorProductName_Should
 {
   public static async Task RenderTheProductNameAndTheStatePlugin()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    string body = await client.GetStringAsync("/");
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    string body = await httpClient.GetStringAsync("/");
 
     ElementText(body, "<title", "</title>").ShouldBe("TimeWarp DevTools");
     ElementText(body, "data-qa=\"brand\"", "</h1>").ShouldBe("TimeWarp DevTools");

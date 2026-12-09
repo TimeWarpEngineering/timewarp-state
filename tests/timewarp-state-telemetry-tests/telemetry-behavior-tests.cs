@@ -6,6 +6,8 @@
 #region Design
 // Constructs TelemetryBehavior directly with a RecordingStore and an ActivityListenerHarness; no host. Snapshot tests
 // use TelemetryTestJsonContext as the TypeInfoResolver, and an empty resolver covers the unsupported-state path.
+
+// StateTransactionBehavior restores state and returns default without rethrow.
 #endregion
 
 namespace TelemetryBehaviorTests;
@@ -17,7 +19,7 @@ public class Should_
     Harness harness = CreateHarness();
     bool nextCalled = false;
 
-    Unit result = await harness.IncrementBehavior.Handle
+    Unit unit = await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) =>
@@ -29,8 +31,8 @@ public class Should_
     );
 
     nextCalled.ShouldBeTrue();
-    result.ShouldBe(Unit.Value);
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    unit.ShouldBe(Unit.Value);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Activity_With_Action_And_State_Tags_On_Success()
@@ -38,7 +40,7 @@ public class Should_
     Harness harness = CreateHarness();
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -48,13 +50,13 @@ public class Should_
     activityListenerHarness.Activities.Count.ShouldBe(1);
     RecordedActivity recordedActivity = activityListenerHarness.Activities[0];
     recordedActivity.DisplayName.ShouldBe("TelemetryTestState.IncrementAction");
-    recordedActivity.Status.ShouldBe(ActivityStatusCode.Ok);
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("IncrementAction");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
-    TagValue(recordedActivity, "timewarp.state.store").ShouldBe(harness.Store.Guid.ToString("D"));
+    TagValue(recordedActivity, "timewarp.state.store").ShouldBe(harness.StoreRecordingStore.Guid.ToString("D"));
     recordedActivity.Tags.Any(tag => tag.Key == "timewarp.state.render").ShouldBeFalse();
     recordedActivity.Events.ShouldBeEmpty();
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Nested_ActionSet_Display_Name()
@@ -65,7 +67,7 @@ public class Should_
     TelemetryBehavior<TelemetryTestState.IncrementCountActionSet.Action, Unit> telemetryBehavior = new
     (
       NullLogger<TelemetryBehavior<TelemetryTestState.IncrementCountActionSet.Action, Unit>>.Instance,
-      harness.Store,
+      harness.StoreRecordingStore,
       timeWarpStateTelemetryOptions: null,
       timeWarpStateOptions: null,
       stateSnapshotCache: null
@@ -80,88 +82,87 @@ public class Should_
 
     RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
     recordedActivity.DisplayName.ShouldBe("TelemetryTestState.IncrementCountActionSet.Action");
-    recordedActivity.Status.ShouldBe(ActivityStatusCode.Ok);
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("IncrementCountActionSet.Action");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
   }
 
   public async Task Tag_Each_Store_And_The_Render_Kind_The_Host_Supplies()
   {
-    RecordingStore prerenderStore = new(new TelemetryTestState { Count = 1 });
-    RecordingStore interactiveStore = new(new TelemetryTestState { Count = 1 });
+    RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 });
+    RecordingStore interactiveStoreRecordingStore = new(new TelemetryTestState { Count = 1 });
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await Dispatch(prerenderStore, new FixedRenderKind(StateRenderKinds.Prerender));
-    await Dispatch(interactiveStore, new FixedRenderKind(StateRenderKinds.Interactive));
+    await Dispatch(recordingStore, new FixedRenderKind(StateRenderKinds.Prerender));
+    await Dispatch(interactiveStoreRecordingStore, new FixedRenderKind(StateRenderKinds.Interactive));
 
     activityListenerHarness.Activities.Count.ShouldBe(2);
     TagValue(activityListenerHarness.Activities[0], "timewarp.state.store")
-      .ShouldBe(prerenderStore.Guid.ToString("D"));
+      .ShouldBe(recordingStore.Guid.ToString("D"));
     TagValue(activityListenerHarness.Activities[0], "timewarp.state.render")
       .ShouldBe(StateRenderKinds.Prerender);
     TagValue(activityListenerHarness.Activities[1], "timewarp.state.store")
-      .ShouldBe(interactiveStore.Guid.ToString("D"));
+      .ShouldBe(interactiveStoreRecordingStore.Guid.ToString("D"));
     TagValue(activityListenerHarness.Activities[1], "timewarp.state.render")
       .ShouldBe(StateRenderKinds.Interactive);
-    prerenderStore.Guid.ShouldNotBe(interactiveStore.Guid);
+    recordingStore.Guid.ShouldNotBe(interactiveStoreRecordingStore.Guid);
   }
 
   public async Task Set_Error_Status_And_Rethrow_When_Handler_Throws()
   {
     Harness harness = CreateHarness();
     using ActivityListenerHarness activityListenerHarness = new();
-    InvalidOperationException thrown = new("handler failed");
+    InvalidOperationException invalidOperationException = new("handler failed");
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException exceptionInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
-      async () => await harness.ThrowBehavior.Handle
+      async () => await harness.ThrowBehaviorTelemetryBehavior.Handle
       (
         new TelemetryTestState.ThrowAction(),
-        (_, _) => new ValueTask<Unit>(Task.FromException<Unit>(thrown)),
+        (_, _) => new ValueTask<Unit>(Task.FromException<Unit>(invalidOperationException)),
         CancellationToken.None
       )
     );
 
-    exception.ShouldBeSameAs(thrown);
+    exceptionInvalidOperationException.ShouldBeSameAs(invalidOperationException);
     activityListenerHarness.Activities.Count.ShouldBe(1);
     RecordedActivity recordedActivity = activityListenerHarness.Activities[0];
     recordedActivity.DisplayName.ShouldBe("TelemetryTestState.ThrowAction");
-    recordedActivity.Status.ShouldBe(ActivityStatusCode.Error);
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
     recordedActivity.StatusDescription.ShouldBe("handler failed");
     recordedActivity.HasExceptionEvent.ShouldBeTrue();
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   public async Task Record_Error_When_Transaction_Swallows_Handler_Exception()
   {
     Harness harness = CreateHarness();
     using ActivityListenerHarness activityListenerHarness = new();
-    InvalidOperationException thrown = new("handler failed");
+    InvalidOperationException invalidOperationException = new("handler failed");
 
     try
     {
-      await harness.ThrowBehavior.Handle
+      await harness.ThrowBehaviorTelemetryBehavior.Handle
       (
         new TelemetryTestState.ThrowAction(),
-        (_, _) => new ValueTask<Unit>(Task.FromException<Unit>(thrown)),
+        (_, _) => new ValueTask<Unit>(Task.FromException<Unit>(invalidOperationException)),
         CancellationToken.None
       );
     }
     catch (Exception)
     {
-      // StateTransactionBehavior restores state and returns default without rethrow.
     }
 
     activityListenerHarness.Activities.Count.ShouldBe(1);
     RecordedActivity recordedActivity = activityListenerHarness.Activities[0];
-    recordedActivity.Status.ShouldBe(ActivityStatusCode.Error);
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
     recordedActivity.StatusDescription.ShouldBe("handler failed");
     recordedActivity.HasExceptionEvent.ShouldBeTrue();
   }
 
   public void Weave_Telemetry_Inside_State_Transaction_At_Order_350()
   {
-    CustomAttributeData mediatorBehaviorAttribute = typeof(TimeWarp.State.Telemetry.AssemblyMarker).Assembly.CustomAttributes.Single
+    CustomAttributeData mediatorBehaviorAttributeCustomAttributeData = typeof(TimeWarp.State.Telemetry.AssemblyMarker).Assembly.CustomAttributes.Single
     (
       customAttributeData =>
         customAttributeData.AttributeType == typeof(MediatorBehaviorAttribute)
@@ -170,7 +171,7 @@ public class Should_
         && behaviorType == typeof(TelemetryBehavior<,>)
     );
 
-    mediatorBehaviorAttribute.ConstructorArguments[1].Value.ShouldBe(350);
+    mediatorBehaviorAttributeCustomAttributeData.ConstructorArguments[1].Value.ShouldBe(350);
   }
 
   public async Task Skip_GetState_When_Listener_Is_Attached_But_Span_Is_Not_Sampled()
@@ -178,7 +179,7 @@ public class Should_
     Harness harness = CreateHarness(includeSnapshots: true);
     using ActivityListenerHarness activityListenerHarness = new(ActivitySamplingResult.None);
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -186,7 +187,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldBeEmpty();
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Snapshot_Then_Diff_Through_Caller_JsonTypeInfo()
@@ -194,23 +195,23 @@ public class Should_
     Harness harness = CreateHarness(includeSnapshots: true);
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
       CancellationToken.None
     );
 
-    harness.Store.CurrentState.ShouldBeOfType<TelemetryTestState>().Count = 2;
+    harness.StoreRecordingStore.CurrentState.ShouldBeOfType<TelemetryTestState>().Count = 2;
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
       CancellationToken.None
     );
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -218,17 +219,17 @@ public class Should_
     );
 
     activityListenerHarness.Activities.Count.ShouldBe(3);
-    harness.Store.GetStateCallCount.ShouldBe(3);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(3);
 
-    ActivityEvent snapshotEvent = activityListenerHarness.Activities[0].Events.ShouldHaveSingleItem();
-    snapshotEvent.Name.ShouldBe("state.snapshot");
-    EventJson(snapshotEvent).ShouldContain("\"count\":1");
-    EventTag(snapshotEvent, "snapshot.truncated").ShouldBe(false);
+    ActivityEvent activityEvent = activityListenerHarness.Activities[0].Events.ShouldHaveSingleItem();
+    activityEvent.Name.ShouldBe("state.snapshot");
+    EventJson(activityEvent).ShouldContain("\"count\":1");
+    EventTag(activityEvent, "snapshot.truncated").ShouldBe(false);
 
-    ActivityEvent diffEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
-    diffEvent.Name.ShouldBe("state.diff");
-    EventJson(diffEvent).ShouldContain("\"count\":2");
-    EventTag(diffEvent, "snapshot.truncated").ShouldBe(false);
+    ActivityEvent diffEventActivityEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
+    diffEventActivityEvent.Name.ShouldBe("state.diff");
+    EventJson(diffEventActivityEvent).ShouldContain("\"count\":2");
+    EventTag(diffEventActivityEvent, "snapshot.truncated").ShouldBe(false);
 
     activityListenerHarness.Activities[2].Events.ShouldBeEmpty();
   }
@@ -246,21 +247,21 @@ public class Should_
     };
 
     Harness harness = CreateHarness(timeWarpStateTelemetryOptions);
-    harness.Store.CurrentState.ShouldBeOfType<TelemetryTestState>().Guid =
+    harness.StoreRecordingStore.CurrentState.ShouldBeOfType<TelemetryTestState>().Guid =
       Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
       CancellationToken.None
     );
 
-    harness.Store.CurrentState.ShouldBeOfType<TelemetryTestState>().Count = 2;
+    harness.StoreRecordingStore.CurrentState.ShouldBeOfType<TelemetryTestState>().Count = 2;
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -269,15 +270,15 @@ public class Should_
 
     activityListenerHarness.Activities.Count.ShouldBe(2);
 
-    ActivityEvent snapshotEvent = activityListenerHarness.Activities[0].Events.ShouldHaveSingleItem();
-    snapshotEvent.Name.ShouldBe("state.snapshot");
-    EventJson(snapshotEvent).ShouldContain("…(truncated)");
-    EventTag(snapshotEvent, "snapshot.truncated").ShouldBe(true);
+    ActivityEvent activityEvent = activityListenerHarness.Activities[0].Events.ShouldHaveSingleItem();
+    activityEvent.Name.ShouldBe("state.snapshot");
+    EventJson(activityEvent).ShouldContain("…(truncated)");
+    EventTag(activityEvent, "snapshot.truncated").ShouldBe(true);
 
-    ActivityEvent diffEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
-    diffEvent.Name.ShouldBe("state.diff");
-    EventJson(diffEvent).ShouldContain("…(truncated)");
-    EventTag(diffEvent, "snapshot.truncated").ShouldBe(true);
+    ActivityEvent diffEventActivityEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
+    diffEventActivityEvent.Name.ShouldBe("state.diff");
+    EventJson(diffEventActivityEvent).ShouldContain("…(truncated)");
+    EventTag(diffEventActivityEvent, "snapshot.truncated").ShouldBe(true);
   }
 
   public async Task Skip_Snapshot_When_IncludeSnapshots_Is_False()
@@ -285,7 +286,7 @@ public class Should_
     Harness harness = CreateHarness(includeSnapshots: false);
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -293,7 +294,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   public async Task Skip_Snapshot_When_TypeInfoResolver_Cannot_Describe_The_State()
@@ -310,7 +311,7 @@ public class Should_
     Harness harness = CreateHarness(timeWarpStateTelemetryOptions);
     using ActivityListenerHarness activityListenerHarness = new();
 
-    await harness.IncrementBehavior.Handle
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
     (
       new TelemetryTestState.IncrementAction(),
       (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -318,7 +319,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
-    harness.Store.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
 
   private static async Task Dispatch(RecordingStore recordingStore, IStateRenderKind? stateRenderKind)
@@ -362,8 +363,8 @@ public class Should_
 
     return new Harness
     {
-      Store = recordingStore,
-      IncrementBehavior = new TelemetryBehavior<TelemetryTestState.IncrementAction, Unit>
+      StoreRecordingStore = recordingStore,
+      IncrementBehaviorTelemetryBehavior = new TelemetryBehavior<TelemetryTestState.IncrementAction, Unit>
       (
         NullLogger<TelemetryBehavior<TelemetryTestState.IncrementAction, Unit>>.Instance,
         recordingStore,
@@ -371,7 +372,7 @@ public class Should_
         timeWarpStateOptions: null,
         stateSnapshotCache
       ),
-      ThrowBehavior = new TelemetryBehavior<TelemetryTestState.ThrowAction, Unit>
+      ThrowBehaviorTelemetryBehavior = new TelemetryBehavior<TelemetryTestState.ThrowAction, Unit>
       (
         NullLogger<TelemetryBehavior<TelemetryTestState.ThrowAction, Unit>>.Instance,
         recordingStore,
@@ -393,9 +394,9 @@ public class Should_
 
   private sealed class Harness
   {
-    public required RecordingStore Store { get; init; }
-    public required TelemetryBehavior<TelemetryTestState.IncrementAction, Unit> IncrementBehavior { get; init; }
-    public required TelemetryBehavior<TelemetryTestState.ThrowAction, Unit> ThrowBehavior { get; init; }
+    public required RecordingStore StoreRecordingStore { get; init; }
+    public required TelemetryBehavior<TelemetryTestState.IncrementAction, Unit> IncrementBehaviorTelemetryBehavior { get; init; }
+    public required TelemetryBehavior<TelemetryTestState.ThrowAction, Unit> ThrowBehaviorTelemetryBehavior { get; init; }
   }
 
   private sealed class FixedRenderKind(string name) : IStateRenderKind

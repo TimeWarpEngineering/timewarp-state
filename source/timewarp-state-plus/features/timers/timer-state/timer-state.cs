@@ -13,6 +13,15 @@
 // The context is captured when the Store first constructs the state, so first access from a
 // thread-pool continuation captures none. Touch TimerState from the circuit to get marshalling.
 // System.Timers.Timer stays: AutoReset false plus Start is the one-shot contract RestartTimer uses.
+
+// Creates a new instance of TimerState with the same configuration and Timer instances.
+// This method performs a shallow clone of the state.
+// It reuses the existing Timer instances and configuration.
+// If an error occurs in an action, it will not rollback to the previous state.
+// This approach is intentional to maintain consistency of timer states across clones.
+// Actions are expected to be well-tested and reliable, minimizing the risk of failures.
+// A new TimerState instance with the same configuration and Timer instances.
+// Load from options
 #endregion
 
 namespace TimeWarp.State.Plus.Features.Timers;
@@ -22,32 +31,21 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
   private readonly ILogger<TimerState> Logger;
   private readonly IPublisher<ClientPipeline> Publisher;
   private readonly MultiTimerOptions MultiTimerOptions;
-  private readonly SynchronizationContext? CircuitContext = SynchronizationContext.Current;
+  private readonly SynchronizationContext? CircuitContextSynchronizationContext = SynchronizationContext.Current;
   private Dictionary<string, (Timer Timer, TimerConfig TimerConfig)> Timers = new();
 
   public TimerState
   (
-    IOptions<MultiTimerOptions> multiTimerOptionsAccessor,
+    IOptions<MultiTimerOptions> options,
     ILogger<TimerState> logger,
     IPublisher<ClientPipeline> publisher
   )
   {
     Logger = logger;
     Publisher = publisher;
-    MultiTimerOptions = multiTimerOptionsAccessor.Value;
+    MultiTimerOptions = options.Value;
   }
 
-  /// <summary>
-  /// Creates a new instance of TimerState with the same configuration and Timer instances.
-  /// </summary>
-  /// <remarks>
-  /// This method performs a shallow clone of the state.
-  /// It reuses the existing Timer instances and configuration.
-  /// If an error occurs in an action, it will not rollback to the previous state.
-  /// This approach is intentional to maintain consistency of timer states across clones.
-  /// Actions are expected to be well-tested and reliable, minimizing the risk of failures.
-  /// </remarks>
-  /// <returns>A new TimerState instance with the same configuration and Timer instances.</returns>
   public object Clone()
   {
     return new TimerState
@@ -68,7 +66,6 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
       StopAndDispose(timer);
     }
     Timers.Clear();
-    // Load from options
     foreach ((string timerName, TimerConfig timerConfig) in MultiTimerOptions.Timers)
     {
       CreateTimer(timerName, timerConfig);
@@ -89,7 +86,7 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
     Timers[timerName] = (timer, timerConfig);
     Logger.LogDebug
     (
-      EventIds.MultiTimerPostProcessor_TimerStarted,
+      EventIds.MultiTimerPostProcessor_TimerStartedEventId,
       message: "{TimerName} started with timeout of {TimeoutDuration} ms, ResetOnActivity: {ResetOnActivity}",
       timerName,
       timerConfig.Duration,
@@ -105,9 +102,9 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
   
   private void DispatchElapsed(string timerName)
   {
-    if (CircuitContext is { } circuitContext)
+    if (CircuitContextSynchronizationContext is { } synchronizationContext)
     {
-      circuitContext.Post(_ => _ = PublishElapsedAsync(timerName), null);
+      synchronizationContext.Post(_ => _ = PublishElapsedAsync(timerName), null);
       return;
     }
 
@@ -118,15 +115,15 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
   {
     try
     {
-      Logger.LogInformation(EventIds.MultiTimerPostProcessor_TimerElapsed, message: "{TimerName} elapsed", timerName);
-      TimerElapsedNotification notification = new(timerName, restartTimer: () => RestartTimer(timerName));
-      await Publisher.Publish(notification, CancellationToken.None);
+      Logger.LogInformation(EventIds.MultiTimerPostProcessor_TimerElapsedEventId, message: "{TimerName} elapsed", timerName);
+      TimerElapsedNotification timerElapsedNotification = new(timerName, restartTimer: () => RestartTimer(timerName));
+      await Publisher.Publish(timerElapsedNotification, CancellationToken.None);
     }
     catch (Exception exception)
     {
       Logger.LogError
       (
-        EventIds.MultiTimerPostProcessor_TimerElapsedFailed,
+        EventIds.MultiTimerPostProcessor_TimerElapsedFailedEventId,
         exception,
         message: "Timer {TimerName} elapsed handler failed",
         timerName
@@ -141,13 +138,13 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
       (Timer timer, TimerConfig _) = timerData;
       timer.Stop();
       timer.Start();
-      Logger.LogDebug(EventIds.MultiTimerPostProcessor_TimerRestarted, message: "{TimerName} restarted", timerName);
+      Logger.LogDebug(EventIds.MultiTimerPostProcessor_TimerRestartedEventId, message: "{TimerName} restarted", timerName);
     }
     else
     {
       Logger.LogWarning
       (
-        EventIds.MultiTimerPostProcessor_TimerRestartAttemptFailed, 
+        EventIds.MultiTimerPostProcessor_TimerRestartAttemptFailedEventId, 
         message: "Attempted to restart non-existent timer: {TimerName}",
         timerName
       );

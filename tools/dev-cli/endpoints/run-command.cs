@@ -9,6 +9,9 @@
 // `dotnet run` (for example `-- --no-build`). Unknown profiles are refused before
 // launch. dev.cs sets NUGET_PACKAGES before the child run. The child exit code
 // becomes this process's exit code.
+
+// Args go to `dotnet run` itself (see Design), so this keeps the raw argument list on
+// DotNet.Builder(). DotNet.Run().WithArguments puts them after `--`, which hands them to the app.
 #endregion
 
 namespace DevCli.Commands;
@@ -65,8 +68,6 @@ internal sealed class RunCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      // Args go to `dotnet run` itself (see Design), so this keeps the raw argument list on
-      // DotNet.Builder(). DotNet.Run().WithArguments puts them after `--`, which hands them to the app.
       string[] arguments =
       [
         "run",
@@ -94,10 +95,10 @@ internal sealed class RunCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private string? ResolveProfile(RunCommand command)
+    private string? ResolveProfile(RunCommand runCommand)
     {
-      string? requested = command.Profile?.Trim();
-      if (command.Http)
+      string? requested = runCommand.Profile?.Trim();
+      if (runCommand.Http)
       {
         if (!string.IsNullOrEmpty(requested) && !string.Equals(requested, HttpProfile, StringComparison.OrdinalIgnoreCase))
         {

@@ -5,6 +5,10 @@
 
 #region Design
 // Each test compiles inline source with the pinned Net110 references (the inline comments still say net10).
+
+// Assuming the error is at the record declaration
+// Use net10 reference assemblies so the in-memory compilation's System.Runtime matches the
+// net10 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -22,27 +26,25 @@ public class Should_Trigger_TWS0001
       public record SampleInvalidRecordAction : IAction { }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult("TWS0001", DiagnosticSeverity.Error)
-      .WithSpan(4, 15, 4, 40) // Assuming the error is at the record declaration
+    DiagnosticResult diagnosticResult = new DiagnosticResult("TWS0001", DiagnosticSeverity.Error)
+      .WithSpan(4, 15, 4, 40)
       .WithArguments("SampleInvalidRecordAction");
 
-    var analyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
+    var analyzerTestCSharpAnalyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
     {
       TestCode = TestCode
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
-    // Use net10 reference assemblies so the in-memory compilation's System.Runtime matches the
-    // net10 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
-    analyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110;
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
+    analyzerTestCSharpAnalyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies;
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_InvalidClass()
@@ -55,27 +57,25 @@ public class Should_Trigger_TWS0001
       public class SampleInvalidClassAction : IAction { }
       """;
 
-    DiagnosticResult expectedDiagnostic =
+    DiagnosticResult diagnosticResult =
       new DiagnosticResult("TWS0001", DiagnosticSeverity.Error).WithSpan(4, 14, 4, 38)
         .WithArguments("SampleInvalidClassAction");
 
-    var analyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
+    var analyzerTestCSharpAnalyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
     {
       TestCode = TestCode
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
-    // Use net10 reference assemblies so the in-memory compilation's System.Runtime matches the
-    // net10 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
-    analyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110;
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
+    analyzerTestCSharpAnalyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies;
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_InvalidStruct()
@@ -88,27 +88,25 @@ public class Should_Trigger_TWS0001
       public struct SampleInvalidStructAction : IAction { }
       """;
 
-    DiagnosticResult expectedDiagnostic =
+    DiagnosticResult diagnosticResult =
       new DiagnosticResult("TWS0001", DiagnosticSeverity.Error).WithSpan(4, 15, 4, 40)
         .WithArguments("SampleInvalidStructAction");
 
-    var analyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
+    var analyzerTestCSharpAnalyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
     {
       TestCode = TestCode
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
-    // Use net10 reference assemblies so the in-memory compilation's System.Runtime matches the
-    // net10 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
-    analyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110;
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
+    analyzerTestCSharpAnalyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies;
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_InvalidDescendantClass()
@@ -122,26 +120,24 @@ public class Should_Trigger_TWS0001
       public class SampleInvalidDescendantClassAction : AbstractAction { }
       """;
 
-    DiagnosticResult expectedDiagnostic =
+    DiagnosticResult diagnosticResult =
       new DiagnosticResult("TWS0001", DiagnosticSeverity.Error).WithSpan(5, 14, 5, 48)
         .WithArguments("SampleInvalidDescendantClassAction");
 
-    var analyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
+    var analyzerTestCSharpAnalyzerTest = new CSharpAnalyzerTest<TimeWarpStateActionAnalyzer, FixieVerifier>
     {
       TestCode = TestCode
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
-    // Use net10 reference assemblies so the in-memory compilation's System.Runtime matches the
-    // net10 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
-    analyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110;
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
+    analyzerTestCSharpAnalyzerTest.ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies;
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

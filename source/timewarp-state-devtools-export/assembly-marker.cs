@@ -8,7 +8,4 @@
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// Marker type for the TimeWarp.State.DevTools.Export assembly.
-/// </summary>
 public sealed class AssemblyMarker;

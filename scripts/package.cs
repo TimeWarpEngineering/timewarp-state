@@ -13,28 +13,29 @@
 // pack when the shared global cache already holds that version from a local path, builds the analyzer,
 // source generator and library projects in Release, then packs timewarp-state, -blazor, -plus and
 // -policies and lists the .nupkg files.
+
+// Leftover helper for humans. CI uses `dev pack` / `dev workflow` (promote on release).
+// The directory is the pack output. Root nuget.config does not list it as a source.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .Map("")
     .WithHandler(App.PackageNuGets)
     .AsCommand()
     .Done()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);
 
 static class App
 {
   public static async Task PackageNuGets()
   {
-    using ScriptContext context = ScriptContext.FromRelativePath("..");
+    using ScriptContext scriptContext = ScriptContext.FromRelativePath("..");
     string repoRoot = Directory.GetCurrentDirectory();
     DevCli.NuGetPackageIsolation.Isolation isolation = DevCli.NuGetPackageIsolation.Apply(repoRoot);
     WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
 
-    // Leftover helper for humans. CI uses `dev pack` / `dev workflow` (promote on release).
-    // The directory is the pack output. Root nuget.config does not list it as a source.
     string packageOutputPath = "./artifacts/packages";
     Directory.CreateDirectory(packageOutputPath);
 

@@ -9,6 +9,8 @@
 // compilation references TimeWarp.State and TimeWarp.Mediator but does not run the Mediator generator, so these tests
 // pin the State half: the type Mediator will name exists, derives from StateActionHandler<Action>, and calls Reduce.
 // Runtime dispatch through the generated mediator is covered by the client integration tests (ReducerDispatch).
+
+// Only the Reduce body changes, so the handler model is equal: the action fact reruns and comes out Unchanged.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -46,12 +48,12 @@ internal static class ReducerSources
 
   public static (GeneratedSourceResult[] Handlers, Compilation Output, GeneratorDriver Driver) Run(string source)
   {
-    (GeneratorDriver driver, Compilation output, _) =
+    (GeneratorDriver generatorDriver, Compilation compilation, _) =
       GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source), new TimeWarpStateGenerator());
-    GeneratedSourceResult[] handlers = GeneratorTestHost.Sources(driver)
+    GeneratedSourceResult[] handlers = GeneratorTestHost.Sources(generatorDriver)
       .Where(generated => generated.HintName.EndsWith("_Reducer.g.cs", StringComparison.Ordinal))
       .ToArray();
-    return (handlers, output, driver);
+    return (handlers, compilation, generatorDriver);
   }
 }
 
@@ -59,26 +61,26 @@ public class Should_Emit_Handler
 {
   public static void Given_Reducer_Action()
   {
-    (GeneratedSourceResult[] handlers, Compilation output, _) = ReducerSources.Run(ReducerSources.State(ReducerSources.Decrement));
+    (GeneratedSourceResult[] handlers, Compilation compilation, _) = ReducerSources.Run(ReducerSources.State(ReducerSources.Decrement));
 
-    GeneratedSourceResult handler = handlers.ShouldHaveSingleItem();
-    handler.HintName.ShouldBe("App.CounterState+DecrementActionSet.Handler_Reducer.g.cs");
-    string text = handler.SourceText.ToString();
+    GeneratedSourceResult generatedSourceResult = handlers.ShouldHaveSingleItem();
+    generatedSourceResult.HintName.ShouldBe("App.CounterState+DecrementActionSet.Handler_Reducer.g.cs");
+    string text = generatedSourceResult.SourceText.ToString();
     text.ShouldContain("static partial class DecrementActionSet");
     text.ShouldContain("[global::System.CodeDom.Compiler.GeneratedCode(\"TimeWarp.State.SourceGenerator\", \"1.0.0\")]");
     text.ShouldContain("public sealed class Handler(global::TimeWarp.State.IStore store)");
     text.ShouldContain(": global::TimeWarp.State.StateActionHandler<global::App.CounterState.DecrementActionSet.Action>(store)");
     text.ShouldContain("global::App.CounterState.DecrementActionSet.Reduce(Store.GetState<global::App.CounterState>(), action);");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
 
-    INamedTypeSymbol? emitted = output.GetTypeByMetadataName("App.CounterState+DecrementActionSet+Handler");
-    emitted.ShouldNotBeNull();
-    emitted.AllInterfaces.ShouldContain(type => type.OriginalDefinition.ToDisplayString() == "TimeWarp.Mediator.IRequestHandler<TRequest>");
+    INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName("App.CounterState+DecrementActionSet+Handler");
+    namedTypeSymbol.ShouldNotBeNull();
+    namedTypeSymbol.AllInterfaces.ShouldContain(type => type.OriginalDefinition.ToDisplayString() == "TimeWarp.Mediator.IRequestHandler<TRequest>");
   }
 
   public static void Given_Internal_Action_And_Custom_Name()
   {
-    (GeneratedSourceResult[] handlers, Compilation output, _) = ReducerSources.Run(ReducerSources.State(
+    (GeneratedSourceResult[] handlers, Compilation compilation, _) = ReducerSources.Run(ReducerSources.State(
       """
         public static partial class ResetActionSet
         {
@@ -91,8 +93,8 @@ public class Should_Emit_Handler
 
     string text = handlers.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("internal sealed class Reducer(global::TimeWarp.State.IStore store)");
-    GeneratorTestHost.ShouldCompile(output);
-    output.GetTypeByMetadataName("App.CounterState+ResetActionSet+Reducer").ShouldNotBeNull();
+    GeneratorTestHost.ShouldCompile(compilation);
+    compilation.GetTypeByMetadataName("App.CounterState+ResetActionSet+Reducer").ShouldNotBeNull();
   }
 
   public static void Given_State_Nested_In_Static_Class_And_Non_Static_Action_Set()
@@ -123,24 +125,24 @@ public class Should_Emit_Handler
       }
       """;
 
-    (GeneratedSourceResult[] handlers, Compilation output, _) = ReducerSources.Run(Source);
+    (GeneratedSourceResult[] handlers, Compilation compilation, _) = ReducerSources.Run(Source);
 
     string text = handlers.ShouldHaveSingleItem().SourceText.ToString();
     text.ShouldContain("static partial class Feature");
     text.ShouldContain("partial class CounterState");
     text.ShouldNotContain("static partial class DecrementActionSet");
     text.ShouldContain("partial class DecrementActionSet");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Global_Namespace_State()
   {
     string source = ReducerSources.State(ReducerSources.Decrement).Replace("namespace App;", "");
 
-    (GeneratedSourceResult[] handlers, Compilation output, _) = ReducerSources.Run(source);
+    (GeneratedSourceResult[] handlers, Compilation compilation, _) = ReducerSources.Run(source);
 
     handlers.ShouldHaveSingleItem().HintName.ShouldBe("Global.CounterState+DecrementActionSet.Handler_Reducer.g.cs");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -170,7 +172,7 @@ public class Should_Not_Emit_Handler
 
   public static void Given_Hand_Written_Handler()
   {
-    (GeneratedSourceResult[] handlers, Compilation output, _) = ReducerSources.Run(ReducerSources.State(
+    (GeneratedSourceResult[] handlers, Compilation compilation, _) = ReducerSources.Run(ReducerSources.State(
       """
         public static partial class DecrementActionSet
         {
@@ -187,7 +189,7 @@ public class Should_Not_Emit_Handler
       """));
 
     handlers.ShouldBeEmpty();
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -195,33 +197,32 @@ public class Should_Stay_Cached
 {
   public static void Given_Unrelated_File_Added()
   {
-    CSharpCompilation compilation = GeneratorTestHost.CreateCompilation(ReducerSources.State(ReducerSources.Decrement));
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
-    string[] first = GeneratorTestHost.GeneratedTexts(driver);
+    CSharpCompilation compilationCSharpCompilation = GeneratorTestHost.CreateCompilation(ReducerSources.State(ReducerSources.Decrement));
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
+    string[] first = GeneratorTestHost.GeneratedTexts(generatorDriver);
     first.ShouldContain(text => text.Contains("_Reducer.g.cs"));
 
     const string Unrelated = "namespace App.Other; public static class Helper { public static int Twice(int value) => value * 2; }";
-    driver = driver.RunGenerators(compilation.AddSyntaxTrees(GeneratorTestHost.Parse(Unrelated, "Unrelated.cs")));
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse(Unrelated, "Unrelated.cs")));
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitReducer).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.OutputReasons(result).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.GeneratedTexts(driver).ShouldBe(first);
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 
   public static void Given_Reduce_Body_Edited()
   {
-    // Only the Reduce body changes, so the handler model is equal: the action fact reruns and comes out Unchanged.
-    CSharpCompilation compilation = GeneratorTestHost.CreateCompilation(ReducerSources.State(ReducerSources.Decrement));
-    (GeneratorDriver driver, _, _) = GeneratorTestHost.Run(compilation, new TimeWarpStateGenerator());
+    CSharpCompilation compilationCSharpCompilation = GeneratorTestHost.CreateCompilation(ReducerSources.State(ReducerSources.Decrement));
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(compilationCSharpCompilation, new TimeWarpStateGenerator());
 
-    SyntaxTree tree = compilation.SyntaxTrees.First();
+    SyntaxTree syntaxTree = compilationCSharpCompilation.SyntaxTrees.First();
     string edited = ReducerSources.State(ReducerSources.Decrement.Replace("state.Count -= action.Amount", "state.Count -= action.Amount * 2"));
-    driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(tree, GeneratorTestHost.Parse(edited, tree.FilePath)));
+    generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.ReplaceSyntaxTree(syntaxTree, GeneratorTestHost.Parse(edited, syntaxTree.FilePath)));
 
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.Actions).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(result, TrackingNames.EmitReducer).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Actions).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
   }
 }

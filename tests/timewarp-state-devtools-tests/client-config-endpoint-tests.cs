@@ -16,9 +16,9 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
   {
     await WithEndpoint("  http://localhost:5288  ", Environments.Development, async client =>
     {
-      HttpResponseMessage response = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string body = await response.Content.ReadAsStringAsync();
+      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("\"endpoint\":\"http://localhost:5288\"");
     });
   }
@@ -27,8 +27,8 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
   {
     await WithEndpoint(null, Environments.Development, async client =>
     {
-      HttpResponseMessage response = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
-      response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     });
   }
 
@@ -36,8 +36,8 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
   {
     await WithEndpoint("http://localhost:5288", Environments.Production, async client =>
     {
-      HttpResponseMessage response = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
-      response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     });
   }
 
@@ -47,7 +47,7 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     Environment.SetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable, value);
     try
     {
-      WebApplicationBuilder builder = WebApplication.CreateBuilder
+      WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
       (
         new WebApplicationOptions
         {
@@ -55,18 +55,18 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
           EnvironmentName = environmentName
         }
       );
-      builder.WebHost.UseTestServer();
-      WebApplication app = builder.Build();
-      app.MapTimeWarpStateDevToolsClientConfig();
-      await app.StartAsync();
+      webApplicationBuilder.WebHost.UseTestServer();
+      WebApplication webApplication = webApplicationBuilder.Build();
+      webApplication.MapTimeWarpStateDevToolsClientConfig();
+      await webApplication.StartAsync();
       try
       {
-        await action(app.GetTestClient());
+        await action(webApplication.GetTestClient());
       }
       finally
       {
-        await app.StopAsync();
-        await app.DisposeAsync();
+        await webApplication.StopAsync();
+        await webApplication.DisposeAsync();
       }
     }
     finally

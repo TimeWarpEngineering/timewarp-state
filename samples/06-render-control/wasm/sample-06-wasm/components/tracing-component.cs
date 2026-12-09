@@ -4,7 +4,7 @@
 
 #region Design
 // The line is appended inside ShouldRender, before the render reads the list. OnAfterRender is too late:
-// the markup for this pass is already built, and the base method clears RenderReason there.
+// the markup for this pass is already built, and the base method clears RenderReasonRenderReasonCategory there.
 // CaptureRenderCaller records GetFrame(1). An override is that frame, so this type takes its own frame
 // first and only when the flag is on. The column shows that frame, not ShouldRenderWasCalledBy.
 // A skipped pass does not append, and the markup does not update. That silence is the skip.
@@ -13,14 +13,11 @@
 
 namespace Sample06Wasm.Components;
 
-/// <summary>
-/// Keeps the last successful <c>ShouldRender</c> categories for the sample page.
-/// </summary>
 public class TracingComponent : TimeWarpStateComponent
 {
   private readonly List<string> TraceList = [];
 
-  [Inject] private TimeWarpStateOptions Options { get; set; } = null!;
+  [Inject] private TimeWarpStateOptions OptionsTimeWarpStateOptions { get; set; } = null!;
 
   protected IReadOnlyList<string> Trace => TraceList;
 
@@ -28,7 +25,7 @@ public class TracingComponent : TimeWarpStateComponent
 
   protected override bool ShouldRender()
   {
-    if (Options.CaptureRenderCaller)
+    if (OptionsTimeWarpStateOptions.CaptureRenderCaller)
     {
       RecordedCaller = DescribeCaller(new StackTrace().GetFrame(1));
     }
@@ -41,7 +38,7 @@ public class TracingComponent : TimeWarpStateComponent
 
     string detail = string.IsNullOrEmpty(RenderReasonDetail) ? "" : $" ({RenderReasonDetail})";
     string caller = RecordedCaller is null ? "" : $" via {RecordedCaller}";
-    TraceList.Add($"{RenderReason}{detail}{caller}");
+    TraceList.Add($"{RenderReasonRenderReasonCategory}{detail}{caller}");
     while (TraceList.Count > 40)
     {
       TraceList.RemoveAt(0);
@@ -50,11 +47,11 @@ public class TracingComponent : TimeWarpStateComponent
     return true;
   }
 
-  private static string DescribeCaller(StackFrame? frame)
+  private static string DescribeCaller(StackFrame? stackFrame)
   {
-    MethodBase? method = frame?.GetMethod();
-    string className = method?.DeclaringType?.Name ?? "Unknown";
-    string methodName = method?.Name ?? "Unknown";
+    MethodBase? methodBase = stackFrame?.GetMethod();
+    string className = methodBase?.DeclaringType?.Name ?? "Unknown";
+    string methodName = methodBase?.Name ?? "Unknown";
     return $"{className}.{methodName}";
   }
 }

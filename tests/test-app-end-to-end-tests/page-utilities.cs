@@ -6,6 +6,9 @@
 // WaitTillBlazorWasmIsDownloadedAsync polls localStorage for a blazor-resource-hash key (10 tries, 1 s apart) so a
 // reload comes up in WebAssembly mode. ValidateRenderModesAsync reads the data-qa render-mode spans every test page
 // shows.
+
+// 1 second
+// Evaluate JavaScript to check for the key in local storage
 #endregion
 
 namespace Test.App.EndToEnd.Tests;
@@ -25,11 +28,10 @@ public static class PageUtilities
   public static async Task WaitTillBlazorWasmIsDownloadedAsync(IPage page)
   {
     const int retries = 10;
-    const int delay = 1000; // 1 second
+    const int delay = 1000;
 
     for (int i = 0; i < retries; i++)
     {
-      // Evaluate JavaScript to check for the key in local storage
       bool isBlazorDownloaded = await page.EvaluateAsync<bool>(@"
       () => {
         for (let i = 0; i < localStorage.length; i++) {
@@ -65,17 +67,17 @@ public static class PageUtilities
     );
   }
 
-  public static Task ValidateRenderModesAsync(PlaywrightTest test, IPage page, string expectedCurrentMode)
+  public static Task ValidateRenderModesAsync(PlaywrightTest playwrightTest, IPage page, string expectedCurrentMode)
   {
-    return ValidateRenderModesAsync(test, page, expectedCurrentMode, ConfiguredRenderModes.ForCurrentRenderMode(expectedCurrentMode));
+    return ValidateRenderModesAsync(playwrightTest, page, expectedCurrentMode, ConfiguredRenderModes.ForCurrentRenderMode(expectedCurrentMode));
   }
 
-  public static async Task ValidateRenderModesAsync(PlaywrightTest test, IPage page, string expectedCurrentMode, string expectedConfiguredMode)
+  public static async Task ValidateRenderModesAsync(PlaywrightTest playwrightTest, IPage page, string expectedCurrentMode, string expectedConfiguredMode)
   {
     ILocator currentRenderModeLocator = page.Locator("[data-qa='current-render-mode']");
     ILocator configuredRenderModeLocator = page.Locator("[data-qa='configured-render-mode']");
 
-    await test.Expect(currentRenderModeLocator).ToHaveTextAsync(expectedCurrentMode, new() { Timeout = 10000 });
-    await test.Expect(configuredRenderModeLocator).ToHaveTextAsync(expectedConfiguredMode);
+    await playwrightTest.Expect(currentRenderModeLocator).ToHaveTextAsync(expectedCurrentMode, new() { Timeout = 10000 });
+    await playwrightTest.Expect(configuredRenderModeLocator).ToHaveTextAsync(expectedConfiguredMode);
   }
 }

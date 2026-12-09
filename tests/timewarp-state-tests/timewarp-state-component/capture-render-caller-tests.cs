@@ -7,6 +7,9 @@
 // TestRenderCallerComponent sets the private injected options and logger by reflection, and its trigger methods are
 // NoInlining so the captured caller is stable. There is no renderer, so the InvalidOperationException thrown after
 // capture is ignored.
+
+// No renderer in this unit test; capture runs before InvokeAsync.
+// No renderer in this unit test; capture runs before base.SetParametersAsync.
 #endregion
 
 namespace CaptureRenderCaller;
@@ -21,44 +24,44 @@ public class Should_
 
   public static void Flag_Off_Leaves_Caller_Properties_Null()
   {
-    TestRenderCallerComponent sut = new(captureRenderCaller: false);
+    TestRenderCallerComponent testRenderCallerComponent = new(captureRenderCaller: false);
 
-    sut.TriggerShouldRender();
-    InvokeIgnoringMissingRenderer(sut.TriggerStateHasChanged);
-    InvokeIgnoringMissingRenderer(sut.TriggerSetParametersAsync);
+    testRenderCallerComponent.TriggerShouldRender();
+    InvokeIgnoringMissingRenderer(testRenderCallerComponent.TriggerStateHasChanged);
+    InvokeIgnoringMissingRenderer(testRenderCallerComponent.TriggerSetParametersAsync);
 
-    sut.ShouldRenderWasCalledBy.ShouldBeNull();
-    sut.StateHasChangedWasCalledBy.ShouldBeNull();
-    sut.SetParametersAsyncWasCalledBy.ShouldBeNull();
+    testRenderCallerComponent.ShouldRenderWasCalledBy.ShouldBeNull();
+    testRenderCallerComponent.StateHasChangedWasCalledBy.ShouldBeNull();
+    testRenderCallerComponent.SetParametersAsyncWasCalledBy.ShouldBeNull();
   }
 
   public static void Flag_On_Captures_Class_Method_From_ShouldRender()
   {
-    TestRenderCallerComponent sut = new(captureRenderCaller: true);
+    TestRenderCallerComponent testRenderCallerComponent = new(captureRenderCaller: true);
 
-    sut.TriggerShouldRender();
+    testRenderCallerComponent.TriggerShouldRender();
 
-    sut.ShouldRenderWasCalledBy.ShouldBe(
+    testRenderCallerComponent.ShouldRenderWasCalledBy.ShouldBe(
       $"{nameof(TestRenderCallerComponent)}.{nameof(TestRenderCallerComponent.TriggerShouldRender)}");
   }
 
   public static void Flag_On_Captures_Class_Method_From_StateHasChanged()
   {
-    TestRenderCallerComponent sut = new(captureRenderCaller: true);
+    TestRenderCallerComponent testRenderCallerComponent = new(captureRenderCaller: true);
 
-    InvokeIgnoringMissingRenderer(sut.TriggerStateHasChanged);
+    InvokeIgnoringMissingRenderer(testRenderCallerComponent.TriggerStateHasChanged);
 
-    sut.StateHasChangedWasCalledBy.ShouldBe(
+    testRenderCallerComponent.StateHasChangedWasCalledBy.ShouldBe(
       $"{nameof(TestRenderCallerComponent)}.{nameof(TestRenderCallerComponent.TriggerStateHasChanged)}");
   }
 
   public static void Flag_On_Captures_Class_Method_From_SetParametersAsync()
   {
-    TestRenderCallerComponent sut = new(captureRenderCaller: true);
+    TestRenderCallerComponent testRenderCallerComponent = new(captureRenderCaller: true);
 
-    InvokeIgnoringMissingRenderer(sut.TriggerSetParametersAsync);
+    InvokeIgnoringMissingRenderer(testRenderCallerComponent.TriggerSetParametersAsync);
 
-    sut.SetParametersAsyncWasCalledBy.ShouldBe(
+    testRenderCallerComponent.SetParametersAsyncWasCalledBy.ShouldBe(
       $"{nameof(TestRenderCallerComponent)}.{nameof(TestRenderCallerComponent.TriggerSetParametersAsync)}");
   }
 
@@ -70,7 +73,6 @@ public class Should_
     }
     catch (InvalidOperationException)
     {
-      // No renderer in this unit test; capture runs before InvokeAsync.
     }
   }
 
@@ -82,7 +84,6 @@ public class Should_
     }
     catch (InvalidOperationException)
     {
-      // No renderer in this unit test; capture runs before base.SetParametersAsync.
     }
   }
 }

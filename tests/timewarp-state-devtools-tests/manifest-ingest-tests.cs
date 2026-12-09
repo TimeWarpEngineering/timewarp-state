@@ -6,6 +6,8 @@
 // The endpoint is reachable by any local page, so the body is untrusted: JSON content type only, size capped,
 // malformed bodies are 400 and invalid manifest entries are skipped. The publisher must never throw when DevTools
 // is down, and the registration must do nothing when TIMEWARP_STATE_DEVTOOLS_ENDPOINT is unset.
+
+// The DevTools assembly declares InspectorState, so it has a manifest and PublishAsync really sends a request.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -14,13 +16,13 @@ public class ManifestIngestEndpoint_Should
 {
   public static async Task StoreAValidManifest()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    HttpResponseMessage response = await Post(client, Document(CounterManifest("App")));
-    response.EnsureSuccessStatusCode();
-    (await response.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    HttpResponseMessage httpResponseMessage = await Post(httpClient, Document(CounterManifest("App")));
+    httpResponseMessage.EnsureSuccessStatusCode();
+    (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
 
-    IReadOnlyList<StateManifest> stored = factory.Services.GetRequiredService<InspectorManifest>().Snapshot();
+    IReadOnlyList<StateManifest> stored = webApplicationFactory.Services.GetRequiredService<InspectorManifest>().Snapshot();
     stored.Count.ShouldBe(1);
     stored[0].AssemblyName.ShouldBe("App");
     stored[0].States[0].Name.ShouldBe("CounterState");
@@ -29,70 +31,70 @@ public class ManifestIngestEndpoint_Should
 
   public static async Task RejectANonJsonContentTypeWith415()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    using StringContent content = new("""{"Manifests":[]}""", Encoding.UTF8, "text/plain");
-    HttpResponseMessage response = await client.PostAsync("/ingest/manifest", content);
-    response.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    using StringContent stringContent = new("""{"Manifests":[]}""", Encoding.UTF8, "text/plain");
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync("/ingest/manifest", stringContent);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
   }
 
   public static async Task RejectAnOversizedBodyWith413()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
     string padding = new('x', ManifestIngestEndpoint.MaxBodyBytes + 1024);
-    using StringContent content = new($$"""{"Manifests":[],"Pad":"{{padding}}"}""", Encoding.UTF8, "application/json");
-    HttpResponseMessage response = await client.PostAsync("/ingest/manifest", content);
-    response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+    using StringContent stringContent = new($$"""{"Manifests":[],"Pad":"{{padding}}"}""", Encoding.UTF8, "application/json");
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync("/ingest/manifest", stringContent);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
   }
 
   public static async Task RejectMalformedJsonWith400()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    using StringContent content = new("{not json", Encoding.UTF8, "application/json");
-    HttpResponseMessage response = await client.PostAsync("/ingest/manifest", content);
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    using StringContent stringContent = new("{not json", Encoding.UTF8, "application/json");
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync("/ingest/manifest", stringContent);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
   }
 
   public static async Task RejectANullManifestsListWith400()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    using StringContent content = new("""{"Manifests":null}""", Encoding.UTF8, "application/json");
-    HttpResponseMessage response = await client.PostAsync("/ingest/manifest", content);
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    using StringContent stringContent = new("""{"Manifests":null}""", Encoding.UTF8, "application/json");
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync("/ingest/manifest", stringContent);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
   }
 
   public static async Task SkipInvalidManifestEntries()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    ManifestIngestDocument document = new();
-    document.Manifests.Add("not json");
-    document.Manifests.Add("""{"states":[]}""");
-    document.Manifests.Add("[]");
-    document.Manifests.Add(null!);
-    document.Manifests.Add(new string('x', ManifestIngestEndpoint.MaxManifestLength + 1));
-    document.Manifests.Add(CounterManifest("Good"));
-    HttpResponseMessage response = await Post(client, document);
-    response.EnsureSuccessStatusCode();
-    (await response.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
-    factory.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["Good"]);
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    ManifestIngestDocument manifestIngestDocument = new();
+    manifestIngestDocument.Manifests.Add("not json");
+    manifestIngestDocument.Manifests.Add("""{"states":[]}""");
+    manifestIngestDocument.Manifests.Add("[]");
+    manifestIngestDocument.Manifests.Add(null!);
+    manifestIngestDocument.Manifests.Add(new string('x', ManifestIngestEndpoint.MaxManifestLength + 1));
+    manifestIngestDocument.Manifests.Add(CounterManifest("Good"));
+    HttpResponseMessage httpResponseMessage = await Post(httpClient, manifestIngestDocument);
+    httpResponseMessage.EnsureSuccessStatusCode();
+    (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
+    webApplicationFactory.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["Good"]);
   }
 
   public static async Task ReadAtMostTheManifestsPerRequestLimit()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
-    ManifestIngestDocument document = new();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
+    ManifestIngestDocument manifestIngestDocument = new();
     for (int index = 0; index < ManifestIngestEndpoint.MaxManifestsPerRequest + 5; index++)
     {
-      document.Manifests.Add(CounterManifest("App" + index));
+      manifestIngestDocument.Manifests.Add(CounterManifest("App" + index));
     }
 
-    HttpResponseMessage response = await Post(client, document);
-    (await response.Content.ReadFromJsonAsync<int>()).ShouldBe(ManifestIngestEndpoint.MaxManifestsPerRequest);
+    HttpResponseMessage httpResponseMessage = await Post(httpClient, manifestIngestDocument);
+    (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(ManifestIngestEndpoint.MaxManifestsPerRequest);
   }
 
   internal static string CounterManifest(string assembly) =>
@@ -104,34 +106,34 @@ public class ManifestIngestEndpoint_Should
       Manifests = [.. manifests]
     };
 
-  private static Task<HttpResponseMessage> Post(HttpClient client, ManifestIngestDocument document) =>
-    client.PostAsJsonAsync("/ingest/manifest", document, ManifestIngestJsonContext.Default.ManifestIngestDocument);
+  private static Task<HttpResponseMessage> Post(HttpClient httpClient, ManifestIngestDocument manifestIngestDocument) =>
+    httpClient.PostAsJsonAsync("/ingest/manifest", manifestIngestDocument, ManifestIngestJsonContext.Default.ManifestIngestDocument);
 }
 
 public class InspectorManifest_Should
 {
   public static void ReplaceTheManifestOfTheSameAssemblyAndRaiseChanged()
   {
-    InspectorManifest registry = new();
+    InspectorManifest inspectorManifest = new();
     int changes = 0;
-    registry.Changed += () => changes++;
+    inspectorManifest.Changed += () => changes++;
 
-    registry.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App"))).ShouldBeTrue();
-    registry.Set(StateManifest.Parse("""{"version":1,"assembly":"App","states":[]}""")).ShouldBeTrue();
+    inspectorManifest.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App"))).ShouldBeTrue();
+    inspectorManifest.Set(StateManifest.Parse("""{"version":1,"assembly":"App","states":[]}""")).ShouldBeTrue();
 
     changes.ShouldBe(2);
-    IReadOnlyList<StateManifest> stored = registry.Snapshot();
+    IReadOnlyList<StateManifest> stored = inspectorManifest.Snapshot();
     stored.Count.ShouldBe(1);
     stored[0].States.Count.ShouldBe(0);
   }
 
   public static void StoreABatchAndRaiseChangedOnce()
   {
-    InspectorManifest registry = new();
+    InspectorManifest inspectorManifest = new();
     int changes = 0;
-    registry.Changed += () => changes++;
+    inspectorManifest.Changed += () => changes++;
 
-    registry.SetAll
+    inspectorManifest.SetAll
     (
       [
         StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("A")),
@@ -141,22 +143,22 @@ public class InspectorManifest_Should
     ).ShouldBe(3);
 
     changes.ShouldBe(1);
-    registry.Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["A", "B"]);
-    registry.SetAll([]).ShouldBe(0);
+    inspectorManifest.Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["A", "B"]);
+    inspectorManifest.SetAll([]).ShouldBe(0);
     changes.ShouldBe(1);
   }
 
   public static void RefuseANewAssemblyPastTheCap()
   {
-    InspectorManifest registry = new();
+    InspectorManifest inspectorManifest = new();
     for (int index = 0; index < InspectorManifest.MaxAssemblies; index++)
     {
-      registry.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App" + index))).ShouldBeTrue();
+      inspectorManifest.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App" + index))).ShouldBeTrue();
     }
 
-    registry.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("Extra"))).ShouldBeFalse();
-    registry.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App0"))).ShouldBeTrue();
-    registry.Snapshot().Count.ShouldBe(InspectorManifest.MaxAssemblies);
+    inspectorManifest.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("Extra"))).ShouldBeFalse();
+    inspectorManifest.Set(StateManifest.Parse(ManifestIngestEndpoint_Should.CounterManifest("App0"))).ShouldBeTrue();
+    inspectorManifest.Snapshot().Count.ShouldBe(InspectorManifest.MaxAssemblies);
   }
 }
 
@@ -174,9 +176,9 @@ public class DevToolsManifestPublisher_Should
   {
     WithEndpoint(null, () =>
     {
-      ServiceCollection services = new();
-      services.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
-      services.Count.ShouldBe(0);
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
+      serviceCollection.Count.ShouldBe(0);
     });
   }
 
@@ -184,9 +186,9 @@ public class DevToolsManifestPublisher_Should
   {
     WithEndpoint("http://localhost:5288", () =>
     {
-      ServiceCollection services = new();
-      services.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
-      services.Count(descriptor => descriptor.ServiceType == typeof(IHostedService)).ShouldBe(1);
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
+      serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IHostedService)).ShouldBe(1);
     });
   }
 
@@ -202,10 +204,9 @@ public class DevToolsManifestPublisher_Should
 
   public static async Task NotThrowWhenDevToolsIsDown()
   {
-    // The DevTools assembly declares InspectorState, so it has a manifest and PublishAsync really sends a request.
-    using DevToolsManifestPublisher publisher = new(new Uri("http://127.0.0.1:1/ingest/manifest"), [typeof(InspectorManifest).Assembly]);
-    await publisher.StartAsync(CancellationToken.None);
-    (await publisher.PublishAsync(CancellationToken.None)).ShouldBeFalse();
+    using DevToolsManifestPublisher devToolsManifestPublisher = new(new Uri("http://127.0.0.1:1/ingest/manifest"), [typeof(InspectorManifest).Assembly]);
+    await devToolsManifestPublisher.StartAsync(CancellationToken.None);
+    (await devToolsManifestPublisher.PublishAsync(CancellationToken.None)).ShouldBeFalse();
   }
 
   private static void WithEndpoint(string? value, Action action)

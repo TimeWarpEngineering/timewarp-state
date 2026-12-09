@@ -16,69 +16,69 @@ public class Should_
   {
     Harness harness = CreateHarness();
 
-    await harness.SilentProcessor.Handle
+    await harness.SilentProcessorRenderSubscriptionsPostProcessor.Handle
     (
       new RenderTestState.SilentAction(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(0);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(0);
   }
 
   public async Task ReRender_When_Action_Is_Not_Suppressed()
   {
     Harness harness = CreateHarness();
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
       new RenderTestState.UserAction(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public async Task ReRender_When_Action_Is_Internal_Without_SuppressRender()
   {
     Harness harness = CreateHarness();
 
-    await harness.InternalProcessor.Handle
+    await harness.InternalProcessorRenderSubscriptionsPostProcessor.Handle
     (
       new RenderTestState.InternalAction(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public async Task Not_Leak_Suppression_To_Later_Dispatch_Of_Same_Action_Type()
   {
     Harness harness = CreateHarness();
-    RenderTestState.UserAction firstAction = new();
+    RenderTestState.UserAction userAction = new();
 #pragma warning disable CS0618
-    harness.RenderSubscriptionContext.EnsureAction(firstAction, shouldFireSubscriptions: false);
+    harness.RenderSubscriptionContext.EnsureAction(userAction, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
-      firstAction,
+      userAction,
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(0);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(0);
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
       new RenderTestState.UserAction(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public async Task Not_Leak_Suppression_To_Other_Action_Types()
@@ -89,121 +89,121 @@ public class Should_
     harness.RenderSubscriptionContext.EnsureAction(userAction, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
-    await harness.OtherProcessor.Handle
+    await harness.OtherProcessorRenderSubscriptionsPostProcessor.Handle
     (
       new RenderTestState.OtherAction(),
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
       userAction,
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public async Task Skip_ReRender_Only_For_The_Registered_Instance()
   {
     Harness harness = CreateHarness();
-    RenderTestState.UserAction suppressedAction = new();
-    RenderTestState.UserAction liveAction = new();
+    RenderTestState.UserAction userAction = new();
+    RenderTestState.UserAction liveActionUserAction = new();
 #pragma warning disable CS0618
-    harness.RenderSubscriptionContext.EnsureAction(suppressedAction, shouldFireSubscriptions: false);
+    harness.RenderSubscriptionContext.EnsureAction(userAction, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
-      liveAction,
+      liveActionUserAction,
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(1);
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public async Task Clear_Instance_Flag_When_Next_Throws()
   {
     Harness harness = CreateHarness();
-    RenderTestState.UserAction action = new();
+    RenderTestState.UserAction userAction = new();
 #pragma warning disable CS0618
-    harness.RenderSubscriptionContext.EnsureAction(action, shouldFireSubscriptions: false);
+    harness.RenderSubscriptionContext.EnsureAction(userAction, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
-    InvalidOperationException? caught = null;
+    InvalidOperationException? invalidOperationException = null;
     try
     {
-      await harness.UserProcessor.Handle
+      await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
       (
-        action,
+        userAction,
         (_, _) => throw new InvalidOperationException("handler failed"),
         CancellationToken.None
       );
     }
-    catch (InvalidOperationException exception)
+    catch (InvalidOperationException exceptionInvalidOperationException)
     {
-      caught = exception;
+      invalidOperationException = exceptionInvalidOperationException;
     }
 
-    caught.ShouldNotBeNull();
-    caught.Message.ShouldBe("handler failed");
-    harness.RenderSubscriptionContext.ShouldFireSubscriptionsForAction(action).ShouldBeTrue();
+    invalidOperationException.ShouldNotBeNull();
+    invalidOperationException.Message.ShouldBe("handler failed");
+    harness.RenderSubscriptionContext.ShouldFireSubscriptionsForAction(userAction).ShouldBeTrue();
   }
 
   public async Task Clear_Instance_Flag_After_Successful_Handle()
   {
     Harness harness = CreateHarness();
-    RenderTestState.UserAction action = new();
+    RenderTestState.UserAction userAction = new();
 #pragma warning disable CS0618
-    harness.RenderSubscriptionContext.EnsureAction(action, shouldFireSubscriptions: false);
+    harness.RenderSubscriptionContext.EnsureAction(userAction, shouldFireSubscriptions: false);
 #pragma warning restore CS0618
 
-    await harness.UserProcessor.Handle
+    await harness.UserProcessorRenderSubscriptionsPostProcessor.Handle
     (
-      action,
+      userAction,
       (_, _) => new ValueTask<object>(new object()),
       CancellationToken.None
     );
 
-    harness.Component.ReRenderCount.ShouldBe(0);
-    harness.RenderSubscriptionContext.ShouldFireSubscriptionsForAction(action).ShouldBeTrue();
+    harness.ComponentTestableComponent.ReRenderCount.ShouldBe(0);
+    harness.RenderSubscriptionContext.ShouldFireSubscriptionsForAction(userAction).ShouldBeTrue();
   }
 
   private static Harness CreateHarness()
   {
     Subscriptions subscriptions = new(NullLogger<Subscriptions>.Instance);
     RenderSubscriptionContext renderSubscriptionContext = new();
-    TestableComponent component = new("render-1");
-    subscriptions.Add<RenderTestState>(component);
+    TestableComponent testableComponent = new("render-1");
+    subscriptions.Add<RenderTestState>(testableComponent);
 
     return new Harness
     {
-      Component = component,
+      ComponentTestableComponent = testableComponent,
       RenderSubscriptionContext = renderSubscriptionContext,
-      UserProcessor = new
+      UserProcessorRenderSubscriptionsPostProcessor = new
       (
         NullLogger<RenderSubscriptionsPostProcessor<RenderTestState.UserAction, object>>.Instance,
         subscriptions,
         renderSubscriptionContext
       ),
-      SilentProcessor = new
+      SilentProcessorRenderSubscriptionsPostProcessor = new
       (
         NullLogger<RenderSubscriptionsPostProcessor<RenderTestState.SilentAction, object>>.Instance,
         subscriptions,
         renderSubscriptionContext
       ),
-      InternalProcessor = new
+      InternalProcessorRenderSubscriptionsPostProcessor = new
       (
         NullLogger<RenderSubscriptionsPostProcessor<RenderTestState.InternalAction, object>>.Instance,
         subscriptions,
         renderSubscriptionContext
       ),
-      OtherProcessor = new
+      OtherProcessorRenderSubscriptionsPostProcessor = new
       (
         NullLogger<RenderSubscriptionsPostProcessor<RenderTestState.OtherAction, object>>.Instance,
         subscriptions,
@@ -214,12 +214,12 @@ public class Should_
 
   private sealed class Harness
   {
-    public required TestableComponent Component { get; init; }
+    public required TestableComponent ComponentTestableComponent { get; init; }
     public required RenderSubscriptionContext RenderSubscriptionContext { get; init; }
-    public required RenderSubscriptionsPostProcessor<RenderTestState.UserAction, object> UserProcessor { get; init; }
-    public required RenderSubscriptionsPostProcessor<RenderTestState.SilentAction, object> SilentProcessor { get; init; }
-    public required RenderSubscriptionsPostProcessor<RenderTestState.InternalAction, object> InternalProcessor { get; init; }
-    public required RenderSubscriptionsPostProcessor<RenderTestState.OtherAction, object> OtherProcessor { get; init; }
+    public required RenderSubscriptionsPostProcessor<RenderTestState.UserAction, object> UserProcessorRenderSubscriptionsPostProcessor { get; init; }
+    public required RenderSubscriptionsPostProcessor<RenderTestState.SilentAction, object> SilentProcessorRenderSubscriptionsPostProcessor { get; init; }
+    public required RenderSubscriptionsPostProcessor<RenderTestState.InternalAction, object> InternalProcessorRenderSubscriptionsPostProcessor { get; init; }
+    public required RenderSubscriptionsPostProcessor<RenderTestState.OtherAction, object> OtherProcessorRenderSubscriptionsPostProcessor { get; init; }
   }
 
   [NotTest]

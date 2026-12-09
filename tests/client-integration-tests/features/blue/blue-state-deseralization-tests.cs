@@ -5,6 +5,10 @@
 #region Design
 // Uses default JsonSerializerOptions (PascalCase) so the [JsonConstructor] (guid, count) is exercised; the round trip
 // test relies on Initialize setting Count to 2.
+
+// Arrange
+// Act
+// Assert
 #endregion
 
 namespace BlueState_;
@@ -14,7 +18,7 @@ public class JsonSerializer_Should : BaseTest
   private BlueState BlueState { get; }
   private JsonSerializerOptions JsonSerializerOptions { get; }
   
-  public JsonSerializer_Should(ClientHost webAssemblyHost) : base(webAssemblyHost)
+  public JsonSerializer_Should(ClientHost clientHost) : base(clientHost)
   {
     BlueState = Store.GetState<BlueState>();
     JsonSerializerOptions = new JsonSerializerOptions();
@@ -22,30 +26,24 @@ public class JsonSerializer_Should : BaseTest
 
   public void Deserialize_Given_String()
   {
-    //Arrange
     const string serializedData = """
       {"Count":8,"Guid":"e83494e8-d177-42c2-ac6f-22b8ba878935"}
       """;
 
-    //Act
-    var result = (BlueState?)JsonSerializer.Deserialize(serializedData, typeof(BlueState), JsonSerializerOptions);
+    var blueState = (BlueState?)JsonSerializer.Deserialize(serializedData, typeof(BlueState), JsonSerializerOptions);
     
-    //Assert
-    result.ShouldNotBeNull();
-    result!.Count.ShouldBe(8);
-    result.Guid.ToString().ShouldBe("e83494e8-d177-42c2-ac6f-22b8ba878935");
+    blueState.ShouldNotBeNull();
+    blueState!.Count.ShouldBe(8);
+    blueState.Guid.ToString().ShouldBe("e83494e8-d177-42c2-ac6f-22b8ba878935");
   }
   
   public void Serialize_And_Deserialize()
   {
-    //Arrange
     BlueState.Initialize();
 
-    //Act
     string data = JsonSerializer.Serialize(BlueState, JsonSerializerOptions);
     BlueState? deserializedBlueState = JsonSerializer.Deserialize<BlueState>(data);
 
-    //Assert
     deserializedBlueState.ShouldNotBeNull();
     deserializedBlueState!.Count.ShouldBe(2);
   }

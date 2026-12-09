@@ -15,11 +15,11 @@ partial class DisplayPreferencesState
   public static partial class SetAccentActionSet
   {
     [Reducer]
-    public sealed class Action(AccentKind accent) : IAction
+    public sealed class Action(AccentKind accentAccentKind) : IAction
     {
-      public AccentKind Accent { get; } = accent;
+      public AccentKind AccentAccentKind { get; } = accentAccentKind;
     }
 
-    private static void Reduce(DisplayPreferencesState state, Action action) => state.Accent = action.Accent;
+    private static void Reduce(DisplayPreferencesState displayPreferencesState, Action action) => displayPreferencesState.AccentAccentKind = action.AccentAccentKind;
   }
 }

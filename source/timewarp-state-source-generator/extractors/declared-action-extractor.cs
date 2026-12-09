@@ -39,37 +39,37 @@ internal static class DeclaredActionExtractor
   private const string ActionParameterName = "action";
   private const string DescriptionAttributeMetadataName = "System.ComponentModel.DescriptionAttribute";
 
-  public static bool IsCandidateSyntax(SyntaxNode node) =>
-    node is TypeDeclarationSyntax { AttributeLists.Count: > 0 } and not InterfaceDeclarationSyntax;
+  public static bool IsCandidateSyntax(SyntaxNode syntaxNode) =>
+    syntaxNode is TypeDeclarationSyntax { AttributeLists.Count: > 0 } and not InterfaceDeclarationSyntax;
 
-  public static EquatableArray<ActionFact>? Extract(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  public static EquatableArray<ActionFact>? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol host) return null;
-    if (host.DeclaringSyntaxReferences.FirstOrDefault() is not { } first
-        || first.SyntaxTree != context.Node.SyntaxTree
-        || first.Span != context.Node.Span)
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(generatorSyntaxContext.Node, cancellationToken) is not INamedTypeSymbol namedTypeSymbol) return null;
+    if (namedTypeSymbol.DeclaringSyntaxReferences.FirstOrDefault() is not { } syntaxReference
+        || syntaxReference.SyntaxTree != generatorSyntaxContext.Node.SyntaxTree
+        || syntaxReference.Span != generatorSyntaxContext.Node.Span)
       return null;
 
-    Compilation compilation = context.SemanticModel.Compilation;
-    if (DeclaredActionFacts.GetPatternAttribute(compilation) is not { } patternAttribute) return null;
+    Compilation compilation = generatorSyntaxContext.SemanticModel.Compilation;
+    if (DeclaredActionFacts.GetPatternAttribute(compilation) is not { } patternAttributeNamedTypeSymbol) return null;
 
     List<ActionFact> facts = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    foreach (DeclaredAction declared in DeclaredActionFacts.Read(host, compilation, patternAttribute, cancellationToken))
+    foreach (DeclaredAction declaredAction in DeclaredActionFacts.Read(namedTypeSymbol, compilation, patternAttributeNamedTypeSymbol, cancellationToken))
     {
-      if (!seen.Add(declared.RequestName)) continue;
-      if (DeclaredActionFacts.ResolveDotted(compilation, declared.RequestName) is not null) continue;
+      if (!seen.Add(declaredAction.RequestName)) continue;
+      if (DeclaredActionFacts.ResolveDotted(compilation, declaredAction.RequestName) is not null) continue;
 
-      facts.Add(CreateFact(declared, compilation));
+      facts.Add(CreateFact(declaredAction, compilation));
     }
 
     return facts.Count == 0 ? null : new EquatableArray<ActionFact>(facts);
   }
 
-  private static ActionFact CreateFact(DeclaredAction declared, Compilation compilation)
+  private static ActionFact CreateFact(DeclaredAction declaredAction, Compilation compilation)
   {
-    string actionType = "global::" + declared.RequestName;
-    ActionParameterModel parameter = new
+    string actionType = "global::" + declaredAction.RequestName;
+    ActionParameterModel actionParameterModel = new
     (
       Type: actionType,
       Name: ActionParameterName,
@@ -81,79 +81,79 @@ internal static class DeclaredActionExtractor
       InitializerMember: null
     );
 
-    bool memberExists = declared.State.GetMembers(declared.MethodName).Any();
-    bool userMethod = declared.State.GetMembers(declared.MethodName).OfType<IMethodSymbol>().Any();
-    ActionSetMethodModel? method = memberExists || !IsPartialChain(declared.State)
+    bool memberExists = declaredAction.StateNamedTypeSymbol.GetMembers(declaredAction.MethodName).Any();
+    bool userMethod = declaredAction.StateNamedTypeSymbol.GetMembers(declaredAction.MethodName).OfType<IMethodSymbol>().Any();
+    ActionSetMethodModel? actionSetMethodModel = memberExists || !IsPartialChain(declaredAction.StateNamedTypeSymbol)
       ? null
-      : CreateMethodModel(declared, parameter);
-    CatalogEntryModel? catalog = method is null ? null : CreateCatalogEntry(declared, parameter, compilation);
+      : CreateMethodModel(declaredAction, actionParameterModel);
+    CatalogEntryModel? catalogEntryModel = actionSetMethodModel is null ? null : CreateCatalogEntry(declaredAction, actionParameterModel, compilation);
 
     return new ActionFact
     (
-      StateSymbolFacts.FullMetadataName(declared.State),
-      method,
-      Diagnostic: null,
-      catalog,
+      StateSymbolFacts.FullMetadataName(declaredAction.StateNamedTypeSymbol),
+      actionSetMethodModel,
+      generatorDiagnosticInfo: null,
+      catalogEntryModel,
       new ManifestActionModel
       (
-        Type: DeclaredActionFacts.RuntimeName(compilation, declared.RequestName),
-        Name: declared.ActionSetName + ".Action",
-        Method: method is not null || userMethod ? declared.MethodName : null,
-        Parameters: new EquatableArray<ManifestParameterModel>([new ManifestParameterModel(ActionParameterName, declared.RequestName, null, Required: true)]),
-        Catalog: catalog?.Name,
+        Type: DeclaredActionFacts.RuntimeName(compilation, declaredAction.RequestName),
+        Name: declaredAction.ActionSetName + ".Action",
+        Method: actionSetMethodModel is not null || userMethod ? declaredAction.MethodName : null,
+        equatableArray: new EquatableArray<ManifestParameterModel>([new ManifestParameterModel(ActionParameterName, declaredAction.RequestName, null, Required: true)]),
+        Catalog: catalogEntryModel?.Name,
         Tracked: false,
         Origin: ManifestActionModel.DeclaredOrigin,
-        Handler: DeclaredActionFacts.RuntimeName(compilation, declared.HandlerName),
-        Response: DeclaredActionFacts.ResponseName(compilation, declared.RequestInterfaceName)
+        Handler: DeclaredActionFacts.RuntimeName(compilation, declaredAction.HandlerName),
+        Response: DeclaredActionFacts.ResponseName(compilation, declaredAction.RequestInterfaceName)
       ),
-      Handler: null
+      reducerHandlerModel: null
     );
   }
 
-  private static bool IsPartialChain(INamedTypeSymbol state)
+  private static bool IsPartialChain(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = state; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (!ActionSetShape.IsPartial(current)) return false;
+      if (!ActionSetShape.IsPartial(currentNamedTypeSymbol)) return false;
     }
 
     return true;
   }
 
-  private static ActionSetMethodModel CreateMethodModel(DeclaredAction declared, ActionParameterModel parameter)
+  private static ActionSetMethodModel CreateMethodModel(DeclaredAction declaredAction, ActionParameterModel actionParameterModel)
   {
     List<string> typeHeaders = [];
     List<string> hintPath = [];
-    for (INamedTypeSymbol? current = declared.State; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? namedTypeSymbol = declaredAction.StateNamedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.ContainingType)
     {
-      typeHeaders.Insert(0, $"partial {ActionFactExtractor.Keyword(current)} {ActionFactExtractor.Declaration(current)}");
-      hintPath.Insert(0, current.MetadataName);
+      typeHeaders.Insert(0, $"partial {ActionFactExtractor.Keyword(namedTypeSymbol)} {ActionFactExtractor.Declaration(namedTypeSymbol)}");
+      hintPath.Insert(0, namedTypeSymbol.MetadataName);
     }
 
-    string? namespaceName = declared.State.ContainingNamespace is { IsGlobalNamespace: false } containing
-      ? containing.ToDisplayString()
+    string? namespaceName = declaredAction.StateNamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
+      ? namespaceSymbol.ToDisplayString()
       : null;
 
     return new ActionSetMethodModel
     (
       namespaceName,
       new EquatableArray<string>(typeHeaders),
-      declared.ActionSetName,
-      declared.MethodName,
+      declaredAction.ActionSetName,
+      declaredAction.MethodName,
       Accessibility: "internal",
-      new EquatableArray<ActionParameterModel>([parameter]),
-      HintName: $"{namespaceName ?? "Global"}.{string.Join("+", hintPath)}.{declared.ActionSetName}_Method.g.cs",
+      new EquatableArray<ActionParameterModel>([actionParameterModel]),
+      HintName: $"{namespaceName ?? "Global"}.{string.Join("+", hintPath)}.{declaredAction.ActionSetName}_Method.g.cs",
       SendsActionParameter: true
     );
   }
 
-  private static CatalogEntryModel CreateCatalogEntry(DeclaredAction declared, ActionParameterModel parameter, Compilation compilation)
+  private static CatalogEntryModel CreateCatalogEntry(DeclaredAction declaredAction, ActionParameterModel actionParameterModel, Compilation compilation)
   {
-    ImmutableArray<AttributeData> attributes = declared.Contract.GetAttributes();
-    INamedTypeSymbol? descriptionAttribute = compilation.GetTypeByMetadataName(DescriptionAttributeMetadataName);
+    ImmutableArray<AttributeData> attributes = declaredAction.ContractNamedTypeSymbol.GetAttributes();
+    INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(DescriptionAttributeMetadataName);
 
     string? description = attributes
-      .Where(attribute => descriptionAttribute is not null && SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, descriptionAttribute))
+      .Where(attribute => namedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, namedTypeSymbol))
       .Select(attribute => attribute.ConstructorArguments.FirstOrDefault().Value as string)
       .FirstOrDefault(value => value is not null);
     description ??= attributes
@@ -170,15 +170,15 @@ internal static class DeclaredActionExtractor
 
     return new CatalogEntryModel
     (
-      Name: CatalogActionFacts.GetDefaultName(declared.State.Name, declared.ActionSetName),
+      Name: CatalogActionFacts.GetDefaultName(declaredAction.StateNamedTypeSymbol.Name, declaredAction.ActionSetName),
       Description: description ?? string.Empty,
       DisplayName: null,
-      Permissions: new EquatableArray<string>(permissions),
+      equatableArray: new EquatableArray<string>(permissions),
       Visibility: 1,
-      StateType: declared.State.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      ActionType: parameter.Type,
-      MethodName: declared.MethodName,
-      Parameters: new EquatableArray<ActionParameterModel>([parameter])
+      StateType: declaredAction.StateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      ActionType: actionParameterModel.Type,
+      MethodName: declaredAction.MethodName,
+      ParametersEquatableArray: new EquatableArray<ActionParameterModel>([actionParameterModel])
     );
   }
 }

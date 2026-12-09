@@ -12,15 +12,15 @@ static class RepoPaths
 {
   public static string Root()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(directory.FullName, "timewarp-state.slnx")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-state.slnx")))
       {
-        return directory.FullName;
+        return directoryInfo.FullName;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Repository root not found from " + AppContext.BaseDirectory);

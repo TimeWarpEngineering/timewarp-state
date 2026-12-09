@@ -7,6 +7,9 @@
 // (the member name plus the reason, or the subtype name). A bare "some TWSG002" would pass for the wrong reason.
 // The guard in state-clone-shape-guard-tests.cs fails when an Input and a table key drift apart.
 // Metadata-type cases live in state-clone-shape-metadata-tests.cs.
+
+// The generated file must not add compiler errors (for example CS0400 for a file-local type) on top of TWSG002.
+// The only run of this shape: a private nested subtype of a member type is named at the member.
 #endregion
 
 namespace StateCloneSourceGenerator_;
@@ -199,24 +202,22 @@ public class Should_Report_TWSG002_At_Source
   public static void Given_Shape(string shape)
   {
     (string source, string[] messageFragments) = Shapes[shape];
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(source, allowUnsafe: true);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
-    error.Location.IsInSource.ShouldBeTrue();
-    string message = error.GetMessage();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(source, allowUnsafe: true);
+    Diagnostic errorDiagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    errorDiagnostic.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
+    errorDiagnostic.Location.IsInSource.ShouldBeTrue();
+    string message = errorDiagnostic.GetMessage();
     foreach (string fragment in messageFragments)
     {
       message.ShouldContain(fragment);
     }
 
-    // The generated file must not add compiler errors (for example CS0400 for a file-local type) on top of TWSG002.
     outputCompilation.GetDiagnostics()
       .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == true)
       .Select(diagnostic => diagnostic.ToString())
       .ShouldBeEmpty();
   }
 
-  // The only run of this shape: a private nested subtype of a member type is named at the member.
   public static void Given_Hidden_Subtype_Names_It_At_The_Member()
   {
     const string Source =
@@ -230,12 +231,12 @@ public class Should_Report_TWSG002_At_Source
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) = StateCloneGeneratorTestDriver.Run(Source);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
-    error.Location.IsInSource.ShouldBeTrue();
-    error.GetMessage().ShouldContain("member 'B'");
-    error.GetMessage().ShouldContain("subtype 'Holder.PrivBase'");
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) = StateCloneGeneratorTestDriver.Run(Source);
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
+    diagnostic.Location.IsInSource.ShouldBeTrue();
+    diagnostic.GetMessage().ShouldContain("member 'B'");
+    diagnostic.GetMessage().ShouldContain("subtype 'Holder.PrivBase'");
   }
 
   public static void Given_Nested_Failure_Reports_Once_At_Member_And_Names_Root()
@@ -254,11 +255,11 @@ public class Should_Report_TWSG002_At_Source
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) = StateCloneGeneratorTestDriver.Run(Source);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
-    error.Location.IsInSource.ShouldBeTrue();
-    string message = error.GetMessage();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) = StateCloneGeneratorTestDriver.Run(Source);
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
+    diagnostic.Location.IsInSource.ShouldBeTrue();
+    string message = diagnostic.GetMessage();
     message.ShouldContain("'Inner'");
     message.ShouldContain("'Payload'");
     message.ShouldContain("reached from 'BoxState'");

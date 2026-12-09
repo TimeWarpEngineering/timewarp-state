@@ -25,58 +25,55 @@
 // <container>.<Name>ActionSet.Action, where <Name> is not empty and <container> resolves to a non-generic type in
 // this assembly that implements TimeWarp.State.IState. Any other declared request is Mediator's business only.
 // Templates and name resolution: declared-action-facts.templates.cs.
+
+// True when attributeClass is the pattern attribute or derives from it.
+// Mediator stops at the first template that does not expand; so does State.
+// State's placement rule: <container>.<Name>ActionSet.Action with a non-generic State container
+// declared in this assembly.
 #endregion
 
 namespace TimeWarp.State.Facts;
 
-/// <summary>One request a GeneratedRequestPattern declares under a State type.</summary>
 internal sealed class DeclaredAction
 {
   public DeclaredAction
   (
-    INamedTypeSymbol host,
-    INamedTypeSymbol contract,
-    INamedTypeSymbol state,
+    INamedTypeSymbol namedTypeSymbol,
+    INamedTypeSymbol contractNamedTypeSymbol,
+    INamedTypeSymbol stateNamedTypeSymbol,
     string actionSetName,
     string requestName,
     string handlerName,
     string requestInterfaceName,
-    AttributeData attribute
+    AttributeData attributeData
   )
   {
-    Host = host;
-    Contract = contract;
-    State = state;
+    NamedTypeSymbol = namedTypeSymbol;
+    ContractNamedTypeSymbol = contractNamedTypeSymbol;
+    StateNamedTypeSymbol = stateNamedTypeSymbol;
     ActionSetName = actionSetName;
     RequestName = requestName;
     HandlerName = handlerName;
     RequestInterfaceName = requestInterfaceName;
-    Attribute = attribute;
+    AttributeAttributeData = attributeData;
   }
 
-  /// <summary>The type that carries the pattern attribute.</summary>
-  public INamedTypeSymbol Host { get; }
+  public INamedTypeSymbol NamedTypeSymbol { get; }
 
-  public INamedTypeSymbol Contract { get; }
+  public INamedTypeSymbol ContractNamedTypeSymbol { get; }
 
-  /// <summary>The state the declared action lives under.</summary>
-  public INamedTypeSymbol State { get; }
+  public INamedTypeSymbol StateNamedTypeSymbol { get; }
 
-  /// <summary>The action set's simple name, for example <c>CreateRoleActionSet</c>.</summary>
   public string ActionSetName { get; }
 
-  /// <summary>Dotted request name without <c>global::</c>, for example <c>App.RoleState.CreateRoleActionSet.Action</c>.</summary>
   public string RequestName { get; }
 
-  /// <summary>Dotted handler name without <c>global::</c>.</summary>
   public string HandlerName { get; }
 
-  /// <summary>The expanded request interface text, for example <c>TimeWarp.Mediator.IRequest&lt;App.CreateRole.Response&gt;</c>.</summary>
   public string RequestInterfaceName { get; }
 
-  public AttributeData Attribute { get; }
+  public AttributeData AttributeAttributeData { get; }
 
-  /// <summary>The dispatch method name: the action set name without its ActionSet suffix.</summary>
   public string MethodName => ActionSetName.Substring(0, ActionSetName.Length - "ActionSet".Length);
 }
 
@@ -87,36 +84,34 @@ internal static partial class DeclaredActionFacts
   public static INamedTypeSymbol? GetPatternAttribute(Compilation compilation) =>
     compilation.GetTypeByMetadataName(PatternAttributeMetadataName);
 
-  /// <summary>True when <paramref name="attributeClass"/> is the pattern attribute or derives from it.</summary>
-  public static bool IsPattern(INamedTypeSymbol? attributeClass, INamedTypeSymbol patternAttribute)
+  public static bool IsPattern(INamedTypeSymbol? namedTypeSymbol, INamedTypeSymbol patternAttributeNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = attributeClass; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current, patternAttribute)) return true;
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, patternAttributeNamedTypeSymbol)) return true;
     }
 
     return false;
   }
 
-  /// <summary>Every declared action the pattern attributes on <paramref name="host"/> place under a State type.</summary>
   public static List<DeclaredAction> Read
   (
-    INamedTypeSymbol host,
+    INamedTypeSymbol namedTypeSymbol,
     Compilation compilation,
-    INamedTypeSymbol patternAttribute,
+    INamedTypeSymbol patternAttributeNamedTypeSymbol,
     CancellationToken cancellationToken
   )
   {
     List<DeclaredAction> actions = [];
-    INamedTypeSymbol? stateInterface = compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName);
-    if (stateInterface is null) return actions;
+    INamedTypeSymbol? stateInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName);
+    if (stateInterfaceNamedTypeSymbol is null) return actions;
 
-    foreach (AttributeData attribute in host.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
       cancellationToken.ThrowIfCancellationRequested();
-      if (!IsPattern(attribute.AttributeClass, patternAttribute)) continue;
+      if (!IsPattern(attributeData.AttributeClass, patternAttributeNamedTypeSymbol)) continue;
 
-      ReadOne(host, compilation, stateInterface, attribute, actions);
+      ReadOne(namedTypeSymbol, compilation, stateInterfaceNamedTypeSymbol, attributeData, actions);
     }
 
     return actions;
@@ -124,56 +119,51 @@ internal static partial class DeclaredActionFacts
 
   private static void ReadOne
   (
-    INamedTypeSymbol host,
+    INamedTypeSymbol namedTypeSymbol,
     Compilation compilation,
-    INamedTypeSymbol stateInterface,
-    AttributeData attribute,
+    INamedTypeSymbol stateInterfaceNamedTypeSymbol,
+    AttributeData attributeData,
     List<DeclaredAction> actions
   )
   {
-    if (!TryReadTemplate(attribute, "requestTypeName", "RequestTypeName", out string requestTemplate)) return;
-    if (!TryReadTemplate(attribute, "handlerTypeName", "HandlerTypeName", out string handlerTemplate)) return;
-    if (!TryReadTemplate(attribute, "requestInterfaceName", "RequestInterfaceName", out string interfaceTemplate)) return;
-    if (!TryReadContracts(attribute, out ImmutableArray<TypedConstant> contracts)) return;
+    if (!TryReadTemplate(attributeData, "requestTypeName", "RequestTypeName", out string requestTemplate)) return;
+    if (!TryReadTemplate(attributeData, "handlerTypeName", "HandlerTypeName", out string handlerTemplate)) return;
+    if (!TryReadTemplate(attributeData, "requestInterfaceName", "RequestInterfaceName", out string interfaceTemplate)) return;
+    if (!TryReadContracts(attributeData, out ImmutableArray<TypedConstant> contracts)) return;
 
-    string? hostName = DottedName(host);
-    foreach (TypedConstant constant in contracts)
+    string? hostName = DottedName(namedTypeSymbol);
+    foreach (TypedConstant typedConstant in contracts)
     {
-      if (constant.Value is not INamedTypeSymbol contract || contract.TypeKind == TypeKind.Error) continue;
-      if (DottedName(contract) is not { } contractName) continue;
+      if (typedConstant.Value is not INamedTypeSymbol contractNamedTypeSymbol || contractNamedTypeSymbol.TypeKind == TypeKind.Error) continue;
+      if (DottedName(contractNamedTypeSymbol) is not { } contractName) continue;
 
-      // Mediator stops at the first template that does not expand; so does State.
-      if (!TryExpand(requestTemplate, hostName, contract.Name, contractName, out string requestName)
-          || !TryExpand(handlerTemplate, hostName, contract.Name, contractName, out string handlerName)
-          || !TryExpand(interfaceTemplate, hostName, contract.Name, contractName, out string interfaceName))
+      if (!TryExpand(requestTemplate, hostName, contractNamedTypeSymbol.Name, contractName, out string requestName)
+          || !TryExpand(handlerTemplate, hostName, contractNamedTypeSymbol.Name, contractName, out string handlerName)
+          || !TryExpand(interfaceTemplate, hostName, contractNamedTypeSymbol.Name, contractName, out string interfaceName))
         return;
 
       if (!IsDottedTypeName(requestName) || !IsDottedTypeName(handlerName)) continue;
 
       requestName = StripGlobal(requestName);
-      if (!TryPlace(compilation, stateInterface, requestName, out INamedTypeSymbol state, out string actionSetName)) continue;
+      if (!TryPlace(compilation, stateInterfaceNamedTypeSymbol, requestName, out INamedTypeSymbol stateNamedTypeSymbol, out string actionSetName)) continue;
 
       actions.Add
       (
-        new DeclaredAction(host, contract, state, actionSetName, requestName, StripGlobal(handlerName), StripGlobal(interfaceName), attribute)
+        new DeclaredAction(namedTypeSymbol, contractNamedTypeSymbol, stateNamedTypeSymbol, actionSetName, requestName, StripGlobal(handlerName), StripGlobal(interfaceName), attributeData)
       );
     }
   }
 
-  /// <summary>
-  /// State's placement rule: <c>&lt;container&gt;.&lt;Name&gt;ActionSet.Action</c> with a non-generic State container
-  /// declared in this assembly.
-  /// </summary>
   public static bool TryPlace
   (
     Compilation compilation,
-    INamedTypeSymbol stateInterface,
+    INamedTypeSymbol namedTypeSymbol,
     string requestName,
-    out INamedTypeSymbol state,
+    out INamedTypeSymbol stateNamedTypeSymbol,
     out string actionSetName
   )
   {
-    state = null!;
+    stateNamedTypeSymbol = null!;
     actionSetName = string.Empty;
     string[] segments = requestName.Split('.');
     if (segments.Length < 3 || segments[segments.Length - 1] != "Action") return false;
@@ -182,12 +172,12 @@ internal static partial class DeclaredActionFacts
     if (!actionSet.EndsWith("ActionSet", StringComparison.Ordinal) || actionSet.Length == "ActionSet".Length) return false;
 
     string containerName = string.Join(".", segments, 0, segments.Length - 2);
-    if (ResolveDotted(compilation, containerName) is not { } container) return false;
-    if (!SymbolEqualityComparer.Default.Equals(container.ContainingAssembly, compilation.Assembly)) return false;
-    if (container.IsGenericType) return false;
-    if (!StateSymbolFacts.ImplementsState(container, stateInterface)) return false;
+    if (ResolveDotted(compilation, containerName) is not { } containerNamedTypeSymbol) return false;
+    if (!SymbolEqualityComparer.Default.Equals(containerNamedTypeSymbol.ContainingAssembly, compilation.Assembly)) return false;
+    if (containerNamedTypeSymbol.IsGenericType) return false;
+    if (!StateSymbolFacts.ImplementsState(containerNamedTypeSymbol, namedTypeSymbol)) return false;
 
-    state = container;
+    stateNamedTypeSymbol = containerNamedTypeSymbol;
     actionSetName = actionSet;
     return true;
   }

@@ -13,9 +13,6 @@ public partial class TimeWarpStateComponent
 {
   public int RenderCount { get; private set; }
 
-  /// <summary>
-  ///   Indicates if the component is being prerendered.
-  /// </summary>
   protected bool IsPreRendering => !RendererInfo.IsInteractive;
   
   protected override void OnAfterRender(bool firstRender)
@@ -25,13 +22,13 @@ public partial class TimeWarpStateComponent
 
     Logger.LogTrace
     (
-      EventIds.TimeWarpStateComponent_OnAfterRender, 
+      EventIds.TimeWarpStateComponent_OnAfterRenderEventId, 
       "{ComponentId}: Rendered, {Details} ",
       Id,
       new
       {
         RenderCount,
-        RenderReason,
+        RenderReasonRenderReasonCategory,
         RenderReasonDetail,
         ShouldRenderWasCalledBy,
         SetParametersAsyncWasCalledBy,
@@ -44,7 +41,7 @@ public partial class TimeWarpStateComponent
   {
     ParameterTriggered = false;
     ReRenderWasCalled = false;
-    RenderReason = RenderReasonCategory.None;
+    RenderReasonRenderReasonCategory = RenderReasonCategory.None;
     RenderReasonDetail = null;
     SetParametersAsyncWasCalled = false;
     SetParametersAsyncWasCalledBy = null;

@@ -8,17 +8,10 @@
 
 namespace InspectedApp.Features.Counter;
 
-/// <summary>
-/// Count held by the inspected-app fixture.
-/// </summary>
 public sealed partial class CounterState : State<CounterState>
 {
-  /// <summary>
-  /// Current count.
-  /// </summary>
   public int Count { get; private set; }
 
-  /// <inheritdoc />
   public override void Initialize()
   {
     Count = 3;

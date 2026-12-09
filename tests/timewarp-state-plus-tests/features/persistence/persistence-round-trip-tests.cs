@@ -6,6 +6,8 @@
 // No browser: a StorageHarness backs ILocalStorageService and ISessionStorageService with an in-memory dictionary, so
 // the test drives PersistentStatePostProcessor and PersistenceService directly and reads what was stored.
 // LocalWidgetState and SessionWidgetState carry an enum so string-enum JSON is checked.
+
+// Blazored 4.x default SetItemAsync shape: PascalCase property names under the simple Name key.
 #endregion
 
 // ReSharper disable UnusedType.Global
@@ -19,22 +21,22 @@ public class PersistenceRoundTrip_Should
   {
     StorageHarness storageHarness = new();
     LocalWidgetState localWidgetState = new(SampleGuid, WidgetKind.Beta);
-    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> processor =
+    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor =
       CreateLocalProcessor(storageHarness, localWidgetState);
 
-    await processor.Handle(new LocalWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
+    await persistentStatePostProcessor.Handle(new LocalWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
 
     string expectedKey = typeof(LocalWidgetState).FullName!;
     storageHarness.Items.Keys.ShouldBe([expectedKey]);
-    storageHarness.Items[expectedKey].ShouldContain("\"kind\":\"Beta\"");
+    storageHarness.Items[expectedKey].ShouldContain("\"kindWidgetKind\":\"Beta\"");
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
 
-    LocalWidgetState loadedState = loaded.ShouldBeOfType<LocalWidgetState>();
-    loadedState.Kind.ShouldBe(WidgetKind.Beta);
-    loadedState.Guid.ShouldBe(SampleGuid);
-    loadedState.Sender.ShouldBe(storageHarness.Sender);
+    LocalWidgetState loadedStateLocalWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    loadedStateLocalWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Beta);
+    loadedStateLocalWidgetState.Guid.ShouldBe(SampleGuid);
+    loadedStateLocalWidgetState.Sender.ShouldBe(storageHarness.Sender);
   }
 
   public async Task Load_Falls_Back_To_Simple_Name_Key()
@@ -51,16 +53,15 @@ public class PersistenceRoundTrip_Should
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
 
-    LocalWidgetState loadedState = loaded.ShouldBeOfType<LocalWidgetState>();
-    loadedState.Kind.ShouldBe(WidgetKind.Alpha);
-    loadedState.Guid.ShouldBe(SampleGuid);
+    LocalWidgetState localWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
+    localWidgetState.Guid.ShouldBe(SampleGuid);
   }
 
   public async Task Load_Falls_Back_To_PascalCase_Name_Key()
   {
     StorageHarness storageHarness = new();
-    // Blazored 4.x default SetItemAsync shape: PascalCase property names under the simple Name key.
-    JsonSerializerOptions blazoredDefaultOptions = new()
+    JsonSerializerOptions jsonSerializerOptions = new()
     {
       Converters = { new JsonStringEnumConverter() }
     };
@@ -68,16 +69,16 @@ public class PersistenceRoundTrip_Should
     (
       new LocalWidgetState(SampleGuid, WidgetKind.Alpha),
       typeof(LocalWidgetState),
-      blazoredDefaultOptions
+      jsonSerializerOptions
     );
     storageHarness.Items[typeof(LocalWidgetState).Name] = legacyJson;
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
 
-    LocalWidgetState loadedState = loaded.ShouldBeOfType<LocalWidgetState>();
-    loadedState.Kind.ShouldBe(WidgetKind.Alpha);
-    loadedState.Guid.ShouldBe(SampleGuid);
+    LocalWidgetState localWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
+    localWidgetState.Guid.ShouldBe(SampleGuid);
   }
 
   public async Task Load_Prefers_FullName_Over_Simple_Name()
@@ -100,7 +101,7 @@ public class PersistenceRoundTrip_Should
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
 
-    loaded.ShouldBeOfType<LocalWidgetState>().Kind.ShouldBe(WidgetKind.Beta);
+    loaded.ShouldBeOfType<LocalWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
   }
 
   public async Task Skip_Save_When_Storage_Is_Not_Registered()
@@ -109,14 +110,14 @@ public class PersistenceRoundTrip_Should
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState(typeof(LocalWidgetState))).Returns(new LocalWidgetState(SampleGuid, WidgetKind.Beta));
 
-    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> processor = new
+    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor = new
     (
       store,
       NullLogger<PersistentStatePostProcessor<LocalWidgetState.SaveAction, object>>.Instance,
       timeWarpStateOptions
     );
 
-    object response = await processor.Handle
+    object response = await persistentStatePostProcessor.Handle
     (
       new LocalWidgetState.SaveAction(),
       (_, _) => new ValueTask<object>(new object()),
@@ -133,7 +134,7 @@ public class PersistenceRoundTrip_Should
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState(typeof(SessionWidgetState))).Returns(sessionWidgetState);
 
-    PersistentStatePostProcessor<SessionWidgetState.SaveAction, object> processor = new
+    PersistentStatePostProcessor<SessionWidgetState.SaveAction, object> persistentStatePostProcessor = new
     (
       store,
       NullLogger<PersistentStatePostProcessor<SessionWidgetState.SaveAction, object>>.Instance,
@@ -141,15 +142,15 @@ public class PersistenceRoundTrip_Should
       storageHarness.SessionStorageService
     );
 
-    await processor.Handle(new SessionWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
+    await persistentStatePostProcessor.Handle(new SessionWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
 
     string expectedKey = typeof(SessionWidgetState).FullName!;
     storageHarness.Items.Keys.ShouldBe([expectedKey]);
-    storageHarness.Items[expectedKey].ShouldContain("\"kind\":\"Beta\"");
+    storageHarness.Items[expectedKey].ShouldContain("\"kindWidgetKind\":\"Beta\"");
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     object? loaded = await persistenceService.LoadState(typeof(SessionWidgetState), PersistentStateMethod.SessionStorage);
-    loaded.ShouldBeOfType<SessionWidgetState>().Kind.ShouldBe(WidgetKind.Beta);
+    loaded.ShouldBeOfType<SessionWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
   }
 
   private static PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> CreateLocalProcessor
@@ -165,7 +166,7 @@ public class PersistenceRoundTrip_Should
       store,
       NullLogger<PersistentStatePostProcessor<LocalWidgetState.SaveAction, object>>.Instance,
       storageHarness.TimeWarpStateOptions,
-      localSessionStorageService: storageHarness.LocalStorageService
+      localStorageService: storageHarness.LocalStorageService
     );
   }
 
@@ -246,18 +247,18 @@ public class PersistenceRoundTrip_Should
   [PersistentState(PersistentStateMethod.LocalStorage)]
   public sealed class LocalWidgetState : State<LocalWidgetState>
   {
-    public WidgetKind Kind { get; private set; }
+    public WidgetKind KindWidgetKind { get; private set; }
 
     public LocalWidgetState() { }
 
     [JsonConstructor]
-    public LocalWidgetState(Guid guid, WidgetKind kind)
+    public LocalWidgetState(Guid guid, WidgetKind kindWidgetKind)
     {
       Guid = guid;
-      Kind = kind;
+      KindWidgetKind = kindWidgetKind;
     }
 
-    public override void Initialize() => Kind = WidgetKind.Alpha;
+    public override void Initialize() => KindWidgetKind = WidgetKind.Alpha;
 
     public sealed class SaveAction : IAction;
   }
@@ -265,18 +266,18 @@ public class PersistenceRoundTrip_Should
   [PersistentState(PersistentStateMethod.SessionStorage)]
   public sealed class SessionWidgetState : State<SessionWidgetState>
   {
-    public WidgetKind Kind { get; private set; }
+    public WidgetKind KindWidgetKind { get; private set; }
 
     public SessionWidgetState() { }
 
     [JsonConstructor]
-    public SessionWidgetState(Guid guid, WidgetKind kind)
+    public SessionWidgetState(Guid guid, WidgetKind kindWidgetKind)
     {
       Guid = guid;
-      Kind = kind;
+      KindWidgetKind = kindWidgetKind;
     }
 
-    public override void Initialize() => Kind = WidgetKind.Alpha;
+    public override void Initialize() => KindWidgetKind = WidgetKind.Alpha;
 
     public sealed class SaveAction : IAction;
   }

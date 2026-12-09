@@ -6,6 +6,9 @@
 #region Design
 // One class per diagnostic, each test compiling inline source through AnalyzerTestFactory; {|#n:...|} markup marks
 // expected locations. CatalogActionAnalyzerRunner at the bottom adds expected diagnostics and runs.
+
+// The ActionSet name must be longer than "ActionSet": a bare ActionSet container is not a catalog placement, and
+// since task 142 the generator skips it too (one shared rule in CatalogActionFacts).
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -34,7 +37,7 @@ public class Should_Not_Report
 
         public static class ResetActionSet
         {
-          [CatalogAction(Description = "Reset the counter", Name = "Counter.Clear", DisplayName = "Clear Counter", Visibility = ActionVisibility.Both, Permissions = new[] { "counter.write" })]
+          [CatalogAction(Description = "Reset the counter", Name = "Counter.Clear", DisplayName = "Clear Counter", VisibilityActionVisibility = ActionVisibility.Both, Permissions = new[] { "counter.write" })]
           public sealed class Action : IAction { }
         }
 
@@ -180,8 +183,6 @@ public class Should_Report_TWS0004
 
   public static async Task Given_Bare_ActionSet_Container()
   {
-    // The ActionSet name must be longer than "ActionSet": a bare ActionSet container is not a catalog placement, and
-    // since task 142 the generator skips it too (one shared rule in CatalogActionFacts).
     const string TestCode =
       """
       using TimeWarp.Mediator;
@@ -416,9 +417,9 @@ internal static class CatalogActionAnalyzerRunner
 {
   public static async Task RunAsync(string testCode, params DiagnosticResult[] expected)
   {
-    CSharpAnalyzerTest<CatalogActionAnalyzer, FixieVerifier> analyzerTest =
+    CSharpAnalyzerTest<CatalogActionAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest =
       AnalyzerTestFactory.Create<CatalogActionAnalyzer>(testCode);
-    analyzerTest.ExpectedDiagnostics.AddRange(expected);
-    await analyzerTest.RunAsync();
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

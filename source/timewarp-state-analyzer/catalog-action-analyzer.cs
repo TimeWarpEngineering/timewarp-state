@@ -31,7 +31,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor PlacementRule =
+  private static readonly DiagnosticDescriptor PlacementRuleDiagnosticDescriptor =
     new
     (
       PlacementDiagnosticId,
@@ -43,7 +43,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
       description: "The action catalog generator only catalogs <State>.<Name>ActionSet.Action classes."
     );
 
-  private static readonly DiagnosticDescriptor DescriptionRule =
+  private static readonly DiagnosticDescriptor DescriptionRuleDiagnosticDescriptor =
     new
     (
       DescriptionDiagnosticId,
@@ -55,7 +55,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
       description: "Description is what a command palette or agent shows for the action; it is required."
     );
 
-  private static readonly DiagnosticDescriptor DuplicateNameRule =
+  private static readonly DiagnosticDescriptor DuplicateNameRuleDiagnosticDescriptor =
     new
     (
       DuplicateNameDiagnosticId,
@@ -68,7 +68,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  private static readonly DiagnosticDescriptor PlainSentenceRule =
+  private static readonly DiagnosticDescriptor PlainSentenceRuleDiagnosticDescriptor =
     new
     (
       PlainSentenceDiagnosticId,
@@ -80,7 +80,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
       description: "Keep catalog descriptions to a single sentence so they fit a palette row and an agent tool description."
     );
 
-  private static readonly DiagnosticDescriptor DisplayNameRule =
+  private static readonly DiagnosticDescriptor DisplayNameRuleDiagnosticDescriptor =
     new
     (
       DisplayNameDiagnosticId,
@@ -93,7 +93,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(PlacementRule, DescriptionRule, DuplicateNameRule, PlainSentenceRule, DisplayNameRule);
+    ImmutableArray.Create(PlacementRuleDiagnosticDescriptor, DescriptionRuleDiagnosticDescriptor, DuplicateNameRuleDiagnosticDescriptor, PlainSentenceRuleDiagnosticDescriptor, DisplayNameRuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -101,27 +101,27 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static compilationStartContext =>
     {
-      INamedTypeSymbol? catalogAction = compilationStartContext.Compilation.GetTypeByMetadataName(CatalogActionFacts.AttributeMetadataName);
-      if (catalogAction is null)
+      INamedTypeSymbol? namedTypeSymbol = compilationStartContext.Compilation.GetTypeByMetadataName(CatalogActionFacts.AttributeMetadataName);
+      if (namedTypeSymbol is null)
         return;
 
       ConcurrentBag<(string Name, Location Location)> names = [];
 
       compilationStartContext.RegisterSymbolAction
       (
-        symbolContext => AnalyzeNamedType(symbolContext, catalogAction, names),
+        symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol, names),
         SymbolKind.NamedType
       );
 
       compilationStartContext.RegisterCompilationEndAction(endContext =>
       {
-        foreach (IGrouping<string, (string Name, Location Location)> group in names.GroupBy(entry => entry.Name))
+        foreach (IGrouping<string, (string Name, Location Location)> grouping in names.GroupBy(entry => entry.Name))
         {
-          if (group.Count() < 2)
+          if (grouping.Count() < 2)
             continue;
 
-          foreach ((string name, Location location) in group.OrderBy(entry => entry.Location.SourceTree?.FilePath).ThenBy(entry => entry.Location.SourceSpan.Start))
-            endContext.ReportDiagnostic(Diagnostic.Create(DuplicateNameRule, location, name));
+          foreach ((string name, Location location) in grouping.OrderBy(entry => entry.Location.SourceTree?.FilePath).ThenBy(entry => entry.Location.SourceSpan.Start))
+            endContext.ReportDiagnostic(Diagnostic.Create(DuplicateNameRuleDiagnosticDescriptor, location, name));
         }
       });
     });
@@ -129,43 +129,43 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
 
   private static void AnalyzeNamedType
   (
-    SymbolAnalysisContext context,
-    INamedTypeSymbol catalogAction,
+    SymbolAnalysisContext symbolAnalysisContext,
+    INamedTypeSymbol namedTypeSymbol,
     ConcurrentBag<(string Name, Location Location)> names
   )
   {
-    INamedTypeSymbol type = (INamedTypeSymbol)context.Symbol;
-    AttributeData? attribute = CatalogActionFacts.FindAttribute(type, catalogAction);
-    if (attribute is null)
+    INamedTypeSymbol typeNamedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    AttributeData? attributeData = CatalogActionFacts.FindAttribute(typeNamedTypeSymbol, namedTypeSymbol);
+    if (attributeData is null)
       return;
 
-    Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-      ?? type.Locations.FirstOrDefault()
+    Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+      ?? typeNamedTypeSymbol.Locations.FirstOrDefault()
       ?? Location.None;
 
-    if (type.TypeKind != TypeKind.Class
-        || !CatalogActionFacts.TryGetPlacement(type, out INamedTypeSymbol actionSet, out INamedTypeSymbol state))
+    if (typeNamedTypeSymbol.TypeKind != TypeKind.Class
+        || !CatalogActionFacts.TryGetPlacement(typeNamedTypeSymbol, out INamedTypeSymbol actionSetNamedTypeSymbol, out INamedTypeSymbol stateNamedTypeSymbol))
     {
-      context.ReportDiagnostic(Diagnostic.Create(PlacementRule, location, type.ToDisplayString()));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(PlacementRuleDiagnosticDescriptor, location, typeNamedTypeSymbol.ToDisplayString()));
       return;
     }
 
-    CatalogActionAttributeFacts facts = CatalogActionFacts.ReadAttribute(attribute);
-    if (string.IsNullOrWhiteSpace(facts.Description))
+    CatalogActionAttributeFacts catalogActionAttributeFacts = CatalogActionFacts.ReadAttribute(attributeData);
+    if (string.IsNullOrWhiteSpace(catalogActionAttributeFacts.Description))
     {
-      context.ReportDiagnostic(Diagnostic.Create(DescriptionRule, location, type.ToDisplayString()));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(DescriptionRuleDiagnosticDescriptor, location, typeNamedTypeSymbol.ToDisplayString()));
     }
-    else if (!IsPlainSentence(facts.Description))
+    else if (!IsPlainSentence(catalogActionAttributeFacts.Description))
     {
-      context.ReportDiagnostic(Diagnostic.Create(PlainSentenceRule, location, type.ToDisplayString()));
-    }
-
-    if (facts.HasDisplayName && facts.DisplayName is string displayName && string.IsNullOrWhiteSpace(displayName))
-    {
-      context.ReportDiagnostic(Diagnostic.Create(DisplayNameRule, location, type.ToDisplayString()));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(PlainSentenceRuleDiagnosticDescriptor, location, typeNamedTypeSymbol.ToDisplayString()));
     }
 
-    names.Add((CatalogActionFacts.GetName(facts, state, actionSet), location));
+    if (catalogActionAttributeFacts.HasDisplayName && catalogActionAttributeFacts.DisplayName is string displayName && string.IsNullOrWhiteSpace(displayName))
+    {
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(DisplayNameRuleDiagnosticDescriptor, location, typeNamedTypeSymbol.ToDisplayString()));
+    }
+
+    names.Add((CatalogActionFacts.GetName(catalogActionAttributeFacts, stateNamedTypeSymbol, actionSetNamedTypeSymbol), location));
   }
 
   internal static bool IsPlainSentence(string description)

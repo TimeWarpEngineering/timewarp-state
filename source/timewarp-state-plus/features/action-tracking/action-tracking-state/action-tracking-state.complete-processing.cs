@@ -5,6 +5,8 @@
 #region Design
 // An IInternalAction, so action tracking does not track its own bookkeeping. A missing action is logged with the
 // current active list and then throws, to surface start/complete mismatches.
+
+// I want to know if this ever happens
 #endregion
 
 namespace TimeWarp.Features.ActionTracking;
@@ -36,7 +38,6 @@ public partial class ActionTrackingState
         bool wasRemoved = ActionTrackingState.ActiveActionList.Remove(action.TheAction);
         if (wasRemoved) return default;
 
-        // I want to know if this ever happens
         Logger.LogDebug
           (message: "Action {action} was not found in the active action list.", action.TheAction.GetType().FullName);
 

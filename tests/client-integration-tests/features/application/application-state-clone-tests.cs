@@ -5,6 +5,10 @@
 #region Design
 // Seeds the state through its test-only Initialize(name, exceptionMessage), which ThrowIfNotTestAssembly allows from
 // this assembly, then calls the Clone() extension directly rather than going through an action.
+
+// Arrange
+// Act
+// Assert
 #endregion
 
 // ReSharper disable UnusedType.Global
@@ -21,17 +25,14 @@ public class Clone_Should : BaseTest
   
   public void Clone()
   {
-    //Arrange
     ApplicationState.Initialize(name: "TestName", exceptionMessage: "Some ExceptionMessage");
 
-    //Act
-    ApplicationState? clone = ApplicationState.Clone();
-    clone.ShouldNotBeNull();
+    ApplicationState? applicationState = ApplicationState.Clone();
+    applicationState.ShouldNotBeNull();
 
-    //Assert
-    ApplicationState.ShouldNotBeSameAs(clone);
-    ApplicationState.Name.ShouldBe(clone.Name);
-    ApplicationState.ExceptionMessage.ShouldBe(clone.ExceptionMessage);
-    ApplicationState.Guid.ShouldNotBe(clone.Guid);
+    ApplicationState.ShouldNotBeSameAs(applicationState);
+    ApplicationState.Name.ShouldBe(applicationState.Name);
+    ApplicationState.ExceptionMessage.ShouldBe(applicationState.ExceptionMessage);
+    ApplicationState.Guid.ShouldNotBe(applicationState.Guid);
   }
 }

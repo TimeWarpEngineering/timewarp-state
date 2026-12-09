@@ -18,8 +18,8 @@ public class Should_
   {
     string json = CiNoteInput.BuildJson(new Dictionary<string, string>(), []);
 
-    using JsonDocument document = JsonDocument.Parse(json);
-    JsonElement stages = document.RootElement.GetProperty("stages");
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    JsonElement stages = jsonDocument.RootElement.GetProperty("stages");
     stages.EnumerateObject().Select(stage => stage.Name)
       .ShouldBe(["assert-version-ssot", "build", "e2e", "test", "verify-samples"]);
     stages.EnumerateObject().ShouldAllBe(stage => stage.Value.GetString() == "pass");
@@ -40,12 +40,12 @@ public class Should_
       new("TimeWarp.State.1.0.0.nupkg", new string('a', 64))
     ];
 
-    using JsonDocument document = JsonDocument.Parse(CiNoteInput.BuildJson(tools, packages));
+    using JsonDocument jsonDocument = JsonDocument.Parse(CiNoteInput.BuildJson(tools, packages));
 
-    document.RootElement.GetProperty("tools").EnumerateObject().Select(tool => tool.Name)
+    jsonDocument.RootElement.GetProperty("tools").EnumerateObject().Select(tool => tool.Name)
       .ShouldBe(["chromium", "playwright", "rid", "sdk"]);
-    document.RootElement.GetProperty("tools").GetProperty("sdk").GetString().ShouldBe("11.0.100");
-    document.RootElement.GetProperty("packages").EnumerateArray()
+    jsonDocument.RootElement.GetProperty("tools").GetProperty("sdk").GetString().ShouldBe("11.0.100");
+    jsonDocument.RootElement.GetProperty("packages").EnumerateArray()
       .Select(package => $"{package.GetProperty("name").GetString()} {package.GetProperty("sha256").GetString()}")
       .ShouldBe([$"TimeWarp.State.1.0.0.nupkg {new string('a', 64)}", $"TimeWarp.State.Plus.1.0.0.nupkg {new string('b', 64)}"]);
   }
@@ -100,12 +100,12 @@ public class Should_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-state.slnx")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-state.slnx")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory?.FullName ?? throw new InvalidOperationException("timewarp-state.slnx not found above the test output.");
+    return directoryInfo?.FullName ?? throw new InvalidOperationException("timewarp-state.slnx not found above the test output.");
   }
 }

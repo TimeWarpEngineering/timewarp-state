@@ -4,6 +4,11 @@
 
 #region Design
 // Arrays copy elementwise and remember the clone in the map. ICloneable calls Clone and casts back to the declared type, so it is never wrapped in a runtime-type dispatch. A ValueTuple whose elements are all shared is itself shared.
+
+// new T[n] for a jagged element type T = U[] must be written new U[n][], not new U[][n].
+// ICloneable.Clone() is the type's own virtual dispatch, so the slot is never wrapped for the runtime type, and the
+// result is cast to the declared type: Clone() may return the base type for a subclass that does not override it.
+// ValueTuple fields are public and mutable, so they are assigned directly; no accessor is needed.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,19 +16,19 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private void ClassifyArray(Slot slot, IArrayTypeSymbol array)
+  private void ClassifyArray(Slot slot, IArrayTypeSymbol arrayTypeSymbol)
   {
-    Slot element = Build(array.ElementType);
-    slot.Dependencies.Add(element);
-    if (element.Kind == SlotKind.Error)
+    Slot elementSlot = Build(arrayTypeSymbol.ElementType);
+    slot.Dependencies.Add(elementSlot);
+    if (elementSlot.KindSlotKind == SlotKind.Error)
     {
-      Fail(slot, $"array element '{array.ElementType.ToDisplayString()}' cannot be cloned", LocationOf(array), element);
+      Fail(slot, $"array element '{arrayTypeSymbol.ElementType.ToDisplayString()}' cannot be cloned", LocationOf(arrayTypeSymbol), elementSlot);
       return;
     }
 
-    slot.Kind = SlotKind.Clone;
-    string arrayName = array.ToDisplayString(Format);
-    int rank = array.Rank;
+    slot.KindSlotKind = SlotKind.Clone;
+    string arrayName = arrayTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
+    int rank = arrayTypeSymbol.Rank;
     List<string> lines = [];
     lines.Add($"if (map.TryGet(source, out {arrayName}? existing))");
     lines.Add("{");
@@ -35,9 +40,9 @@ internal sealed partial class StateClonePlanner
     }
 
     string lengths = string.Join(", ", Enumerable.Range(0, rank).Select(dimension => $"length{dimension}"));
-    lines.Add($"{arrayName} clone = {NewArrayExpression(array, lengths)};");
+    lines.Add($"{arrayName} clone = {NewArrayExpression(arrayTypeSymbol, lengths)};");
     lines.Add("map.Add(source, clone);");
-    if (element.Kind == SlotKind.Share)
+    if (elementSlot.KindSlotKind == SlotKind.Share)
     {
       lines.Add("global::System.Array.Copy(source, clone, source.Length);");
     }
@@ -51,7 +56,7 @@ internal sealed partial class StateClonePlanner
 
       string indexes = string.Join(", ", Enumerable.Range(0, rank).Select(dimension => $"index{dimension}"));
       string indent = new(' ', rank * 2);
-      lines.Add($"{indent}clone[{indexes}] = {CopyExpression(element, $"source[{indexes}]")};");
+      lines.Add($"{indent}clone[{indexes}] = {CopyExpression(elementSlot, $"source[{indexes}]")};");
       for (int dimension = rank - 1; dimension >= 0; dimension--)
       {
         lines.Add($"{new string(' ', dimension * 2)}}}");
@@ -62,28 +67,25 @@ internal sealed partial class StateClonePlanner
     slot.Statements = lines;
   }
 
-  // new T[n] for a jagged element type T = U[] must be written new U[n][], not new U[][n].
-  private static string NewArrayExpression(IArrayTypeSymbol array, string lengths)
+  private static string NewArrayExpression(IArrayTypeSymbol arrayTypeSymbol, string lengths)
   {
-    ITypeSymbol element = array.ElementType;
-    StringBuilder suffix = new();
-    while (element is IArrayTypeSymbol inner)
+    ITypeSymbol typeSymbol = arrayTypeSymbol.ElementType;
+    StringBuilder stringBuilder = new();
+    while (typeSymbol is IArrayTypeSymbol innerArrayTypeSymbol)
     {
-      suffix.Append('[').Append(new string(',', inner.Rank - 1)).Append(']');
-      element = inner.ElementType;
+      stringBuilder.Append('[').Append(new string(',', innerArrayTypeSymbol.Rank - 1)).Append(']');
+      typeSymbol = innerArrayTypeSymbol.ElementType;
     }
 
-    return $"new {element.ToDisplayString(Format)}[{lengths}]{suffix}";
+    return $"new {typeSymbol.ToDisplayString(FormatSymbolDisplayFormat)}[{lengths}]{stringBuilder}";
   }
 
-  // ICloneable.Clone() is the type's own virtual dispatch, so the slot is never wrapped for the runtime type, and the
-  // result is cast to the declared type: Clone() may return the base type for a subclass that does not override it.
-  private void ClassifyCloneable(Slot slot, INamedTypeSymbol type)
+  private void ClassifyCloneable(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.IsCloneable = true;
-    string name = type.ToDisplayString(Format);
-    if (type.IsValueType)
+    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
+    if (namedTypeSymbol.IsValueType)
     {
       slot.Statements =
       [
@@ -109,96 +111,95 @@ internal sealed partial class StateClonePlanner
     ];
   }
 
-  private void ClassifyNullable(Slot slot, INamedTypeSymbol type)
+  private void ClassifyNullable(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    Slot inner = Build(type.TypeArguments[0]);
-    slot.Dependencies.Add(inner);
-    if (inner.Kind == SlotKind.Error)
+    Slot innerSlot = Build(namedTypeSymbol.TypeArguments[0]);
+    slot.Dependencies.Add(innerSlot);
+    if (innerSlot.KindSlotKind == SlotKind.Error)
     {
-      Fail(slot, $"'{type.TypeArguments[0].ToDisplayString()}' cannot be cloned", LocationOf(type), inner);
+      Fail(slot, $"'{namedTypeSymbol.TypeArguments[0].ToDisplayString()}' cannot be cloned", LocationOf(namedTypeSymbol), innerSlot);
       return;
     }
 
-    if (inner.Kind == SlotKind.Share)
+    if (innerSlot.KindSlotKind == SlotKind.Share)
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements =
     [
       "if (!source.HasValue)",
       "{",
       "  return null;",
       "}",
-      $"return {CopyExpression(inner, "source.GetValueOrDefault()")};"
+      $"return {CopyExpression(innerSlot, "source.GetValueOrDefault()")};"
     ];
   }
 
-  private void ClassifyKeyValuePair(Slot slot, INamedTypeSymbol type)
+  private void ClassifyKeyValuePair(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    Slot key = Build(type.TypeArguments[0]);
-    Slot value = Build(type.TypeArguments[1]);
-    slot.Dependencies.Add(key);
-    slot.Dependencies.Add(value);
-    if (key.Kind == SlotKind.Error || value.Kind == SlotKind.Error)
+    Slot keySlot = Build(namedTypeSymbol.TypeArguments[0]);
+    Slot valueSlot = Build(namedTypeSymbol.TypeArguments[1]);
+    slot.Dependencies.Add(keySlot);
+    slot.Dependencies.Add(valueSlot);
+    if (keySlot.KindSlotKind == SlotKind.Error || valueSlot.KindSlotKind == SlotKind.Error)
     {
-      Fail(slot, "a key or value cannot be cloned", LocationOf(type), key.Kind == SlotKind.Error ? key : value);
+      Fail(slot, "a key or value cannot be cloned", LocationOf(namedTypeSymbol), keySlot.KindSlotKind == SlotKind.Error ? keySlot : valueSlot);
       return;
     }
 
-    if (key.Kind == SlotKind.Share && value.Kind == SlotKind.Share)
+    if (keySlot.KindSlotKind == SlotKind.Share && valueSlot.KindSlotKind == SlotKind.Share)
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements =
     [
-      $"return new {type.ToDisplayString(Format)}({CopyExpression(key, "source.Key")}, {CopyExpression(value, "source.Value")});"
+      $"return new {namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)}({CopyExpression(keySlot, "source.Key")}, {CopyExpression(valueSlot, "source.Value")});"
     ];
   }
 
-  private bool IsValueTuple(INamedTypeSymbol type) => Catalog.IsValueTuple(type);
+  private bool IsValueTuple(INamedTypeSymbol namedTypeSymbol) => CatalogStateCloneTypeCatalog.IsValueTuple(namedTypeSymbol);
 
-  // ValueTuple fields are public and mutable, so they are assigned directly; no accessor is needed.
-  private void ClassifyTuple(Slot slot, INamedTypeSymbol type)
+  private void ClassifyTuple(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    List<string> lines = [$"{type.ToDisplayString(Format)} clone = source;"];
-    for (int index = 0; index < type.TypeArguments.Length; index++)
+    List<string> lines = [$"{namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)} clone = source;"];
+    for (int index = 0; index < namedTypeSymbol.TypeArguments.Length; index++)
     {
       string field = index == 7 ? "Rest" : $"Item{index + 1}";
-      Slot item = Build(type.TypeArguments[index]);
-      slot.Dependencies.Add(item);
-      if (item.Kind == SlotKind.Error)
+      Slot itemSlot = Build(namedTypeSymbol.TypeArguments[index]);
+      slot.Dependencies.Add(itemSlot);
+      if (itemSlot.KindSlotKind == SlotKind.Error)
       {
-        Fail(slot, $"tuple element {field} cannot be cloned", LocationOf(type), item);
+        Fail(slot, $"tuple element {field} cannot be cloned", LocationOf(namedTypeSymbol), itemSlot);
         return;
       }
 
-      if (item.Kind != SlotKind.Share)
+      if (itemSlot.KindSlotKind != SlotKind.Share)
       {
-        lines.Add($"clone.{field} = {CopyExpression(item, $"source.{field}")};");
+        lines.Add($"clone.{field} = {CopyExpression(itemSlot, $"source.{field}")};");
       }
     }
 
     if (lines.Count == 1)
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       return;
     }
 
     lines.Add("return clone;");
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements = lines;
   }
 
-  private static void ClassifyStringBuilder(Slot slot, INamedTypeSymbol type)
+  private static void ClassifyStringBuilder(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    string name = type.ToDisplayString(Format);
-    slot.Kind = SlotKind.Clone;
+    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
+    slot.KindSlotKind = SlotKind.Clone;
     slot.Statements =
     [
       $"if (map.TryGet(source, out {name}? existing))",

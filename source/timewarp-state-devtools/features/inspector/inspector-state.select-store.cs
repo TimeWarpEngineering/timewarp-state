@@ -14,28 +14,22 @@ namespace TimeWarp.State.DevTools.Features.Inspector;
 
 partial class InspectorState
 {
-  /// <summary>Sets <see cref="InspectorState.SelectedStoreId"/>.</summary>
   public static class SelectStoreActionSet
   {
-    /// <summary>The select-store action.</summary>
     public sealed class Action : IAction
     {
-      /// <summary>Creates the action.</summary>
       public Action(string storeId)
       {
         StoreId = storeId ?? "";
       }
 
-      /// <summary>Store id to pin, or empty for the untagged bucket.</summary>
       public string StoreId { get; }
     }
 
-    /// <summary>Writes the pinned store onto <see cref="InspectorState"/>.</summary>
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
     {
       private InspectorState InspectorState => Store.GetState<InspectorState>();
 
-      /// <inheritdoc />
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         InspectorState.SelectedStoreId = action.StoreId;

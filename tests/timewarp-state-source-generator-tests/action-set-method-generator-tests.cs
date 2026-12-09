@@ -10,6 +10,17 @@
 // the generated signature text and that the output compiles (or, for TWSG003, that nothing is emitted). The shapes
 // that compiled before (explicit constructor, init-only property) pin their old signature, which is the non-breaking
 // rule. Sources share one State<T> prelude so each test reads as the Action shape alone.
+
+// The test app's IncrementCountActionSet shape. A plain init property is not a parameter: adding one would change
+// the signature of a method that compiles today.
+// Before task 141 this emitted Add(CancellationToken?) and `new Action()`: CS7036.
+// Review round 1, M2: before task 141 the first explicit constructor defined the method, and it compiled.
+// A record Action got no method before task 141, so the positional parameter list is the natural signature.
+// Required members go before optional constructor parameters; the constructor still gets its arguments in order.
+// A public method would be CS0051; internal is the only form that compiles.
+// The test app's ApplicationState.FiveSecondTask shape: a record Action got no method before task 141, so the
+// app wrote one. Emitting another would be CS0111 (same signature) or CS0121 (a near overload).
+// Before task 141 this emitted `partial class Docs`: CS0260, CS0708 and CS0119.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -39,17 +50,17 @@ internal static class ActionSetSources
 
   public static (string Text, ImmutableArray<Diagnostic> Diagnostics, Compilation Output) Run(string source)
   {
-    (GeneratorDriver driver, Compilation output, _) =
+    (GeneratorDriver generatorDriver, Compilation compilation, _) =
       GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source), new TimeWarpStateGenerator());
-    GeneratorRunResult result = driver.GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
     string text = string.Join
     (
       "\n",
-      result.GeneratedSources
+      generatorRunResult.GeneratedSources
         .Where(generated => generated.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal))
         .Select(generated => generated.SourceText.ToString())
     );
-    return (text, [.. result.Diagnostics.Where(diagnostic => diagnostic.Id != StateGeneratorDiagnostics.CloneUnsupportedId)], output);
+    return (text, [.. generatorRunResult.Diagnostics.Where(diagnostic => diagnostic.Id != StateGeneratorDiagnostics.CloneUnsupportedId)], compilation);
   }
 }
 
@@ -57,7 +68,7 @@ public class Should_Keep_Existing_Signatures
 {
   public static void Given_Explicit_Constructor_With_Default()
   {
-    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class AddActionSet
         {
@@ -72,14 +83,12 @@ public class Should_Keep_Existing_Signatures
     text.ShouldContain("public async Task Add(int amount = 1, CancellationToken? externalCancellationToken = null)");
     text.ShouldContain("new AddActionSet.Action(amount),");
     diagnostics.ShouldBeEmpty();
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Init_Only_Property_And_No_Constructor()
   {
-    // The test app's IncrementCountActionSet shape. A plain init property is not a parameter: adding one would change
-    // the signature of a method that compiles today.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class IncrementCountActionSet
         {
@@ -92,7 +101,7 @@ public class Should_Keep_Existing_Signatures
 
     text.ShouldContain("public async Task IncrementCount(CancellationToken? externalCancellationToken = null)");
     text.ShouldContain("new IncrementCountActionSet.Action(),");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Generated_Code_Without_SG002()
@@ -113,7 +122,7 @@ public class Should_Read_Primary_Constructors
 {
   public static void Given_Positional_Record()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class AddActionSet
         {
@@ -123,13 +132,12 @@ public class Should_Read_Primary_Constructors
 
     text.ShouldContain("public async Task Add(int Amount, bool Animate = false, CancellationToken? externalCancellationToken = null)");
     text.ShouldContain("new AddActionSet.Action(Amount, Animate),");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Class_Primary_Constructor()
   {
-    // Before task 141 this emitted Add(CancellationToken?) and `new Action()`: CS7036.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class AddActionSet
         {
@@ -141,12 +149,12 @@ public class Should_Read_Primary_Constructors
       """));
 
     text.ShouldContain("public async Task Add(int amount, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Record_Struct()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class MoveActionSet
         {
@@ -155,13 +163,12 @@ public class Should_Read_Primary_Constructors
       """));
 
     text.ShouldContain("public async Task Move(int X, int Y, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Class_With_Primary_And_Explicit_Constructors_Keeps_The_Explicit_Signature()
   {
-    // Review round 1, M2: before task 141 the first explicit constructor defined the method, and it compiled.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class SetActionSet
         {
@@ -175,13 +182,12 @@ public class Should_Read_Primary_Constructors
       """));
 
     text.ShouldContain("public async Task Set(string name, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Record_With_Primary_And_Explicit_Constructors_Prefers_Primary()
   {
-    // A record Action got no method before task 141, so the positional parameter list is the natural signature.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class SetActionSet
         {
@@ -193,12 +199,12 @@ public class Should_Read_Primary_Constructors
       """));
 
     text.ShouldContain("public async Task Set(string Name, int Count, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Partial_Action_Across_Declarations_Emits_One_Method()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static partial class RenameActionSet
         {
@@ -217,7 +223,7 @@ public class Should_Read_Primary_Constructors
 
     text.Split("public async Task Rename(").Length.ShouldBe(2);
     text.ShouldContain("Rename(string name, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -225,7 +231,7 @@ public class Should_Turn_Required_Members_Into_Parameters
 {
   public static void Given_Required_Init_Properties()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class RenameActionSet
         {
@@ -239,13 +245,12 @@ public class Should_Turn_Required_Members_Into_Parameters
 
     text.ShouldContain("public async Task Rename(string name, int version, CancellationToken? externalCancellationToken = null)");
     text.ShouldContain("new RenameActionSet.Action() { Name = name, Version = version },");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Required_Member_And_Optional_Constructor_Parameter()
   {
-    // Required members go before optional constructor parameters; the constructor still gets its arguments in order.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class SaveActionSet
         {
@@ -258,12 +263,12 @@ public class Should_Turn_Required_Members_Into_Parameters
 
     text.ShouldContain("public async Task Save(string Id, string reason, bool Force = false, CancellationToken? externalCancellationToken = null)");
     text.ShouldContain("new SaveActionSet.Action(Id, Force) { Reason = reason },");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_SetsRequiredMembers_Constructor_Skips_Required_Members()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class NameActionSet
         {
@@ -277,7 +282,7 @@ public class Should_Turn_Required_Members_Into_Parameters
       """));
 
     text.ShouldContain("public async Task Name(string name, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -315,20 +320,19 @@ public class Should_Merge_With_Any_State_Shape
       }
       """;
 
-    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation output) = ActionSetSources.Run(Source);
+    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(Source);
 
     diagnostics.ShouldBeEmpty();
     text.ShouldNotContain("namespace Global");
     text.ShouldContain("namespace Outer.Inner;");
     text.ShouldContain("partial class Feature");
     text.ShouldContain("partial class ListState<TItem>");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Internal_Parameter_Type_On_Public_State_Emits_Internal_Method()
   {
-    // A public method would be CS0051; internal is the only form that compiles.
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         internal sealed record Secret(string Value);
 
@@ -339,12 +343,12 @@ public class Should_Merge_With_Any_State_Shape
       """));
 
     text.ShouldContain("internal async Task Reveal(global::App.CounterState.Secret Secret, CancellationToken? externalCancellationToken = null)");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Default_Naming_A_Constant_Inside_The_Action()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public enum Mode { Slow, Fast }
 
@@ -359,7 +363,7 @@ public class Should_Merge_With_Any_State_Shape
       """));
 
     text.ShouldContain("Run(int times = 3, global::App.CounterState.Mode mode = (global::App.CounterState.Mode)(1), decimal rate = 1.5m,");
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }
 
@@ -367,9 +371,7 @@ public class Should_Stay_Silent_Outside_States
 {
   public static void Given_Record_Action_With_A_Hand_Written_Method()
   {
-    // The test app's ApplicationState.FiveSecondTask shape: a record Action got no method before task 141, so the
-    // app wrote one. Emitting another would be CS0111 (same signature) or CS0121 (a near overload).
-    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class WaitActionSet
         {
@@ -382,12 +384,12 @@ public class Should_Stay_Silent_Outside_States
 
     text.ShouldBeEmpty();
     diagnostics.ShouldBeEmpty();
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_Class_Action_With_An_Identical_Hand_Written_Method()
   {
-    (string text, _, Compilation output) = ActionSetSources.Run(ActionSetSources.State(
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
       """
         public static class PingActionSet
         {
@@ -399,12 +401,11 @@ public class Should_Stay_Silent_Outside_States
       """));
 
     text.ShouldBeEmpty();
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 
   public static void Given_ActionSet_In_A_Static_Docs_Class()
   {
-    // Before task 141 this emitted `partial class Docs`: CS0260, CS0708 and CS0119.
     const string Source =
       """
       namespace App;
@@ -420,10 +421,10 @@ public class Should_Stay_Silent_Outside_States
       }
       """;
 
-    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation output) = ActionSetSources.Run(Source);
+    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(Source);
 
     text.ShouldBeEmpty();
     diagnostics.ShouldBeEmpty();
-    GeneratorTestHost.ShouldCompile(output);
+    GeneratorTestHost.ShouldCompile(compilation);
   }
 }

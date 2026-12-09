@@ -12,14 +12,14 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal sealed partial class StateClonePlanner
 {
-  private static readonly SymbolDisplayFormat Format = SymbolDisplayFormat.FullyQualifiedFormat;
+  private static readonly SymbolDisplayFormat FormatSymbolDisplayFormat = SymbolDisplayFormat.FullyQualifiedFormat;
   private const string UnsafeAccessor = "global::System.Runtime.CompilerServices.UnsafeAccessor";
   private const string UnsafeAccessorKind = "global::System.Runtime.CompilerServices.UnsafeAccessorKind";
   private const string GenericList = "global::System.Collections.Generic.List";
   private const string GenericDictionary = "global::System.Collections.Generic.Dictionary";
 
   private readonly Compilation Compilation;
-  private readonly StateCloneTypeCatalog Catalog;
+  private readonly StateCloneTypeCatalog CatalogStateCloneTypeCatalog;
   private readonly Dictionary<ITypeSymbol, Slot> Slots = new(SymbolEqualityComparer.Default);
   private readonly Dictionary<INamedTypeSymbol, Holder> Holders = new(SymbolEqualityComparer.Default);
   private readonly Dictionary<INamedTypeSymbol, string?> MetadataProblems = new(SymbolEqualityComparer.Default);
@@ -34,41 +34,41 @@ internal sealed partial class StateClonePlanner
   private readonly Dictionary<INamedTypeSymbol, (List<INamedTypeSymbol> Implementations, List<INamedTypeSymbol> Derived)> ClosedSubtypeCache =
     new(SymbolEqualityComparer.Default);
   private readonly Dictionary<IAssemblySymbol, List<IAssemblySymbol>> AssembliesReferencing = new(SymbolEqualityComparer.Default);
-  private readonly INamedTypeSymbol? StateType;
+  private readonly INamedTypeSymbol? NamedTypeSymbol;
   private Compilation? FullCompilation;
-  private CancellationToken PlanningCancellation;
+  private CancellationToken PlanningCancellationCancellationToken;
   private int? JsonIgnoreAlways;
   private bool JsonIgnoreAlwaysResolved;
 
   public StateClonePlanner(Compilation compilation)
   {
     Compilation = compilation;
-    Catalog = new StateCloneTypeCatalog(compilation);
-    StateType = Catalog.StateType;
+    CatalogStateCloneTypeCatalog = new StateCloneTypeCatalog(compilation);
+    NamedTypeSymbol = CatalogStateCloneTypeCatalog.NamedTypeSymbol;
   }
 
   internal string? Plan(List<Diagnostic> diagnostics, CancellationToken cancellationToken)
   {
-    PlanningCancellation = cancellationToken;
-    PlanningCancellation.ThrowIfCancellationRequested();
-    if (StateType is null)
+    PlanningCancellationCancellationToken = cancellationToken;
+    PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
+    if (NamedTypeSymbol is null)
     {
       return null;
     }
 
     CollectTypes(Compilation.Assembly.GlobalNamespace, SourceTypes);
-    foreach (INamedTypeSymbol type in SourceTypes)
+    foreach (INamedTypeSymbol namedTypeSymbol in SourceTypes)
     {
-      PlanningCancellation.ThrowIfCancellationRequested();
-      Consider(type);
+      PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
+      Consider(namedTypeSymbol);
     }
 
     CollectClosedGenerateCloneTypes();
     CollectClosedICloneableStates();
-    PlanningCancellation.ThrowIfCancellationRequested();
+    PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
     PropagateErrors();
     Report(diagnostics);
-    PlanningCancellation.ThrowIfCancellationRequested();
+    PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
     MaterializeDispatches();
     return Emit();
   }

@@ -16,11 +16,11 @@ public partial class TimeWarpStateComponent
   [Inject] private TimeWarpStateOptions TimeWarpStateOptions { get; set; } = null!;
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "CaptureRenderCaller is a diagnostic opt-in. The frame names the app method that called ShouldRender, SetParametersAsync, or StateHasChanged.")]
-  private static string FormatRenderCaller(StackFrame? frame)
+  private static string FormatRenderCaller(StackFrame? stackFrame)
   {
-    MethodBase? method = frame?.GetMethod();
-    string className = method?.DeclaringType?.Name ?? "Unknown";
-    string methodName = method?.Name ?? "Unknown";
+    MethodBase? methodBase = stackFrame?.GetMethod();
+    string className = methodBase?.DeclaringType?.Name ?? "Unknown";
+    string methodName = methodBase?.Name ?? "Unknown";
     return $"{className}.{methodName}";
   }
 }

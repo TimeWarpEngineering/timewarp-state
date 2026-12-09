@@ -19,9 +19,6 @@ public sealed partial class ThemeState : State<ThemeState>
   
   public override void Initialize() => CurrentTheme = Theme.System;
   
-  /// <summary>
-  /// Represents the different themes that the app can have.
-  /// </summary>
   public enum Theme
   {
     Light,

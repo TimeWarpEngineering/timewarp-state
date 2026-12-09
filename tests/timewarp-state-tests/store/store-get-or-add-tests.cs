@@ -33,35 +33,35 @@ public class Should_
 
     Should.NotThrow(() => Task.WaitAll(tasks));
 
-    TestState canonical = tasks[0].Result;
-    canonical.InitializedFlag.ShouldBe(1);
+    TestState testState = tasks[0].Result;
+    testState.InitializedFlag.ShouldBe(1);
     for (int i = 0; i < participantCount; i++)
     {
-      tasks[i].Result.ShouldBeSameAs(canonical);
+      tasks[i].Result.ShouldBeSameAs(testState);
       tasks[i].Result.InitializedFlag.ShouldBe(1);
     }
 
     harness.InitializeCounter.Value.ShouldBe(1);
-    harness.Publisher.Publications.Count.ShouldBe(1);
-    StateInitializedNotification notification =
-      harness.Publisher.Publications[0].Notification.ShouldBeOfType<StateInitializedNotification>();
-    notification.StateType.ShouldBe(typeof(TestState));
+    harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(1);
+    StateInitializedNotification stateInitializedNotification =
+      harness.PublisherRecordingPublisher.Publications[0].Notification.ShouldBeOfType<StateInitializedNotification>();
+    stateInitializedNotification.StateType.ShouldBe(typeof(TestState));
   }
 
   public void Reset_Drops_The_Initialization_Task_And_Cancels_The_Removed_State()
   {
     Harness harness = CreateHarness();
-    TestState original = harness.Store.GetState<TestState>();
+    TestState testState = harness.Store.GetState<TestState>();
     Task? firstInitialization = harness.Store.FindInitializationTask(typeof(TestState));
     firstInitialization.ShouldNotBeNull();
 
     harness.Store.Reset();
 
     harness.Store.FindInitializationTask(typeof(TestState)).ShouldBeNull();
-    original.WasCancelled.ShouldBeTrue();
+    testState.WasCancelled.ShouldBeTrue();
 
-    TestState next = harness.Store.GetState<TestState>();
-    next.ShouldNotBeSameAs(original);
+    TestState nextTestState = harness.Store.GetState<TestState>();
+    nextTestState.ShouldNotBeSameAs(testState);
     Task? secondInitialization = harness.Store.FindInitializationTask(typeof(TestState));
     secondInitialization.ShouldNotBeNull();
     secondInitialization.ShouldNotBeSameAs(firstInitialization);
@@ -70,31 +70,31 @@ public class Should_
   public void GetState_After_Reset_Creates_New_Instance_And_Initializes_Again()
   {
     Harness harness = CreateHarness();
-    TestState original = harness.Store.GetState<TestState>();
+    TestState testState = harness.Store.GetState<TestState>();
     harness.InitializeCounter.Value.ShouldBe(1);
 
     harness.Store.Reset();
-    TestState next = harness.Store.GetState<TestState>();
+    TestState nextTestState = harness.Store.GetState<TestState>();
 
-    next.ShouldNotBeSameAs(original);
-    next.Guid.ShouldNotBe(original.Guid);
+    nextTestState.ShouldNotBeSameAs(testState);
+    nextTestState.Guid.ShouldNotBe(testState.Guid);
     harness.InitializeCounter.Value.ShouldBe(2);
-    harness.Publisher.Publications.Count.ShouldBe(2);
+    harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(2);
   }
 
   public void GetState_After_RemoveState_Creates_New_Instance_And_Initializes_Again()
   {
     Harness harness = CreateHarness();
-    TestState original = harness.Store.GetState<TestState>();
+    TestState testState = harness.Store.GetState<TestState>();
     harness.InitializeCounter.Value.ShouldBe(1);
 
     harness.Store.RemoveState<TestState>();
-    TestState next = harness.Store.GetState<TestState>();
+    TestState nextTestState = harness.Store.GetState<TestState>();
 
-    next.ShouldNotBeSameAs(original);
-    next.Guid.ShouldNotBe(original.Guid);
+    nextTestState.ShouldNotBeSameAs(testState);
+    nextTestState.Guid.ShouldNotBe(testState.Guid);
     harness.InitializeCounter.Value.ShouldBe(2);
-    harness.Publisher.Publications.Count.ShouldBe(2);
+    harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(2);
   }
 
   private static Harness CreateHarness()
@@ -117,7 +117,7 @@ public class Should_
     return new Harness
     {
       Store = store,
-      Publisher = recordingPublisher,
+      PublisherRecordingPublisher = recordingPublisher,
       InitializeCounter = initializeCounter
     };
   }
@@ -125,7 +125,7 @@ public class Should_
   private sealed class Harness
   {
     public required Store Store { get; init; }
-    public required RecordingPublisher Publisher { get; init; }
+    public required RecordingPublisher PublisherRecordingPublisher { get; init; }
     public required InitializeCounter InitializeCounter { get; init; }
   }
 

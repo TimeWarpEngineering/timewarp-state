@@ -6,6 +6,22 @@
 // TestStore holds the current and previous state and is put into the component by reflection. Each test sets three
 // states: the first re-renders (no previous state), a change to the selected property re-renders, a change to another
 // property does not.
+
+// Arrange
+// Act and Assert
+// Use reflection to set the private Store property
+// Make three states to test with
+// Previous state will be null
+// Act
+// Assert
+// Because PreviousState is null
+// Because the property we are watching has changed
+// Because the state has not changed
+// IsActive should be the same
+// IsActive should have changed
+// Test setup code below
+// properties below are not used by the tests
+// Members below are not used by the tests
 #endregion
 
 namespace RegisterRenderTrigger;
@@ -14,217 +30,206 @@ public class Should_
 {
   public static void RegisterRenderTrigger_NullPropertySelector_ThrowsArgumentNullException()
   {
-    // Arrange
-    TestComponent sut = new();
-    Expression<Func<IState, object?>> propertySelector = null!;
+    TestComponent testComponent = new();
+    Expression<Func<IState, object?>> expression = null!;
 
-    // Act and Assert
-    Should.Throw<ArgumentNullException>(() => sut.RegisterRenderTrigger(propertySelector));
+    Should.Throw<ArgumentNullException>(() => testComponent.RegisterRenderTrigger(expression));
   }
 
   public static void Register_RenderTrigger_With_StringProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { StringProperty = "Initial" };
-    TestState state1 = new() { StringProperty = "Changed" };
-    TestState state2 = new() { StringProperty = "Changed", AnotherProperty = "Changed" };
+    TestState testState = new() { StringProperty = "Initial" };
+    TestState state1TestState = new() { StringProperty = "Changed" };
+    TestState state2TestState = new() { StringProperty = "Changed", AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.StringProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.StringProperty;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
   public static void Register_RenderTrigger_With_NullableString_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    // Use reflection to set the private Store property
-    store.SetComponentStore(sut);
-    // Make three states to test with
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { NullableStringProperty = "Initial" };
-    TestState state1 = new() { NullableStringProperty = "Changed" };
-    TestState state2 = new() { NullableStringProperty = "Changed", AnotherProperty = "Changed some other property" };
+    TestState testState = new() { NullableStringProperty = "Initial" };
+    TestState state1TestState = new() { NullableStringProperty = "Changed" };
+    TestState state2TestState = new() { NullableStringProperty = "Changed", AnotherProperty = "Changed some other property" };
     
-    store.SetState(state0); // Previous state will be null
-    Expression<Func<TestState, object?>> propertySelector = t => t.NullableStringProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.NullableStringProperty;
 
-    // Act
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    // Assert
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue(); // Because PreviousState is null
-    store.SetState(state1); 
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue(); // Because the property we are watching has changed
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse(); // Because the state has not changed
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState); 
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
   
   public static void Register_RenderTrigger_With_IntProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { IntProperty = 0 };
-    TestState state1 = new() { IntProperty = 1 };
-    TestState state2 = new() { IntProperty = 1, AnotherProperty = "Changed" };
+    TestState testState = new() { IntProperty = 0 };
+    TestState state1TestState = new() { IntProperty = 1 };
+    TestState state2TestState = new() { IntProperty = 1, AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.IntProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.IntProperty;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
   public static void Register_RenderTrigger_With_NullableIntProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { NullableIntProperty = null };
-    TestState state1 = new() { NullableIntProperty = 1 };
-    TestState state2 = new() { NullableIntProperty = 1, AnotherProperty = "Changed" };
+    TestState testState = new() { NullableIntProperty = null };
+    TestState state1TestState = new() { NullableIntProperty = 1 };
+    TestState state2TestState = new() { NullableIntProperty = 1, AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.NullableIntProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.NullableIntProperty;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
   public static void Register_RenderTrigger_With_Derived_Bool_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    // Use reflection to set the private Store property
-    store.SetComponentStore(sut);
-    // Make three states to test with
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { IntProperty = 0 };
-    TestState state1 = new() { IntProperty = 0 };
-    TestState state2 = new() { IntProperty = 1 };
-    TestState state3 = new() { IntProperty = 1 };
+    TestState testState = new() { IntProperty = 0 };
+    TestState state1TestState = new() { IntProperty = 0 };
+    TestState state2TestState = new() { IntProperty = 1 };
+    TestState state3TestState = new() { IntProperty = 1 };
     
-    Expression<Func<TestState, object?>> propertySelector = t => t.DerivedBoolProperty;
+    Expression<Func<TestState, object?>> expression = t => t.DerivedBoolProperty;
 
-    // Act
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    // Assert
-    store.SetState(state0); // Previous state will be null
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue(); // Because PreviousState is null
-    store.SetState(state1); 
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse(); // IsActive should be the same
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue(); // IsActive should have changed
-    store.SetState(state3);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse(); // IsActive should be the same
+    testStore.SetState(testState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState); 
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state3TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
   
   public static void Register_RenderTrigger_With_NullableReferenceProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { NullableReferenceProperty = null };
-    TestState state1 = new() { NullableReferenceProperty = new TestThing() };
-    TestState state2 = new() { NullableReferenceProperty = state1.NullableReferenceProperty, AnotherProperty = "Changed" };
+    TestState testState = new() { NullableReferencePropertyTestThing = null };
+    TestState state1TestState = new() { NullableReferencePropertyTestThing = new TestThing() };
+    TestState state2TestState = new() { NullableReferencePropertyTestThing = state1TestState.NullableReferencePropertyTestThing, AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.NullableReferenceProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.NullableReferencePropertyTestThing;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
   public static void Register_RenderTrigger_With_ReferenceProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { ReferenceProperty = new TestThing() };
-    TestState state1 = new() { ReferenceProperty = new TestThing() };
-    TestState state2 = new() { ReferenceProperty = state1.ReferenceProperty, AnotherProperty = "Changed" };
+    TestState testState = new() { ReferencePropertyTestThing = new TestThing() };
+    TestState state1TestState = new() { ReferencePropertyTestThing = new TestThing() };
+    TestState state2TestState = new() { ReferencePropertyTestThing = state1TestState.ReferencePropertyTestThing, AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.ReferenceProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.ReferencePropertyTestThing;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
   public static void Register_RenderTrigger_With_NullableReferenceProperty_NestedProperty_PropertySelector()
   {
-    TestComponent sut = new();
-    TestStore store = new();
+    TestComponent testComponent = new();
+    TestStore testStore = new();
     
-    store.SetComponentStore(sut);
+    testStore.SetComponentStore(testComponent);
     
-    TestState state0 = new() { NullableReferenceProperty = new TestThing { NullableStringProperty = "Initial" } };
-    TestState state1 = new() { NullableReferenceProperty = new TestThing { NullableStringProperty = "Changed" } };
-    TestState state2 = new() { NullableReferenceProperty = state1.NullableReferenceProperty, AnotherProperty = "Changed" };
+    TestState testState = new() { NullableReferencePropertyTestThing = new TestThing { NullableStringProperty = "Initial" } };
+    TestState state1TestState = new() { NullableReferencePropertyTestThing = new TestThing { NullableStringProperty = "Changed" } };
+    TestState state2TestState = new() { NullableReferencePropertyTestThing = state1TestState.NullableReferencePropertyTestThing, AnotherProperty = "Changed" };
     
-    store.SetState(state0);
-    Expression<Func<TestState, object?>> propertySelector = t => t.NullableReferenceProperty!.NullableStringProperty;
+    testStore.SetState(testState);
+    Expression<Func<TestState, object?>> expression = t => t.NullableReferencePropertyTestThing!.NullableStringProperty;
 
-    sut.RegisterRenderTrigger(propertySelector);
+    testComponent.RegisterRenderTrigger(expression);
 
-    sut.ShouldNotBeNull();
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state1);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeTrue();
-    store.SetState(state2);
-    sut.ShouldReRender(typeof(TestState)).ShouldBeFalse();
+    testComponent.ShouldNotBeNull();
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state1TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeTrue();
+    testStore.SetState(state2TestState);
+    testComponent.ShouldReRender(typeof(TestState)).ShouldBeFalse();
   }
 
-  // Test setup code below
   private class TestState:IState
   {
     public string StringProperty { get; set; } = null!;
@@ -234,11 +239,10 @@ public class Should_
     public string? AnotherProperty { get; set; }
     
     public bool DerivedBoolProperty => IntProperty > 0;
-    public TestThing? NullableReferenceProperty { get; set; }
-    public TestThing ReferenceProperty { get; set; } = null!;
+    public TestThing? NullableReferencePropertyTestThing { get; set; }
+    public TestThing ReferencePropertyTestThing { get; set; } = null!;
 
 
-    // properties below are not used by the tests
     public ISender<ClientPipeline> Sender { get; set; } = null!;
     public Guid Guid { get; } = Guid.Empty; 
     public void Initialize() => throw new NotImplementedException();
@@ -258,9 +262,9 @@ public class Should_
 [NotTest]
 public class TestComponent : TimeWarpStateComponent
 {
-  public new void RegisterRenderTrigger<TState>(Expression<Func<TState, object?>> propertySelector) where TState : IState
+  public new void RegisterRenderTrigger<TState>(Expression<Func<TState, object?>> expression) where TState : IState
   {
-    base.RegisterRenderTrigger(propertySelector);
+    base.RegisterRenderTrigger(expression);
   }
 }
 
@@ -279,13 +283,12 @@ public class TestStore : IStore
   }
   public TState? GetPreviousState<TState>() where TState : IState => (TState?)PreviousState;
   
-  public void SetComponentStore(TimeWarpStateComponent component)
+  public void SetComponentStore(TimeWarpStateComponent timeWarpStateComponent)
   {
-    PropertyInfo? storeProperty = typeof(TimeWarpStateComponent).GetProperty("Store", BindingFlags.NonPublic | BindingFlags.Instance);
-    storeProperty?.SetValue(component, this);
+    PropertyInfo? propertyInfo = typeof(TimeWarpStateComponent).GetProperty("Store", BindingFlags.NonPublic | BindingFlags.Instance);
+    propertyInfo?.SetValue(timeWarpStateComponent, this);
   }
   
-  // Members below are not used by the tests
   public Guid Guid { get; } = Guid.Empty;
   public void Reset() => throw new NotImplementedException();
   public Task WaitForInitializationAsync<TState>() where TState : IState => Task.CompletedTask;

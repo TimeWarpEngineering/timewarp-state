@@ -8,12 +8,11 @@
 // Render suppression is [SuppressRender] (task 067). Start/Complete processing must still
 // re-render ActionTracking UI; user actions may also want to skip render.
 // StateTransaction, initialization, and persistence still run for internals.
+
+// Marks an action the pipeline originates for its own bookkeeping.
+// Cross-cutting behaviors skip these so they do not recurse or treat infrastructure as user work.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Marks an action the pipeline originates for its own bookkeeping.
-/// Cross-cutting behaviors skip these so they do not recurse or treat infrastructure as user work.
-/// </summary>
 public interface IInternalAction : IAction;

@@ -26,13 +26,13 @@ internal sealed class PrePipelineNotificationRequestPreProcessor<TMessage, TResp
 
   public async ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
   {
-    var notification = new PrePipelineNotification
+    var prePipelineNotification = new PrePipelineNotification
     {
       Request = message
     };
 
     Logger.LogDebug(nameof(PrePipelineNotificationRequestPreProcessor<TMessage, TResponse>));
-    await Publisher.Publish(notification, cancellationToken);
+    await Publisher.Publish(prePipelineNotification, cancellationToken);
     return await next(message, cancellationToken);
   }
 }

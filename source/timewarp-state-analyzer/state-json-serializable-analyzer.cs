@@ -16,6 +16,8 @@
 // project count; a context in another project cannot be seen and is out of scope.
 // Abstract and open generic states are skipped: neither can be listed with typeof(X).
 // The State<T> check goes through StateSymbolFacts, the same linked source the other analyzers use.
+
+// Diagnostic property: "true" when the project declares at least one JsonSerializerContext.
 #endregion
 
 namespace TimeWarp.State.Analyzer;
@@ -25,7 +27,6 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWS0013";
 
-  /// <summary>Diagnostic property: "true" when the project declares at least one JsonSerializerContext.</summary>
   public const string HasContextPropertyKey = "HasJsonSerializerContext";
 
   public const string JsonSerializerContextMetadataName = "System.Text.Json.Serialization.JsonSerializerContext";
@@ -36,26 +37,26 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
   private const string PersistenceReason = "persistence";
   private const string TelemetryReason = "telemetry snapshots";
 
-  private static readonly LocalizableString Title = "State needs a [JsonSerializable] entry in a JsonSerializerContext";
-  private static readonly LocalizableString MessageFormat = "The state '{0}' is serialized by {1} but no JsonSerializerContext in this project lists it; add [JsonSerializable(typeof({0}))]";
-  private static readonly LocalizableString Description =
+  private static readonly LocalizableString TitleLocalizableString = "State needs a [JsonSerializable] entry in a JsonSerializerContext";
+  private static readonly LocalizableString MessageFormatLocalizableString = "The state '{0}' is serialized by {1} but no JsonSerializerContext in this project lists it; add [JsonSerializable(typeof({0}))]";
+  private static readonly LocalizableString DescriptionLocalizableString =
     "Persistence and telemetry snapshots read JsonTypeInfo from TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver. " +
     "Telemetry silently skips a state with no type info, and persistence needs it under trimming and AOT. " +
     "List the state on a JsonSerializerContext and set that context as the TypeInfoResolver.";
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor Rule = new
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor = new
   (
     DiagnosticId,
-    Title,
-    MessageFormat,
+    TitleLocalizableString,
+    MessageFormatLocalizableString,
     Category,
     DiagnosticSeverity.Warning,
     isEnabledByDefault: true,
-    description: Description
+    description: DescriptionLocalizableString
   );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get { return ImmutableArray.Create(Rule); } }
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get { return ImmutableArray.Create(RuleDiagnosticDescriptor); } }
 
   public override void Initialize(AnalysisContext context)
   {
@@ -65,24 +66,24 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
     context.RegisterCompilationStartAction(static compilationStartContext =>
     {
       Compilation compilation = compilationStartContext.Compilation;
-      INamedTypeSymbol? timeWarpState = StateSymbolFacts.GetTimeWarpStateType(compilation);
-      INamedTypeSymbol? jsonSerializerContext = compilation.GetTypeByMetadataName(JsonSerializerContextMetadataName);
-      INamedTypeSymbol? jsonSerializableAttribute = compilation.GetTypeByMetadataName(JsonSerializableAttributeMetadataName);
-      if (timeWarpState is null || jsonSerializerContext is null || jsonSerializableAttribute is null)
+      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilation);
+      INamedTypeSymbol? jsonSerializerContextNamedTypeSymbol = compilation.GetTypeByMetadataName(JsonSerializerContextMetadataName);
+      INamedTypeSymbol? jsonSerializableAttributeNamedTypeSymbol = compilation.GetTypeByMetadataName(JsonSerializableAttributeMetadataName);
+      if (namedTypeSymbol is null || jsonSerializerContextNamedTypeSymbol is null || jsonSerializableAttributeNamedTypeSymbol is null)
         return;
 
-      INamedTypeSymbol? persistentStateAttribute = compilation.GetTypeByMetadataName(PersistentStateAttributeMetadataName);
+      INamedTypeSymbol? persistentStateAttributeNamedTypeSymbol = compilation.GetTypeByMetadataName(PersistentStateAttributeMetadataName);
       bool telemetryReferenced = compilation.GetTypeByMetadataName(TelemetryOptionsMetadataName) is not null;
 
-      Lazy<ContextIndex> contextIndex = new
+      Lazy<ContextIndex> lazy = new
       (
-        () => ContextIndex.Build(compilation.Assembly.GlobalNamespace, jsonSerializerContext, jsonSerializableAttribute),
+        () => ContextIndex.Build(compilation.Assembly.GlobalNamespace, jsonSerializerContextNamedTypeSymbol, jsonSerializableAttributeNamedTypeSymbol),
         isThreadSafe: true
       );
 
       compilationStartContext.RegisterSymbolAction
       (
-        symbolContext => AnalyzeSymbol(symbolContext, timeWarpState, persistentStateAttribute, telemetryReferenced, contextIndex),
+        symbolContext => AnalyzeSymbol(symbolContext, namedTypeSymbol, persistentStateAttributeNamedTypeSymbol, telemetryReferenced, lazy),
         SymbolKind.NamedType
       );
     });
@@ -90,30 +91,30 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
 
   private static void AnalyzeSymbol
   (
-    SymbolAnalysisContext context,
-    INamedTypeSymbol timeWarpState,
-    INamedTypeSymbol? persistentStateAttribute,
+    SymbolAnalysisContext symbolAnalysisContext,
+    INamedTypeSymbol namedTypeSymbol,
+    INamedTypeSymbol? persistentStateAttributeNamedTypeSymbol,
     bool telemetryReferenced,
-    Lazy<ContextIndex> contextIndex
+    Lazy<ContextIndex> lazy
   )
   {
-    INamedTypeSymbol state = (INamedTypeSymbol)context.Symbol;
+    INamedTypeSymbol stateNamedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
-    if (state.TypeKind != TypeKind.Class || state.IsAbstract || state.IsUnboundGenericType || state.TypeParameters.Length > 0)
+    if (stateNamedTypeSymbol.TypeKind != TypeKind.Class || stateNamedTypeSymbol.IsAbstract || stateNamedTypeSymbol.IsUnboundGenericType || stateNamedTypeSymbol.TypeParameters.Length > 0)
       return;
 
-    if (!StateSymbolFacts.InheritsFromTimeWarpState(state.BaseType, timeWarpState))
+    if (!StateSymbolFacts.InheritsFromTimeWarpState(stateNamedTypeSymbol.BaseType, namedTypeSymbol))
       return;
 
-    bool persistent = persistentStateAttribute is not null && HasAttribute(state, persistentStateAttribute);
+    bool persistent = persistentStateAttributeNamedTypeSymbol is not null && HasAttribute(stateNamedTypeSymbol, persistentStateAttributeNamedTypeSymbol);
     if (!persistent && !telemetryReferenced)
       return;
 
-    ContextIndex index = contextIndex.Value;
-    if (index.ListedTypes.Contains(state))
+    ContextIndex contextIndex = lazy.Value;
+    if (contextIndex.ListedTypes.Contains(stateNamedTypeSymbol))
       return;
 
-    bool persistenceReason = persistent && index.HasContext;
+    bool persistenceReason = persistent && contextIndex.HasContext;
     if (!persistenceReason && !telemetryReferenced)
       return;
 
@@ -122,17 +123,14 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
       : persistenceReason ? PersistenceReason : TelemetryReason;
 
     ImmutableDictionary<string, string?> properties = ImmutableDictionary<string, string?>.Empty
-      .Add(HasContextPropertyKey, index.HasContext ? "true" : "false");
+      .Add(HasContextPropertyKey, contextIndex.HasContext ? "true" : "false");
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, state.Locations[0], properties, state.Name, reason));
+    symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, stateNamedTypeSymbol.Locations[0], properties, stateNamedTypeSymbol.Name, reason));
   }
 
-  private static bool HasAttribute(INamedTypeSymbol type, INamedTypeSymbol attributeType) =>
-    type.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeType));
+  private static bool HasAttribute(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol attributeTypeNamedTypeSymbol) =>
+    namedTypeSymbol.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeTypeNamedTypeSymbol));
 
-  /// <summary>
-  /// The JsonSerializerContext types declared in the source assembly and the types they list.
-  /// </summary>
   private sealed class ContextIndex
   {
     public bool HasContext { get; }
@@ -146,38 +144,38 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
 
     public static ContextIndex Build
     (
-      INamespaceSymbol globalNamespace,
-      INamedTypeSymbol jsonSerializerContext,
-      INamedTypeSymbol jsonSerializableAttribute
+      INamespaceSymbol namespaceSymbol,
+      INamedTypeSymbol namedTypeSymbol,
+      INamedTypeSymbol jsonSerializableAttributeNamedTypeSymbol
     )
     {
       bool hasContext = false;
-      ImmutableHashSet<ITypeSymbol>.Builder listedTypes = ImmutableHashSet.CreateBuilder<ITypeSymbol>(SymbolEqualityComparer.Default);
+      ImmutableHashSet<ITypeSymbol>.Builder builder = ImmutableHashSet.CreateBuilder<ITypeSymbol>(SymbolEqualityComparer.Default);
 
-      foreach (INamedTypeSymbol type in GetAllTypes(globalNamespace))
+      foreach (INamedTypeSymbol typeNamedTypeSymbol in GetAllTypes(namespaceSymbol))
       {
-        if (!DerivesFrom(type, jsonSerializerContext))
+        if (!DerivesFrom(typeNamedTypeSymbol, namedTypeSymbol))
           continue;
 
         hasContext = true;
-        foreach (AttributeData attribute in type.GetAttributes())
+        foreach (AttributeData attributeData in typeNamedTypeSymbol.GetAttributes())
         {
-          if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, jsonSerializableAttribute))
+          if (!SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, jsonSerializableAttributeNamedTypeSymbol))
             continue;
 
-          if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is ITypeSymbol listedType)
-            listedTypes.Add(listedType);
+          if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is ITypeSymbol typeSymbol)
+            builder.Add(typeSymbol);
         }
       }
 
-      return new ContextIndex(hasContext, listedTypes.ToImmutable());
+      return new ContextIndex(hasContext, builder.ToImmutable());
     }
 
-    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
+    private static bool DerivesFrom(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol baseTypeNamedTypeSymbol)
     {
-      for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+      for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
       {
-        if (SymbolEqualityComparer.Default.Equals(current, baseType))
+        if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, baseTypeNamedTypeSymbol))
           return true;
       }
 
@@ -186,28 +184,28 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
 
     private static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol namespaceSymbol)
     {
-      foreach (INamespaceOrTypeSymbol member in namespaceSymbol.GetMembers())
+      foreach (INamespaceOrTypeSymbol namespaceOrTypeSymbol in namespaceSymbol.GetMembers())
       {
-        if (member is INamespaceSymbol childNamespace)
+        if (namespaceOrTypeSymbol is INamespaceSymbol childNamespaceNamespaceSymbol)
         {
-          foreach (INamedTypeSymbol type in GetAllTypes(childNamespace))
-            yield return type;
+          foreach (INamedTypeSymbol namedTypeSymbol in GetAllTypes(childNamespaceNamespaceSymbol))
+            yield return namedTypeSymbol;
         }
-        else if (member is INamedTypeSymbol type)
+        else if (namespaceOrTypeSymbol is INamedTypeSymbol typeNamedTypeSymbol)
         {
-          foreach (INamedTypeSymbol nested in GetSelfAndNestedTypes(type))
-            yield return nested;
+          foreach (INamedTypeSymbol nestedNamedTypeSymbol in GetSelfAndNestedTypes(typeNamedTypeSymbol))
+            yield return nestedNamedTypeSymbol;
         }
       }
     }
 
-    private static IEnumerable<INamedTypeSymbol> GetSelfAndNestedTypes(INamedTypeSymbol type)
+    private static IEnumerable<INamedTypeSymbol> GetSelfAndNestedTypes(INamedTypeSymbol namedTypeSymbol)
     {
-      yield return type;
-      foreach (INamedTypeSymbol nestedType in type.GetTypeMembers())
+      yield return namedTypeSymbol;
+      foreach (INamedTypeSymbol nestedTypeNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
       {
-        foreach (INamedTypeSymbol nested in GetSelfAndNestedTypes(nestedType))
-          yield return nested;
+        foreach (INamedTypeSymbol nestedNamedTypeSymbol in GetSelfAndNestedTypes(nestedTypeNamedTypeSymbol))
+          yield return nestedNamedTypeSymbol;
       }
     }
   }

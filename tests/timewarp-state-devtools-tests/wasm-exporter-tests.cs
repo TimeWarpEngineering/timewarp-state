@@ -15,48 +15,48 @@ public class DevToolsWasmExporter_Should
 {
   public static async Task PostAWasmStoreActionIntoTheInspector()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    using DevToolsWasmExporter exporter = new
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    using DevToolsWasmExporter devToolsWasmExporter = new
     (
-      new Uri(factory.Server.BaseAddress, "ingest/spans"),
-      factory.Server.CreateHandler(),
+      new Uri(webApplicationFactory.Server.BaseAddress, "ingest/spans"),
+      webApplicationFactory.Server.CreateHandler(),
       TimeSpan.FromMilliseconds(15)
     );
 
-    using ActivitySource source = new(InspectorCapture.ActivitySourceName);
-    using Activity activity = source.StartActivity("WasmCounterState.IncrementCount")!;
+    using ActivitySource activitySource = new(InspectorCapture.ActivitySourceName);
+    using Activity activity = activitySource.StartActivity("WasmCounterState.IncrementCount")!;
     activity.ShouldNotBeNull();
     activity.SetTag(InspectorCapture.StateTypeTagName, "WasmCounterState");
     activity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
     activity.Stop();
 
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    ActionLogEntry? entry = null;
-    for (int attempt = 0; attempt < 50 && entry is null; attempt++)
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    ActionLogEntry? actionLogEntry = null;
+    for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
     {
-      entry = log.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
-      if (entry is null)
+      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
+      if (actionLogEntry is null)
       {
         await Task.Delay(20);
       }
     }
 
-    entry.ShouldNotBeNull();
-    entry.ActionName.ShouldBe("IncrementCount");
-    entry.Runtime.ShouldBe(InspectorCapture.WasmRuntime);
+    actionLogEntry.ShouldNotBeNull();
+    actionLogEntry.ActionName.ShouldBe("IncrementCount");
+    actionLogEntry.Runtime.ShouldBe(InspectorCapture.WasmRuntime);
   }
 
   public static async Task IgnoreAFrameworkComponentActivity()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    using DevToolsWasmExporter exporter = new
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    using DevToolsWasmExporter devToolsWasmExporter = new
     (
-      new Uri(factory.Server.BaseAddress, "ingest/spans"),
-      factory.Server.CreateHandler(),
+      new Uri(webApplicationFactory.Server.BaseAddress, "ingest/spans"),
+      webApplicationFactory.Server.CreateHandler(),
       TimeSpan.FromMilliseconds(15)
     );
 
-    using ActivityListener listener = new()
+    using ActivityListener activityListener = new()
     {
       ShouldListenTo = static source => string.Equals
       (
@@ -66,117 +66,117 @@ public class DevToolsWasmExporter_Should
       ),
       Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData
     };
-    ActivitySource.AddActivityListener(listener);
+    ActivitySource.AddActivityListener(activityListener);
 
-    using ActivitySource frameworkSource = new("Microsoft.AspNetCore.Components");
-    using Activity? framework = frameworkSource.StartActivity("Microsoft.AspNetCore.Components.HandleEvent");
-    framework.ShouldNotBeNull();
-    framework.SetTag(InspectorCapture.StateTypeTagName, "FrameworkComponents");
-    framework.SetTag(InspectorCapture.ActionTagName, "HandleEvent");
-    framework.Stop();
+    using ActivitySource activitySource = new("Microsoft.AspNetCore.Components");
+    using Activity? activity = activitySource.StartActivity("Microsoft.AspNetCore.Components.HandleEvent");
+    activity.ShouldNotBeNull();
+    activity.SetTag(InspectorCapture.StateTypeTagName, "FrameworkComponents");
+    activity.SetTag(InspectorCapture.ActionTagName, "HandleEvent");
+    activity.Stop();
 
-    using ActivitySource stateSource = new(InspectorCapture.ActivitySourceName);
-    using Activity? state = stateSource.StartActivity("WasmCounterState.IncrementCount");
-    state.ShouldNotBeNull();
-    state.SetTag(InspectorCapture.StateTypeTagName, "WasmCounterState");
-    state.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
-    state.Stop();
+    using ActivitySource stateSourceActivitySource = new(InspectorCapture.ActivitySourceName);
+    using Activity? stateActivity = stateSourceActivitySource.StartActivity("WasmCounterState.IncrementCount");
+    stateActivity.ShouldNotBeNull();
+    stateActivity.SetTag(InspectorCapture.StateTypeTagName, "WasmCounterState");
+    stateActivity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
+    stateActivity.Stop();
 
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    ActionLogEntry? entry = null;
-    for (int attempt = 0; attempt < 50 && entry is null; attempt++)
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    ActionLogEntry? actionLogEntry = null;
+    for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
     {
-      entry = log.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
-      if (entry is null)
+      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
+      if (actionLogEntry is null)
       {
         await Task.Delay(20);
       }
     }
 
-    entry.ShouldNotBeNull();
-    entry.ActionName.ShouldBe("IncrementCount");
-    log.Snapshot().ShouldNotContain(candidate => candidate.StateTypeName == "FrameworkComponents");
-    log.Snapshot().ShouldNotContain(candidate => candidate.ActionName == "HandleEvent");
+    actionLogEntry.ShouldNotBeNull();
+    actionLogEntry.ActionName.ShouldBe("IncrementCount");
+    inspectorLog.Snapshot().ShouldNotContain(candidate => candidate.StateTypeName == "FrameworkComponents");
+    inspectorLog.Snapshot().ShouldNotContain(candidate => candidate.ActionName == "HandleEvent");
   }
 
   public static async Task SwallowADownInspector()
   {
-    using ThrowingHandler handler = new();
-    using DevToolsWasmExporter exporter = new
+    using ThrowingHandler throwingHandler = new();
+    using DevToolsWasmExporter devToolsWasmExporter = new
     (
       new Uri("http://127.0.0.1:9/ingest/spans"),
-      handler,
+      throwingHandler,
       TimeSpan.FromMilliseconds(15)
     );
-    using ActivitySource source = new(InspectorCapture.ActivitySourceName);
-    using Activity activity = source.StartActivity("CounterState.Go")!;
+    using ActivitySource activitySource = new(InspectorCapture.ActivitySourceName);
+    using Activity activity = activitySource.StartActivity("CounterState.Go")!;
     activity.ShouldNotBeNull();
     activity.SetTag(InspectorCapture.StateTypeTagName, "CounterState");
     activity.SetTag(InspectorCapture.ActionTagName, "Go");
     activity.Stop();
 
-    for (int attempt = 0; attempt < 50 && handler.Calls == 0; attempt++)
+    for (int attempt = 0; attempt < 50 && throwingHandler.Calls == 0; attempt++)
     {
       await Task.Delay(20);
     }
 
-    handler.Calls.ShouldBeGreaterThan(0);
-    exporter.Dispose();
-    await exporter.FlushTask.WaitAsync(TimeSpan.FromSeconds(2));
-    exporter.FlushTask.IsCompletedSuccessfully.ShouldBeTrue();
+    throwingHandler.Calls.ShouldBeGreaterThan(0);
+    devToolsWasmExporter.Dispose();
+    await devToolsWasmExporter.FlushTask.WaitAsync(TimeSpan.FromSeconds(2));
+    devToolsWasmExporter.FlushTask.IsCompletedSuccessfully.ShouldBeTrue();
   }
 
   public static void RegisterNothingWhenTheEndpointIsBlankOrNotAnOrigin()
   {
-    ServiceCollection services = new();
-    services.AddTimeWarpStateDevToolsWasmExporter(null);
-    services.AddTimeWarpStateDevToolsWasmExporter("  ");
-    services.AddTimeWarpStateDevToolsWasmExporter("not a uri");
-    services.AddTimeWarpStateDevToolsWasmExporter("ftp://localhost");
-    services.Any(descriptor => descriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter(null);
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter("  ");
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter("not a uri");
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter("ftp://localhost");
+    serviceCollection.Any(descriptor => descriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
   }
 
   public static void RegisterWhenTheEndpointIsAnOrigin()
   {
-    ServiceCollection services = new();
-    services.AddTimeWarpStateDevToolsWasmExporter("http://localhost:5288/ignored");
-    ServiceDescriptor descriptor = services.ShouldHaveSingleItem();
-    descriptor.ServiceType.ShouldBe(typeof(DevToolsWasmExporter));
-    DevToolsWasmExporter exporter = descriptor.ImplementationInstance.ShouldBeOfType<DevToolsWasmExporter>();
-    exporter.Dispose();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter("http://localhost:5288/ignored");
+    ServiceDescriptor serviceDescriptor = serviceCollection.ShouldHaveSingleItem();
+    serviceDescriptor.ServiceType.ShouldBe(typeof(DevToolsWasmExporter));
+    DevToolsWasmExporter devToolsWasmExporter = serviceDescriptor.ImplementationInstance.ShouldBeOfType<DevToolsWasmExporter>();
+    devToolsWasmExporter.Dispose();
   }
 
   public static async Task SkipDiscoveryOutsideDevelopment()
   {
-    RecordingHandler handler = new();
+    RecordingHandler recordingHandler = new();
     string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
     (
       isDevelopment: false,
       configuredEndpoint: "http://localhost:5288",
       baseAddress: "http://localhost:5086",
-      handler: handler
+      httpMessageHandler: recordingHandler
     );
     endpoint.ShouldBeNull();
-    handler.Calls.ShouldBe(0);
+    recordingHandler.Calls.ShouldBe(0);
   }
 
   public static async Task IgnoreABadConfiguredOriginWithoutDiscovery()
   {
-    RecordingHandler handler = new();
+    RecordingHandler recordingHandler = new();
     string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
     (
       isDevelopment: true,
       configuredEndpoint: "not a uri",
       baseAddress: "http://localhost:5086/",
-      handler: handler
+      httpMessageHandler: recordingHandler
     );
     endpoint.ShouldBeNull();
-    handler.Calls.ShouldBe(0);
+    recordingHandler.Calls.ShouldBe(0);
   }
 
   public static async Task PreferConfigurationOverTheEnvironmentAndDiscovery()
   {
-    RecordingHandler handler = new();
+    RecordingHandler recordingHandler = new();
     await WithEndpoint("http://from-env.example", async () =>
     {
       string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
@@ -184,16 +184,16 @@ public class DevToolsWasmExporter_Should
         isDevelopment: true,
         configuredEndpoint: "https://configured.example/path",
         baseAddress: "http://localhost:5086/",
-        handler: handler
+        httpMessageHandler: recordingHandler
       );
       endpoint.ShouldBe("https://configured.example");
-      handler.Calls.ShouldBe(0);
+      recordingHandler.Calls.ShouldBe(0);
     });
   }
 
   public static async Task DiscoverWhenConfigurationAndEnvironmentAreBlank()
   {
-    RecordingHandler handler = new()
+    RecordingHandler recordingHandler = new()
     {
       Body = """{"endpoint":"http://127.0.0.1:5288/"}"""
     };
@@ -204,17 +204,17 @@ public class DevToolsWasmExporter_Should
         isDevelopment: true,
         configuredEndpoint: "  ",
         baseAddress: "http://localhost:5086/",
-        handler: handler
+        httpMessageHandler: recordingHandler
       );
       endpoint.ShouldBe("http://127.0.0.1:5288");
-      handler.Calls.ShouldBe(1);
-      handler.RequestUri.ShouldBe(new Uri("http://localhost:5086/_timewarp/state-devtools"));
+      recordingHandler.Calls.ShouldBe(1);
+      recordingHandler.RequestUri.ShouldBe(new Uri("http://localhost:5086/_timewarp/state-devtools"));
     });
   }
 
   public static async Task DiscoverUnderANonRootBaseAddress()
   {
-    RecordingHandler handler = new()
+    RecordingHandler recordingHandler = new()
     {
       Body = """{"endpoint":"http://127.0.0.1:5288/"}"""
     };
@@ -225,18 +225,18 @@ public class DevToolsWasmExporter_Should
         isDevelopment: true,
         configuredEndpoint: "  ",
         baseAddress: "http://localhost:5086/app",
-        handler: handler
+        httpMessageHandler: recordingHandler
       );
       endpoint.ShouldBe("http://127.0.0.1:5288");
-      handler.Calls.ShouldBe(1);
-      handler.RequestUri.ShouldBe(new Uri("http://localhost:5086/app/_timewarp/state-devtools"));
+      recordingHandler.Calls.ShouldBe(1);
+      recordingHandler.RequestUri.ShouldBe(new Uri("http://localhost:5086/app/_timewarp/state-devtools"));
     });
   }
 
   public static void ShareTheIngestUriTheDiscoveryPathAndTheEndpointVariable()
   {
-    Uri origin = new("http://localhost:5288");
-    TimeWarpStateDevToolsWasm.IngestUri(origin).ShouldBe(TimeWarpStateDevToolsExport.IngestUri(origin));
+    Uri uri = new("http://localhost:5288");
+    TimeWarpStateDevToolsWasm.IngestUri(uri).ShouldBe(TimeWarpStateDevToolsExport.IngestUri(uri));
     TimeWarpStateDevToolsWasm.DiscoveryPath.ShouldBe(TimeWarpStateDevToolsClientConfigEndpoint.Path);
     TimeWarpStateDevToolsWasm.EndpointEnvironmentVariable
       .ShouldBe(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
@@ -272,11 +272,11 @@ public class DevToolsWasmExporter_Should
     {
       Calls++;
       RequestUri = request.RequestUri;
-      HttpResponseMessage response = new(HttpStatusCode.OK)
+      HttpResponseMessage httpResponseMessage = new(HttpStatusCode.OK)
       {
         Content = new StringContent(Body, Encoding.UTF8, "application/json")
       };
-      return Task.FromResult(response);
+      return Task.FromResult(httpResponseMessage);
     }
   }
 

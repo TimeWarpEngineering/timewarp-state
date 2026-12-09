@@ -7,6 +7,11 @@
 // files that share them name them without public test types. The generator sees every syntax tree in the compilation, so the
 // concern files (generics, collections, constructors) can use any fixture here. ServiceState is shared with the pipeline tests
 // and lives in shared/service-state-fixtures.cs.
+
+// Generic subtypes of generic members: the generator closes each subtype over the member's type arguments.
+// A private subtype is cloned through its ICloneable case; without ICloneable it would be TWSG002.
+// A state constructed with a service: the clone receives default arguments, so the constructor must accept null,
+// and the ignored service field keeps that null. [CloneShared] is the opt-in that keeps the instance; see ServiceState.
 #endregion
 
 namespace GeneratedCloneShapeTests;
@@ -30,7 +35,7 @@ public partial class Should_
   [NotTest]
   public sealed class UsesWrapper
   {
-    public Wrapper<Item> W { get; set; } = new();
+    public Wrapper<Item> WWrapper { get; set; } = new();
   }
 
   [NotTest]
@@ -88,7 +93,7 @@ public partial class Should_
     public IReadOnlyDictionary<string, int> ImmutableLookup { get; set; } = new Dictionary<string, int>();
     public IEnumerable<Item> Lazy { get; set; } = [];
     public IReadOnlyList<Item> ReadOnly { get; set; } = [];
-    public ISet<int> Sorted { get; set; } = new HashSet<int>();
+    public ISet<int> Set { get; set; } = new HashSet<int>();
     public IEnumerable<Item> Array { get; set; } = [];
   }
 
@@ -114,7 +119,7 @@ public partial class Should_
   [NotTest]
   public sealed class Drawing
   {
-    public Shape? Single { get; set; }
+    public Shape? SingleShape { get; set; }
     public List<Shape> All { get; set; } = [];
   }
 
@@ -159,16 +164,15 @@ public partial class Should_
     public T V { get; set; } = default!;
   }
 
-  // Generic subtypes of generic members: the generator closes each subtype over the member's type arguments.
   [GenerateClone]
   [NotTest]
   public sealed class GenericHierarchies
   {
-    public GenericBase<int>? Class { get; set; }
-    public AbstractBase<int>? Abstract { get; set; }
+    public GenericBase<int>? ClassGenericBase { get; set; }
+    public AbstractBase<int>? AbstractAbstractBase { get; set; }
     public Result<List<Item>>? Result { get; set; }
-    public Result<int>? Failure { get; set; }
-    public IResult<int>? Interface { get; set; }
+    public Result<int>? FailureResult { get; set; }
+    public IResult<int>? InterfaceResult { get; set; }
   }
 
   [NotTest]
@@ -189,14 +193,13 @@ public partial class Should_
     public int W { get; set; }
   }
 
-  // A private subtype is cloned through its ICloneable case; without ICloneable it would be TWSG002.
   [GenerateClone]
   [NotTest]
   public sealed class CloneableHolder
   {
-    public CloneableBase? Cloneable { get; set; }
-    public PlainBase? Base { get; set; }
-    public PlainBase? Hidden { get; set; }
+    public CloneableBase? CloneableCloneableBase { get; set; }
+    public PlainBase? BasePlainBase { get; set; }
+    public PlainBase? HiddenPlainBase { get; set; }
 
     public static PlainBase MakeHidden(int value) => new HiddenPlain { V = value };
 
@@ -210,16 +213,16 @@ public partial class Should_
   [NotTest]
   public sealed class StackHolder
   {
-    public ImmutableStack<Item> Stack { get; set; } = ImmutableStack<Item>.Empty;
+    public ImmutableStack<Item> StackImmutableStack { get; set; } = ImmutableStack<Item>.Empty;
   }
 
   [GenerateClone]
   [NotTest]
   public sealed class BclShapes
   {
-    public SortedDictionary<string, int> Sorted { get; set; } = new();
-    public LinkedList<Item> Linked { get; set; } = new();
-    public System.Text.StringBuilder Builder { get; set; } = new();
+    public SortedDictionary<string, int> SortedSortedDictionary { get; set; } = new();
+    public LinkedList<Item> LinkedLinkedList { get; set; } = new();
+    public System.Text.StringBuilder BuilderStringBuilder { get; set; } = new();
   }
 
   [NotTest]
@@ -247,27 +250,25 @@ public partial class Should_
   public sealed class ConstructorShapes
   {
     public Money? Money { get; set; }
-    public RequiredHolder? Required { get; set; }
+    public RequiredHolder? RequiredRequiredHolder { get; set; }
   }
 
   [NotTest]
   public sealed class Clock;
 
-  // A state constructed with a service: the clone receives default arguments, so the constructor must accept null,
-  // and the ignored service field keeps that null. [CloneShared] is the opt-in that keeps the instance; see ServiceState.
   [NotTest]
   public sealed class ClockState : State<ClockState>
   {
     [System.Runtime.Serialization.IgnoreDataMember]
-    private readonly Clock? ClockService;
+    private readonly Clock? ClockServiceClock;
 
     public ClockState(Clock? clock)
     {
-      ClockService = clock;
+      ClockServiceClock = clock;
     }
 
     public int Ticks { get; set; }
-    public bool HasClock => ClockService is not null;
+    public bool HasClock => ClockServiceClock is not null;
     public override void Initialize() { }
   }
 }

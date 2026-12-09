@@ -11,39 +11,39 @@ namespace TimeWarp.State.Policies.Extensions;
 
 public static class NetArchExtensions
 {
-  public static void ShouldBeSuccessful(this TestResult result)
+  public static void ShouldBeSuccessful(this TestResult testResult)
   {
-    result
+    testResult
       .IsSuccessful
-      .ShouldBeTrue(string.Join('\n',result.FailingTypes.Select(t => t.FullName)));
+      .ShouldBeTrue(string.Join('\n',testResult.FailingTypes.Select(t => t.FullName)));
   }
 
-  public static void ShouldBeSuccessful(this PolicyResults results)
+  public static void ShouldBeSuccessful(this PolicyResults resultsPolicyResults)
   {
-    ArgumentNullException.ThrowIfNull(results);
+    ArgumentNullException.ThrowIfNull(resultsPolicyResults);
     
-    results.HasViolations.ShouldBeFalse(BuildMessage(results));
+    resultsPolicyResults.HasViolations.ShouldBeFalse(BuildMessage(resultsPolicyResults));
     return;
 
     string BuildMessage(PolicyResults policyResults)
     {
-      StringBuilder builder = new();
+      StringBuilder stringBuilder = new();
       
-      foreach (PolicyResult? result in policyResults.Results.Where(r =>!r.IsSuccessful))
+      foreach (PolicyResult? policyResult in policyResults.Results.Where(r =>!r.IsSuccessful))
       {
-        builder.AppendLine();
-        builder.Append("Policy Name:");
-        builder.AppendLine(policyResults.Name);
-        builder.Append("Description:");
-        builder.AppendLine(policyResults.Description);
-        builder.Append("Rule Name: ");
-        builder.AppendLine(result.Name);
-        builder.Append("Rule Description: ");
-        builder.AppendLine(result.Description);
-        builder.AppendLine("Failing Types: ");
-        builder.AppendLine(string.Join('\n', result.FailingTypes.Select(t => t.FullName)));
+        stringBuilder.AppendLine();
+        stringBuilder.Append("Policy Name:");
+        stringBuilder.AppendLine(policyResults.Name);
+        stringBuilder.Append("Description:");
+        stringBuilder.AppendLine(policyResults.Description);
+        stringBuilder.Append("Rule Name: ");
+        stringBuilder.AppendLine(policyResult.Name);
+        stringBuilder.Append("Rule Description: ");
+        stringBuilder.AppendLine(policyResult.Description);
+        stringBuilder.AppendLine("Failing Types: ");
+        stringBuilder.AppendLine(string.Join('\n', policyResult.FailingTypes.Select(t => t.FullName)));
       }
-      return builder.ToString();
+      return stringBuilder.ToString();
     }
   }
 }

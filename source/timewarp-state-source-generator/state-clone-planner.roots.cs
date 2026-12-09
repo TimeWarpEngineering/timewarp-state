@@ -4,6 +4,10 @@
 
 #region Design
 // Both closed-construction scans walk GenericNameSyntax with a name set and a predicate. Open generic states that do not implement ICloneable fail at the definition. ICloneable states are remembered and not cloned field by field.
+
+// Only generic definitions marked [GenerateClone] need closed constructions, so only their names are bound.
+// Closed constructions of an ICloneable open generic state are nameable services. The open definition is not.
+// A value with nothing to copy is Share. A [GenerateClone] or state root still needs a Clone method.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -13,28 +17,27 @@ internal sealed partial class StateClonePlanner
 
   private static void CollectTypes(INamespaceSymbol namespaceSymbol, List<INamedTypeSymbol> types)
   {
-    foreach (INamespaceSymbol child in namespaceSymbol.GetNamespaceMembers())
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
     {
-      CollectTypes(child, types);
+      CollectTypes(childNamespaceSymbol, types);
     }
 
-    foreach (INamedTypeSymbol type in namespaceSymbol.GetTypeMembers())
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
     {
-      CollectNestedTypes(type, types);
+      CollectNestedTypes(namedTypeSymbol, types);
     }
   }
 
-  private static void CollectNestedTypes(INamedTypeSymbol type, List<INamedTypeSymbol> types)
+  private static void CollectNestedTypes(INamedTypeSymbol namedTypeSymbol, List<INamedTypeSymbol> types)
   {
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      CollectNestedTypes(nested, types);
+      CollectNestedTypes(nestedNamedTypeSymbol, types);
     }
 
-    types.Add(type);
+    types.Add(namedTypeSymbol);
   }
 
-  // Only generic definitions marked [GenerateClone] need closed constructions, so only their names are bound.
   private void CollectClosedGenerateCloneTypes() =>
     CollectClosedGenericNames(GenericCloneNames, static (planner, symbol) =>
     {
@@ -44,16 +47,15 @@ internal sealed partial class StateClonePlanner
       }
     });
 
-  private static bool ContainsTypeParameter(ITypeSymbol type) =>
-    type switch
+  private static bool ContainsTypeParameter(ITypeSymbol typeSymbol) =>
+    typeSymbol switch
     {
       ITypeParameterSymbol => true,
-      IArrayTypeSymbol array => ContainsTypeParameter(array.ElementType),
-      INamedTypeSymbol named => named.TypeArguments.Any(ContainsTypeParameter),
+      IArrayTypeSymbol arrayTypeSymbol => ContainsTypeParameter(arrayTypeSymbol.ElementType),
+      INamedTypeSymbol namedTypeSymbol => namedTypeSymbol.TypeArguments.Any(ContainsTypeParameter),
       _ => false
     };
 
-  // Closed constructions of an ICloneable open generic state are nameable services. The open definition is not.
   private void CollectClosedICloneableStates()
   {
     if (OpenGenericICloneableStates.Count == 0)
@@ -62,9 +64,9 @@ internal sealed partial class StateClonePlanner
     }
 
     HashSet<string> names = new(StringComparer.Ordinal);
-    foreach (INamedTypeSymbol open in OpenGenericICloneableStates)
+    foreach (INamedTypeSymbol namedTypeSymbol in OpenGenericICloneableStates)
     {
-      names.Add(open.Name);
+      names.Add(namedTypeSymbol.Name);
     }
 
     CollectClosedGenericNames(names, static (planner, symbol) =>
@@ -85,39 +87,39 @@ internal sealed partial class StateClonePlanner
       return;
     }
 
-    foreach (SyntaxTree tree in Compilation.SyntaxTrees)
+    foreach (SyntaxTree syntaxTree in Compilation.SyntaxTrees)
     {
-      PlanningCancellation.ThrowIfCancellationRequested();
-      SemanticModel? model = null;
-      foreach (GenericNameSyntax genericName in tree.GetRoot(PlanningCancellation).DescendantNodes().OfType<GenericNameSyntax>())
+      PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
+      SemanticModel? semanticModel = null;
+      foreach (GenericNameSyntax genericNameSyntax in syntaxTree.GetRoot(PlanningCancellationCancellationToken).DescendantNodes().OfType<GenericNameSyntax>())
       {
-        if (!names.Contains(genericName.Identifier.ValueText))
+        if (!names.Contains(genericNameSyntax.Identifier.ValueText))
         {
           continue;
         }
 
-        PlanningCancellation.ThrowIfCancellationRequested();
-        model ??= Compilation.GetSemanticModel(tree);
-        if (model.GetSymbolInfo(genericName, PlanningCancellation).Symbol is not INamedTypeSymbol symbol)
+        PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
+        semanticModel ??= Compilation.GetSemanticModel(syntaxTree);
+        if (semanticModel.GetSymbolInfo(genericNameSyntax, PlanningCancellationCancellationToken).Symbol is not INamedTypeSymbol namedTypeSymbol)
         {
           continue;
         }
 
-        if (symbol.IsUnboundGenericType || symbol.TypeArguments.Any(ContainsTypeParameter))
+        if (namedTypeSymbol.IsUnboundGenericType || namedTypeSymbol.TypeArguments.Any(ContainsTypeParameter))
         {
           continue;
         }
 
-        accept(this, symbol);
+        accept(this, namedTypeSymbol);
       }
     }
   }
 
-  private bool IsOpenGenericICloneableState(INamedTypeSymbol definition)
+  private bool IsOpenGenericICloneableState(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamedTypeSymbol open in OpenGenericICloneableStates)
+    foreach (INamedTypeSymbol openNamedTypeSymbol in OpenGenericICloneableStates)
     {
-      if (SymbolEqualityComparer.Default.Equals(open, definition))
+      if (SymbolEqualityComparer.Default.Equals(openNamedTypeSymbol, namedTypeSymbol))
       {
         return true;
       }
@@ -126,58 +128,57 @@ internal sealed partial class StateClonePlanner
     return false;
   }
 
-  private void Consider(INamedTypeSymbol type)
+  private void Consider(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind is TypeKind.Interface or TypeKind.Delegate or TypeKind.Enum)
+    if (namedTypeSymbol.TypeKind is TypeKind.Interface or TypeKind.Delegate or TypeKind.Enum)
     {
       return;
     }
 
-    if (type.IsAbstract || type.SpecialType == SpecialType.System_Object)
+    if (namedTypeSymbol.IsAbstract || namedTypeSymbol.SpecialType == SpecialType.System_Object)
     {
       return;
     }
 
-    bool isState = IsState(type);
-    if (type.IsGenericType && type.IsDefinition)
+    bool isState = IsState(namedTypeSymbol);
+    if (namedTypeSymbol.IsGenericType && namedTypeSymbol.IsDefinition)
     {
-      if (HasGenerateClone(type))
+      if (HasGenerateClone(namedTypeSymbol))
       {
-        GenericCloneNames.Add(type.Name);
+        GenericCloneNames.Add(namedTypeSymbol.Name);
       }
 
-      if (isState && ImplementsICloneable(type))
+      if (isState && ImplementsICloneable(namedTypeSymbol))
       {
-        OpenGenericICloneableStates.Add(type);
+        OpenGenericICloneableStates.Add(namedTypeSymbol);
       }
 
-      if (isState && !ImplementsICloneable(type))
+      if (isState && !ImplementsICloneable(namedTypeSymbol))
       {
-        Slot open = GetOrCreate(type);
-        open.IsRoot = true;
-        Fail(open, "the state is an open generic", LocationOf(type));
-        Roots.Add(open);
+        Slot openSlot = GetOrCreate(namedTypeSymbol);
+        openSlot.IsRoot = true;
+        Fail(openSlot, "the state is an open generic", LocationOf(namedTypeSymbol));
+        Roots.Add(openSlot);
       }
 
       return;
     }
 
-    if (isState && ImplementsICloneable(type))
+    if (isState && ImplementsICloneable(namedTypeSymbol))
     {
-      RememberICloneableState(type);
+      RememberICloneableState(namedTypeSymbol);
       return;
     }
 
-    if (!isState && !HasGenerateClone(type) && !HasGenerateClone(type.OriginalDefinition))
+    if (!isState && !HasGenerateClone(namedTypeSymbol) && !HasGenerateClone(namedTypeSymbol.OriginalDefinition))
     {
       return;
     }
 
-    Slot slot = Build(type);
-    // A value with nothing to copy is Share. A [GenerateClone] or state root still needs a Clone method.
-    if (slot.IsValueType && slot.Kind == SlotKind.Share)
+    Slot slot = Build(namedTypeSymbol);
+    if (slot.IsValueType && slot.KindSlotKind == SlotKind.Share)
     {
-      slot.Kind = SlotKind.Clone;
+      slot.KindSlotKind = SlotKind.Clone;
       slot.Statements = ["return source;"];
     }
 

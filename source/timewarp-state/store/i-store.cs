@@ -5,6 +5,12 @@
 #region Design
 // GetState(Type) returns IState. Callers wait with WaitForInitializationAsync. The task dictionary stays on
 // the store implementation. There is no public per-state semaphore.
+
+// Ensures TState exists and returns the task that completes when its
+// StateInitializedNotification has finished. The task is already completed when initialization
+// finished earlier.
+// Returns the initialization task for a state that has already been created, or null when it has not.
+// Does not create the state.
 #endregion
 
 namespace TimeWarp.State;
@@ -25,16 +31,7 @@ public interface IStore
 
   void Reset();
 
-  /// <summary>
-  /// Ensures <typeparamref name="TState"/> exists and returns the task that completes when its
-  /// <c>StateInitializedNotification</c> has finished. The task is already completed when initialization
-  /// finished earlier.
-  /// </summary>
   Task WaitForInitializationAsync<TState>() where TState : IState;
 
-  /// <summary>
-  /// Returns the initialization task for a state that has already been created, or null when it has not.
-  /// Does not create the state.
-  /// </summary>
   Task? FindInitializationTask(Type stateType);
 }

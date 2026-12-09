@@ -7,16 +7,18 @@
 // shape that never runs; an Input with no key throws KeyNotFoundException only when that case runs. Both directions
 // are checked here by reading the [Input] attributes of each Given_Shape method. Keys must also be unique across the
 // supported groups, since StateCloneShapeSources.Find resolves a key without naming its group.
+
+// The guard itself: a TWSG002 case with no message fragments would assert nothing about why it failed.
 #endregion
 
 namespace StateCloneSourceGenerator_;
 
 public class Should_Keep_Shape_Tables_And_Inputs_In_Sync
 {
-  private static List<string> InputsOf(Type testClass)
+  private static List<string> InputsOf(Type testClassType)
   {
-    MethodInfo method = testClass.GetMethod("Given_Shape") ?? throw new InvalidOperationException($"{testClass.Name} has no Given_Shape.");
-    return method.GetCustomAttributes<InputAttribute>()
+    MethodInfo methodInfo = testClassType.GetMethod("Given_Shape") ?? throw new InvalidOperationException($"{testClassType.Name} has no Given_Shape.");
+    return methodInfo.GetCustomAttributes<InputAttribute>()
       .Select(input => (string)input.Parameters[0]!)
       .ToList();
   }
@@ -24,12 +26,12 @@ public class Should_Keep_Shape_Tables_And_Inputs_In_Sync
   private static List<string> Duplicates(IEnumerable<string> values) =>
     values.GroupBy(value => value, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToList();
 
-  private static void AssertInSync(string table, IEnumerable<string> keys, Type testClass)
+  private static void AssertInSync(string table, IEnumerable<string> keys, Type testClassType)
   {
-    List<string> inputs = InputsOf(testClass);
-    Duplicates(inputs).ShouldBeEmpty($"{testClass.Name} repeats an Input");
-    inputs.Except(keys).ShouldBeEmpty($"{testClass.Name} has Inputs with no key in {table}");
-    keys.Except(inputs).ShouldBeEmpty($"{table} has keys with no Input on {testClass.Name}.Given_Shape");
+    List<string> inputs = InputsOf(testClassType);
+    Duplicates(inputs).ShouldBeEmpty($"{testClassType.Name} repeats an Input");
+    inputs.Except(keys).ShouldBeEmpty($"{testClassType.Name} has Inputs with no key in {table}");
+    keys.Except(inputs).ShouldBeEmpty($"{table} has keys with no Input on {testClassType.Name}.Given_Shape");
   }
 
   public static void Given_Generic_Shapes() =>
@@ -59,12 +61,11 @@ public class Should_Keep_Shape_Tables_And_Inputs_In_Sync
     StateCloneShapeSources.All.Count.ShouldBe(keys.Count);
   }
 
-  // The guard itself: a TWSG002 case with no message fragments would assert nothing about why it failed.
   public static void Given_Every_TWSG002_Shape_Names_Something()
   {
-    foreach (KeyValuePair<string, (string Source, string[] MessageFragments)> shape in Should_Report_TWSG002_At_Source.Shapes)
+    foreach (KeyValuePair<string, (string Source, string[] MessageFragments)> keyValuePair in Should_Report_TWSG002_At_Source.Shapes)
     {
-      shape.Value.MessageFragments.ShouldNotBeEmpty(shape.Key);
+      keyValuePair.Value.MessageFragments.ShouldNotBeEmpty(keyValuePair.Key);
     }
   }
 }

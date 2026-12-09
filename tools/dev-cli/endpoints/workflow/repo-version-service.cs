@@ -29,7 +29,7 @@ internal sealed class RepoVersionService
 
   private string RepositoryPropsPath => Path.Combine(RepoRoot, "msbuild", "repository.props");
 
-  public async Task<string?> AssertVersionSsot(CancellationToken ct)
+  public async Task<string?> AssertVersionSsot(CancellationToken cancellationToken)
   {
     string? packVersion = TryReadMsBuildProperty(SourcePropsPath, "Version");
     if (packVersion is null)
@@ -38,11 +38,11 @@ internal sealed class RepoVersionService
       return null;
     }
 
-    CommandOutput evaluation = await DotNet.Builder()
+    CommandOutput commandOutput = await DotNet.Builder()
       .WithArguments("msbuild", RepositoryPropsPath, "-nologo", "-getProperty:TimeWarpStateVersion")
       .WithNoValidation()
-      .CaptureAsync(ct);
-    string derivedVersion = evaluation.Success ? evaluation.Stdout.Trim() : string.Empty;
+      .CaptureAsync(cancellationToken);
+    string derivedVersion = commandOutput.Success ? commandOutput.Stdout.Trim() : string.Empty;
 
     if (string.Equals(packVersion, derivedVersion, StringComparison.Ordinal))
     {
@@ -50,9 +50,9 @@ internal sealed class RepoVersionService
       return packVersion;
     }
 
-    if (!evaluation.Success)
+    if (!commandOutput.Success)
     {
-      Terminal.WriteErrorLine(evaluation.Combined);
+      Terminal.WriteErrorLine(commandOutput.Combined);
     }
 
     string derivedDisplay = derivedVersion.Length == 0 ? "(empty)" : derivedVersion;
@@ -68,21 +68,21 @@ internal sealed class RepoVersionService
       return null;
     }
 
-    XDocument document;
+    XDocument documentXDocument;
     try
     {
-      document = XDocument.Load(propsPath);
+      documentXDocument = XDocument.Load(propsPath);
     }
-    catch (System.Xml.XmlException exception)
+    catch (System.Xml.XmlException xmlException)
     {
-      Terminal.WriteErrorLine($"Error: {propsPath} is not well-formed XML (line {exception.LineNumber}): {exception.Message}".Red());
+      Terminal.WriteErrorLine($"Error: {propsPath} is not well-formed XML (line {xmlException.LineNumber}): {xmlException.Message}".Red());
       return null;
     }
 
-    XElement? element = document
+    XElement? elementXElement = documentXDocument
       .Descendants()
       .FirstOrDefault(candidate => string.Equals(candidate.Name.LocalName, propertyName, StringComparison.Ordinal));
-    string? value = element?.Value.Trim();
+    string? value = elementXElement?.Value.Trim();
     return string.IsNullOrWhiteSpace(value) ? null : value;
   }
 }

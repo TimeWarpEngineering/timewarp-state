@@ -14,28 +14,24 @@
 // ReleaseGuard.SelectReleaseTarget gives the verdict and the operator-facing refusal. This file only
 // drives the walk, one commit at a time, so a green HEAD costs one lookup. ICommitCiLookup carries the
 // gh and git calls so tests can feed a fake run list.
+
+// The walk's verdict, plus the ordered candidate runs of the target commit when the verdict is OK.
+// When the walk ended at a commit that changes a path outside kanban/, ShippingCommitSha
+// and ShippingPath name that commit and its first such path.
 #endregion
 
 namespace DevCli.Commands;
 
-/// <summary>The gh and git reads the artifact-source walk needs for one commit.</summary>
 internal interface ICommitCiLookup
 {
-  /// <summary>Successful <c>workflow.yml</c> runs whose head is <paramref name="sha"/>, as gh lists them.</summary>
-  Task<IReadOnlyList<CiRunSummary>> GetSuccessfulRunsAsync(string sha, CancellationToken ct);
+  Task<IReadOnlyList<CiRunSummary>> GetSuccessfulRunsAsync(string sha, CancellationToken cancellationToken);
 
-  /// <summary>Paths <paramref name="sha"/> changes against its first parent.</summary>
-  Task<IReadOnlyList<string>> GetChangedPathsAsync(string sha, CancellationToken ct);
+  Task<IReadOnlyList<string>> GetChangedPathsAsync(string sha, CancellationToken cancellationToken);
 }
 
-/// <summary>
-/// The walk's verdict, plus the ordered candidate runs of the target commit when the verdict is OK.
-/// When the walk ended at a commit that changes a path outside kanban/, <see cref="ShippingCommitSha"/>
-/// and <see cref="ShippingPath"/> name that commit and its first such path.
-/// </summary>
 internal sealed record ArtifactSourceWalkResult
 (
-  ReleaseTargetVerdict Verdict,
+  ReleaseTargetVerdict releaseTargetVerdict,
   IReadOnlyList<CiRunSummary> CandidateRuns,
   string? ShippingCommitSha,
   string? ShippingPath
@@ -43,21 +39,17 @@ internal sealed record ArtifactSourceWalkResult
 
 internal static class ArtifactSourceWalk
 {
-  /// <summary>
-  /// Walks <paramref name="firstParentShas"/> (HEAD first) until a commit has a successful run or
-  /// changes a path outside kanban/.
-  /// </summary>
   public static async Task<ArtifactSourceWalkResult> RunAsync
   (
     string headSha,
     IReadOnlyList<string> firstParentShas,
-    ICommitCiLookup lookup,
-    CancellationToken ct
+    ICommitCiLookup commitCiLookup,
+    CancellationToken cancellationToken
   )
   {
     ArgumentNullException.ThrowIfNull(headSha);
     ArgumentNullException.ThrowIfNull(firstParentShas);
-    ArgumentNullException.ThrowIfNull(lookup);
+    ArgumentNullException.ThrowIfNull(commitCiLookup);
 
     List<ReleaseTargetCommit> commits = [];
     IReadOnlyList<CiRunSummary> targetRuns = [];
@@ -66,7 +58,7 @@ internal static class ArtifactSourceWalk
 
     foreach (string sha in firstParentShas)
     {
-      IReadOnlyList<CiRunSummary> runs = await lookup.GetSuccessfulRunsAsync(sha, ct);
+      IReadOnlyList<CiRunSummary> runs = await commitCiLookup.GetSuccessfulRunsAsync(sha, cancellationToken);
       IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs, sha);
 
       if (candidateRuns.Count > 0)
@@ -76,7 +68,7 @@ internal static class ArtifactSourceWalk
         break;
       }
 
-      IReadOnlyList<string> changedPaths = await lookup.GetChangedPathsAsync(sha, ct);
+      IReadOnlyList<string> changedPaths = await commitCiLookup.GetChangedPathsAsync(sha, cancellationToken);
       commits.Add(new ReleaseTargetCommit(sha, changedPaths, null));
 
       shippingPath = ReleaseGuard.FindShippingPath(changedPaths);
@@ -87,7 +79,7 @@ internal static class ArtifactSourceWalk
       }
     }
 
-    ReleaseTargetVerdict verdict = ReleaseGuard.SelectReleaseTarget(headSha, commits);
-    return new ArtifactSourceWalkResult(verdict, verdict.Ok ? targetRuns : [], shippingCommitSha, shippingPath);
+    ReleaseTargetVerdict releaseTargetVerdict = ReleaseGuard.SelectReleaseTarget(headSha, commits);
+    return new ArtifactSourceWalkResult(releaseTargetVerdict, releaseTargetVerdict.Ok ? targetRuns : [], shippingCommitSha, shippingPath);
   }
 }

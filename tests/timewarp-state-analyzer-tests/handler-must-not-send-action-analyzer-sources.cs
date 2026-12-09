@@ -6,6 +6,8 @@
 // Spans come from markup, never line/column numbers: wrap the expected location in {|#0:...|} in the source and
 // RunAsync binds it to a TWS0002 or TWS0003 result via WithLocation(0), so whitespace edits cannot break a test.
 // Each snippet const ends with a blank line, so snippets concatenate with plain +.
+
+// A state whose generated-style entry method (AddProblemDetails) sends the nested action.
 #endregion
 
 namespace HandlerMustNotSendActionAnalyzer_;
@@ -21,7 +23,6 @@ internal static class HandlerSendSources
 
     """;
 
-  // A state whose generated-style entry method (AddProblemDetails) sends the nested action.
   public const string ToastState =
     """
     public sealed class ToastState : State<ToastState>
@@ -55,11 +56,11 @@ internal static class HandlerSendSources
 
   public static Task RunAsync
   (
-    CSharpAnalyzerTest<HandlerMustNotSendActionAnalyzer, FixieVerifier> analyzerTest,
+    CSharpAnalyzerTest<HandlerMustNotSendActionAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest,
     params DiagnosticResult[] expected
   )
   {
-    analyzerTest.ExpectedDiagnostics.AddRange(expected);
-    return analyzerTest.RunAsync();
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    return analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

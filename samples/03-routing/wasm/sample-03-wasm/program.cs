@@ -5,6 +5,9 @@
 #region Design
 // Registers an HttpClient, AddGeneratedMediator<ClientPipeline>(), AddTimeWarpState(),
 // AddTimeWarpStateBlazor(), and AddTimeWarpStateRouting().
+
+// AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
+// generator into this host assembly, scoped to the client pipeline (see mediator-scope.cs).
 #endregion
 
 namespace Sample03Wasm;
@@ -13,24 +16,22 @@ public class Program
 {
   public static async Task Main(string[] args)
   {
-    var builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.RootComponents.Add<App>("#app");
-    builder.RootComponents.Add<HeadOutlet>("head::after");
+    var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.RootComponents.Add<App>("#app");
+    webAssemblyHostBuilder.RootComponents.Add<HeadOutlet>("head::after");
 
-    builder.Services.AddScoped
+    webAssemblyHostBuilder.Services.AddScoped
     (
-      sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }
+      sp => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
     );
     
-    // AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
-    // generator into this host assembly, scoped to the client pipeline (see mediator-scope.cs).
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
+    webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-    builder.Services.AddTimeWarpState();
-    builder.Services.AddTimeWarpStateBlazor();
+    webAssemblyHostBuilder.Services.AddTimeWarpState();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
     
-    builder.Services.AddTimeWarpStateRouting();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateRouting();
 
-    await builder.Build().RunAsync();
+    await webAssemblyHostBuilder.Build().RunAsync();
   }
 }

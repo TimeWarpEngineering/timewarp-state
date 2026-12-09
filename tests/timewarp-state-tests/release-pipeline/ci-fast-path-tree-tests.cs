@@ -12,6 +12,10 @@
 // trees the way `dev ci` does. GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM keep the user's git config (signing,
 // hooks) out. GIT_DIR and GIT_WORK_TREE point at the temp repository so a git hook environment around the test
 // run cannot redirect git. Processes go through Amuru (ProcessStartInfo is banned).
+
+// why: task 162 review round 1 M1, rename detection listed only kanban/a.cs and the reason named no path
+// why: task 163, PR #694 run 44330457502 missed the attested commit one land-pr commit behind the PR head
+// older's tree equals HEAD's outside kanban/ and has a note: reaching it would have been a hit.
 #endregion
 
 namespace DevCli.Commands.CiFastPathTreeTests;
@@ -20,126 +24,123 @@ public class Should_
 {
   public static async Task Strip_Trees_That_Differ_Only_Under_Kanban_To_The_Same_Tree()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string before = await repository.WriteTreeAsync();
-    await repository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nmoved and edited\n");
-    await repository.WriteFileAsync("kanban/done/002-new/task.md", "# New\n");
-    string after = await repository.WriteTreeAsync();
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string before = await tempRepository.WriteTreeAsync();
+    await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nmoved and edited\n");
+    await tempRepository.WriteFileAsync("kanban/done/002-new/task.md", "# New\n");
+    string after = await tempRepository.WriteTreeAsync();
 
     after.ShouldNotBe(before);
-    (await repository.StripAsync(after)).ShouldBe(await repository.StripAsync(before));
-    (await repository.DifferenceAsync(before, after)).ShouldBeEmpty();
+    (await tempRepository.StripAsync(after)).ShouldBe(await tempRepository.StripAsync(before));
+    (await tempRepository.DifferenceAsync(before, after)).ShouldBeEmpty();
   }
 
   public static async Task Keep_Trees_Apart_When_One_Byte_Under_Source_Differs()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string before = await repository.WriteTreeAsync();
-    await repository.WriteFileAsync("source/lib/a.cs", "class A { }\n ");
-    string after = await repository.WriteTreeAsync();
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string before = await tempRepository.WriteTreeAsync();
+    await tempRepository.WriteFileAsync("source/lib/a.cs", "class A { }\n ");
+    string after = await tempRepository.WriteTreeAsync();
 
-    (await repository.StripAsync(after)).ShouldNotBe(await repository.StripAsync(before));
-    (await repository.DifferenceAsync(before, after)).ShouldBe("differs outside kanban/: source/lib/a.cs");
+    (await tempRepository.StripAsync(after)).ShouldNotBe(await tempRepository.StripAsync(before));
+    (await tempRepository.DifferenceAsync(before, after)).ShouldBe("differs outside kanban/: source/lib/a.cs");
   }
 
-  // why: task 162 review round 1 M1, rename detection listed only kanban/a.cs and the reason named no path
   public static async Task Name_The_Source_Path_When_A_File_Moves_Into_Kanban()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string before = await repository.WriteTreeAsync();
-    await repository.MoveFileAsync("source/lib/a.cs", "kanban/a.cs");
-    string after = await repository.WriteTreeAsync();
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string before = await tempRepository.WriteTreeAsync();
+    await tempRepository.MoveFileAsync("source/lib/a.cs", "kanban/a.cs");
+    string after = await tempRepository.WriteTreeAsync();
 
-    (await repository.DifferenceAsync(before, after)).ShouldBe("differs outside kanban/: source/lib/a.cs");
+    (await tempRepository.DifferenceAsync(before, after)).ShouldBe("differs outside kanban/: source/lib/a.cs");
   }
 
   public static async Task Keep_Trees_Apart_When_A_Nested_Kanban_Folder_Differs()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string before = await repository.WriteTreeAsync();
-    await repository.WriteFileAsync("source/kanban/note.md", "not the board\n");
-    string after = await repository.WriteTreeAsync();
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string before = await tempRepository.WriteTreeAsync();
+    await tempRepository.WriteFileAsync("source/kanban/note.md", "not the board\n");
+    string after = await tempRepository.WriteTreeAsync();
 
-    (await repository.StripAsync(after)).ShouldNotBe(await repository.StripAsync(before));
+    (await tempRepository.StripAsync(after)).ShouldNotBe(await tempRepository.StripAsync(before));
   }
 
-  // why: task 163, PR #694 run 44330457502 missed the attested commit one land-pr commit behind the PR head
   public static async Task Hit_The_Attested_Commit_Two_Kanban_Only_Commits_Behind_The_Candidate()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string attested = await repository.CommitAsync(null);
-    await repository.NoteAsync(attested);
-    await repository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nlanded\n");
-    string landed = await repository.CommitAsync(attested);
-    await repository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
-    string head = await repository.CommitAsync(landed);
-    await repository.WriteFileAsync("kanban/done/002-merge/task.md", "# Master\n");
-    string mergeTree = await repository.WriteTreeAsync();
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string attested = await tempRepository.CommitAsync(null);
+    await tempRepository.NoteAsync(attested);
+    await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nlanded\n");
+    string landed = await tempRepository.CommitAsync(attested);
+    await tempRepository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
+    string head = await tempRepository.CommitAsync(landed);
+    await tempRepository.WriteFileAsync("kanban/done/002-merge/task.md", "# Master\n");
+    string mergeTree = await tempRepository.WriteTreeAsync();
 
-    string result = await repository.FindAsync(mergeTree, ("pr-head", head));
+    string result = await tempRepository.FindAsync(mergeTree, ("pr-head", head));
 
-    result.ShouldBe($"hit pr-head ancestor 2 {attested} {await repository.TreeOfAsync(attested)}");
+    result.ShouldBe($"hit pr-head ancestor 2 {attested} {await tempRepository.TreeOfAsync(attested)}");
   }
 
   public static async Task Stop_The_Chain_At_A_Commit_That_Differs_Outside_Kanban()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    await repository.WriteFileAsync("source/lib/a.cs", "class A { int b; }\n");
-    await repository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nolder\n");
-    string older = await repository.CommitAsync(null);
-    await repository.NoteAsync(older);
-    await repository.WriteFileAsync("source/lib/a.cs", "class A { }\n");
-    await repository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n");
-    string attested = await repository.CommitAsync(older);
-    await repository.NoteAsync(attested);
-    await repository.WriteFileAsync("source/lib/a.cs", "class A { int b; }\n");
-    string source = await repository.CommitAsync(attested);
-    await repository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
-    string head = await repository.CommitAsync(source);
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    await tempRepository.WriteFileAsync("source/lib/a.cs", "class A { int b; }\n");
+    await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n\nolder\n");
+    string older = await tempRepository.CommitAsync(null);
+    await tempRepository.NoteAsync(older);
+    await tempRepository.WriteFileAsync("source/lib/a.cs", "class A { }\n");
+    await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n");
+    string attested = await tempRepository.CommitAsync(older);
+    await tempRepository.NoteAsync(attested);
+    await tempRepository.WriteFileAsync("source/lib/a.cs", "class A { int b; }\n");
+    string source = await tempRepository.CommitAsync(attested);
+    await tempRepository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
+    string head = await tempRepository.CommitAsync(source);
 
-    string result = await repository.FindAsync(await repository.TreeOfAsync(head), ("pr-head", head));
+    string result = await tempRepository.FindAsync(await tempRepository.TreeOfAsync(head), ("pr-head", head));
 
     result.ShouldStartWith("miss ");
     result.ShouldContain(
-      $"pr-head ancestor 2 {attested}: attested tree {await repository.TreeOfAsync(attested)} differs outside kanban/: source/lib/a.cs");
-    // older's tree equals HEAD's outside kanban/ and has a note: reaching it would have been a hit.
+      $"pr-head ancestor 2 {attested}: attested tree {await tempRepository.TreeOfAsync(attested)} differs outside kanban/: source/lib/a.cs");
     result.ShouldNotContain(older);
   }
 
   public static async Task Stop_The_Chain_After_Ten_Ancestors()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string attested = await repository.CommitAsync(null);
-    await repository.NoteAsync(attested);
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string attested = await tempRepository.CommitAsync(null);
+    await tempRepository.NoteAsync(attested);
     string commit = attested;
     string tenth = attested;
     for (int index = 1; index <= 11; index++)
     {
-      await repository.WriteFileAsync($"kanban/done/{index:000}-task/task.md", "# Task\n");
-      commit = await repository.CommitAsync(commit);
+      await tempRepository.WriteFileAsync($"kanban/done/{index:000}-task/task.md", "# Task\n");
+      commit = await tempRepository.CommitAsync(commit);
       if (index == 10)
       {
         tenth = commit;
       }
     }
 
-    string tree = await repository.TreeOfAsync(commit);
-    (await repository.FindAsync(tree, ("pr-head", tenth))).ShouldStartWith($"hit pr-head ancestor 10 {attested} ");
-    (await repository.FindAsync(tree, ("pr-head", commit)))
+    string tree = await tempRepository.TreeOfAsync(commit);
+    (await tempRepository.FindAsync(tree, ("pr-head", tenth))).ShouldStartWith($"hit pr-head ancestor 10 {attested} ");
+    (await tempRepository.FindAsync(tree, ("pr-head", commit)))
       .ShouldBe($"miss pr-head {commit}: no CI note for tree {tree}; pr-head: no CI note within 10 kanban-only ancestors");
   }
 
   public static async Task Walk_A_Commit_Reached_From_Two_Candidates_Once()
   {
-    using TempRepository repository = await TempRepository.CreateAsync();
-    string root = await repository.CommitAsync(null);
-    await repository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
-    string head = await repository.CommitAsync(root);
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    string root = await tempRepository.CommitAsync(null);
+    await tempRepository.WriteFileAsync("kanban/done/001-task/task.md", "# Task\n");
+    string head = await tempRepository.CommitAsync(root);
 
-    string result = await repository.FindAsync(await repository.TreeOfAsync(head), ("pr-head", head), ("parent 2", head));
+    string result = await tempRepository.FindAsync(await tempRepository.TreeOfAsync(head), ("pr-head", head), ("parent 2", head));
 
     result.ShouldBe(
-      $"miss pr-head {head}: no CI note for tree {await repository.TreeOfAsync(head)}; pr-head: no CI note down to the root commit at ancestor 1");
+      $"miss pr-head {head}: no CI note for tree {await tempRepository.TreeOfAsync(head)}; pr-head: no CI note down to the root commit at ancestor 1");
   }
 
   private sealed class TempRepository : IDisposable
@@ -158,12 +159,12 @@ public class Should_
     {
       string root = Directory.CreateTempSubdirectory("ci-fast-path-tree-").FullName;
       string helper = Path.Combine(FindRepoRoot(), "scripts", "ci-fast-path-tree.ps1");
-      TempRepository repository = new(root, helper);
-      await repository.RunAsync("git", "init", "--quiet");
-      await repository.WriteFileAsync("source/lib/a.cs", "class A { }\n");
-      await repository.WriteFileAsync("readme.md", "# Repo\n");
-      await repository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n");
-      return repository;
+      TempRepository tempRepository = new(root, helper);
+      await tempRepository.RunAsync("git", "init", "--quiet");
+      await tempRepository.WriteFileAsync("source/lib/a.cs", "class A { }\n");
+      await tempRepository.WriteFileAsync("readme.md", "# Repo\n");
+      await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n");
+      return tempRepository;
     }
 
     public async Task WriteFileAsync(string relativePath, string content)
@@ -220,7 +221,7 @@ public class Should_
 
     private async Task<string> RunAsync(string command, params string[] arguments)
     {
-      CommandOutput output = await Shell.Builder(command)
+      CommandOutput commandOutput = await Shell.Builder(command)
         .WithArguments(arguments)
         .WithWorkingDirectory(root)
         .WithEnvironmentVariable("GIT_DIR", Path.Combine(root, ".git"))
@@ -233,8 +234,8 @@ public class Should_
         .WithEnvironmentVariable("GIT_COMMITTER_EMAIL", "test@example.invalid")
         .WithNoValidation()
         .CaptureAsync();
-      output.ExitCode.ShouldBe(0, $"{command} {string.Join(' ', arguments)} failed: {output.Stderr}");
-      return output.Stdout.Trim();
+      commandOutput.ExitCode.ShouldBe(0, $"{command} {string.Join(' ', arguments)} failed: {commandOutput.Stderr}");
+      return commandOutput.Stdout.Trim();
     }
 
     public void Dispose() => Directory.Delete(root, recursive: true);
@@ -242,12 +243,12 @@ public class Should_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-state.slnx")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-state.slnx")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory?.FullName ?? throw new InvalidOperationException("timewarp-state.slnx not found above the test output.");
+    return directoryInfo?.FullName ?? throw new InvalidOperationException("timewarp-state.slnx not found above the test output.");
   }
 }

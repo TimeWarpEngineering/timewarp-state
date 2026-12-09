@@ -132,11 +132,11 @@ public class Should_Trigger_TWS0003
       }
       """;
 
-    CSharpAnalyzerTest<HandlerMustNotSendActionAnalyzer, FixieVerifier> analyzerTest =
+    CSharpAnalyzerTest<HandlerMustNotSendActionAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest =
       AnalyzerTestFactory.Create<HandlerMustNotSendActionAnalyzer>(TestCode);
 
     await HandlerSendSources.RunAsync(
-      analyzerTest,
+      analyzerTestCSharpAnalyzerTest,
       HandlerSendSources.AllowResult("Handler", "toast on failure"),
       new DiagnosticResult("TWS0002", DiagnosticSeverity.Warning).WithLocation(1).WithArguments("Handler", "AddProblemDetails"));
   }

@@ -1,0 +1,25 @@
+# Evidence
+
+- evidence/home.png route / principal anonymous look at the test app home heading and static render mode
+- evidence/counter-page.png route /CounterPage principal anonymous look at both counters showing Count 3
+- evidence/should-render-test.png route /should-render-test principal anonymous look at the should-render cases
+- evidence/render-triggers-test.png route /render-triggers-test principal anonymous look at the render-trigger cases
+- evidence/javascript-interop.png route /JavaScriptInteropPage principal anonymous look at the JavaScript interop page
+- evidence/throw-exception.png route /ThrowExceptionPage principal anonymous look at the exception page
+- evidence/reset-store.png route /ResetStorePage principal anonymous look at the reset-store page
+- evidence/change-route.png route /ChangeRoutePage principal anonymous look at the change-route page
+- evidence/go-back.png route /GoBackPage principal anonymous look at the go-back page
+- evidence/event-stream.png route /EventStreamPage principal anonymous look at the event-stream page
+- evidence/persistence-test.png route /PersistenceTestPage principal anonymous look at the persistence page
+- evidence/server-side-persistence.png route /ServerSidePersistenceTestPage principal anonymous look at the server-side persistence page
+- evidence/static-weather-forecasts.png route /StaticWeatherForecastsPage principal anonymous look at the static weather page
+- evidence/wasm-weather-forecasts.png route /WasmWeatherForecastsPage principal anonymous look at the wasm weather page
+- evidence/cacheable-weather-forecasts.png route /CacheableWeatherForecastsPage principal anonymous look at the cacheable weather page
+- evidence/active-actions.png route /ActiveActionsPage principal anonymous look at the active-actions page
+- evidence/clone-test.png route /cloneTest principal anonymous look at the clone test page
+- evidence/iclonable-test.png route /iclonable-test principal anonymous look at the iclonable test page
+- evidence/custom-input.png route /customInput principal anonymous look at the custom input amount 10
+- evidence/sample-05-home.png route / principal anonymous look at the persistence sample accent and draft note
+- evidence/sample-06-home.png route / principal anonymous look at the render-control sample lesson
+- evidence/sample-00-weather.png route /weather principal anonymous look at the sample 00 weather page shell
+- evidence/inspector.png route / principal anonymous look at the DevTools inspector empty action log

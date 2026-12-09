@@ -17,7 +17,7 @@ internal enum TagPinStatus
   GitError
 }
 
-internal sealed record TagPinOutcome(TagPinStatus Status, string? TagCommit, string? HeadCommit, string? Detail);
+internal sealed record TagPinOutcome(TagPinStatus tagPinStatus, string? TagCommit, string? HeadCommit, string? Detail);
 
 internal enum AncestorCheckStatus
 {
@@ -27,7 +27,7 @@ internal enum AncestorCheckStatus
   GitError
 }
 
-internal sealed record AncestorCheckOutcome(AncestorCheckStatus Status, string? Detail);
+internal sealed record AncestorCheckOutcome(AncestorCheckStatus ancestorCheckStatus, string? Detail);
 
 internal sealed class ReleaseGitGate
 {
@@ -38,55 +38,55 @@ internal sealed class ReleaseGitGate
     Terminal = terminal;
   }
 
-  public static async Task<TagPinOutcome> CheckTagPinAsync(string version, CancellationToken ct)
+  public static async Task<TagPinOutcome> CheckTagPinAsync(string version, CancellationToken cancellationToken)
   {
     string tag = $"v{version}";
 
-    CommandOutput verifyResult = await GitAsync(ct, "rev-parse", "-q", "--verify", $"refs/tags/{tag}");
+    CommandOutput commandOutput = await GitAsync(cancellationToken, "rev-parse", "-q", "--verify", $"refs/tags/{tag}");
 
-    if (verifyResult.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
-      return string.IsNullOrWhiteSpace(verifyResult.Stderr)
+      return string.IsNullOrWhiteSpace(commandOutput.Stderr)
         ? new TagPinOutcome(TagPinStatus.NoTag, null, null, null)
-        : new TagPinOutcome(TagPinStatus.GitError, null, null, verifyResult.Stderr.Trim());
+        : new TagPinOutcome(TagPinStatus.GitError, null, null, commandOutput.Stderr.Trim());
     }
 
-    CommandOutput tagCommitResult = await GitAsync(ct, "rev-parse", $"{tag}^{{commit}}");
+    CommandOutput tagCommitResultCommandOutput = await GitAsync(cancellationToken, "rev-parse", $"{tag}^{{commit}}");
 
-    if (tagCommitResult.ExitCode != 0)
+    if (tagCommitResultCommandOutput.ExitCode != 0)
     {
-      return new TagPinOutcome(TagPinStatus.GitError, null, null, tagCommitResult.Stderr.Trim());
+      return new TagPinOutcome(TagPinStatus.GitError, null, null, tagCommitResultCommandOutput.Stderr.Trim());
     }
 
-    CommandOutput headResult = await GitAsync(ct, "rev-parse", "HEAD");
+    CommandOutput headResultCommandOutput = await GitAsync(cancellationToken, "rev-parse", "HEAD");
 
-    if (headResult.ExitCode != 0)
+    if (headResultCommandOutput.ExitCode != 0)
     {
-      return new TagPinOutcome(TagPinStatus.GitError, null, null, headResult.Stderr.Trim());
+      return new TagPinOutcome(TagPinStatus.GitError, null, null, headResultCommandOutput.Stderr.Trim());
     }
 
-    string tagCommit = tagCommitResult.Stdout.Trim();
-    string headCommit = headResult.Stdout.Trim();
+    string tagCommit = tagCommitResultCommandOutput.Stdout.Trim();
+    string headCommit = headResultCommandOutput.Stdout.Trim();
 
-    TagPinStatus status = string.Equals(tagCommit, headCommit, StringComparison.Ordinal)
+    TagPinStatus tagPinStatus = string.Equals(tagCommit, headCommit, StringComparison.Ordinal)
       ? TagPinStatus.Match
       : TagPinStatus.Mismatch;
-    return new TagPinOutcome(status, tagCommit, headCommit, null);
+    return new TagPinOutcome(tagPinStatus, tagCommit, headCommit, null);
   }
 
-  public async Task<AncestorCheckOutcome> CheckHeadAncestorOfMasterAsync(CancellationToken ct)
+  public async Task<AncestorCheckOutcome> CheckHeadAncestorOfMasterAsync(CancellationToken cancellationToken)
   {
     string masterRef = "origin/master";
 
-    CommandOutput verifyResult = await GitAsync(ct, "rev-parse", "--verify", masterRef);
+    CommandOutput commandOutput = await GitAsync(cancellationToken, "rev-parse", "--verify", masterRef);
 
-    if (verifyResult.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
       masterRef = "master";
 
-      CommandOutput fallbackVerifyResult = await GitAsync(ct, "rev-parse", "--verify", masterRef);
+      CommandOutput fallbackVerifyResultCommandOutput = await GitAsync(cancellationToken, "rev-parse", "--verify", masterRef);
 
-      if (fallbackVerifyResult.ExitCode != 0)
+      if (fallbackVerifyResultCommandOutput.ExitCode != 0)
       {
         return new AncestorCheckOutcome(AncestorCheckStatus.MasterUnresolvable, null);
       }
@@ -94,19 +94,19 @@ internal sealed class ReleaseGitGate
       Terminal.WriteLine("origin/master not found; using local master.");
     }
 
-    CommandOutput ancestorResult = await GitAsync(ct, "merge-base", "--is-ancestor", "HEAD", masterRef);
+    CommandOutput ancestorResultCommandOutput = await GitAsync(cancellationToken, "merge-base", "--is-ancestor", "HEAD", masterRef);
 
-    return ancestorResult.ExitCode switch
+    return ancestorResultCommandOutput.ExitCode switch
     {
       0 => new AncestorCheckOutcome(AncestorCheckStatus.Ancestor, null),
       1 => new AncestorCheckOutcome(AncestorCheckStatus.NotAncestor, null),
-      _ => new AncestorCheckOutcome(AncestorCheckStatus.GitError, ancestorResult.Stderr.Trim())
+      _ => new AncestorCheckOutcome(AncestorCheckStatus.GitError, ancestorResultCommandOutput.Stderr.Trim())
     };
   }
 
-  internal static Task<CommandOutput> GitAsync(CancellationToken ct, params string[] arguments) =>
+  internal static Task<CommandOutput> GitAsync(CancellationToken cancellationToken, params string[] arguments) =>
     Shell.Builder("git")
       .WithArguments(arguments)
       .WithNoValidation()
-      .CaptureAsync(ct);
+      .CaptureAsync(cancellationToken);
 }

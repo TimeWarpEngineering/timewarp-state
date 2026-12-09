@@ -6,6 +6,9 @@
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. Counts start at 3 and go up by 5
 // per click.
+
+// Navigate to the Counter page
+// Define the locators for the render modes and counters
 #endregion
 
 namespace CounterPageTests;
@@ -24,10 +27,8 @@ public class CounterTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl();
 
-    // Navigate to the Counter page
     await Page.GotoAsync($"{SutBaseUrl}/CounterPage");
 
-    // Define the locators for the render modes and counters
     Counter1Locator = Page.Locator("[data-qa='Counter1'] [data-qa='count']");
     Counter2Locator = Page.Locator("[data-qa='Counter2'] [data-qa='count']");
     Counter1ButtonLocator = Page.Locator("[data-qa='Counter1'] button");

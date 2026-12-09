@@ -23,7 +23,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
   public bool Equals(EquatableArray<T> other) =>
     Items.IsDefaultOrEmpty ? other.Items.IsDefaultOrEmpty : !other.Items.IsDefault && Items.SequenceEqual(other.Items);
 
-  public override bool Equals(object? obj) => obj is EquatableArray<T> other && Equals(other);
+  public override bool Equals(object? obj) => obj is EquatableArray<T> equatableArray && Equals(equatableArray);
 
   public override int GetHashCode()
   {

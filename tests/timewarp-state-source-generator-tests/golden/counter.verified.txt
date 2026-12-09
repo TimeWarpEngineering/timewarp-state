@@ -176,7 +176,7 @@ namespace Golden.Tests
           name: "Counter.Add",
           description: "Add to the count.",
           permissions: new string[] { "counter.write" },
-          visibility: (global::TimeWarp.State.ActionVisibility)1,
+          actionVisibility: (global::TimeWarp.State.ActionVisibility)1,
           stateType: typeof(global::App.Features.Counter.CounterState),
           actionType: typeof(global::App.Features.Counter.CounterState.AddActionSet.Action),
           parameters: new global::TimeWarp.State.ActionCatalogParameter[]
@@ -200,7 +200,7 @@ namespace Golden.Tests
           name: "Counter.Rename",
           description: "Rename the counter.",
           permissions: global::System.Array.Empty<string>(),
-          visibility: (global::TimeWarp.State.ActionVisibility)1,
+          actionVisibility: (global::TimeWarp.State.ActionVisibility)1,
           stateType: typeof(global::App.Features.Counter.CounterState),
           actionType: typeof(global::App.Features.Counter.CounterState.RenameActionSet.Action),
           parameters: new global::TimeWarp.State.ActionCatalogParameter[]
@@ -221,7 +221,7 @@ namespace Golden.Tests
           name: "Counter.ScheduleReset",
           description: "Schedule a reset.",
           permissions: global::System.Array.Empty<string>(),
-          visibility: (global::TimeWarp.State.ActionVisibility)2,
+          actionVisibility: (global::TimeWarp.State.ActionVisibility)2,
           stateType: typeof(global::App.Features.Counter.CounterState),
           actionType: typeof(global::App.Features.Counter.CounterState.ScheduleActionSet.Action),
           parameters: new global::TimeWarp.State.ActionCatalogParameter[]

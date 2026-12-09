@@ -7,29 +7,33 @@
 // Partial class split by concern across timewarp-state-component.*.cs. Id is the type name plus a static per-name
 // instance count. ShouldRender classifies the render reason from flags set during the cycle, then resets them;
 // Dispose removes subscriptions and cancels the component's CancellationTokenSource.
+
+// A non required Base Class that injects the store pipeline Sender and Store.
+// And exposes StateHasChanged
+// Implements ITimeWarpStateComponent by Injecting
+// Cancel and dispose the CancellationTokenSource
+// Determine render trigger:
+// 1. Event: If neither ShouldReRender, SetParametersAsync, nor ReRender (StateHasChanged) was called,
+// it's likely an event-triggered render that directly called Blazor's StateHasChanged.
+// 2. Parameter change: Detected when SetParametersAsync was called, setting ParameterTriggered.
+// 3. Subscription update: When a subscribed state changes, setting SubscriptionTriggered.
+// 4. Forced render: Explicit request to re-render, setting ForceRender.
+// 5. Manual StateHasChanged: Detected when ReRender was called, typically from custom logic.
+// Came from Parent
+// Came from State Subscription
+// Could have been called from custom logic
+// Reset flags for next render cycle
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-///   A non required Base Class that injects the store pipeline Sender and Store.
-///   And exposes StateHasChanged
-/// </summary>
-/// <remarks>Implements ITimeWarpStateComponent by Injecting</remarks>
 public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeWarpStateComponent
 {
   [Inject] private IStore Store { get; set; } = null!;
   [Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
   [Inject] private ILogger<TimeWarpStateComponent> Logger { get; set; } = null!;
 
-  /// <summary>
-  ///   Maintains all components that subscribe to a State.
-  ///   Is updated by using the GetState method
-  /// </summary>
   [Inject] private Subscriptions Subscriptions { get; set; } = null!;
-  /// <summary>
-  ///   The store pipeline sender (<see cref="ClientPipeline"/>). Send actions with <c>Sender.Send(...)</c>.
-  /// </summary>
   [Inject] protected ISender<ClientPipeline> Sender { get; set; } = null!;
 
   protected CancellationTokenSource CancellationTokenSource { get; } = new();
@@ -38,14 +42,8 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
   private static readonly ConcurrentDictionary<string, int> InstanceCounts = new();
   private bool Constructed;
 
-  /// <summary>
-  ///   A generated unique Id based on the Class name and number of times they have been created
-  /// </summary>
   public string Id { get; }
 
-  /// <summary>
-  ///   Allows for the Assigning of a value one can use to select an element during automated testing.
-  /// </summary>
   [Parameter] public string? TestId { get; set; }
 
   public TimeWarpStateComponent()
@@ -60,7 +58,7 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
   {
     Logger.LogDebug
     (
-      EventIds.TimeWarpStateComponent_Disposing
+      EventIds.TimeWarpStateComponent_DisposingEventId
       ,"{ComponentId}: Disposing {Details}"
       ,Id
       ,new
@@ -70,7 +68,6 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
     );
     Subscriptions.Remove(this);
 
-    // Cancel and dispose the CancellationTokenSource
     if (!CancellationTokenSource.IsCancellationRequested)
     {
       CancellationTokenSource.Cancel();
@@ -81,13 +78,6 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
     GC.SuppressFinalize(this);
   }
 
-  /// <summary>
-  ///   Place a Subscription for the calling component
-  ///   And returns the requested state 
-  /// </summary>
-  /// <param name="placeSubscription"></param>
-  /// <typeparam name="TState"></typeparam>
-  /// <returns></returns>
   protected TState GetState<TState>(bool placeSubscription = true) where TState : IState
   {
     Type stateType = typeof(TState);
@@ -96,11 +86,6 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
     return Store.GetState<TState>();
   }
 
-  /// <summary>
-  /// Allows for the removal of a state and its previous state.
-  /// </summary>
-  /// <typeparam name="TState"></typeparam>
-  /// <remarks>Use this in Dispose to free up memory</remarks>
   protected void RemoveState<TState>() where TState : IState
   {
     Store.RemoveState<TState>();
@@ -113,50 +98,43 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
       ShouldRenderWasCalledBy = FormatRenderCaller(new StackTrace().GetFrame(1));
     }
 
-    // Determine render trigger:
-    // 1. Event: If neither ShouldReRender, SetParametersAsync, nor ReRender (StateHasChanged) was called,
-    //    it's likely an event-triggered render that directly called Blazor's StateHasChanged.
-    // 2. Parameter change: Detected when SetParametersAsync was called, setting ParameterTriggered.
-    // 3. Subscription update: When a subscribed state changes, setting SubscriptionTriggered.
-    // 4. Forced render: Explicit request to re-render, setting ForceRender.
-    // 5. Manual StateHasChanged: Detected when ReRender was called, typically from custom logic.
     
     bool shouldRender = false;
 
     bool eventTriggered =
-      !SetParametersAsyncWasCalled && // Came from Parent
-      !ShouldReRenderWasCalled && // Came from State Subscription
-      !ReRenderWasCalled; // Could have been called from custom logic
+      !SetParametersAsyncWasCalled &&
+      !ShouldReRenderWasCalled &&
+      !ReRenderWasCalled;
 
     if (eventTriggered)
     {
-      RenderReason = RenderReasonCategory.Event;
+      RenderReasonRenderReasonCategory = RenderReasonCategory.Event;
       shouldRender = true;
     }
     else if (ParameterTriggered)
     {
-      RenderReason = RenderReasonCategory.ParameterChanged;
+      RenderReasonRenderReasonCategory = RenderReasonCategory.ParameterChanged;
       shouldRender = true;
     }
     else if (SubscriptionTriggered)
     {
-      RenderReason = RenderReasonCategory.Subscription;
+      RenderReasonRenderReasonCategory = RenderReasonCategory.Subscription;
       shouldRender = true;
     }
     else if (ReRenderWasCalled)
     {
-      RenderReason = RenderReasonCategory.Forced;
+      RenderReasonRenderReasonCategory = RenderReasonCategory.Forced;
       shouldRender = true;
     }
     else if (StateHasChangedWasCalled)
     {
-      RenderReason = RenderReasonCategory.StateHasChanged;
+      RenderReasonRenderReasonCategory = RenderReasonCategory.StateHasChanged;
       shouldRender = true;
     }
 
     Logger.LogTrace
     (
-      EventIds.TimeWarpStateComponent_ShouldRender,
+      EventIds.TimeWarpStateComponent_ShouldRenderEventId,
       "{ComponentId}: ShouldRender triggered: {RenderDetails}",
       Id,
       new
@@ -168,13 +146,12 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
         ParameterTriggered,
         SubscriptionTriggered,
         StateHasChangedWasCalled,
-        RenderReason,
+        RenderReasonRenderReasonCategory,
         RenderReasonDetail,
         ShouldRender = shouldRender
       }
     );
     
-    // Reset flags for next render cycle
     ShouldReRenderWasCalled = false;
     SetParametersAsyncWasCalled = false;
     ReRenderWasCalled = false;

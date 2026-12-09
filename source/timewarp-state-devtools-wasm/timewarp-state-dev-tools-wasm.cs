@@ -12,91 +12,81 @@
 // is ignored. The server
 // exporter throws on a bad URI because only the AppHost sets it. Here a bad value must not take
 // the browser app down. The ingest URI is {origin}/ingest/spans, the same shape as the server exporter.
+
+// Configuration key for the DevTools origin. Same meaning as
+// EndpointEnvironmentVariable when that variable is visible to the process.
+// Same variable WithTimeWarpStateDevTools sets. The browser process does not receive it.
+// A test asserts this text matches the server exporter's constant.
+// In Development, resolves an origin and registers DevToolsWasmExporter.
+// Does nothing when the host is not Development or no origin is available.
+// The WebAssembly host builder.
+// The task that finishes registration.
+// builder is null.
+// Registers DevToolsWasmExporter when endpoint is an absolute
+// http(s) origin. A null, blank, or non-absolute value registers nothing.
+// The service collection.
+// DevTools origin, or null.
+// The same service collection.
+// services is null.
+// Resolves a DevTools origin. Returns null when isDevelopment is false,
+// when no source has an origin, or when the value is not an absolute http(s) URI.
+// Does not throw for a missing inspector or a bad value.
+// True when the host environment is Development.
+// Value of EndpointConfigurationKey, or null.
+// Host base address used for discovery. Null skips discovery.
+// Optional handler for the discovery request.
+// Cancels discovery.
+// GETs DiscoveryPath under baseAddress, keeping a path base.
+// Returns the endpoint field, or null when the route is absent, empty, or fails.
+// Absolute base address of the host.
+// Optional handler. The caller keeps ownership.
+// Cancels the GET.
 #endregion
 
 namespace TimeWarp.State.DevTools.Wasm;
 
-/// <summary>
-/// Registration for the browser DevTools observation channel.
-/// </summary>
 public static class TimeWarpStateDevToolsWasm
 {
-  /// <summary>
-  /// Configuration key for the DevTools origin. Same meaning as
-  /// <see cref="EndpointEnvironmentVariable"/> when that variable is visible to the process.
-  /// </summary>
   public const string EndpointConfigurationKey = "TimeWarp:State:DevTools:Endpoint";
 
-  /// <summary>
-  /// Same variable <c>WithTimeWarpStateDevTools</c> sets. The browser process does not receive it.
-  /// A test asserts this text matches the server exporter's constant.
-  /// </summary>
   public const string EndpointEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
 
-  /// <summary>
-  /// Same path <c>MapTimeWarpStateDevToolsClientConfig</c> maps. A test asserts the match.
-  /// </summary>
   public const string DiscoveryPath = "/_timewarp/state-devtools";
 
-  /// <summary>
-  /// In Development, resolves an origin and registers <see cref="DevToolsWasmExporter"/>.
-  /// Does nothing when the host is not Development or no origin is available.
-  /// </summary>
-  /// <param name="builder">The WebAssembly host builder.</param>
-  /// <returns>The task that finishes registration.</returns>
-  /// <exception cref="ArgumentNullException"><paramref name="builder"/> is null.</exception>
-  public static async Task AddTimeWarpStateDevToolsWasmExporterAsync(this WebAssemblyHostBuilder builder)
+  public static async Task AddTimeWarpStateDevToolsWasmExporterAsync(this WebAssemblyHostBuilder webAssemblyHostBuilder)
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(webAssemblyHostBuilder);
     string? endpoint = await ResolveEndpointAsync
     (
-      builder.HostEnvironment.IsDevelopment(),
-      builder.Configuration[EndpointConfigurationKey],
-      builder.HostEnvironment.BaseAddress
+      webAssemblyHostBuilder.HostEnvironment.IsDevelopment(),
+      webAssemblyHostBuilder.Configuration[EndpointConfigurationKey],
+      webAssemblyHostBuilder.HostEnvironment.BaseAddress
     ).ConfigureAwait(false);
-    builder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
+    webAssemblyHostBuilder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
   }
 
-  /// <summary>
-  /// Registers <see cref="DevToolsWasmExporter"/> when <paramref name="endpoint"/> is an absolute
-  /// http(s) origin. A null, blank, or non-absolute value registers nothing.
-  /// </summary>
-  /// <param name="services">The service collection.</param>
-  /// <param name="endpoint">DevTools origin, or null.</param>
-  /// <returns>The same service collection.</returns>
-  /// <exception cref="ArgumentNullException"><paramref name="services"/> is null.</exception>
   public static IServiceCollection AddTimeWarpStateDevToolsWasmExporter
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     string? endpoint
   )
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     if (!TryCreateIngestUri(endpoint, out Uri? ingestUri))
     {
-      return services;
+      return serviceCollection;
     }
 
-    services.AddSingleton(new DevToolsWasmExporter(ingestUri));
-    return services;
+    serviceCollection.AddSingleton(new DevToolsWasmExporter(ingestUri));
+    return serviceCollection;
   }
 
-  /// <summary>
-  /// Resolves a DevTools origin. Returns null when <paramref name="isDevelopment"/> is false,
-  /// when no source has an origin, or when the value is not an absolute http(s) URI.
-  /// Does not throw for a missing inspector or a bad value.
-  /// </summary>
-  /// <param name="isDevelopment">True when the host environment is Development.</param>
-  /// <param name="configuredEndpoint">Value of <see cref="EndpointConfigurationKey"/>, or null.</param>
-  /// <param name="baseAddress">Host base address used for discovery. Null skips discovery.</param>
-  /// <param name="handler">Optional handler for the discovery request.</param>
-  /// <param name="cancellationToken">Cancels discovery.</param>
   public static async Task<string?> ResolveEndpointAsync
   (
     bool isDevelopment,
     string? configuredEndpoint,
     string? baseAddress,
-    HttpMessageHandler? handler = null,
+    HttpMessageHandler? httpMessageHandler = null,
     CancellationToken cancellationToken = default
   )
   {
@@ -112,7 +102,7 @@ public static class TimeWarpStateDevToolsWasm
 
     if (string.IsNullOrWhiteSpace(configuredEndpoint) && !string.IsNullOrWhiteSpace(baseAddress))
     {
-      configuredEndpoint = await DiscoverEndpointAsync(baseAddress, handler, cancellationToken)
+      configuredEndpoint = await DiscoverEndpointAsync(baseAddress, httpMessageHandler, cancellationToken)
         .ConfigureAwait(false);
     }
 
@@ -124,17 +114,10 @@ public static class TimeWarpStateDevToolsWasm
     return origin;
   }
 
-  /// <summary>
-  /// GETs <see cref="DiscoveryPath"/> under <paramref name="baseAddress"/>, keeping a path base.
-  /// Returns the <c>endpoint</c> field, or null when the route is absent, empty, or fails.
-  /// </summary>
-  /// <param name="baseAddress">Absolute base address of the host.</param>
-  /// <param name="handler">Optional handler. The caller keeps ownership.</param>
-  /// <param name="cancellationToken">Cancels the GET.</param>
   public static async Task<string?> DiscoverEndpointAsync
   (
     string baseAddress,
-    HttpMessageHandler? handler = null,
+    HttpMessageHandler? httpMessageHandler = null,
     CancellationToken cancellationToken = default
   )
   {
@@ -145,22 +128,22 @@ public static class TimeWarpStateDevToolsWasm
 
     try
     {
-      using HttpClient httpClient = handler is null
+      using HttpClient httpClient = httpMessageHandler is null
         ? new HttpClient()
-        : new HttpClient(handler, disposeHandler: false);
+        : new HttpClient(httpMessageHandler, disposeHandler: false);
       httpClient.Timeout = TimeSpan.FromSeconds(2);
-      using HttpResponseMessage response = await httpClient.GetAsync(uri, cancellationToken)
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(uri, cancellationToken)
         .ConfigureAwait(false);
-      if (response.StatusCode == System.Net.HttpStatusCode.NoContent || !response.IsSuccessStatusCode)
+      if (httpResponseMessage.StatusCode == System.Net.HttpStatusCode.NoContent || !httpResponseMessage.IsSuccessStatusCode)
       {
         return null;
       }
 
-      string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-      using JsonDocument document = JsonDocument.Parse(body);
+      string body = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+      using JsonDocument jsonDocument = JsonDocument.Parse(body);
       if
       (
-        !document.RootElement.TryGetProperty("endpoint", out JsonElement endpoint)
+        !jsonDocument.RootElement.TryGetProperty("endpoint", out JsonElement endpoint)
         || endpoint.ValueKind != JsonValueKind.String
       )
       {
@@ -175,11 +158,6 @@ public static class TimeWarpStateDevToolsWasm
     }
   }
 
-  /// <summary>
-  /// <c>{origin}/ingest/spans</c> for an absolute origin. Matches the server exporter.
-  /// </summary>
-  /// <param name="baseUri">DevTools origin.</param>
-  /// <exception cref="ArgumentNullException"><paramref name="baseUri"/> is null.</exception>
   public static Uri IngestUri(Uri baseUri)
   {
     ArgumentNullException.ThrowIfNull(baseUri);

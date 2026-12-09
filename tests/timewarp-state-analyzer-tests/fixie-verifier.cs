@@ -5,11 +5,13 @@
 #region Design
 // Fixie has no verifier package like xUnit or NUnit, so each assertion throws a plain Exception with the expected and
 // actual values. PushContext ignores context.
+
+// FixieVerifier is a basic implementation since Fixie doesn't have a verifier like xUnit or NUnit.
+// No operation. Context information is not used.
 #endregion
 
 namespace TimeWarp.State.Analyzer.Tests;
 
-// FixieVerifier is a basic implementation since Fixie doesn't have a verifier like xUnit or NUnit.
 internal class FixieVerifier : IVerifier
 {
   public void Empty<T>(string collectionName, IEnumerable<T> collection)
@@ -80,7 +82,7 @@ internal class FixieVerifier : IVerifier
     }
   }
   
-  public IVerifier PushContext(string context) => this; // No operation. Context information is not used.
+  public IVerifier PushContext(string context) => this;
   
   // ReSharper disable once UnusedMember.Global
   [SuppressMessage("Performance", "CA1822:Mark members as static")]

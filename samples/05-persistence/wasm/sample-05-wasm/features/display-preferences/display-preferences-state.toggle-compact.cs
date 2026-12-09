@@ -16,6 +16,6 @@ partial class DisplayPreferencesState
     [Reducer]
     public sealed class Action : IAction;
 
-    private static void Reduce(DisplayPreferencesState state, Action action) => state.Compact = !state.Compact;
+    private static void Reduce(DisplayPreferencesState displayPreferencesState, Action action) => displayPreferencesState.Compact = !displayPreferencesState.Compact;
   }
 }

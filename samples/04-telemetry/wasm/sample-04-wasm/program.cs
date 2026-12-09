@@ -16,19 +16,19 @@ public class Program
 {
   public static async Task Main(string[] args)
   {
-    WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
+    WebAssemblyHostBuilder webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
+    webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
     (
-      builder.HostEnvironment.IsDevelopment(),
-      builder.Configuration[TimeWarpStateDevToolsWasm.EndpointConfigurationKey],
-      builder.HostEnvironment.BaseAddress
+      webAssemblyHostBuilder.HostEnvironment.IsDevelopment(),
+      webAssemblyHostBuilder.Configuration[TimeWarpStateDevToolsWasm.EndpointConfigurationKey],
+      webAssemblyHostBuilder.HostEnvironment.BaseAddress
     );
 
-    builder.Services.AddTimeWarpState();
-    builder.Services.AddTimeWarpStateBlazor();
-    builder.Services.AddTimeWarpStateTelemetry
+    webAssemblyHostBuilder.Services.AddTimeWarpState();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateTelemetry
     (
       options =>
       {
@@ -41,8 +41,8 @@ public class Program
         options.JsonSerializerOptions = Sample04WasmJsonContext.Default.Options;
       }
     );
-    builder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
+    webAssemblyHostBuilder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
 
-    await builder.Build().RunAsync();
+    await webAssemblyHostBuilder.Build().RunAsync();
   }
 }

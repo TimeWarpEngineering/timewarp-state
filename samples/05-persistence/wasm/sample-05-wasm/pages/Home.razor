@@ -14,7 +14,7 @@
   private string PreferencesKey => typeof(DisplayPreferencesState).FullName ?? nameof(DisplayPreferencesState);
 
   private string WorkspaceClass =>
-    $"workspace accent-{DisplayPreferencesState.Accent.ToString().ToLowerInvariant()}{(DisplayPreferencesState.Compact ? " compact" : "")}";
+    $"workspace accent-{DisplayPreferencesState.AccentAccentKind.ToString().ToLowerInvariant()}{(DisplayPreferencesState.Compact ? " compact" : "")}";
 
   // First GetState publishes StateInitializedNotification, which sends LoadPersistentStateRequest.
   // That load replaces the store entry and does not itself re-render. Waiting here means the
@@ -95,9 +95,9 @@ else
         origin can read local storage.
       </p>
       <div class="row" role="group" aria-label="Accent">
-        <button type="button" class="@(DisplayPreferencesState.Accent == DisplayPreferencesState.AccentKind.Slate ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Slate)">Slate</button>
-        <button type="button" class="@(DisplayPreferencesState.Accent == DisplayPreferencesState.AccentKind.Sea ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Sea)">Sea</button>
-        <button type="button" class="@(DisplayPreferencesState.Accent == DisplayPreferencesState.AccentKind.Ember ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Ember)">Ember</button>
+        <button type="button" class="@(DisplayPreferencesState.AccentAccentKind == DisplayPreferencesState.AccentKind.Slate ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Slate)">Slate</button>
+        <button type="button" class="@(DisplayPreferencesState.AccentAccentKind == DisplayPreferencesState.AccentKind.Sea ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Sea)">Sea</button>
+        <button type="button" class="@(DisplayPreferencesState.AccentAccentKind == DisplayPreferencesState.AccentKind.Ember ? "selected" : "")" @onclick="() => ChooseAccent(DisplayPreferencesState.AccentKind.Ember)">Ember</button>
       </div>
       <div class="row">
         <button type="button" @onclick="ToggleCompact">@(DisplayPreferencesState.Compact ? "Use comfortable density" : "Use compact density")</button>

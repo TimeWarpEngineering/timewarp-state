@@ -14,11 +14,11 @@ namespace AnyClone.Tests.TestObjects;
 
 public class DictionaryComparer<TKey, TValue> : IEqualityComparer<IDictionary<TKey, TValue>>
 {
-  private readonly IEqualityComparer<TValue> ValueComparer;
+  private readonly IEqualityComparer<TValue> ValueComparerEqualityComparer;
 
-  public DictionaryComparer(IEqualityComparer<TValue> valueComparer = null)
+  public DictionaryComparer(IEqualityComparer<TValue> equalityComparer = null)
   {
-    this.ValueComparer = valueComparer ?? EqualityComparer<TValue>.Default;
+    this.ValueComparerEqualityComparer = equalityComparer ?? EqualityComparer<TValue>.Default;
   }
 
   public bool Equals(IDictionary<TKey, TValue> dictionary1, IDictionary<TKey, TValue> dictionary2)
@@ -28,7 +28,7 @@ public class DictionaryComparer<TKey, TValue> : IEqualityComparer<IDictionary<TK
     // ReSharper disable once ConvertIfStatementToReturnStatement
     if (dictionary2.Keys.Except(dictionary1.Keys).Any()) return false;
 
-    return dictionary1.All(pair => ValueComparer.Equals(pair.Value, dictionary2[pair.Key]));
+    return dictionary1.All(pair => ValueComparerEqualityComparer.Equals(pair.Value, dictionary2[pair.Key]));
   }
 
   public int GetHashCode(IDictionary<TKey, TValue> dictionary) => 0;

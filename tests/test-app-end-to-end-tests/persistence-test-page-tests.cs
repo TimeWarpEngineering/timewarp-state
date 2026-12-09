@@ -6,6 +6,16 @@
 #region Design
 // Runs in the e2e job. ubuntu-latest installs Playwright chromium. The serializer and key round trip is also
 // covered by plus-tests PersistenceRoundTrip_Should.
+
+// Navigate to the Persistence Test page
+// Define the locators for the purple state, blue state, and increment buttons
+// Validate Server Side
+// Reload
+// Validate in Wasm
+// Click the increment buttons
+// Reload the page
+// Validate states after reload
+// Open a new tab and validate
 #endregion
 
 namespace PersistenceTestPageTests;
@@ -32,10 +42,8 @@ public class PersistenceTest : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl() ?? throw new InvalidOperationException("SUT base URL is not configured.");
 
-    // Navigate to the Persistence Test page
     await Page.GotoAsync($"{SutBaseUrl}/PersistenceTestPage");
 
-    // Define the locators for the purple state, blue state, and increment buttons
     PurpleStateGuidLocator = Page.Locator("[data-qa='purple-state-guid']");
     PurpleStateCountLocator = Page.Locator("[data-qa='purple-state-count']");
     IncrementPurpleCountButtonLocator = Page.Locator("[data-qa='increment-purple-count']");
@@ -47,14 +55,11 @@ public class PersistenceTest : PageTest
   [TestMethod]
   public async Task TestPersistence()
   {
-    // Validate Server Side
     await ValidatePersistence(RenderModes.Server);
 
-    // Reload
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
     
-    // Validate in Wasm
     await ValidatePersistence(RenderModes.Wasm);
   }
 
@@ -62,7 +67,6 @@ public class PersistenceTest : PageTest
   {
     await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
     
-    // Click the increment buttons
     await IncrementPurpleCountButtonLocator.ClickAsync();
     ExpectedPurpleCount += PurpleIncrement;
     await IncrementBlueCountButtonLocator.ClickAsync();
@@ -76,17 +80,14 @@ public class PersistenceTest : PageTest
     string initialBlueStateGuid = await BlueStateGuidLocator.TextContentAsync() ?? throw new InvalidOperationException("Blue state GUID is null.");
     string initialBlueStateCount = await BlueStateCountLocator.TextContentAsync() ?? throw new InvalidOperationException("Blue state count is null.");
 
-    // Reload the page
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
 
-    // Validate states after reload
     await ValidateState(PurpleStateGuidLocator, initialPurpleStateGuid);
     await ValidateCount(PurpleStateCountLocator, int.Parse(initialPurpleStateCount));
     await ValidateState(BlueStateGuidLocator, initialBlueStateGuid);
     await ValidateCount(BlueStateCountLocator, int.Parse(initialBlueStateCount));
 
-    // Open a new tab and validate
     IPage newPage = await Context.NewPageAsync();
     await newPage.GotoAsync($"{SutBaseUrl}/PersistenceTestPage");
 

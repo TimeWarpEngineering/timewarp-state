@@ -10,17 +10,10 @@
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// Body of <c>POST /ingest/manifest</c>.
-/// </summary>
 public sealed class ManifestIngestDocument
 {
-  /// <summary>Raw State manifest JSON documents, one per assembly.</summary>
   public List<string> Manifests { get; set; } = [];
 }
 
-/// <summary>
-/// Source-generated JSON contract for <see cref="ManifestIngestDocument"/>.
-/// </summary>
 [JsonSerializable(typeof(ManifestIngestDocument))]
 public sealed partial class ManifestIngestJsonContext : JsonSerializerContext;

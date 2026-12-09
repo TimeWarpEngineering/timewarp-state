@@ -5,6 +5,9 @@
 #region Design
 // Carries the requested type name and appends it to Message. Keeps the standard exception constructors, including
 // the legacy serialization constructor.
+
+// A constructor is needed for serialization when an
+// exception propagates from a remoting server to the client.
 #endregion
 
 namespace TimeWarp.Features.JavaScriptInterop;
@@ -30,8 +33,6 @@ public class InvalidRequestTypeException : Exception
       $"{base.Message}" :
       $"{base.Message} Requested Type: {RequestedTypeAssemblyQualifiedName}";
 
-  // A constructor is needed for serialization when an
-  // exception propagates from a remoting server to the client.
   protected InvalidRequestTypeException
   (
     SerializationInfo serializationInfo,

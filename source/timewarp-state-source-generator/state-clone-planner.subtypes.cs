@@ -4,6 +4,31 @@
 
 #region Design
 // Closed non-generic targets cache both implementation and derived lists. A generic target is closed per construction, so it is not cached. Candidate assemblies that reference the declaring assembly are cached so each scan walks ReferencedAssemblySymbols once.
+
+// Concrete known types (classes and structs) that implement an interface or derive from an abstract class.
+// A known subtype the generated switch cannot name or close would reach the runtime throw, so it fails the build
+// instead, unless it implements ICloneable (the dispatch's ICloneable case clones it).
+// Concrete subtypes of target among the candidate types. A generic definition whose base chain or interfaces reach
+// target's definition (GD<T> : GB<T> for GB<int>) is closed over target's type arguments (GD<int>) when they
+// determine every type parameter and satisfy the constraints; otherwise the definition itself is returned, which
+// CanCase rejects, so it is TWSG002.
+// For a generic definition that can reach target, the construction that is a target subtype, or the definition
+// itself when its type parameters are not determined by target or its constraints do not hold. Null when no
+// construction of type can be a target.
+// The supertypes of a generic definition (base chain, plus interfaces for an interface target) that share target's
+// definition, still written in the definition's own type parameters (GB<T> for GD<T> : GB<T>).
+// Binds owner's type parameters so that pattern equals actual. False when the shapes cannot match, which means no
+// construction of owner is ever a target (X<T> : GB<List<T>> for GB<int>).
+// Constructs a top-level generic definition when every type parameter is bound to a closed type that meets its
+// constraints; null otherwise.
+// The constraint types of parameter with the constructed type's arguments substituted for the definition's type
+// parameters (IComparable<T> becomes IComparable<int>). A shape Substitute does not rewrite keeps its type parameters,
+// so the conversion check fails and the subtype stays TWSG002.
+// Source types, plus, for a target declared in a non-framework referenced assembly, the types of that assembly and of
+// the non-framework referenced assemblies that reference it (a contracts project and its siblings). A subtype in an
+// assembly this compilation does not reference cannot be seen, and stays a runtime throw.
+// Framework assemblies (the BCL and Microsoft.* packages): too large to scan for subtypes, and a ProduceReferenceAssembly
+// hint is not actionable for them.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,147 +36,133 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  // Concrete known types (classes and structs) that implement an interface or derive from an abstract class.
-  private List<INamedTypeSymbol> FindImplementations(INamedTypeSymbol target) => FindSubtypes(target, implementations: true);
+  private List<INamedTypeSymbol> FindImplementations(INamedTypeSymbol namedTypeSymbol) => FindSubtypes(namedTypeSymbol, implementations: true);
 
-  private List<INamedTypeSymbol> FindDerived(INamedTypeSymbol target) => FindSubtypes(target, implementations: false);
+  private List<INamedTypeSymbol> FindDerived(INamedTypeSymbol namedTypeSymbol) => FindSubtypes(namedTypeSymbol, implementations: false);
 
-  private List<INamedTypeSymbol> FindSubtypes(INamedTypeSymbol target, bool implementations)
+  private List<INamedTypeSymbol> FindSubtypes(INamedTypeSymbol namedTypeSymbol, bool implementations)
   {
-    if (target.IsGenericType)
+    if (namedTypeSymbol.IsGenericType)
     {
-      return OrderSubtypes(target, implementations);
+      return OrderSubtypes(namedTypeSymbol, implementations);
     }
 
-    if (!ClosedSubtypeCache.TryGetValue(target, out (List<INamedTypeSymbol> Implementations, List<INamedTypeSymbol> Derived) pair))
+    if (!ClosedSubtypeCache.TryGetValue(namedTypeSymbol, out (List<INamedTypeSymbol> Implementations, List<INamedTypeSymbol> Derived) pair))
     {
       pair = (
-        OrderSubtypes(target, implementations: true),
-        OrderSubtypes(target, implementations: false));
-      ClosedSubtypeCache.Add(target, pair);
+        OrderSubtypes(namedTypeSymbol, implementations: true),
+        OrderSubtypes(namedTypeSymbol, implementations: false));
+      ClosedSubtypeCache.Add(namedTypeSymbol, pair);
     }
 
     return implementations ? pair.Implementations : pair.Derived;
   }
 
-  private List<INamedTypeSymbol> OrderSubtypes(INamedTypeSymbol target, bool implementations) =>
-    Subtypes(target, implementations)
+  private List<INamedTypeSymbol> OrderSubtypes(INamedTypeSymbol namedTypeSymbol, bool implementations) =>
+    Subtypes(namedTypeSymbol, implementations)
       .Where(CanCase)
       .OrderByDescending(Depth)
       .ToList();
 
-  // A known subtype the generated switch cannot name or close would reach the runtime throw, so it fails the build
-  // instead, unless it implements ICloneable (the dispatch's ICloneable case clones it).
-  private INamedTypeSymbol? FindHiddenSubtype(INamedTypeSymbol target, bool implementations) =>
-    Subtypes(target, implementations)
+  private INamedTypeSymbol? FindHiddenSubtype(INamedTypeSymbol namedTypeSymbol, bool implementations) =>
+    Subtypes(namedTypeSymbol, implementations)
       .FirstOrDefault(type => !CanCase(type) && !ImplementsICloneable(type));
 
-  // Concrete subtypes of target among the candidate types. A generic definition whose base chain or interfaces reach
-  // target's definition (GD<T> : GB<T> for GB<int>) is closed over target's type arguments (GD<int>) when they
-  // determine every type parameter and satisfy the constraints; otherwise the definition itself is returned, which
-  // CanCase rejects, so it is TWSG002.
-  private IEnumerable<INamedTypeSymbol> Subtypes(INamedTypeSymbol target, bool implementations)
+  private IEnumerable<INamedTypeSymbol> Subtypes(INamedTypeSymbol namedTypeSymbol, bool implementations)
   {
-    foreach (INamedTypeSymbol type in CandidateTypes(target))
+    foreach (INamedTypeSymbol typeNamedTypeSymbol in CandidateTypes(namedTypeSymbol))
     {
-      if (IsConcreteSubtype(type, target, implementations))
+      if (IsConcreteSubtype(typeNamedTypeSymbol, namedTypeSymbol, implementations))
       {
-        yield return type;
+        yield return typeNamedTypeSymbol;
         continue;
       }
 
-      if (CloseOver(type, target, implementations) is { } closed)
+      if (CloseOver(typeNamedTypeSymbol, namedTypeSymbol, implementations) is { } closedNamedTypeSymbol)
       {
-        yield return closed;
+        yield return closedNamedTypeSymbol;
       }
     }
   }
 
-  // For a generic definition that can reach target, the construction that is a target subtype, or the definition
-  // itself when its type parameters are not determined by target or its constraints do not hold. Null when no
-  // construction of type can be a target.
-  private INamedTypeSymbol? CloseOver(INamedTypeSymbol type, INamedTypeSymbol target, bool implementations)
+  private INamedTypeSymbol? CloseOver(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol targetNamedTypeSymbol, bool implementations)
   {
-    if (!type.IsGenericType || !type.IsDefinition || !target.IsGenericType || type.IsAbstract
-        || SymbolEqualityComparer.Default.Equals(type, target.OriginalDefinition)
-        || (implementations ? type.TypeKind is not (TypeKind.Class or TypeKind.Struct) : type.TypeKind != TypeKind.Class))
+    if (!namedTypeSymbol.IsGenericType || !namedTypeSymbol.IsDefinition || !targetNamedTypeSymbol.IsGenericType || namedTypeSymbol.IsAbstract
+        || SymbolEqualityComparer.Default.Equals(namedTypeSymbol, targetNamedTypeSymbol.OriginalDefinition)
+        || (implementations ? namedTypeSymbol.TypeKind is not (TypeKind.Class or TypeKind.Struct) : namedTypeSymbol.TypeKind != TypeKind.Class))
     {
       return null;
     }
 
-    INamedTypeSymbol? result = null;
-    foreach (INamedTypeSymbol view in SupertypeViews(type, target.OriginalDefinition, implementations))
+    INamedTypeSymbol? resultNamedTypeSymbol = null;
+    foreach (INamedTypeSymbol viewNamedTypeSymbol in SupertypeViews(namedTypeSymbol, targetNamedTypeSymbol.OriginalDefinition, implementations))
     {
       Dictionary<ITypeParameterSymbol, ITypeSymbol> map = new(SymbolEqualityComparer.Default);
-      if (!Unify(view, target, type, map))
+      if (!Unify(viewNamedTypeSymbol, targetNamedTypeSymbol, namedTypeSymbol, map))
       {
         continue;
       }
 
-      if (TryConstruct(type, map) is { } closed && IsConcreteSubtype(closed, target, implementations))
+      if (TryConstruct(namedTypeSymbol, map) is { } closedNamedTypeSymbol && IsConcreteSubtype(closedNamedTypeSymbol, targetNamedTypeSymbol, implementations))
       {
-        return closed;
+        return closedNamedTypeSymbol;
       }
 
-      result = type;
+      resultNamedTypeSymbol = namedTypeSymbol;
     }
 
-    return result;
+    return resultNamedTypeSymbol;
   }
 
-  // The supertypes of a generic definition (base chain, plus interfaces for an interface target) that share target's
-  // definition, still written in the definition's own type parameters (GB<T> for GD<T> : GB<T>).
-  private static IEnumerable<INamedTypeSymbol> SupertypeViews(INamedTypeSymbol type, INamedTypeSymbol targetDefinition, bool implementations)
+  private static IEnumerable<INamedTypeSymbol> SupertypeViews(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol targetDefinitionNamedTypeSymbol, bool implementations)
   {
-    for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, targetDefinition))
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol.OriginalDefinition, targetDefinitionNamedTypeSymbol))
       {
-        yield return current;
+        yield return currentNamedTypeSymbol;
       }
     }
 
-    if (!implementations || targetDefinition.TypeKind != TypeKind.Interface)
+    if (!implementations || targetDefinitionNamedTypeSymbol.TypeKind != TypeKind.Interface)
     {
       yield break;
     }
 
-    foreach (INamedTypeSymbol implemented in type.AllInterfaces)
+    foreach (INamedTypeSymbol implementedNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (SymbolEqualityComparer.Default.Equals(implemented.OriginalDefinition, targetDefinition))
+      if (SymbolEqualityComparer.Default.Equals(implementedNamedTypeSymbol.OriginalDefinition, targetDefinitionNamedTypeSymbol))
       {
-        yield return implemented;
+        yield return implementedNamedTypeSymbol;
       }
     }
   }
 
-  // Binds owner's type parameters so that pattern equals actual. False when the shapes cannot match, which means no
-  // construction of owner is ever a target (X<T> : GB<List<T>> for GB<int>).
-  private static bool Unify(ITypeSymbol pattern, ITypeSymbol actual, INamedTypeSymbol owner, Dictionary<ITypeParameterSymbol, ITypeSymbol> map)
+  private static bool Unify(ITypeSymbol typeSymbol, ITypeSymbol actualTypeSymbol, INamedTypeSymbol namedTypeSymbol, Dictionary<ITypeParameterSymbol, ITypeSymbol> map)
   {
-    if (pattern is ITypeParameterSymbol parameter && SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, owner))
+    if (typeSymbol is ITypeParameterSymbol typeParameterSymbol && SymbolEqualityComparer.Default.Equals(typeParameterSymbol.ContainingSymbol, namedTypeSymbol))
     {
-      if (map.TryGetValue(parameter, out ITypeSymbol? bound))
+      if (map.TryGetValue(typeParameterSymbol, out ITypeSymbol? boundTypeSymbol))
       {
-        return SymbolEqualityComparer.Default.Equals(bound, actual);
+        return SymbolEqualityComparer.Default.Equals(boundTypeSymbol, actualTypeSymbol);
       }
 
-      map.Add(parameter, actual);
+      map.Add(typeParameterSymbol, actualTypeSymbol);
       return true;
     }
 
-    switch (pattern)
+    switch (typeSymbol)
     {
-      case IArrayTypeSymbol patternArray when actual is IArrayTypeSymbol actualArray:
-        return patternArray.Rank == actualArray.Rank && Unify(patternArray.ElementType, actualArray.ElementType, owner, map);
-      case INamedTypeSymbol patternNamed when patternNamed.IsGenericType && actual is INamedTypeSymbol actualNamed:
-        if (!SymbolEqualityComparer.Default.Equals(patternNamed.OriginalDefinition, actualNamed.OriginalDefinition))
+      case IArrayTypeSymbol arrayTypeSymbol when actualTypeSymbol is IArrayTypeSymbol actualArrayArrayTypeSymbol:
+        return arrayTypeSymbol.Rank == actualArrayArrayTypeSymbol.Rank && Unify(arrayTypeSymbol.ElementType, actualArrayArrayTypeSymbol.ElementType, namedTypeSymbol, map);
+      case INamedTypeSymbol patternNamedNamedTypeSymbol when patternNamedNamedTypeSymbol.IsGenericType && actualTypeSymbol is INamedTypeSymbol actualNamedNamedTypeSymbol:
+        if (!SymbolEqualityComparer.Default.Equals(patternNamedNamedTypeSymbol.OriginalDefinition, actualNamedNamedTypeSymbol.OriginalDefinition))
         {
           return false;
         }
 
-        List<ITypeSymbol> patternArguments = AllTypeArguments(patternNamed);
-        List<ITypeSymbol> actualArguments = AllTypeArguments(actualNamed);
+        List<ITypeSymbol> patternArguments = AllTypeArguments(patternNamedNamedTypeSymbol);
+        List<ITypeSymbol> actualArguments = AllTypeArguments(actualNamedNamedTypeSymbol);
         if (patternArguments.Count != actualArguments.Count)
         {
           return false;
@@ -159,7 +170,7 @@ internal sealed partial class StateClonePlanner
 
         for (int index = 0; index < patternArguments.Count; index++)
         {
-          if (!Unify(patternArguments[index], actualArguments[index], owner, map))
+          if (!Unify(patternArguments[index], actualArguments[index], namedTypeSymbol, map))
           {
             return false;
           }
@@ -167,73 +178,71 @@ internal sealed partial class StateClonePlanner
 
         return true;
       default:
-        return SymbolEqualityComparer.Default.Equals(pattern, actual);
+        return SymbolEqualityComparer.Default.Equals(typeSymbol, actualTypeSymbol);
     }
   }
 
-  // Constructs a top-level generic definition when every type parameter is bound to a closed type that meets its
-  // constraints; null otherwise.
-  private INamedTypeSymbol? TryConstruct(INamedTypeSymbol definition, Dictionary<ITypeParameterSymbol, ITypeSymbol> map)
+  private INamedTypeSymbol? TryConstruct(INamedTypeSymbol namedTypeSymbol, Dictionary<ITypeParameterSymbol, ITypeSymbol> map)
   {
-    if (definition.ContainingType is { IsGenericType: true })
+    if (namedTypeSymbol.ContainingType is { IsGenericType: true })
     {
       return null;
     }
 
-    ITypeSymbol[] arguments = new ITypeSymbol[definition.TypeParameters.Length];
+    ITypeSymbol[] arguments = new ITypeSymbol[namedTypeSymbol.TypeParameters.Length];
     for (int index = 0; index < arguments.Length; index++)
     {
-      if (!map.TryGetValue(definition.TypeParameters[index], out ITypeSymbol? argument) || ContainsTypeParameter(argument))
+      if (!map.TryGetValue(namedTypeSymbol.TypeParameters[index], out ITypeSymbol? typeSymbol) || ContainsTypeParameter(typeSymbol))
       {
         return null;
       }
 
-      arguments[index] = argument;
+      arguments[index] = typeSymbol;
     }
 
-    INamedTypeSymbol constructed = definition.Construct(arguments);
+    INamedTypeSymbol constructedNamedTypeSymbol = namedTypeSymbol.Construct(arguments);
     for (int index = 0; index < arguments.Length; index++)
     {
-      if (!SatisfiesConstraints(definition.TypeParameters[index], arguments[index], constructed))
+      if (!SatisfiesConstraints(namedTypeSymbol.TypeParameters[index], arguments[index], constructedNamedTypeSymbol))
       {
         return null;
       }
     }
 
-    return constructed;
+    return constructedNamedTypeSymbol;
   }
 
-  private bool SatisfiesConstraints(ITypeParameterSymbol parameter, ITypeSymbol argument, INamedTypeSymbol constructed)
+  private bool SatisfiesConstraints(ITypeParameterSymbol typeParameterSymbol, ITypeSymbol typeSymbol, INamedTypeSymbol namedTypeSymbol)
   {
-    bool nullableValue = argument.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-    if (parameter.HasReferenceTypeConstraint && !argument.IsReferenceType)
+    bool nullableValue = typeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+    if (typeParameterSymbol.HasReferenceTypeConstraint && !typeSymbol.IsReferenceType)
     {
       return false;
     }
 
-    if (parameter.HasValueTypeConstraint && (!argument.IsValueType || nullableValue))
+    if (typeParameterSymbol.HasValueTypeConstraint && (!typeSymbol.IsValueType || nullableValue))
     {
       return false;
     }
 
-    if (parameter.HasUnmanagedTypeConstraint && (!argument.IsUnmanagedType || nullableValue))
+    if (typeParameterSymbol.HasUnmanagedTypeConstraint && (!typeSymbol.IsUnmanagedType || nullableValue))
     {
       return false;
     }
 
-    if (parameter.HasConstructorConstraint && !HasPublicParameterlessConstructor(argument))
+    if (typeParameterSymbol.HasConstructorConstraint && !HasPublicParameterlessConstructor(typeSymbol))
     {
       return false;
     }
 
-    if (argument.IsRefLikeType)
+    if (typeSymbol.IsRefLikeType)
     {
       return false;
     }
 
-    foreach (ITypeSymbol constraint in SubstitutedConstraints(parameter, constructed))
+    foreach (ITypeSymbol constraintTypeSymbol in SubstitutedConstraints(typeParameterSymbol, namedTypeSymbol))
     {
-      Conversion conversion = Compilation.ClassifyConversion(argument, constraint);
+      Conversion conversion = Compilation.ClassifyConversion(typeSymbol, constraintTypeSymbol);
       if (!conversion.Exists || !(conversion.IsIdentity || conversion.IsReference || conversion.IsBoxing))
       {
         return false;
@@ -243,139 +252,131 @@ internal sealed partial class StateClonePlanner
     return true;
   }
 
-  // The constraint types of parameter with the constructed type's arguments substituted for the definition's type
-  // parameters (IComparable<T> becomes IComparable<int>). A shape Substitute does not rewrite keeps its type parameters,
-  // so the conversion check fails and the subtype stays TWSG002.
-  private static IEnumerable<ITypeSymbol> SubstitutedConstraints(ITypeParameterSymbol parameter, INamedTypeSymbol constructed)
+  private static IEnumerable<ITypeSymbol> SubstitutedConstraints(ITypeParameterSymbol typeParameterSymbol, INamedTypeSymbol namedTypeSymbol)
   {
     Dictionary<ITypeParameterSymbol, ITypeSymbol> map = new(SymbolEqualityComparer.Default);
-    INamedTypeSymbol definition = constructed.OriginalDefinition;
-    for (int index = 0; index < definition.TypeParameters.Length; index++)
+    INamedTypeSymbol definitionNamedTypeSymbol = namedTypeSymbol.OriginalDefinition;
+    for (int index = 0; index < definitionNamedTypeSymbol.TypeParameters.Length; index++)
     {
-      map[definition.TypeParameters[index]] = constructed.TypeArguments[index];
+      map[definitionNamedTypeSymbol.TypeParameters[index]] = namedTypeSymbol.TypeArguments[index];
     }
 
-    foreach (ITypeSymbol constraint in parameter.ConstraintTypes)
+    foreach (ITypeSymbol typeSymbol in typeParameterSymbol.ConstraintTypes)
     {
-      yield return Substitute(constraint, map);
+      yield return Substitute(typeSymbol, map);
     }
   }
 
-  private static ITypeSymbol Substitute(ITypeSymbol type, Dictionary<ITypeParameterSymbol, ITypeSymbol> map) =>
-    type switch
+  private static ITypeSymbol Substitute(ITypeSymbol typeSymbol, Dictionary<ITypeParameterSymbol, ITypeSymbol> map) =>
+    typeSymbol switch
     {
-      ITypeParameterSymbol parameter when map.TryGetValue(parameter, out ITypeSymbol? bound) => bound,
-      INamedTypeSymbol { IsGenericType: true, ContainingType: null or { IsGenericType: false } } named =>
-        named.OriginalDefinition.Construct(named.TypeArguments.Select(argument => Substitute(argument, map)).ToArray()),
-      _ => type
+      ITypeParameterSymbol typeParameterSymbol when map.TryGetValue(typeParameterSymbol, out ITypeSymbol? boundTypeSymbol) => boundTypeSymbol,
+      INamedTypeSymbol { IsGenericType: true, ContainingType: null or { IsGenericType: false } } namedTypeSymbol =>
+        namedTypeSymbol.OriginalDefinition.Construct(namedTypeSymbol.TypeArguments.Select(argument => Substitute(argument, map)).ToArray()),
+      _ => typeSymbol
     };
 
-  private static bool HasPublicParameterlessConstructor(ITypeSymbol type)
+  private static bool HasPublicParameterlessConstructor(ITypeSymbol typeSymbol)
   {
-    if (type.IsValueType)
+    if (typeSymbol.IsValueType)
     {
       return true;
     }
 
-    return type is INamedTypeSymbol { IsAbstract: false } named
-      && named.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility == Accessibility.Public);
+    return typeSymbol is INamedTypeSymbol { IsAbstract: false } namedTypeSymbol
+      && namedTypeSymbol.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility == Accessibility.Public);
   }
 
-  private static string HiddenSubtypeDetail(INamedTypeSymbol hidden) =>
-    $"its subtype '{hidden.ToDisplayString()}' is private, protected, file-local, internal to another assembly, or generic " +
+  private static string HiddenSubtypeDetail(INamedTypeSymbol namedTypeSymbol) =>
+    $"its subtype '{namedTypeSymbol.ToDisplayString()}' is private, protected, file-local, internal to another assembly, or generic " +
     "with type parameters the member type does not determine, so generated code cannot clone it; implement ICloneable " +
     "on that subtype, or make it accessible and closable from the member type";
 
-  private bool CanCase(INamedTypeSymbol type) => CanName(type) && !(type.IsGenericType && type.IsDefinition);
+  private bool CanCase(INamedTypeSymbol namedTypeSymbol) => CanName(namedTypeSymbol) && !(namedTypeSymbol.IsGenericType && namedTypeSymbol.IsDefinition);
 
-  private static bool IsConcreteSubtype(INamedTypeSymbol type, INamedTypeSymbol target, bool implementations)
+  private static bool IsConcreteSubtype(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol targetNamedTypeSymbol, bool implementations)
   {
-    if (type.IsAbstract || SymbolEqualityComparer.Default.Equals(type, target))
+    if (namedTypeSymbol.IsAbstract || SymbolEqualityComparer.Default.Equals(namedTypeSymbol, targetNamedTypeSymbol))
     {
       return false;
     }
 
     if (!implementations)
     {
-      return type.TypeKind == TypeKind.Class && Inherits(type, target);
+      return namedTypeSymbol.TypeKind == TypeKind.Class && Inherits(namedTypeSymbol, targetNamedTypeSymbol);
     }
 
-    return type.TypeKind is TypeKind.Class or TypeKind.Struct
-      && (type.AllInterfaces.Any(implemented => SymbolEqualityComparer.Default.Equals(implemented, target)) || Inherits(type, target));
+    return namedTypeSymbol.TypeKind is TypeKind.Class or TypeKind.Struct
+      && (namedTypeSymbol.AllInterfaces.Any(implemented => SymbolEqualityComparer.Default.Equals(implemented, targetNamedTypeSymbol)) || Inherits(namedTypeSymbol, targetNamedTypeSymbol));
   }
 
-  // Source types, plus, for a target declared in a non-framework referenced assembly, the types of that assembly and of
-  // the non-framework referenced assemblies that reference it (a contracts project and its siblings). A subtype in an
-  // assembly this compilation does not reference cannot be seen, and stays a runtime throw.
-  private IEnumerable<INamedTypeSymbol> CandidateTypes(INamedTypeSymbol target)
+  private IEnumerable<INamedTypeSymbol> CandidateTypes(INamedTypeSymbol namedTypeSymbol)
   {
-    IAssemblySymbol? declaring = target.OriginalDefinition.ContainingAssembly;
-    if (declaring is null || SymbolEqualityComparer.Default.Equals(declaring, Compilation.Assembly) || IsFrameworkAssembly(declaring))
+    IAssemblySymbol? assemblySymbol = namedTypeSymbol.OriginalDefinition.ContainingAssembly;
+    if (assemblySymbol is null || SymbolEqualityComparer.Default.Equals(assemblySymbol, Compilation.Assembly) || IsFrameworkAssembly(assemblySymbol))
     {
       return SourceTypes;
     }
 
-    IEnumerable<INamedTypeSymbol> candidates = SourceTypes.Concat(TypesOf(declaring));
-    foreach (IAssemblySymbol referenced in AssembliesThatReference(declaring))
+    IEnumerable<INamedTypeSymbol> candidates = SourceTypes.Concat(TypesOf(assemblySymbol));
+    foreach (IAssemblySymbol referencedAssemblySymbol in AssembliesThatReference(assemblySymbol))
     {
-      candidates = candidates.Concat(TypesOf(referenced));
+      candidates = candidates.Concat(TypesOf(referencedAssemblySymbol));
     }
 
     return candidates;
   }
 
-  private List<IAssemblySymbol> AssembliesThatReference(IAssemblySymbol declaring)
+  private List<IAssemblySymbol> AssembliesThatReference(IAssemblySymbol assemblySymbol)
   {
-    if (AssembliesReferencing.TryGetValue(declaring, out List<IAssemblySymbol>? cached))
+    if (AssembliesReferencing.TryGetValue(assemblySymbol, out List<IAssemblySymbol>? cached))
     {
       return cached;
     }
 
     List<IAssemblySymbol> matches = [];
-    foreach (IAssemblySymbol referenced in Compilation.SourceModule.ReferencedAssemblySymbols)
+    foreach (IAssemblySymbol referencedAssemblySymbol in Compilation.SourceModule.ReferencedAssemblySymbols)
     {
-      if (SymbolEqualityComparer.Default.Equals(referenced, declaring) || IsFrameworkAssembly(referenced))
+      if (SymbolEqualityComparer.Default.Equals(referencedAssemblySymbol, assemblySymbol) || IsFrameworkAssembly(referencedAssemblySymbol))
       {
         continue;
       }
 
-      if (referenced.Modules.Any(module => module.ReferencedAssemblySymbols.Contains(declaring, SymbolEqualityComparer.Default)))
+      if (referencedAssemblySymbol.Modules.Any(module => module.ReferencedAssemblySymbols.Contains(assemblySymbol, SymbolEqualityComparer.Default)))
       {
-        matches.Add(referenced);
+        matches.Add(referencedAssemblySymbol);
       }
     }
 
-    AssembliesReferencing.Add(declaring, matches);
+    AssembliesReferencing.Add(assemblySymbol, matches);
     return matches;
   }
 
-  private List<INamedTypeSymbol> TypesOf(IAssemblySymbol assembly)
+  private List<INamedTypeSymbol> TypesOf(IAssemblySymbol assemblySymbol)
   {
-    if (!AssemblyTypes.TryGetValue(assembly, out List<INamedTypeSymbol>? types))
+    if (!AssemblyTypes.TryGetValue(assemblySymbol, out List<INamedTypeSymbol>? types))
     {
       types = [];
-      CollectTypes(assembly.GlobalNamespace, types);
-      AssemblyTypes.Add(assembly, types);
+      CollectTypes(assemblySymbol.GlobalNamespace, types);
+      AssemblyTypes.Add(assemblySymbol, types);
     }
 
     return types;
   }
 
-  // Framework assemblies (the BCL and Microsoft.* packages): too large to scan for subtypes, and a ProduceReferenceAssembly
-  // hint is not actionable for them.
-  private static bool IsFrameworkAssembly(IAssemblySymbol assembly)
+  private static bool IsFrameworkAssembly(IAssemblySymbol assemblySymbol)
   {
-    string name = assembly.Name;
+    string name = assemblySymbol.Name;
     return name is "mscorlib" or "netstandard" or "System" or "Microsoft"
       || name.StartsWith("System.", StringComparison.Ordinal)
       || name.StartsWith("Microsoft.", StringComparison.Ordinal);
   }
 
-  private static bool Inherits(INamedTypeSymbol type, ITypeSymbol target)
+  private static bool Inherits(INamedTypeSymbol namedTypeSymbol, ITypeSymbol typeSymbol)
   {
-    for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current, target))
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, typeSymbol))
       {
         return true;
       }
@@ -384,10 +385,10 @@ internal sealed partial class StateClonePlanner
     return false;
   }
 
-  private static int Depth(INamedTypeSymbol type)
+  private static int Depth(INamedTypeSymbol namedTypeSymbol)
   {
     int depth = 0;
-    for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
       depth++;
     }

@@ -17,6 +17,9 @@
 // whose action type is already present.
 // A state declared twice (partial declarations each with a base list) is reported once by the extractor. Build
 // still de-duplicates by key, defensively.
+
+// One fact per action type. Source facts come first (the generator appends declared facts), so a source action
+// wins over a declaration of the same type, and a request declared twice keeps its first declaration.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -28,26 +31,26 @@ internal static class StateGraphBuilder
     ImmutableArray<ActionFact> actions,
     ImmutableArray<PersistenceFact> persistence,
     ImmutableArray<StateFact> states,
-    AssemblyFact assembly,
-    ClonePlanResult clone
+    AssemblyFact assemblyFact,
+    ClonePlanResult clonePlanResult
   )
   {
-    string namespaceName = CatalogEmitter.GetNamespace(assembly.AssemblyName);
+    string namespaceName = CatalogEmitter.GetNamespace(assemblyFact.AssemblyName);
     actions = Distinct(actions);
 
     List<GeneratorDiagnosticInfo> diagnostics = [];
-    diagnostics.AddRange(actions.Where(fact => fact.Diagnostic is not null).Select(fact => fact.Diagnostic!));
-    diagnostics.AddRange(persistence.Where(fact => fact.Diagnostic is not null).Select(fact => fact.Diagnostic!));
+    diagnostics.AddRange(actions.Where(fact => fact.generatorDiagnosticInfo is not null).Select(fact => fact.generatorDiagnosticInfo!));
+    diagnostics.AddRange(persistence.Where(fact => fact.generatorDiagnosticInfo is not null).Select(fact => fact.generatorDiagnosticInfo!));
 
     return new StateGraph
     (
-      DispatchMethods: new EquatableArray<ActionSetMethodModel>(actions.Where(fact => fact.Method is not null).Select(fact => fact.Method!)),
-      ReducerHandlers: new EquatableArray<ReducerHandlerModel>(actions.Where(fact => fact.Handler is not null).Select(fact => fact.Handler!)),
-      PersistenceLoads: new EquatableArray<PersistenceModel>(persistence.Where(fact => fact.Model is not null).Select(fact => fact.Model!)),
-      Catalog: new CatalogModel(namespaceName, new EquatableArray<CatalogEntryModel>(actions.Where(fact => fact.Catalog is not null).Select(fact => fact.Catalog!))),
-      Manifest: assembly.ManifestAvailable ? BuildManifest(namespaceName, assembly.AssemblyName ?? string.Empty, actions, persistence, states) : null,
-      ClonePlan: clone,
-      Diagnostics: new EquatableArray<GeneratorDiagnosticInfo>(diagnostics)
+      equatableArray: new EquatableArray<ActionSetMethodModel>(actions.Where(fact => fact.actionSetMethodModel is not null).Select(fact => fact.actionSetMethodModel!)),
+      ReducerHandlersEquatableArray: new EquatableArray<ReducerHandlerModel>(actions.Where(fact => fact.reducerHandlerModel is not null).Select(fact => fact.reducerHandlerModel!)),
+      PersistenceLoadsEquatableArray: new EquatableArray<PersistenceModel>(persistence.Where(fact => fact.persistenceModel is not null).Select(fact => fact.persistenceModel!)),
+      catalogModel: new CatalogModel(namespaceName, new EquatableArray<CatalogEntryModel>(actions.Where(fact => fact.catalogEntryModel is not null).Select(fact => fact.catalogEntryModel!))),
+      manifestModel: assemblyFact.ManifestAvailable ? BuildManifest(namespaceName, assemblyFact.AssemblyName ?? string.Empty, actions, persistence, states) : null,
+      clonePlanResult: clonePlanResult,
+      DiagnosticsEquatableArray: new EquatableArray<GeneratorDiagnosticInfo>(diagnostics)
     );
   }
 
@@ -61,29 +64,29 @@ internal static class StateGraphBuilder
   )
   {
     Dictionary<string, (string Name, string Clone)> stateRows = new(StringComparer.Ordinal);
-    foreach (StateFact state in states)
+    foreach (StateFact stateFact in states)
     {
-      if (!stateRows.ContainsKey(state.Key)) stateRows.Add(state.Key, (state.Name, state.CloneKind));
+      if (!stateRows.ContainsKey(stateFact.Key)) stateRows.Add(stateFact.Key, (stateFact.Name, stateFact.CloneKind));
     }
 
     Dictionary<string, List<ManifestActionModel>> actionRows = new(StringComparer.Ordinal);
-    foreach (ActionFact action in actions)
+    foreach (ActionFact actionFact in actions)
     {
-      if (!stateRows.ContainsKey(action.StateKey))
-        stateRows.Add(action.StateKey, (SimpleName(action.StateKey), "generated"));
+      if (!stateRows.ContainsKey(actionFact.StateKey))
+        stateRows.Add(actionFact.StateKey, (SimpleName(actionFact.StateKey), "generated"));
 
-      if (!actionRows.TryGetValue(action.StateKey, out List<ManifestActionModel>? rows))
-        actionRows.Add(action.StateKey, rows = []);
-      rows.Add(action.Manifest);
+      if (!actionRows.TryGetValue(actionFact.StateKey, out List<ManifestActionModel>? rows))
+        actionRows.Add(actionFact.StateKey, rows = []);
+      rows.Add(actionFact.manifestActionModel);
     }
 
     if (stateRows.Count == 0) return null;
 
     Dictionary<string, string?> persistentRows = new(StringComparer.Ordinal);
-    foreach (PersistenceFact fact in persistence)
+    foreach (PersistenceFact persistenceFact in persistence)
     {
-      if (stateRows.ContainsKey(fact.StateKey) && !persistentRows.ContainsKey(fact.StateKey))
-        persistentRows.Add(fact.StateKey, fact.Method ?? "unknown");
+      if (stateRows.ContainsKey(persistenceFact.StateKey) && !persistentRows.ContainsKey(persistenceFact.StateKey))
+        persistentRows.Add(persistenceFact.StateKey, persistenceFact.Method ?? "unknown");
     }
 
     List<ManifestStateModel> rowsOut = stateRows
@@ -106,19 +109,17 @@ internal static class StateGraphBuilder
     return new ManifestModel(namespaceName, assemblyName, new EquatableArray<ManifestStateModel>(rowsOut));
   }
 
-  // One fact per action type. Source facts come first (the generator appends declared facts), so a source action
-  // wins over a declaration of the same type, and a request declared twice keeps its first declaration.
   private static ImmutableArray<ActionFact> Distinct(ImmutableArray<ActionFact> actions)
   {
     HashSet<string> types = new(StringComparer.Ordinal);
-    ImmutableArray<ActionFact>.Builder kept = ImmutableArray.CreateBuilder<ActionFact>(actions.Length);
-    foreach (ActionFact action in actions)
+    ImmutableArray<ActionFact>.Builder builder = ImmutableArray.CreateBuilder<ActionFact>(actions.Length);
+    foreach (ActionFact actionFact in actions)
     {
-      bool first = types.Add(action.Manifest.Type);
-      if (first || action.Manifest.Origin == ManifestActionModel.SourceOrigin) kept.Add(action);
+      bool first = types.Add(actionFact.manifestActionModel.Type);
+      if (first || actionFact.manifestActionModel.Origin == ManifestActionModel.SourceOrigin) builder.Add(actionFact);
     }
 
-    return kept.Count == actions.Length ? actions : kept.ToImmutable();
+    return builder.Count == actions.Length ? actions : builder.ToImmutable();
   }
 
   private static string SimpleName(string key)

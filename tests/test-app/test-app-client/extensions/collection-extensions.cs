@@ -6,21 +6,16 @@
 // Ported with the AnyClone test suite, so it keeps the AnyClone.Tests.Extensions namespace. Flattens both sequences
 // into List<int> and compares them. A length mismatch is not equal, including when the shared prefix matches. Any
 // exception (for example a non-int element, or an enumerator that cannot Reset) is reported as not equal.
+
+// optimal way to compare 2 multidimensional arrays is to flatten both of them then compare the entire set
 #endregion
 
 namespace AnyClone.Tests.Extensions;
 
 public static class CollectionExtensions
 {
-  /// <summary>
-  /// Compare any enumerable to another enumerable
-  /// </summary>
-  /// <param name="collection"></param>
-  /// <param name="second"></param>
-  /// <returns></returns>
   public static bool EnumerableEqual(this IEnumerable collection, IEnumerable second)
   {
-    // optimal way to compare 2 multidimensional arrays is to flatten both of them then compare the entire set
     var linearList = new List<int>();
     var otherLinearList = new List<int>();
     IEnumerator enumerator = collection.GetEnumerator();

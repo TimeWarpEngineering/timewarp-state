@@ -10,7 +10,7 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal sealed class Holder
 {
-  public INamedTypeSymbol Definition { get; init; } = null!;
+  public INamedTypeSymbol NamedTypeSymbol { get; init; } = null!;
   public Dictionary<ITypeParameterSymbol, string> Map { get; init; } = null!;
   public string Name { get; init; } = "";
   public string TypeParameters { get; init; } = "";

@@ -25,7 +25,7 @@ internal static class ActionCatalogGeneratorTestDriver
       .Append(MetadataReference.CreateFromFile(typeof(TimeWarp.State.CatalogActionAttribute).Assembly.Location))
       .Append(MetadataReference.CreateFromFile(typeof(TimeWarp.Mediator.IAction).Assembly.Location));
 
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: AssemblyName,
       syntaxTrees: [syntaxTree],
@@ -33,16 +33,16 @@ internal static class ActionCatalogGeneratorTestDriver
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create
     (
       new TimeWarpStateGenerator().AsSourceGenerator()
     );
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
-    return (driver.GetRunResult(), outputCompilation);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(compilationCSharpCompilation, out Compilation outputCompilation, out _);
+    return (generatorDriver.GetRunResult(), outputCompilation);
   }
 
-  public static string CatalogSource(GeneratorDriverRunResult runResult) =>
-    runResult.Results
+  public static string CatalogSource(GeneratorDriverRunResult generatorDriverRunResult) =>
+    generatorDriverRunResult.Results
       .SelectMany(result => result.GeneratedSources)
       .Single(generated => generated.HintName == CatalogEmitter.HintName)
       .SourceText
