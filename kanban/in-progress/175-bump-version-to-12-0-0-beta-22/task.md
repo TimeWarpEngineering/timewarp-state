@@ -68,11 +68,25 @@ Expect:
 4. `check-version` reports source is 1 prerelease increment ahead of `v12.0.0-beta.21` and safe to release.
 5. CI suites pass.
 
+### Review
+
+- Rounds: 1. Effort 1, roster `general`.
+- Final counts: bug 0, suggestion 0, nit 0. All statuses are 0 open, 0 fixed, 0 wontfix.
+- Disposition: **clean**.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/disposition.md`.
+
 ## Session
 
 - Created: 93ad4548-013a-4c64-9c90-20b504388d44 (2026-12-09)
 - Implementation: implementer-grok (2026-12-09)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b22-2089-72f2-9c59-6e809a1bf0f1, max-turns 500, Done — 2026-12-09T14:14:41Z
+- Review oracle: claude (claude-opus-5-5), effort 1, roster general, round 1, disposition clean — 2026-12-09
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1a30e145-fa9d-4581-b61e-6d55943adbc1, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-09T14:15:28Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
