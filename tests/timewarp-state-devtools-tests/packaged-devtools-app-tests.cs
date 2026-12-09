@@ -97,7 +97,7 @@ public class PackagedDevToolsApp_Should
             <AssemblyName>TwDevToolsConsumer</AssemblyName>
           </PropertyGroup>
           <ItemGroup>
-            <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+            <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
             <PackageReference Include="TimeWarp.State.DevTools.Hosting" Version="{version}" />
           </ItemGroup>
         </Project>
