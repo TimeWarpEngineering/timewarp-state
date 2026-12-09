@@ -22,7 +22,8 @@ public sealed class InspectorView
 
   public ActionLogEntry? SelectedActionLogEntry { get; init; }
 
-  public ActionDiff? SelectedDiffActionDiff { get; init; }
+  [TypeStemIdentifier("Pairs with SelectedActionLogEntry; ActionDiffSelectedDiff would only repeat the type.")]
+  public ActionDiff? SelectedDiff { get; init; }
 
   public required IReadOnlyList<StoreSummary> Stores { get; init; }
 
@@ -34,7 +35,7 @@ public sealed class InspectorView
 
   public bool StateAfterAction { get; init; }
 
-  public sealed record ActionDiff(ActionLogEntry actionLogEntry, StateDiff.Result Result);
+  public sealed record ActionDiff(ActionLogEntry ActionLogEntry, StateDiff.Result Result);
 
   public static InspectorView Create(InspectorLog inspectorLog, InspectorState inspectorState)
   {
@@ -55,7 +56,7 @@ public sealed class InspectorView
     {
       Entries = FilterEntries(inspectorLog.Snapshot(), filter),
       SelectedActionLogEntry = actionLogEntry,
-      SelectedDiffActionDiff = actionLogEntry is null ? null : new ActionDiff(actionLogEntry, DiffFor(inspectorLog, actionLogEntry)),
+      SelectedDiff = actionLogEntry is null ? null : new ActionDiff(actionLogEntry, DiffFor(inspectorLog, actionLogEntry)),
       Stores = stores,
       StoreId = storeId,
       Folded = folded,

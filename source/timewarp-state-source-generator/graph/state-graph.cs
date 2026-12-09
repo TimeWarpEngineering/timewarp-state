@@ -27,17 +27,17 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed record ActionFact
 (
   string StateKey,
-  ActionSetMethodModel? actionSetMethodModel,
-  GeneratorDiagnosticInfo? generatorDiagnosticInfo,
-  CatalogEntryModel? catalogEntryModel,
-  ManifestActionModel manifestActionModel,
-  ReducerHandlerModel? reducerHandlerModel
+  ActionSetMethodModel? ActionSetMethodModel,
+  GeneratorDiagnosticInfo? GeneratorDiagnosticInfo,
+  CatalogEntryModel? CatalogEntryModel,
+  ManifestActionModel ManifestActionModel,
+  ReducerHandlerModel? ReducerHandlerModel
 );
 
 internal sealed record PersistenceFact
 (
-  PersistenceModel? persistenceModel,
-  GeneratorDiagnosticInfo? generatorDiagnosticInfo,
+  PersistenceModel? PersistenceModel,
+  GeneratorDiagnosticInfo? GeneratorDiagnosticInfo,
   string StateKey,
   string? Method
 );
@@ -55,7 +55,7 @@ internal sealed record AssemblyFact
   bool ManifestAvailable
 );
 
-internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic> equatableArray)
+internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic> DiagnosticsEquatableArray)
 {
   public static readonly ClonePlanResult EmptyClonePlanResult = new(null, new EquatableArray<Diagnostic>([]));
 }
@@ -63,14 +63,14 @@ internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic
 internal sealed record CatalogModel
 (
   string NamespaceName,
-  EquatableArray<CatalogEntryModel> equatableArray
+  EquatableArray<CatalogEntryModel> EntriesEquatableArray
 );
 
 internal sealed record ManifestModel
 (
   string NamespaceName,
   string AssemblyName,
-  EquatableArray<ManifestStateModel> equatableArray
+  EquatableArray<ManifestStateModel> StatesEquatableArray
 );
 
 internal sealed record ManifestStateModel
@@ -79,7 +79,7 @@ internal sealed record ManifestStateModel
   string Name,
   string? Persistent,
   string CloneKind,
-  EquatableArray<ManifestActionModel> equatableArray
+  EquatableArray<ManifestActionModel> ActionsEquatableArray
 );
 
 internal sealed record ManifestActionModel
@@ -87,7 +87,7 @@ internal sealed record ManifestActionModel
   string Type,
   string Name,
   string? Method,
-  EquatableArray<ManifestParameterModel> equatableArray,
+  EquatableArray<ManifestParameterModel> ParametersEquatableArray,
   string? Catalog,
   bool Tracked,
   string Origin = ManifestActionModel.SourceOrigin,
@@ -110,11 +110,11 @@ internal sealed record ManifestParameterModel
 
 internal sealed record StateGraph
 (
-  EquatableArray<ActionSetMethodModel> equatableArray,
+  EquatableArray<ActionSetMethodModel> DispatchMethodsEquatableArray,
   EquatableArray<ReducerHandlerModel> ReducerHandlersEquatableArray,
   EquatableArray<PersistenceModel> PersistenceLoadsEquatableArray,
-  CatalogModel catalogModel,
-  ManifestModel? manifestModel,
-  ClonePlanResult clonePlanResult,
+  CatalogModel CatalogModel,
+  ManifestModel? ManifestModel,
+  ClonePlanResult ClonePlanResult,
   EquatableArray<GeneratorDiagnosticInfo> DiagnosticsEquatableArray
 );

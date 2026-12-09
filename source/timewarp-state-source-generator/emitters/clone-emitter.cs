@@ -45,7 +45,7 @@ internal static class CloneEmitter
 
   public static void Emit(ClonePlanResult clonePlanResult, SourceProductionContext sourceProductionContext)
   {
-    foreach (Diagnostic diagnostic in clonePlanResult.equatableArray)
+    foreach (Diagnostic diagnostic in clonePlanResult.DiagnosticsEquatableArray)
     {
       sourceProductionContext.ReportDiagnostic(diagnostic);
     }

@@ -70,7 +70,7 @@ internal static class ManifestEmitter
     stringBuilder.Append(",\"assembly\":").Append(String(manifestModel.AssemblyName));
     stringBuilder.Append(",\"states\":[");
     bool firstState = true;
-    foreach (ManifestStateModel manifestStateModel in manifestModel.equatableArray)
+    foreach (ManifestStateModel manifestStateModel in manifestModel.StatesEquatableArray)
     {
       if (!firstState) stringBuilder.Append(',');
       firstState = false;
@@ -80,7 +80,7 @@ internal static class ManifestEmitter
       stringBuilder.Append(",\"clone\":").Append(String(manifestStateModel.CloneKind));
       stringBuilder.Append(",\"actions\":[");
       bool firstAction = true;
-      foreach (ManifestActionModel manifestActionModel in manifestStateModel.equatableArray)
+      foreach (ManifestActionModel manifestActionModel in manifestStateModel.ActionsEquatableArray)
       {
         if (!firstAction) stringBuilder.Append(',');
         firstAction = false;
@@ -89,7 +89,7 @@ internal static class ManifestEmitter
         stringBuilder.Append(",\"method\":").Append(NullableString(manifestActionModel.Method));
         stringBuilder.Append(",\"parameters\":[");
         bool firstParameter = true;
-        foreach (ManifestParameterModel manifestParameterModel in manifestActionModel.equatableArray)
+        foreach (ManifestParameterModel manifestParameterModel in manifestActionModel.ParametersEquatableArray)
         {
           if (!firstParameter) stringBuilder.Append(',');
           firstParameter = false;

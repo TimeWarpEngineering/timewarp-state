@@ -36,9 +36,9 @@ internal static class CatalogEmitter
 
   public static void Emit(CatalogModel catalogModel, SourceProductionContext sourceProductionContext)
   {
-    if (catalogModel.equatableArray.Count == 0) return;
+    if (catalogModel.EntriesEquatableArray.Count == 0) return;
 
-    sourceProductionContext.AddSource(HintName, GenerateCode(catalogModel.NamespaceName, catalogModel.equatableArray));
+    sourceProductionContext.AddSource(HintName, GenerateCode(catalogModel.NamespaceName, catalogModel.EntriesEquatableArray));
   }
 
   internal static string GetNamespace(string? assemblyName)
@@ -99,16 +99,16 @@ internal static class CatalogEmitter
     string nameLiteral = Literal(catalogEntryModel.Name);
     int total = catalogEntryModel.ParametersEquatableArray.Count;
     int required = catalogEntryModel.ParametersEquatableArray.TakeWhile(parameter => parameter.DefaultValue is null).Count();
-    string permissions = catalogEntryModel.equatableArray.Count == 0
+    string permissions = catalogEntryModel.PermissionsEquatableArray.Count == 0
       ? "global::System.Array.Empty<string>()"
-      : $"new string[] {{ {string.Join(", ", catalogEntryModel.equatableArray.Select(Literal))} }}";
+      : $"new string[] {{ {string.Join(", ", catalogEntryModel.PermissionsEquatableArray.Select(Literal))} }}";
 
     stringBuilder.AppendLine("        new global::TimeWarp.State.ActionCatalogEntry");
     stringBuilder.AppendLine("        (");
     stringBuilder.AppendLine($"          name: {nameLiteral},");
     stringBuilder.AppendLine($"          description: {Literal(catalogEntryModel.Description)},");
     stringBuilder.AppendLine($"          permissions: {permissions},");
-    stringBuilder.AppendLine($"          actionVisibility: (global::TimeWarp.State.ActionVisibility){catalogEntryModel.Visibility},");
+    stringBuilder.AppendLine($"          visibility: (global::TimeWarp.State.ActionVisibility){catalogEntryModel.Visibility},");
     stringBuilder.AppendLine($"          stateType: typeof({catalogEntryModel.StateType}),");
     stringBuilder.AppendLine($"          actionType: typeof({catalogEntryModel.ActionType}),");
     stringBuilder.AppendLine("          parameters: new global::TimeWarp.State.ActionCatalogParameter[]");
@@ -171,7 +171,7 @@ internal sealed record CatalogEntryModel
   string Name,
   string Description,
   string? DisplayName,
-  EquatableArray<string> equatableArray,
+  EquatableArray<string> PermissionsEquatableArray,
   int Visibility,
   string StateType,
   string ActionType,

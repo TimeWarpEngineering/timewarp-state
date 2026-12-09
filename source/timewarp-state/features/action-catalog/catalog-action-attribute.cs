@@ -37,5 +37,6 @@ public sealed class CatalogActionAttribute : Attribute
 
   public string[] Permissions { get; set; } = [];
 
-  public ActionVisibility VisibilityActionVisibility { get; set; } = ActionVisibility.Human;
+  [TypeStemIdentifier("Shipped authoring and catalog name; ActionVisibility already names the role.")]
+  public ActionVisibility Visibility { get; set; } = ActionVisibility.Human;
 }

@@ -64,7 +64,7 @@ internal static class DispatchMethodEmitter
     stringBuilder.AppendLine();
 
     string indent = string.Empty;
-    foreach (string header in actionSetMethodModel.equatableArray)
+    foreach (string header in actionSetMethodModel.TypeHeadersEquatableArray)
     {
       stringBuilder.AppendLine($"{indent}{header}");
       stringBuilder.AppendLine($"{indent}{{");
@@ -84,7 +84,7 @@ internal static class DispatchMethodEmitter
     stringBuilder.AppendLine($"{indent}    );");
     stringBuilder.AppendLine($"{indent}}}");
 
-    for (int depth = actionSetMethodModel.equatableArray.Count - 1; depth >= 0; depth--)
+    for (int depth = actionSetMethodModel.TypeHeadersEquatableArray.Count - 1; depth >= 0; depth--)
     {
       indent = indent.Substring(0, depth * 4);
       stringBuilder.AppendLine($"{indent}}}");
@@ -98,7 +98,7 @@ internal static class DispatchMethodEmitter
 internal sealed record ActionSetMethodModel
 (
   string? NamespaceName,
-  EquatableArray<string> equatableArray,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string ActionSetName,
   string MethodName,
   string Accessibility,

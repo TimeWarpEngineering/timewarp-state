@@ -52,7 +52,7 @@ public class Should_
 
     bool shouldRender = Should.NotThrow(() => allowUnregisteredParameterComponent.TriggerShouldRender());
     shouldRender.ShouldBeTrue();
-    allowUnregisteredParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    allowUnregisteredParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
     allowUnregisteredParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
   }
 
@@ -72,7 +72,7 @@ public class Should_
     );
 
     checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
-    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
     checkedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Models' changed");
 
     CheckedParameterComponent numbersCheckedParameterComponent = ApplyReplacement
@@ -213,7 +213,7 @@ public class Should_
     CheckedParameterComponent checkedParameterComponent = new();
     Apply(checkedParameterComponent, parameterName, current);
     checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
-    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
 
     Apply(checkedParameterComponent, parameterName, incoming);
     return checkedParameterComponent;
@@ -224,7 +224,7 @@ public class Should_
     CheckedParameterComponent checkedParameterComponent = new();
     Apply(checkedParameterComponent, parameterName, value);
     checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
-    checkedParameterComponent.RenderReasonRenderReasonCategory.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
     string? detailAfterChange = checkedParameterComponent.RenderReasonDetail;
 
     Apply(checkedParameterComponent, parameterName, value);

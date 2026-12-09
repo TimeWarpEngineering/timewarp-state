@@ -12,34 +12,18 @@
 // Value types and string compare with Equals. Other non-collection reference types compare by reference.
 // Collections compare with SequenceEqual on a materialized snapshot, so order is significant.
 // IQueryable is never enumerated; a different instance counts as changed.
-
-// Logger is property injected so not available in constructor.
-// If no methods are overridden, we can return the base result immediately
-// In Should render this won't have set the SetParametersAsyncWasCalled and thus will look like the base behaviour.
-// Found an overridden method
-// No overridden methods found
-// No change if both are null
-// Consider it changed if one is null and the other isn't
-// Reports whether a collection parameter changed.
-// The collection on the component before this parameter set.
-// The collection supplied by the parent.
-// True when the element snapshots differ, or when either value is an IQueryable
-// that is not the same instance.
-// Elements are copied before they are compared, so a live collection cannot change mid-comparison.
-// An IQueryable is not enumerated.
-// Enumerating a query executes it. A different instance is a change.
-// Different counts are a change without copying either collection.
-// Checks if a complex parameter has changed.
-// The current value of the parameter.
-// The new value of the parameter.
-// True if the parameter has changed, false otherwise.
-// This method performs a basic reference comparison by default.
-// Value types, enums, and string are compared with Equals and do not reach this method.
-// Collections are compared element-wise and do not reach this method.
-// Override this method in derived classes to implement custom comparison logic for complex types.
-// Note: When overriding, be mindful of the performance implications of your custom comparison logic,
-// especially for large or deeply nested objects.
-// Default implementation for unregistered parameters
+// Logger is property injected, so it is not available in the constructor.
+// When a derived class overrides none of the comparison methods, SetParametersAsync returns the base result at
+// once. ShouldRender then sees no SetParametersAsyncWasCalled flag and keeps the base Blazor behaviour.
+// Two null values are no change. One null value and one non-null value are a change.
+// CheckCollectionParameterChanged compares the collection on the component before this parameter set with the
+// collection supplied by the parent. It copies the elements before it compares them, so a live collection
+// cannot change mid-comparison. Different counts are a change without copying either collection. An
+// IQueryable is not enumerated, because enumerating a query executes it; a different instance is a change.
+// CheckComplexParameterChanged compares the current value with the new value by reference. Value types, enums,
+// string, and collections are compared elsewhere and do not reach it. A derived class overrides it for custom
+// comparison of complex types, and should keep that comparison cheap for large or deeply nested objects.
+// HandleUnregisteredParameter is the default for parameters with no registered comparer.
 #endregion
 
 namespace TimeWarp.State;
@@ -190,7 +174,7 @@ public abstract partial class TimeWarpStateComponent
 
   private void SetRenderReasonForParameterChange(string parameterName, string detail = "")
   { 
-    RenderReasonRenderReasonCategory = RenderReasonCategory.ParameterChanged;
+    RenderReason = RenderReasonCategory.ParameterChanged;
     RenderReasonDetail = string.IsNullOrEmpty(detail) 
       ? $"Parameter '{parameterName}' changed" 
       : $"Parameter '{parameterName}' changed: {detail}";

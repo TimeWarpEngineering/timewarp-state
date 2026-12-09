@@ -56,7 +56,7 @@ internal static class GoldenSources
 
         public static class ScheduleActionSet
         {
-          [CatalogAction(Description = "Schedule a reset.", Name = "Counter.ScheduleReset", VisibilityActionVisibility = ActionVisibility.Agent)]
+          [CatalogAction(Description = "Schedule a reset.", Name = "Counter.ScheduleReset", Visibility = ActionVisibility.Agent)]
           public sealed record Action(Guid Id, DateTime At, string Label, double Weight = 0.5, bool Animate = false) : IAction;
         }
 

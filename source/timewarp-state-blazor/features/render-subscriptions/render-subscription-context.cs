@@ -24,7 +24,7 @@ namespace TimeWarp.Features.RenderSubscriptions;
 
 public class RenderSubscriptionContext
 {
-  private readonly ConcurrentDictionary<IAction, bool> ActionSubscriptionFlags = new(ActionReferenceComparer.InstanceActionReferenceComparer);
+  private readonly ConcurrentDictionary<IAction, bool> ActionSubscriptionFlags = new(ActionReferenceComparer.Instance);
 
   [Obsolete("Apply [SuppressRender] to the action type. This registration is keyed by action instance and is cleared when the pipeline completes.")]
   public void EnsureAction(IAction action, bool shouldFireSubscriptions = false)
@@ -60,7 +60,8 @@ public class RenderSubscriptionContext
 
   private sealed class ActionReferenceComparer : IEqualityComparer<IAction>
   {
-    public static readonly ActionReferenceComparer InstanceActionReferenceComparer = new();
+    [TypeStemIdentifier("Instance is the singleton name; the declaring type already names the role.")]
+    public static readonly ActionReferenceComparer Instance = new();
 
     public bool Equals(IAction? leftAction, IAction? rightAction) => ReferenceEquals(leftAction, rightAction);
 

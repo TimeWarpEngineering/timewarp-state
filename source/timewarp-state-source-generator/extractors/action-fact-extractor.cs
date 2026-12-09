@@ -63,7 +63,7 @@ internal static class ActionFactExtractor
 
     return new ActionFact
     (
-      StateSymbolFacts.FullMetadataName(actionSetAnalysis.namedTypeSymbol),
+      StateSymbolFacts.FullMetadataName(actionSetAnalysis.StateNamedTypeSymbol),
       actionSetMethodModel,
       generatorDiagnosticInfo,
       catalogEntryModel,
@@ -91,7 +91,7 @@ internal static class ActionFactExtractor
       (
         StateGeneratorDiagnostics.CannotGenerateMemberId,
         LocationInfo.From(typeDeclarationSyntax.Identifier.GetLocation()),
-        new EquatableArray<string>([$"{actionSetAnalysis.namedTypeSymbol.Name}.{actionSetAnalysis.MethodName}", actionSetAnalysis.ActionNamedTypeSymbol.ToDisplayString(), actionSetAnalysis.Failure])
+        new EquatableArray<string>([$"{actionSetAnalysis.StateNamedTypeSymbol.Name}.{actionSetAnalysis.MethodName}", actionSetAnalysis.ActionNamedTypeSymbol.ToDisplayString(), actionSetAnalysis.Failure])
       )
     );
   }
@@ -131,13 +131,13 @@ internal static class ActionFactExtractor
   {
     List<string> typeHeaders = [];
     List<string> hintPath = [];
-    for (INamedTypeSymbol? namedTypeSymbol = actionSetAnalysis.namedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.ContainingType)
+    for (INamedTypeSymbol? namedTypeSymbol = actionSetAnalysis.StateNamedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.ContainingType)
     {
       typeHeaders.Insert(0, $"partial {Keyword(namedTypeSymbol)} {Declaration(namedTypeSymbol)}");
       hintPath.Insert(0, namedTypeSymbol.MetadataName);
     }
 
-    string? namespaceName = actionSetAnalysis.namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
+    string? namespaceName = actionSetAnalysis.StateNamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
       ? namespaceSymbol.ToDisplayString()
       : null;
 
@@ -150,7 +150,7 @@ internal static class ActionFactExtractor
       actionSetAnalysis.ActionSetNamedTypeSymbol.Name,
       actionSetAnalysis.MethodName,
       actionSetAnalysis.MethodAccessibility,
-      new EquatableArray<ActionParameterModel>(actionSetAnalysis.actionConstruction.Parameters),
+      new EquatableArray<ActionParameterModel>(actionSetAnalysis.ActionConstruction.Parameters),
       hintName
     );
   }
@@ -169,12 +169,12 @@ internal static class ActionFactExtractor
       Name: CatalogActionFacts.GetName(catalogActionAttributeFacts, stateNamedTypeSymbol, actionSetNamedTypeSymbol),
       Description: catalogActionAttributeFacts.Description,
       DisplayName: catalogActionAttributeFacts.DisplayName,
-      equatableArray: new EquatableArray<string>(catalogActionAttributeFacts.Permissions),
+      PermissionsEquatableArray: new EquatableArray<string>(catalogActionAttributeFacts.Permissions),
       Visibility: catalogActionAttributeFacts.Visibility,
       StateType: stateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ActionType: namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       MethodName: actionSetAnalysis.MethodName,
-      ParametersEquatableArray: new EquatableArray<ActionParameterModel>(actionSetAnalysis.actionConstruction.Parameters)
+      ParametersEquatableArray: new EquatableArray<ActionParameterModel>(actionSetAnalysis.ActionConstruction.Parameters)
     );
   }
 
@@ -188,11 +188,11 @@ internal static class ActionFactExtractor
     return new ManifestActionModel
     (
       Type: StateSymbolFacts.FullMetadataName(actionSetAnalysis.ActionNamedTypeSymbol),
-      Name: StateSymbolFacts.NestedName(actionSetAnalysis.ActionNamedTypeSymbol, actionSetAnalysis.namedTypeSymbol),
+      Name: StateSymbolFacts.NestedName(actionSetAnalysis.ActionNamedTypeSymbol, actionSetAnalysis.StateNamedTypeSymbol),
       Method: hasMethod ? actionSetAnalysis.MethodName : null,
-      equatableArray: new EquatableArray<ManifestParameterModel>
+      ParametersEquatableArray: new EquatableArray<ManifestParameterModel>
       (
-        actionSetAnalysis.actionConstruction.Parameters.Select(parameter => new ManifestParameterModel
+        actionSetAnalysis.ActionConstruction.Parameters.Select(parameter => new ManifestParameterModel
         (
           parameter.CatalogName,
           parameter.TypeOfName.Replace("global::", ""),

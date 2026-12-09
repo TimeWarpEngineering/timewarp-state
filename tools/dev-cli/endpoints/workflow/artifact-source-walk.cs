@@ -31,7 +31,7 @@ internal interface ICommitCiLookup
 
 internal sealed record ArtifactSourceWalkResult
 (
-  ReleaseTargetVerdict releaseTargetVerdict,
+  ReleaseTargetVerdict ReleaseTargetVerdict,
   IReadOnlyList<CiRunSummary> CandidateRuns,
   string? ShippingCommitSha,
   string? ShippingPath

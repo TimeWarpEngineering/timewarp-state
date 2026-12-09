@@ -47,12 +47,12 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal sealed record ActionSetAnalysis
 (
-  INamedTypeSymbol namedTypeSymbol,
+  INamedTypeSymbol StateNamedTypeSymbol,
   INamedTypeSymbol ActionSetNamedTypeSymbol,
   INamedTypeSymbol ActionNamedTypeSymbol,
   string MethodName,
   string MethodAccessibility,
-  ActionConstruction actionConstruction,
+  ActionConstruction ActionConstruction,
   string? Failure,
   bool MethodDeclaredByUser,
   bool UserMethodCallable,
@@ -162,7 +162,7 @@ internal static class ActionSetShape
     if (!IsAccessibleFromState(actionNamedTypeSymbol.DeclaredAccessibility))
       return "the Action is private or protected inside its ActionSet, so the state cannot construct it";
 
-    if (actionConstruction.methodSymbol is { } methodSymbol && !IsAccessibleFromState(methodSymbol.DeclaredAccessibility))
+    if (actionConstruction.ConstructorMethodSymbol is { } methodSymbol && !IsAccessibleFromState(methodSymbol.DeclaredAccessibility))
       return "the Action constructor is private or protected, so the state cannot call it";
 
     HashSet<string> names = new(StringComparer.Ordinal);
@@ -179,7 +179,7 @@ internal static class ActionSetShape
       return $"'{namedTypeSymbol.ToDisplayString()}' already has a {symbol.Kind.ToString().ToLowerInvariant()} named '{methodName}'";
 
     int stateRank = EffectiveRank(namedTypeSymbol);
-    int parameterRank = actionConstruction.methodSymbol?.Parameters.Select(parameter => EffectiveRank(parameter.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
+    int parameterRank = actionConstruction.ConstructorMethodSymbol?.Parameters.Select(parameter => EffectiveRank(parameter.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
     parameterRank = Math.Min(parameterRank, RequiredMemberRank(actionNamedTypeSymbol));
     if (parameterRank < InternalRank)
       return "a parameter type is private or protected, so a method on the state cannot expose it";

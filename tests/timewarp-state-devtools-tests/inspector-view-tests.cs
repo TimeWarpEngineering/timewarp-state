@@ -29,7 +29,7 @@ public class InspectorView_Should
     InspectorView inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
     inspectorView.Entries.Count.ShouldBe(3);
     inspectorView.SelectedActionLogEntry.ShouldBeNull();
-    inspectorView.SelectedDiffActionDiff.ShouldBeNull();
+    inspectorView.SelectedDiff.ShouldBeNull();
     inspectorView.StateAfterAction.ShouldBeFalse();
     inspectorView.StoreId.ShouldBe(StoreA);
     inspectorView.Folded.Single().Json.ShouldBe("""{"Count":0}""");
@@ -39,8 +39,8 @@ public class InspectorView_Should
     inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
     inspectorView.Entries.Select(entry => entry.ActionName).ShouldBe(["Increment", "Increment"]);
     inspectorView.SelectedActionLogEntry.ShouldNotBeNull().Sequence.ShouldBe(second);
-    InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiffActionDiff.ShouldNotBeNull();
-    actionDiff.actionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);
+    InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiff.ShouldNotBeNull();
+    actionDiff.ActionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);
     actionDiff.Result.Status.ShouldBe(StateDiff.Status.Changes);
     inspectorView.StateAfterAction.ShouldBeTrue();
     inspectorView.Folded.Single().Json.ShouldBe("""{"Count":2}""");

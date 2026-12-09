@@ -36,7 +36,7 @@ internal static class ReducerHandlerEmitter
     }
 
     string indent = string.Empty;
-    foreach (string header in reducerHandlerModel.equatableArray)
+    foreach (string header in reducerHandlerModel.TypeHeadersEquatableArray)
     {
       stringBuilder.AppendLine($"{indent}{header}");
       stringBuilder.AppendLine($"{indent}{{");
@@ -58,7 +58,7 @@ internal static class ReducerHandlerEmitter
     stringBuilder.AppendLine($"{indent}    }}");
     stringBuilder.AppendLine($"{indent}}}");
 
-    for (int depth = reducerHandlerModel.equatableArray.Count - 1; depth >= 0; depth--)
+    for (int depth = reducerHandlerModel.TypeHeadersEquatableArray.Count - 1; depth >= 0; depth--)
     {
       indent = indent.Substring(0, depth * 4);
       stringBuilder.AppendLine($"{indent}}}");
@@ -72,7 +72,7 @@ internal static class ReducerHandlerEmitter
 internal sealed record ReducerHandlerModel
 (
   string? NamespaceName,
-  EquatableArray<string> equatableArray,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string HandlerName,
   string Accessibility,
   string StateType,

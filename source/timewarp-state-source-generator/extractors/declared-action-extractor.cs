@@ -92,21 +92,21 @@ internal static class DeclaredActionExtractor
     (
       StateSymbolFacts.FullMetadataName(declaredAction.StateNamedTypeSymbol),
       actionSetMethodModel,
-      generatorDiagnosticInfo: null,
+      GeneratorDiagnosticInfo: null,
       catalogEntryModel,
       new ManifestActionModel
       (
         Type: DeclaredActionFacts.RuntimeName(compilation, declaredAction.RequestName),
         Name: declaredAction.ActionSetName + ".Action",
         Method: actionSetMethodModel is not null || userMethod ? declaredAction.MethodName : null,
-        equatableArray: new EquatableArray<ManifestParameterModel>([new ManifestParameterModel(ActionParameterName, declaredAction.RequestName, null, Required: true)]),
+        ParametersEquatableArray: new EquatableArray<ManifestParameterModel>([new ManifestParameterModel(ActionParameterName, declaredAction.RequestName, null, Required: true)]),
         Catalog: catalogEntryModel?.Name,
         Tracked: false,
         Origin: ManifestActionModel.DeclaredOrigin,
         Handler: DeclaredActionFacts.RuntimeName(compilation, declaredAction.HandlerName),
         Response: DeclaredActionFacts.ResponseName(compilation, declaredAction.RequestInterfaceName)
       ),
-      reducerHandlerModel: null
+      ReducerHandlerModel: null
     );
   }
 
@@ -173,7 +173,7 @@ internal static class DeclaredActionExtractor
       Name: CatalogActionFacts.GetDefaultName(declaredAction.StateNamedTypeSymbol.Name, declaredAction.ActionSetName),
       Description: description ?? string.Empty,
       DisplayName: null,
-      equatableArray: new EquatableArray<string>(permissions),
+      PermissionsEquatableArray: new EquatableArray<string>(permissions),
       Visibility: 1,
       StateType: declaredAction.StateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ActionType: actionParameterModel.Type,

@@ -51,7 +51,7 @@ internal sealed record ActionParameterModel
 
 internal sealed record ActionConstruction
 (
-  IMethodSymbol? methodSymbol,
+  IMethodSymbol? ConstructorMethodSymbol,
   List<ActionParameterModel> Parameters,
   List<ITypeSymbol> ParameterTypes
 );

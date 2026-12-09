@@ -6,16 +6,11 @@
 // System.Text.Json.Nodes only: no reflection and no reference to TimeWarp.State.Telemetry.
 // A truncated payload is not parsed; the caller shows the raw text and the truncated marker.
 // Object keys are ordered with StringComparer.Ordinal so the tree is stable across renders.
-
-// Parses json into a tree rooted at rootName.
-// Snapshot text. Null is treated as empty.
-// When true, the payload is returned unparsed.
-// Display name and path of the root node.
-// Parsed snapshot, or the raw text when parsing was refused.
-// True when Root was built from JSON.
-// True when the caller flagged the payload as truncated.
-// Tree root. Null when Parsed is false.
-// True when this node is a JSON array.
+// Parse reads json into a tree rooted at rootName, the display name and path of the root node. Null json is
+// treated as empty. When truncated is true the payload is returned unparsed.
+// Document.Raw is the snapshot text, kept when parsing was refused. Document.Parsed is true when RootNode was
+// built from JSON, and RootNode is null when Parsed is false. Document.Truncated is true when the caller
+// flagged the payload as truncated. Branch.Array is true when the node is a JSON array.
 #endregion
 
 namespace TimeWarp.State.DevTools.Features.Inspector;
@@ -110,7 +105,7 @@ public static class StateTree
       Name = name,
       Path = path,
       Text = text,
-      KindValueKind = valueKind
+      Kind = valueKind
     };
   }
 
@@ -181,7 +176,8 @@ public static class StateTree
   {
     public required string Text { get; init; }
 
-    public required ValueKind KindValueKind { get; init; }
+    [TypeStemIdentifier("Kind is the discriminator of a scalar node; ValueKind already names the role.")]
+    public required ValueKind Kind { get; init; }
   }
 
   public enum ValueKind

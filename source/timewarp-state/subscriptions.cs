@@ -108,7 +108,7 @@ public class Subscriptions
     {
       foreach (Subscription subscription in snapshot)
       {
-        if (subscription.TimeWarpStateComponentReferenceWeakReference.TryGetTarget(out ITimeWarpStateComponent? timeWarpStateComponent))
+        if (subscription.ComponentWeakReference.TryGetTarget(out ITimeWarpStateComponent? timeWarpStateComponent))
         {
           if (timeWarpStateComponent.ShouldReRender(stateType))
           {
@@ -212,7 +212,7 @@ public class Subscriptions
       return;
     }
 
-    if (currentSubscription.TimeWarpStateComponentReferenceWeakReference.TryGetTarget(out _))
+    if (currentSubscription.ComponentWeakReference.TryGetTarget(out _))
     {
       return;
     }
@@ -253,7 +253,7 @@ public class Subscriptions
 
   private readonly struct Subscription : IEquatable<Subscription>
   {
-    public WeakReference<ITimeWarpStateComponent> TimeWarpStateComponentReferenceWeakReference { get; }
+    public WeakReference<ITimeWarpStateComponent> ComponentWeakReference { get; }
 
     public string ComponentId { get; }
 
@@ -263,7 +263,7 @@ public class Subscriptions
     {
       StateType = stateType;
       ComponentId = componentId;
-      TimeWarpStateComponentReferenceWeakReference = weakReference;
+      ComponentWeakReference = weakReference;
     }
 
     public static bool operator !=(Subscription leftSubscription, Subscription rightSubscription) => !(leftSubscription == rightSubscription);
@@ -273,7 +273,7 @@ public class Subscriptions
     public bool Equals(Subscription subscription) =>
       EqualityComparer<Type>.Default.Equals(StateType, subscription.StateType) &&
       ComponentId == subscription.ComponentId &&
-      EqualityComparer<WeakReference<ITimeWarpStateComponent>>.Default.Equals(TimeWarpStateComponentReferenceWeakReference, subscription.TimeWarpStateComponentReferenceWeakReference);
+      EqualityComparer<WeakReference<ITimeWarpStateComponent>>.Default.Equals(ComponentWeakReference, subscription.ComponentWeakReference);
 
     public override bool Equals(object? aObject) => aObject is Subscription subscription && this.Equals(subscription);
 

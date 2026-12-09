@@ -4,8 +4,7 @@
 
 #region Design
 // A foreign State<T> with a public setter must not report. init, internal, protected-on-abstract, and positional
-// record properties must not report. Uses the pinned Net110 references. An older, commented-out version of these
-// tests is in state-read-only-public-properties-analyzer-tests.cs.
+// record properties must not report. Uses the pinned Net110 references.
 #endregion
 
 // ReSharper disable InconsistentNaming

@@ -17,7 +17,7 @@ internal enum TagPinStatus
   GitError
 }
 
-internal sealed record TagPinOutcome(TagPinStatus tagPinStatus, string? TagCommit, string? HeadCommit, string? Detail);
+internal sealed record TagPinOutcome(TagPinStatus TagPinStatus, string? TagCommit, string? HeadCommit, string? Detail);
 
 internal enum AncestorCheckStatus
 {
@@ -27,7 +27,7 @@ internal enum AncestorCheckStatus
   GitError
 }
 
-internal sealed record AncestorCheckOutcome(AncestorCheckStatus ancestorCheckStatus, string? Detail);
+internal sealed record AncestorCheckOutcome(AncestorCheckStatus AncestorCheckStatus, string? Detail);
 
 internal sealed class ReleaseGitGate
 {

@@ -28,7 +28,7 @@ public partial class TimeWarpStateComponent
       new
       {
         RenderCount,
-        RenderReasonRenderReasonCategory,
+        RenderReason,
         RenderReasonDetail,
         ShouldRenderWasCalledBy,
         SetParametersAsyncWasCalledBy,
@@ -41,7 +41,7 @@ public partial class TimeWarpStateComponent
   {
     ParameterTriggered = false;
     ReRenderWasCalled = false;
-    RenderReasonRenderReasonCategory = RenderReasonCategory.None;
+    RenderReason = RenderReasonCategory.None;
     RenderReasonDetail = null;
     SetParametersAsyncWasCalled = false;
     SetParametersAsyncWasCalledBy = null;

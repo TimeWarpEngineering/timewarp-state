@@ -39,17 +39,17 @@ internal static class StateGraphBuilder
     actions = Distinct(actions);
 
     List<GeneratorDiagnosticInfo> diagnostics = [];
-    diagnostics.AddRange(actions.Where(fact => fact.generatorDiagnosticInfo is not null).Select(fact => fact.generatorDiagnosticInfo!));
-    diagnostics.AddRange(persistence.Where(fact => fact.generatorDiagnosticInfo is not null).Select(fact => fact.generatorDiagnosticInfo!));
+    diagnostics.AddRange(actions.Where(fact => fact.GeneratorDiagnosticInfo is not null).Select(fact => fact.GeneratorDiagnosticInfo!));
+    diagnostics.AddRange(persistence.Where(fact => fact.GeneratorDiagnosticInfo is not null).Select(fact => fact.GeneratorDiagnosticInfo!));
 
     return new StateGraph
     (
-      equatableArray: new EquatableArray<ActionSetMethodModel>(actions.Where(fact => fact.actionSetMethodModel is not null).Select(fact => fact.actionSetMethodModel!)),
-      ReducerHandlersEquatableArray: new EquatableArray<ReducerHandlerModel>(actions.Where(fact => fact.reducerHandlerModel is not null).Select(fact => fact.reducerHandlerModel!)),
-      PersistenceLoadsEquatableArray: new EquatableArray<PersistenceModel>(persistence.Where(fact => fact.persistenceModel is not null).Select(fact => fact.persistenceModel!)),
-      catalogModel: new CatalogModel(namespaceName, new EquatableArray<CatalogEntryModel>(actions.Where(fact => fact.catalogEntryModel is not null).Select(fact => fact.catalogEntryModel!))),
-      manifestModel: assemblyFact.ManifestAvailable ? BuildManifest(namespaceName, assemblyFact.AssemblyName ?? string.Empty, actions, persistence, states) : null,
-      clonePlanResult: clonePlanResult,
+      DispatchMethodsEquatableArray: new EquatableArray<ActionSetMethodModel>(actions.Where(fact => fact.ActionSetMethodModel is not null).Select(fact => fact.ActionSetMethodModel!)),
+      ReducerHandlersEquatableArray: new EquatableArray<ReducerHandlerModel>(actions.Where(fact => fact.ReducerHandlerModel is not null).Select(fact => fact.ReducerHandlerModel!)),
+      PersistenceLoadsEquatableArray: new EquatableArray<PersistenceModel>(persistence.Where(fact => fact.PersistenceModel is not null).Select(fact => fact.PersistenceModel!)),
+      CatalogModel: new CatalogModel(namespaceName, new EquatableArray<CatalogEntryModel>(actions.Where(fact => fact.CatalogEntryModel is not null).Select(fact => fact.CatalogEntryModel!))),
+      ManifestModel: assemblyFact.ManifestAvailable ? BuildManifest(namespaceName, assemblyFact.AssemblyName ?? string.Empty, actions, persistence, states) : null,
+      ClonePlanResult: clonePlanResult,
       DiagnosticsEquatableArray: new EquatableArray<GeneratorDiagnosticInfo>(diagnostics)
     );
   }
@@ -77,7 +77,7 @@ internal static class StateGraphBuilder
 
       if (!actionRows.TryGetValue(actionFact.StateKey, out List<ManifestActionModel>? rows))
         actionRows.Add(actionFact.StateKey, rows = []);
-      rows.Add(actionFact.manifestActionModel);
+      rows.Add(actionFact.ManifestActionModel);
     }
 
     if (stateRows.Count == 0) return null;
@@ -115,8 +115,8 @@ internal static class StateGraphBuilder
     ImmutableArray<ActionFact>.Builder builder = ImmutableArray.CreateBuilder<ActionFact>(actions.Length);
     foreach (ActionFact actionFact in actions)
     {
-      bool first = types.Add(actionFact.manifestActionModel.Type);
-      if (first || actionFact.manifestActionModel.Origin == ManifestActionModel.SourceOrigin) builder.Add(actionFact);
+      bool first = types.Add(actionFact.ManifestActionModel.Type);
+      if (first || actionFact.ManifestActionModel.Origin == ManifestActionModel.SourceOrigin) builder.Add(actionFact);
     }
 
     return builder.Count == actions.Length ? actions : builder.ToImmutable();

@@ -14,7 +14,7 @@
 else
 {
   StateDiff.Result diff = SelectedDiff.Result;
-  <h2>@SelectedDiff.actionLogEntry.ActionName</h2>
+  <h2>@SelectedDiff.ActionLogEntry.ActionName</h2>
   @if (diff.Status == StateDiff.Status.NoSnapshot)
   {
     <p class="empty">No snapshot on this span. Enable IncludeSnapshots on the inspected app.</p>

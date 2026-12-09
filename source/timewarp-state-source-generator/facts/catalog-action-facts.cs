@@ -103,7 +103,7 @@ internal static class CatalogActionFacts
           if (!keyValuePair.Value.IsNull)
             catalogActionAttributeFacts.Permissions.AddRange(keyValuePair.Value.Values.Select(value => value.Value as string ?? string.Empty));
           break;
-        case "VisibilityActionVisibility":
+        case "Visibility":
           if (keyValuePair.Value.Value is int value) catalogActionAttributeFacts.Visibility = value;
           break;
       }

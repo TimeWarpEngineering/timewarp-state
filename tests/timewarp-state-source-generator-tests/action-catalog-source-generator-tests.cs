@@ -65,7 +65,7 @@ public class Should_Emit_Single_Entry
                 name: "Credentials.AddPasskey",
                 description: "Add a passkey to the account.",
                 permissions: global::System.Array.Empty<string>(),
-                actionVisibility: (global::TimeWarp.State.ActionVisibility)1,
+                visibility: (global::TimeWarp.State.ActionVisibility)1,
                 stateType: typeof(global::App.CredentialsState),
                 actionType: typeof(global::App.CredentialsState.AddPasskeyActionSet.Action),
                 parameters: new global::TimeWarp.State.ActionCatalogParameter[]
@@ -378,7 +378,7 @@ public class Should_Apply_Attribute_Options
             Description = "Reset the \"main\" counter.",
             Name = "Counters.ResetAll",
             Permissions = new[] { "counter.write", "admin" },
-            VisibilityActionVisibility = ActionVisibility.Agent)]
+            Visibility = ActionVisibility.Agent)]
           public sealed class Action : IAction { }
         }
       }
@@ -390,7 +390,7 @@ public class Should_Apply_Attribute_Options
     generated.ShouldContain("name: \"Counters.ResetAll\",");
     generated.ShouldContain("description: \"Reset the \\\"main\\\" counter.\",");
     generated.ShouldContain("permissions: new string[] { \"counter.write\", \"admin\" },");
-    generated.ShouldContain("actionVisibility: (global::TimeWarp.State.ActionVisibility)2,");
+    generated.ShouldContain("visibility: (global::TimeWarp.State.ActionVisibility)2,");
     ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
   }
 }

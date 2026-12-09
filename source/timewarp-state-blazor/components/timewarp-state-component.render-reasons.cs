@@ -1,5 +1,5 @@
 #region Purpose
-// Exposes why TimeWarpStateComponent last rendered (RenderReasonRenderReasonCategory, RenderReasonDetail, ShouldRenderWasCalledBy).
+// Exposes why TimeWarpStateComponent last rendered (RenderReason, RenderReasonDetail, ShouldRenderWasCalledBy).
 #endregion
 
 #region Design
@@ -11,7 +11,8 @@ namespace TimeWarp.State;
 
 public partial class TimeWarpStateComponent
 {
-  public RenderReasonCategory RenderReasonRenderReasonCategory { get; private set; } = RenderReasonCategory.None;
+  [TypeStemIdentifier("Shipped component API that samples and docs read; RenderReasonCategory already names the role.")]
+  public RenderReasonCategory RenderReason { get; private set; } = RenderReasonCategory.None;
   public string? RenderReasonDetail { get; private set; }
   public string? ShouldRenderWasCalledBy  { get; private set; }
 

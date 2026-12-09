@@ -62,7 +62,7 @@ internal static class PersistenceFactExtractor
     {
       return new PersistenceFact
       (
-        persistenceModel: null,
+        PersistenceModel: null,
         new GeneratorDiagnosticInfo(StateGeneratorDiagnostics.NestedPersistentStateId, locationInfo, new EquatableArray<string>([className])),
         stateKey,
         method
@@ -81,7 +81,7 @@ internal static class PersistenceFactExtractor
     {
       return new PersistenceFact
       (
-        persistenceModel: null,
+        PersistenceModel: null,
         new GeneratorDiagnosticInfo
         (
           StateGeneratorDiagnostics.CannotGenerateMemberId,
@@ -101,7 +101,7 @@ internal static class PersistenceFactExtractor
       : $"<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(parameter => parameter.Name))}>";
     string hintName = $"{namespaceName ?? "Global"}.{namedTypeSymbol.MetadataName}_Persistence.g.cs";
 
-    return new PersistenceFact(new PersistenceModel(namespaceName, className + typeParameters, hintName), generatorDiagnosticInfo: null, stateKey, method);
+    return new PersistenceFact(new PersistenceModel(namespaceName, className + typeParameters, hintName), GeneratorDiagnosticInfo: null, stateKey, method);
   }
 
   private static string? GetMethod(INamedTypeSymbol namedTypeSymbol)

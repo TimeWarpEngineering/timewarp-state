@@ -18,7 +18,7 @@ public partial class CounterState
       Description = "Add an amount to the counter.",
       DisplayName = "Add to Count",
       Permissions = ["counter.write"],
-      VisibilityActionVisibility = ActionVisibility.Both
+      Visibility = ActionVisibility.Both
     )]
     public sealed class Action : IAction
     {

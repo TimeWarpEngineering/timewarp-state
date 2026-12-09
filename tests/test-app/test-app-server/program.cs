@@ -10,15 +10,12 @@
 // throws InvalidOperationException with the query message. App is fully qualified: inside Test.App.Server the
 // bare name App binds to the Test.App namespace before any global using.
 
-// Add services to the container.
-// Server-scoped pipeline: only handlers/behaviors marked ServerPipeline. The client store
-// pipeline was already registered above by Client.Program.ConfigureServices as ISender<ClientPipeline>.
-// AddGeneratedMediator is internal to this assembly (TimeWarp.Mediator 15), so the
-// client's copy is not visible and the call is not ambiguous. The client's MediatorManifest
-// is internal too, so this log lists the server pipeline only.
-// Configure the HTTP request pipeline.
-// The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-// app.UseHttpsRedirection();
+// The server pipeline registers only handlers and behaviors marked ServerPipeline. Client.Program.ConfigureServices
+// already registered the client store pipeline as ISender<ClientPipeline>. AddGeneratedMediator is internal to this
+// assembly, so the client copy is not visible and the call is not ambiguous. The client MediatorManifest is internal
+// too, so the startup log lists the server pipeline only.
+// Outside Development the app uses HSTS with the default 30-day max age (https://aka.ms/aspnetcore-hsts). HTTPS
+// redirection is not enabled.
 #endregion
 
 namespace Test.App.Server;

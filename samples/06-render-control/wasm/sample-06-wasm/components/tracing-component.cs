@@ -4,7 +4,7 @@
 
 #region Design
 // The line is appended inside ShouldRender, before the render reads the list. OnAfterRender is too late:
-// the markup for this pass is already built, and the base method clears RenderReasonRenderReasonCategory there.
+// the markup for this pass is already built, and the base method clears RenderReason there.
 // CaptureRenderCaller records GetFrame(1). An override is that frame, so this type takes its own frame
 // first and only when the flag is on. The column shows that frame, not ShouldRenderWasCalledBy.
 // A skipped pass does not append, and the markup does not update. That silence is the skip.
@@ -17,7 +17,7 @@ public class TracingComponent : TimeWarpStateComponent
 {
   private readonly List<string> TraceList = [];
 
-  [Inject] private TimeWarpStateOptions OptionsTimeWarpStateOptions { get; set; } = null!;
+  [Inject] private TimeWarpStateOptions TimeWarpStateOptions { get; set; } = null!;
 
   protected IReadOnlyList<string> Trace => TraceList;
 
@@ -25,7 +25,7 @@ public class TracingComponent : TimeWarpStateComponent
 
   protected override bool ShouldRender()
   {
-    if (OptionsTimeWarpStateOptions.CaptureRenderCaller)
+    if (TimeWarpStateOptions.CaptureRenderCaller)
     {
       RecordedCaller = DescribeCaller(new StackTrace().GetFrame(1));
     }
@@ -38,7 +38,7 @@ public class TracingComponent : TimeWarpStateComponent
 
     string detail = string.IsNullOrEmpty(RenderReasonDetail) ? "" : $" ({RenderReasonDetail})";
     string caller = RecordedCaller is null ? "" : $" via {RecordedCaller}";
-    TraceList.Add($"{RenderReasonRenderReasonCategory}{detail}{caller}");
+    TraceList.Add($"{RenderReason}{detail}{caller}");
     while (TraceList.Count > 40)
     {
       TraceList.RemoveAt(0);

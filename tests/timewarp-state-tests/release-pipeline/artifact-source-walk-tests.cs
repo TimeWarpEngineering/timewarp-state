@@ -27,9 +27,9 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(MergeSha, [MergeSha, OlderMergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeTrue();
-    artifactSourceWalkResult.releaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
-    artifactSourceWalkResult.releaseTargetVerdict.SkippedCommitCount.ShouldBe(0);
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeTrue();
+    artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
+    artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount.ShouldBe(0);
     artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([101L]);
     fakeCommitCiLookup.RunQueries.ShouldBe([MergeSha]);
     fakeCommitCiLookup.PathQueries.ShouldBeEmpty();
@@ -43,10 +43,10 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha, OlderMergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeTrue();
-    artifactSourceWalkResult.releaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
-    artifactSourceWalkResult.releaseTargetVerdict.RunId.ShouldBe(201L);
-    artifactSourceWalkResult.releaseTargetVerdict.SkippedCommitCount.ShouldBe(1);
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeTrue();
+    artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
+    artifactSourceWalkResult.ReleaseTargetVerdict.RunId.ShouldBe(201L);
+    artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount.ShouldBe(1);
     artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([201L]);
     artifactSourceWalkResult.ShippingCommitSha.ShouldBeNull();
     fakeCommitCiLookup.RunQueries.ShouldBe([LandKanbanSha, MergeSha]);
@@ -61,9 +61,9 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(SecondLandKanbanSha, [SecondLandKanbanSha, LandKanbanSha, MergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeTrue();
-    artifactSourceWalkResult.releaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
-    artifactSourceWalkResult.releaseTargetVerdict.SkippedCommitCount.ShouldBe(2);
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeTrue();
+    artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
+    artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount.ShouldBe(2);
   }
 
   public async Task Order_Push_Runs_First_And_Drop_Pull_Request_Runs_And_Other_Commits()
@@ -80,7 +80,7 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.RunId.ShouldBe(403L);
+    artifactSourceWalkResult.ReleaseTargetVerdict.RunId.ShouldBe(403L);
     artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([403L, 401L]);
   }
 
@@ -93,7 +93,7 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha, OlderMergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeFalse();
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeFalse();
     artifactSourceWalkResult.CandidateRuns.ShouldBeEmpty();
     artifactSourceWalkResult.ShippingCommitSha.ShouldBe(MergeSha);
     artifactSourceWalkResult.ShippingPath.ShouldBe("source/timewarp-state/store.cs");
@@ -108,7 +108,7 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeFalse();
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeFalse();
     artifactSourceWalkResult.ShippingPath.ShouldBe("source/timewarp-state/store.cs");
   }
 
@@ -120,8 +120,8 @@ public class Should_
 
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha], fakeCommitCiLookup, CancellationToken.None);
 
-    artifactSourceWalkResult.releaseTargetVerdict.Ok.ShouldBeFalse();
-    artifactSourceWalkResult.releaseTargetVerdict.Reason.ShouldNotBeNull().ShouldContain(LandKanbanSha);
+    artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeFalse();
+    artifactSourceWalkResult.ReleaseTargetVerdict.Reason.ShouldNotBeNull().ShouldContain(LandKanbanSha);
     artifactSourceWalkResult.ShippingCommitSha.ShouldBeNull();
   }
 

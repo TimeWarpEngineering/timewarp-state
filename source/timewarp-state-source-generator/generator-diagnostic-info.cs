@@ -18,7 +18,7 @@ internal sealed record LocationInfo
 (
   string FilePath,
   TextSpan TextSpan,
-  LinePositionSpan linePositionSpan
+  LinePositionSpan LinePositionSpan
 )
 {
   public static LocationInfo? From(Location? location)
@@ -39,22 +39,22 @@ internal sealed record LocationInfo
       }
     }
 
-    return Location.Create(FilePath, TextSpan, linePositionSpan);
+    return Location.Create(FilePath, TextSpan, LinePositionSpan);
   }
 }
 
 internal sealed record GeneratorDiagnosticInfo
 (
   string Id,
-  LocationInfo? locationInfo,
-  EquatableArray<string> equatableArray
+  LocationInfo? LocationInfo,
+  EquatableArray<string> ArgumentsEquatableArray
 )
 {
   public Diagnostic ToDiagnostic(Compilation? compilation)
   {
     DiagnosticDescriptor diagnosticDescriptor = StateGeneratorDiagnostics.Find(Id);
-    Location location = locationInfo?.ToLocation(compilation) ?? Microsoft.CodeAnalysis.Location.None;
-    return Diagnostic.Create(diagnosticDescriptor, location, equatableArray.Cast<object>().ToArray());
+    Location location = LocationInfo?.ToLocation(compilation) ?? Microsoft.CodeAnalysis.Location.None;
+    return Diagnostic.Create(diagnosticDescriptor, location, ArgumentsEquatableArray.Cast<object>().ToArray());
   }
 }
 

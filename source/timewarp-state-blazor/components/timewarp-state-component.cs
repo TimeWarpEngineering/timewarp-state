@@ -7,22 +7,16 @@
 // Partial class split by concern across timewarp-state-component.*.cs. Id is the type name plus a static per-name
 // instance count. ShouldRender classifies the render reason from flags set during the cycle, then resets them;
 // Dispose removes subscriptions and cancels the component's CancellationTokenSource.
-
-// A non required Base Class that injects the store pipeline Sender and Store.
-// And exposes StateHasChanged
-// Implements ITimeWarpStateComponent by Injecting
-// Cancel and dispose the CancellationTokenSource
-// Determine render trigger:
-// 1. Event: If neither ShouldReRender, SetParametersAsync, nor ReRender (StateHasChanged) was called,
-// it's likely an event-triggered render that directly called Blazor's StateHasChanged.
-// 2. Parameter change: Detected when SetParametersAsync was called, setting ParameterTriggered.
-// 3. Subscription update: When a subscribed state changes, setting SubscriptionTriggered.
-// 4. Forced render: Explicit request to re-render, setting ForceRender.
-// 5. Manual StateHasChanged: Detected when ReRender was called, typically from custom logic.
-// Came from Parent
-// Came from State Subscription
-// Could have been called from custom logic
-// Reset flags for next render cycle
+// The component is an optional base class: it injects the Store, Subscriptions and the pipeline Sender, implements
+// ITimeWarpStateComponent, and exposes ReRender so custom logic can request a StateHasChanged.
+// ShouldRender sets RenderReason in this order:
+// 1. Event: none of ShouldReRender, SetParametersAsync, or ReRender ran, so an event handler most likely called
+//    Blazor's StateHasChanged directly.
+// 2. ParameterChanged: SetParametersAsync ran with a change from the parent and set ParameterTriggered.
+// 3. Subscription: a subscribed state changed and set SubscriptionTriggered.
+// 4. Forced: an explicit re-render request set ForceRender.
+// 5. StateHasChanged: ReRender ran, usually from custom logic.
+// The flags are reset after each render cycle.
 #endregion
 
 namespace TimeWarp.State;
@@ -108,27 +102,27 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
 
     if (eventTriggered)
     {
-      RenderReasonRenderReasonCategory = RenderReasonCategory.Event;
+      RenderReason = RenderReasonCategory.Event;
       shouldRender = true;
     }
     else if (ParameterTriggered)
     {
-      RenderReasonRenderReasonCategory = RenderReasonCategory.ParameterChanged;
+      RenderReason = RenderReasonCategory.ParameterChanged;
       shouldRender = true;
     }
     else if (SubscriptionTriggered)
     {
-      RenderReasonRenderReasonCategory = RenderReasonCategory.Subscription;
+      RenderReason = RenderReasonCategory.Subscription;
       shouldRender = true;
     }
     else if (ReRenderWasCalled)
     {
-      RenderReasonRenderReasonCategory = RenderReasonCategory.Forced;
+      RenderReason = RenderReasonCategory.Forced;
       shouldRender = true;
     }
     else if (StateHasChangedWasCalled)
     {
-      RenderReasonRenderReasonCategory = RenderReasonCategory.StateHasChanged;
+      RenderReason = RenderReasonCategory.StateHasChanged;
       shouldRender = true;
     }
 
@@ -146,7 +140,7 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
         ParameterTriggered,
         SubscriptionTriggered,
         StateHasChangedWasCalled,
-        RenderReasonRenderReasonCategory,
+        RenderReason,
         RenderReasonDetail,
         ShouldRender = shouldRender
       }

@@ -45,14 +45,14 @@
 - evidence/event-stream-page.png route tests/test-app/test-app-client/pages/EventStreamPage.razor principal anonymous look at the Event Stream Page heading
 - evidence/go-back-page.png route tests/test-app/test-app-client/pages/GoBackPage.razor principal anonymous look at the Go Back Page heading
 - evidence/java-script-interop-page.png route tests/test-app/test-app-client/pages/JavaScriptInteropPage.razor principal anonymous look at the JavaScript Interop Test heading
-- evidence/persistence-test-page.png route tests/test-app/test-app-client/pages/PersistenceTestPage.razor principal anonymous look at the Persistence heading and the Purple count
+- evidence/persistence-test-page.png route tests/test-app/test-app-client/pages/PersistenceTestPage.razor principal anonymous look at the Persistence heading, the WebAssembly render mode, and the Purple and Blue Guid and Count values after the interactive render
 - evidence/reset-store-page.png route tests/test-app/test-app-client/pages/ResetStorePage.razor principal anonymous look at the Reset Store Page heading
 - evidence/server-side-persistence-test-page.png route tests/test-app/test-app-client/pages/ServerSidePersistenceTestPage.razor principal anonymous look at the Server Side Persistence heading
 - evidence/throw-exception-page.png route tests/test-app/test-app-client/pages/ThrowExceptionPage.razor principal anonymous look at the Exception Page heading
 - evidence/wasm-weather-forecasts-page.png route tests/test-app/test-app-client/pages/WasmWeatherForecastsPage.razor principal anonymous look at the Wasm Weather heading
 - evidence/child-component-with-counter-state-render-trigger.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ChildComponentWithCounterStateRenderTrigger.razor principal anonymous look at the registered RenderTriggers child
 - evidence/child-component-with-counter-state-subscription.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ChildComponentWithCounterStateSubscription.razor principal anonymous look at the subscription child with no RenderTrigger
-- evidence/should-render-state-triggers-test-page.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ShouldRenderStateTriggersTestPage.razor principal anonymous look at the RenderTriggers heading
+- evidence/should-render-state-triggers-test-page.png route tests/test-app/test-app-client/pages/should-render-state-triggers-test-page/ShouldRenderStateTriggersTestPage.razor principal anonymous look at the RenderTriggers heading, the WebAssembly render mode, and both CounterState child cards
 - evidence/child-component-parameterless.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentParameterless.razor principal anonymous look at the parameterless child
 - evidence/child-component-with-all-parameters.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithAllParameters.razor principal anonymous look at the child with all parameters
 - evidence/child-component-with-cascade.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithCascade.razor principal anonymous look at the cascade child
@@ -61,5 +61,5 @@
 - evidence/child-component-with-complex-constrained.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithComplexConstrained.razor principal anonymous look at the constrained complex child
 - evidence/child-component-with-event-callback.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithEventCallback.razor principal anonymous look at the EventCallback child
 - evidence/child-component-with-primitives.png route tests/test-app/test-app-client/pages/should-render-test-page/ChildComponentWithPrimitives.razor principal anonymous look at the primitives child
-- evidence/should-render-test-page.png route tests/test-app/test-app-client/pages/should-render-test-page/ShouldRenderTestPage.razor principal anonymous look at the ShouldRender Test Page heading
+- evidence/should-render-test-page.png route tests/test-app/test-app-client/pages/should-render-test-page/ShouldRenderTestPage.razor principal anonymous look at the ShouldRender Test Page heading, the interactive Server render mode, and the child cards with Render Reason None
 - evidence/static-weather-forecasts-page.png route tests/test-app/test-app-server/components/pages/StaticWeatherForecastsPage.razor principal anonymous look at the Weather table

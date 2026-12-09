@@ -108,7 +108,7 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
       .WithTrackingName(TrackingNames.Graph);
 
     IncrementalValuesProvider<ActionSetMethodModel> dispatchIncrementalValuesProvider = graphIncrementalValueProvider
-      .SelectMany(static (value, _) => value.equatableArray)
+      .SelectMany(static (value, _) => value.DispatchMethodsEquatableArray)
       .WithTrackingName(TrackingNames.EmitDispatch);
 
     IncrementalValuesProvider<ReducerHandlerModel> reducersIncrementalValuesProvider = graphIncrementalValueProvider
@@ -120,15 +120,15 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
       .WithTrackingName(TrackingNames.EmitPersistence);
 
     IncrementalValueProvider<CatalogModel> catalogIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.catalogModel)
+      .Select(static (value, _) => value.CatalogModel)
       .WithTrackingName(TrackingNames.EmitCatalog);
 
     IncrementalValueProvider<ManifestModel?> manifestIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.manifestModel)
+      .Select(static (value, _) => value.ManifestModel)
       .WithTrackingName(TrackingNames.EmitManifest);
 
     IncrementalValueProvider<ClonePlanResult> cloneIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.clonePlanResult)
+      .Select(static (value, _) => value.ClonePlanResult)
       .WithTrackingName(TrackingNames.EmitClone);
 
     IncrementalValuesProvider<GeneratorDiagnosticInfo> diagnosticsIncrementalValuesProvider = graphIncrementalValueProvider

@@ -29,7 +29,7 @@ internal enum LocateRunStatus
 
 internal sealed record LocateRunOutcome
 (
-  LocateRunStatus locateRunStatus,
+  LocateRunStatus LocateRunStatus,
   string HeadSha,
   string TargetSha,
   int SkippedCommitCount,
@@ -47,7 +47,7 @@ internal enum DownloadArtifactStatus
   Exhausted
 }
 
-internal sealed record DownloadArtifactOutcome(DownloadArtifactStatus downloadArtifactStatus, CiRunSummary? ciRunSummary, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
+internal sealed record DownloadArtifactOutcome(DownloadArtifactStatus DownloadArtifactStatus, CiRunSummary? CiRunSummary, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
 
 internal sealed record ExpiredArtifactEncounter(long RunId, string Event, IReadOnlyList<string> ArtifactNames);
 
@@ -94,7 +94,7 @@ internal sealed class CiArtifactService
       return LocateRunOutcome.Failed(LocateRunStatus.GhFailed, headSha, ghRunListException.Message);
     }
 
-    if (!artifactSourceWalkResult.releaseTargetVerdict.Ok)
+    if (!artifactSourceWalkResult.ReleaseTargetVerdict.Ok)
     {
       string? detail = artifactSourceWalkResult.ShippingCommitSha is null
         ? null
@@ -102,7 +102,7 @@ internal sealed class CiArtifactService
       return LocateRunOutcome.Failed(LocateRunStatus.NoMatchingRun, headSha, detail);
     }
 
-    return new LocateRunOutcome(LocateRunStatus.Found, headSha, artifactSourceWalkResult.releaseTargetVerdict.TargetSha!, artifactSourceWalkResult.releaseTargetVerdict.SkippedCommitCount, artifactSourceWalkResult.CandidateRuns, null);
+    return new LocateRunOutcome(LocateRunStatus.Found, headSha, artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha!, artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount, artifactSourceWalkResult.CandidateRuns, null);
   }
 
   public async Task<DownloadArtifactOutcome> DownloadPackagesArtifactAsync(

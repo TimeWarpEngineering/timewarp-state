@@ -37,7 +37,7 @@ public class Should_Not_Report
 
         public static class ResetActionSet
         {
-          [CatalogAction(Description = "Reset the counter", Name = "Counter.Clear", DisplayName = "Clear Counter", VisibilityActionVisibility = ActionVisibility.Both, Permissions = new[] { "counter.write" })]
+          [CatalogAction(Description = "Reset the counter", Name = "Counter.Clear", DisplayName = "Clear Counter", Visibility = ActionVisibility.Both, Permissions = new[] { "counter.write" })]
           public sealed class Action : IAction { }
         }
 

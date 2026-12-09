@@ -28,7 +28,7 @@ public class Registry_Should : BaseTest
     actionCatalogEntry.DisplayName.ShouldBe("Add to Count");
     actionCatalogEntry.Description.ShouldBe("Add an amount to the counter.");
     actionCatalogEntry.Permissions.ShouldBe(["counter.write"]);
-    actionCatalogEntry.VisibilityActionVisibility.ShouldBe(ActionVisibility.Both);
+    actionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Both);
     actionCatalogEntry.StateType.ShouldBe(typeof(Test.App.Client.Features.Counter.CounterState));
     actionCatalogEntry.ActionType.ShouldBe(typeof(Test.App.Client.Features.Counter.CounterState.AddToCountActionSet.Action));
     actionCatalogEntry.Parameters.Count.ShouldBe(2);
@@ -50,7 +50,7 @@ public class Registry_Should : BaseTest
     IActionCatalog actionCatalog = ServiceProvider.GetRequiredService<IActionCatalog>();
 
     actionCatalog.Entries.Select(entry => entry.Name).ShouldBe(["Counter.AddToCount", "EventStream.AddEvent"]);
-    actionCatalog.Find("EventStream.AddEvent").ShouldNotBeNull().VisibilityActionVisibility.ShouldBe(ActionVisibility.Human);
+    actionCatalog.Find("EventStream.AddEvent").ShouldNotBeNull().Visibility.ShouldBe(ActionVisibility.Human);
     actionCatalog.Find("Missing.Action").ShouldBeNull();
   }
 }

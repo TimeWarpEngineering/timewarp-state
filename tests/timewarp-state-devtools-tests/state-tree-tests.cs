@@ -28,12 +28,12 @@ public class StateTree_Should
 
     StateTree.Scalar scalar = branch.Children[0].ShouldBeOfType<StateTree.Scalar>();
     scalar.Text.ShouldBe("hi");
-    scalar.KindValueKind.ShouldBe(StateTree.ValueKind.String);
+    scalar.Kind.ShouldBe(StateTree.ValueKind.String);
     scalar.Path.ShouldBe("CounterState.a");
 
-    branch.Children[1].ShouldBeOfType<StateTree.Scalar>().KindValueKind.ShouldBe(StateTree.ValueKind.Boolean);
-    branch.Children[2].ShouldBeOfType<StateTree.Scalar>().KindValueKind.ShouldBe(StateTree.ValueKind.Null);
-    branch.Children[4].ShouldBeOfType<StateTree.Scalar>().KindValueKind.ShouldBe(StateTree.ValueKind.Number);
+    branch.Children[1].ShouldBeOfType<StateTree.Scalar>().Kind.ShouldBe(StateTree.ValueKind.Boolean);
+    branch.Children[2].ShouldBeOfType<StateTree.Scalar>().Kind.ShouldBe(StateTree.ValueKind.Null);
+    branch.Children[4].ShouldBeOfType<StateTree.Scalar>().Kind.ShouldBe(StateTree.ValueKind.Number);
 
     StateTree.Branch itemsBranch = branch.Children[3].ShouldBeOfType<StateTree.Branch>();
     itemsBranch.Array.ShouldBeTrue();
@@ -48,7 +48,7 @@ public class StateTree_Should
     StateTree.Document document = StateTree.Parse("null", truncated: false, rootName: "CounterState");
     document.Parsed.ShouldBeTrue();
     StateTree.Scalar scalar = document.RootNode.ShouldBeOfType<StateTree.Scalar>();
-    scalar.KindValueKind.ShouldBe(StateTree.ValueKind.Null);
+    scalar.Kind.ShouldBe(StateTree.ValueKind.Null);
     scalar.Text.ShouldBe("null");
   }
 

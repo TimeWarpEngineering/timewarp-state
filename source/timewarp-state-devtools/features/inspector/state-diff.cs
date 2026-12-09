@@ -7,21 +7,15 @@
 // Equal subtrees are omitted. A truncated side is not parsed; the result records which side was truncated.
 // Missing previous JSON is an initial snapshot: every node is added.
 // No reflection. Paths have the same shape as StateTree; the inspector keys diff expansion separately.
-
-// Compares beforeJson to afterJson.
-// Previous snapshot. Null or empty means there is no earlier snapshot.
-// True when the previous payload was truncated.
-// Selected snapshot. Null or empty means the span had none.
-// True when the selected payload was truncated.
-// State type name used as the root path.
-// True when the previous snapshot was truncated. Set with StateDiff.Status.Truncated.
-// True when the selected snapshot was truncated. Set with StateDiff.Status.Truncated.
-// Changed nodes. Empty unless Status is StateDiff.Status.Changes.
-// Selected snapshot text, or empty when there was none.
-// True when there was no earlier snapshot and the selected JSON is entirely added.
-// Scalar colour. Null when the two sides have different kinds.
-// Present only in the selected snapshot.
-// Present only in the previous snapshot.
+// Compare takes the previous snapshot (beforeJson) and the selected one (afterJson). Null or empty beforeJson
+// means there is no earlier snapshot; null or empty afterJson means the span had none. beforeTruncated and
+// afterTruncated say that a payload was cut. rootName is the state type name and becomes the root path.
+// Result.BeforeTruncated and Result.AfterTruncated are set together with Status.Truncated. Result.Nodes is
+// empty unless Status is Changes. Result.Raw is the selected snapshot text, or empty when there was none.
+// Result.Initial is true when there was no earlier snapshot and the selected JSON is entirely added.
+// Node.ValueKind is the scalar colour, and is null when the two sides have different kinds.
+// ChangeKind.Added is a node present only in the selected snapshot; ChangeKind.Removed is a node present
+// only in the previous snapshot.
 #endregion
 
 namespace TimeWarp.State.DevTools.Features.Inspector;
@@ -118,7 +112,7 @@ public static class StateDiff
     {
       Name = name,
       Path = path,
-      KindChangeKind = ChangeKind.Changed,
+      Kind = ChangeKind.Changed,
       BeforeText = beforeText,
       AfterText = afterText,
       ValueKind = valueKind == afterKindValueKind ? afterKindValueKind : null
@@ -243,7 +237,7 @@ public static class StateDiff
     {
       Name = name,
       Path = path,
-      KindChangeKind = changeKind,
+      Kind = changeKind,
       BeforeText = removed ? text : null,
       AfterText = removed ? null : text,
       ValueKind = valueKind
@@ -255,7 +249,7 @@ public static class StateDiff
     {
       Name = name,
       Path = path,
-      KindChangeKind = changeKind,
+      Kind = changeKind,
       Children = children
     };
 
@@ -311,7 +305,8 @@ public static class StateDiff
 
     public required string Path { get; init; }
 
-    public required ChangeKind KindChangeKind { get; init; }
+    [TypeStemIdentifier("Kind is the discriminator of a diff node; ChangeKind already names the role.")]
+    public required ChangeKind Kind { get; init; }
 
     public string? BeforeText { get; init; }
 

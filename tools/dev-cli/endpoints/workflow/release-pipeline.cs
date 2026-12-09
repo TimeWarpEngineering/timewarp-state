@@ -114,12 +114,12 @@ internal sealed class ReleasePipeline
     BeginStep(4, "Download Artifact");
     DownloadArtifactOutcome downloadArtifactOutcome = await new CiArtifactService(Terminal)
       .DownloadPackagesArtifactAsync(repoRoot, locateRunOutcome.CandidateRuns, cancellationToken);
-    if (downloadArtifactOutcome.downloadArtifactStatus == DownloadArtifactStatus.Exhausted)
+    if (downloadArtifactOutcome.DownloadArtifactStatus == DownloadArtifactStatus.Exhausted)
     {
       return DownloadFailure(downloadArtifactOutcome, locateRunOutcome);
     }
 
-    Terminal.WriteLine($"Downloaded '{downloadArtifactOutcome.ArtifactName}' from run {downloadArtifactOutcome.ciRunSummary!.DatabaseId} ({downloadArtifactOutcome.ciRunSummary.Event}).");
+    Terminal.WriteLine($"Downloaded '{downloadArtifactOutcome.ArtifactName}' from run {downloadArtifactOutcome.CiRunSummary!.DatabaseId} ({downloadArtifactOutcome.CiRunSummary.Event}).");
 
     BeginStep(5, "Verify Package Set");
     PipelineResult? verifyFailurePipelineResult = VerifyPackageSet(repoRoot, packableProjects, version, locateRunOutcome.TargetSha);
@@ -155,7 +155,7 @@ internal sealed class ReleasePipeline
 
     TagPinOutcome tagPinOutcome = await ReleaseGitGate.CheckTagPinAsync(version, cancellationToken);
     string pinTag = $"v{version}";
-    switch (tagPinOutcome.tagPinStatus)
+    switch (tagPinOutcome.TagPinStatus)
     {
       case TagPinStatus.NoTag:
         Terminal.WriteLine($"Tag pin: {pinTag} not yet tagged.");
@@ -170,11 +170,11 @@ internal sealed class ReleasePipeline
         Terminal.WriteErrorLine($"Release gate failed: tag pin check could not run — {tagPinOutcome.Detail}");
         return OutputPipelineConsole.Abort("tag pin check could not run");
       default:
-        return OutputPipelineConsole.AbortUnhandled("tag pin", tagPinOutcome.tagPinStatus);
+        return OutputPipelineConsole.AbortUnhandled("tag pin", tagPinOutcome.TagPinStatus);
     }
 
     AncestorCheckOutcome ancestorCheckOutcome = await new ReleaseGitGate(Terminal).CheckHeadAncestorOfMasterAsync(cancellationToken);
-    switch (ancestorCheckOutcome.ancestorCheckStatus)
+    switch (ancestorCheckOutcome.AncestorCheckStatus)
     {
       case AncestorCheckStatus.Ancestor:
         return null;
@@ -188,7 +188,7 @@ internal sealed class ReleasePipeline
         Terminal.WriteErrorLine($"Release gate failed: ancestor check could not run — {ancestorCheckOutcome.Detail}");
         return OutputPipelineConsole.Abort("ancestor check could not run");
       default:
-        return OutputPipelineConsole.AbortUnhandled("ancestor check", ancestorCheckOutcome.ancestorCheckStatus);
+        return OutputPipelineConsole.AbortUnhandled("ancestor check", ancestorCheckOutcome.AncestorCheckStatus);
     }
   }
 
@@ -211,7 +211,7 @@ internal sealed class ReleasePipeline
 
   private PipelineResult? LocateFailure(LocateRunOutcome locateRunOutcome)
   {
-    switch (locateRunOutcome.locateRunStatus)
+    switch (locateRunOutcome.LocateRunStatus)
     {
       case LocateRunStatus.Found:
         return null;
@@ -226,7 +226,7 @@ internal sealed class ReleasePipeline
         Terminal.WriteErrorLine($"Release gate failed: no successful CI run of workflow.yml exists for commit {locateRunOutcome.HeadSha}, or for a commit it is only kanban-only commits past.{walkDetail} Only tested CI artifacts are published — this commit must pass CI first. If a run failed, fix and re-run it (gh run rerun <run-id>).");
         return OutputPipelineConsole.Abort("no successful CI run found");
       default:
-        return OutputPipelineConsole.AbortUnhandled("locate-run", locateRunOutcome.locateRunStatus);
+        return OutputPipelineConsole.AbortUnhandled("locate-run", locateRunOutcome.LocateRunStatus);
     }
   }
 

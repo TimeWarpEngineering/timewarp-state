@@ -28,7 +28,7 @@ public sealed class ActionCatalogEntry
     string name,
     string description,
     IReadOnlyList<string> permissions,
-    ActionVisibility actionVisibility,
+    [TypeStemIdentifier("Generated code passes this named argument; it matches the Visibility property.")] ActionVisibility visibility,
     Type stateType,
     Type actionType,
     IReadOnlyList<ActionCatalogParameter> parameters,
@@ -40,7 +40,7 @@ public sealed class ActionCatalogEntry
     Name = name;
     Description = description;
     Permissions = permissions;
-    VisibilityActionVisibility = actionVisibility;
+    Visibility = visibility;
     StateType = stateType;
     ActionType = actionType;
     Parameters = parameters;
@@ -57,7 +57,8 @@ public sealed class ActionCatalogEntry
 
   public IReadOnlyList<string> Permissions { get; }
 
-  public ActionVisibility VisibilityActionVisibility { get; }
+  [TypeStemIdentifier("Shipped authoring and catalog name; ActionVisibility already names the role.")]
+  public ActionVisibility Visibility { get; }
 
   public Type StateType { get; }
 

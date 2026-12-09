@@ -18,11 +18,11 @@ public static class NetArchExtensions
       .ShouldBeTrue(string.Join('\n',testResult.FailingTypes.Select(t => t.FullName)));
   }
 
-  public static void ShouldBeSuccessful(this PolicyResults resultsPolicyResults)
+  public static void ShouldBeSuccessful(this PolicyResults policyResults)
   {
-    ArgumentNullException.ThrowIfNull(resultsPolicyResults);
+    ArgumentNullException.ThrowIfNull(policyResults);
     
-    resultsPolicyResults.HasViolations.ShouldBeFalse(BuildMessage(resultsPolicyResults));
+    policyResults.HasViolations.ShouldBeFalse(BuildMessage(policyResults));
     return;
 
     string BuildMessage(PolicyResults policyResults)

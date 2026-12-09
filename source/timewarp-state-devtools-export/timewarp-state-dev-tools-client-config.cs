@@ -8,13 +8,9 @@
 // origin. Outside Development the route is not mapped. An unset variable is 204, not an empty
 // origin, so the client stays idle. The body is camelCase JSON, separate from the span ingest
 // document. A bad or missing value does not throw: the client treats that as opt-out.
-
-// Maps the Development-only discovery route for the WASM exporter.
-// Maps Path when app is running in Development.
-// Does nothing in every other environment.
-// The inspected app.
-// The same application.
-// app is null.
+// MapTimeWarpStateDevToolsClientConfig maps Path for the WASM exporter only when webApplication runs in
+// Development, does nothing in every other environment, and returns the same webApplication. A null
+// webApplication throws ArgumentNullException.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;

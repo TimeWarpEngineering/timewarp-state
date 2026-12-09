@@ -13,8 +13,8 @@
 // TruncateTo is shared with LocationChanged reconciliation. Reconciliation does not push. An empty title does
 // not replace a stored one. A URL that is not on the stack is pushed here, so either order matches.
 // Route updates are not serialized by a store semaphore. The transaction clone is the concurrency story.
-
-// Prerender and tests that have no JavaScript runtime.
+// ReadDocumentTitleAsync catches InvalidOperationException for prerender and for tests that have no
+// JavaScript runtime, and returns an empty title.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -52,13 +52,13 @@ public partial class RouteState
         const string modulePath = "./_content/TimeWarp.State.Plus/js/document-title.js";
         try
         {
-          await using IJSObjectReference JSObjectReference = await JsRuntime.InvokeAsync<IJSObjectReference>
+          await using IJSObjectReference jsObjectReference = await JsRuntime.InvokeAsync<IJSObjectReference>
           (
             "import",
             cancellationToken,
             modulePath
           );
-          return await JSObjectReference.InvokeAsync<string>("getDocumentTitle", cancellationToken);
+          return await jsObjectReference.InvokeAsync<string>("getDocumentTitle", cancellationToken);
         }
         catch (JSDisconnectedException)
         {
