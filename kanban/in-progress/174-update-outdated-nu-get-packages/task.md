@@ -98,10 +98,20 @@ Expect:
 3. All suites pass, including the analyzer tests against Microsoft.NETCore.App.Ref 11.0.1, the packaged DevTools
    AppHost test with Aspire.Hosting.AppHost 17.0.1, and the 12 Playwright end-to-end tests.
 
+### Review
+
+Round 1, effort 1, roster general. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No misread between the implementer restatement and the task. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 93ad4548-013a-4c64-9c90-20b504388d44 (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 35ae636f-e127-4479-b06e-defc220f6efa, max-turns 500, Done — 2026-12-09T13:44:36Z
+- Review oracle: reviewed by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a25b0c-8ffe-7583-bff0-4d3cc084b9de, max-turns 80, clean — 2026-12-09
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b0c-8ffe-7583-bff0-4d3cc084b9de, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-09T13:48:32Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
