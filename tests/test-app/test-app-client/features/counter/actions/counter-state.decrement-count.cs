@@ -21,6 +21,6 @@ public partial class CounterState
       public int Amount { get; } = amount;
     }
 
-    private static void Reduce(CounterState state, Action action) => state.Count -= action.Amount;
+    private static void Reduce(CounterState counterState, Action action) => counterState.Count -= action.Amount;
   }
 }

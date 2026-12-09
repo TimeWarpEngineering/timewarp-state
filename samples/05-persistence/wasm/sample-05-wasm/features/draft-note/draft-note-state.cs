@@ -10,9 +10,6 @@
 
 namespace Sample05Wasm.Features.DraftNote;
 
-/// <summary>
-/// Unsaved note text for this browser tab.
-/// </summary>
 [PersistentState(PersistentStateMethod.SessionStorage)]
 public sealed partial class DraftNoteState : State<DraftNoteState>
 {

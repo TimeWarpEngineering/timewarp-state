@@ -21,9 +21,9 @@ public class MultiDimensional3dArrayObject
 
   public override bool Equals(object aObject)
   {
-    var basicObject = (MultiDimensional3dArrayObject)aObject;
-    return Equals(basicObject);
+    var multiDimensional3dArrayObject = (MultiDimensional3dArrayObject)aObject;
+    return Equals(multiDimensional3dArrayObject);
   }
 
-  public bool Equals(MultiDimensional3dArrayObject other) => Int3DArray.EnumerableEqual(other.Int3DArray);
+  public bool Equals(MultiDimensional3dArrayObject multiDimensional3dArrayObject) => Int3DArray.EnumerableEqual(multiDimensional3dArrayObject.Int3DArray);
 }

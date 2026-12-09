@@ -7,27 +7,24 @@
 // Serialize only after Session/Local storage is present. PreRender and Server are not enum values.
 // Serialize with TimeWarpStateOptions.JsonSerializerOptions and write the JSON string (SetItemAsStringAsync) under FullName.
 // Storage services stay optional: skip + warning when Blazored is not registered.
+
+// Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10),
+// which collides with TimeWarp's attribute under the global Components using.
+// Pipeline behavior that saves a [PersistentState] state to its configured store after each of its actions.
+// Opt-in: the host declares [assembly: MediatorBehavior(typeof(PersistentStatePostProcessor<,>), order: ..., Scope = typeof(ClientPipeline))]
+// and registers the Blazored storage services it uses. The behavior is woven at compile time for every
+// host of that assembly (including test hosts), so the storage services are optional dependencies: when
+// a [PersistentState] state is handled and its storage service is not registered, the save is
+// skipped with a warning instead of failing the action.
+// New writes use the state's FullName as the storage key. Load (see PersistenceService)
+// tries FullName first, then the simple Name. JSON uses
+// TimeWarpStateOptions.JsonSerializerOptions.
 #endregion
 
 namespace TimeWarp.State.Plus;
 
-// Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10),
-// which collides with TimeWarp's attribute under the global Components using.
 using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 
-/// <summary>
-/// Pipeline behavior that saves a <c>[PersistentState]</c> state to its configured store after each of its actions.
-/// Opt-in: the host declares <c>[assembly: MediatorBehavior(typeof(PersistentStatePostProcessor&lt;,&gt;), order: ..., Scope = typeof(ClientPipeline))]</c>
-/// and registers the Blazored storage services it uses. The behavior is woven at compile time for every
-/// host of that assembly (including test hosts), so the storage services are optional dependencies: when
-/// a <c>[PersistentState]</c> state is handled and its storage service is not registered, the save is
-/// skipped with a warning instead of failing the action.
-/// </summary>
-/// <remarks>
-/// New writes use the state's <c>FullName</c> as the storage key. Load (see <c>PersistenceService</c>)
-/// tries FullName first, then the simple <c>Name</c>. JSON uses
-/// <see cref="TimeWarpStateOptions.JsonSerializerOptions"/>.
-/// </remarks>
 public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
@@ -38,7 +35,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
   private readonly IStore Store;
   private readonly TimeWarpStateOptions TimeWarpStateOptions;
   private readonly ISessionStorageService? SessionStorageService;
-  private readonly ILocalStorageService? LocalSessionStorageService;
+  private readonly ILocalStorageService? LocalStorageService;
 
   static PersistentStatePostProcessor()
   {
@@ -57,13 +54,13 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     ILogger<PersistentStatePostProcessor<TRequest, TResponse>> logger,
     TimeWarpStateOptions timeWarpStateOptions,
     ISessionStorageService? sessionStorageService = null,
-    ILocalStorageService? localSessionStorageService = null
+    ILocalStorageService? localStorageService = null
   )
   {
     ArgumentNullException.ThrowIfNull(timeWarpStateOptions);
     Store = store;
     SessionStorageService = sessionStorageService;
-    LocalSessionStorageService = localSessionStorageService;
+    LocalStorageService = localStorageService;
     TimeWarpStateOptions = timeWarpStateOptions;
     Logger = logger;
   }
@@ -82,7 +79,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
       return response;
     }
 
-    Logger.LogTrace(EventIds.PersistentStatePostProcessor_StartProcessing, "Start Processing: {FullName}", typeof(TRequest).FullName);
+    Logger.LogTrace(EventIds.PersistentStatePostProcessor_StartProcessingEventId, "Start Processing: {FullName}", typeof(TRequest).FullName);
 
     object state = Store.GetState(EnclosingStateType);
     string storageKey = PersistentStateStorageKey.ForWrite(EnclosingStateType);
@@ -99,7 +96,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
         await WriteAsync
         (
           SessionStorageService.SetItemAsStringAsync,
-          EventIds.PersistentStatePostProcessor_SaveToSessionStorage,
+          EventIds.PersistentStatePostProcessor_SaveToSessionStorageEventId,
           "Session Storage",
           storageKey,
           state,
@@ -107,7 +104,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
         );
         break;
       case PersistentStateMethod.LocalStorage:
-        if (LocalSessionStorageService is null)
+        if (LocalStorageService is null)
         {
           LogMissingStorage<ILocalStorageService>(EnclosingStateType);
           break;
@@ -115,8 +112,8 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
 
         await WriteAsync
         (
-          LocalSessionStorageService.SetItemAsStringAsync,
-          EventIds.PersistentStatePostProcessor_SaveToLocalStorage,
+          LocalStorageService.SetItemAsStringAsync,
+          EventIds.PersistentStatePostProcessor_SaveToLocalStorageEventId,
           "Local Storage",
           storageKey,
           state,
@@ -169,7 +166,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
   private void LogMissingStorage<TService>(Type stateType) =>
     Logger.LogWarning
     (
-      EventIds.PersistentStatePostProcessor_StorageNotRegistered,
+      EventIds.PersistentStatePostProcessor_StorageNotRegisteredEventId,
       "{StateTypeName} is [PersistentState] but no {ServiceName} is registered; skipping persistence. Register it (e.g. AddBlazoredSessionStorage/AddBlazoredLocalStorage) in the host.",
       stateType.FullName,
       typeof(TService).Name

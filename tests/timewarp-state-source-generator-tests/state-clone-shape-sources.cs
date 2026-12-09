@@ -6,6 +6,9 @@
 // The supported-shape dictionaries live in state-clone-shape-sources-{generics,collections,constructors,shared}.cs,
 // one partial of this class each. Keys are unique across groups, so Find resolves a key without naming its group.
 // ErrorsOf is the shared "the generated file compiles" assertion input: only compiler errors, rendered for failure output.
+
+// Computed on use: static initializer order across the partial files is unspecified.
+// A supported shape: no generator diagnostic, one generated file, and the output compiles.
 #endregion
 
 namespace StateCloneSourceGenerator_;
@@ -14,7 +17,6 @@ internal static partial class StateCloneShapeSources
 {
   public const string Item = "public class Item { public int V { get; set; } }";
 
-  // Computed on use: static initializer order across the partial files is unspecified.
   public static IReadOnlyDictionary<string, string> All =>
     new[] { GenericShapes, CollectionShapes, ConstructorShapes, SharedShapes }
       .SelectMany(group => group)
@@ -28,12 +30,11 @@ internal static partial class StateCloneShapeSources
       .Select(diagnostic => diagnostic.ToString())
       .ToList();
 
-  // A supported shape: no generator diagnostic, one generated file, and the output compiles.
   public static void AssertCompiles(string source)
   {
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(source);
-    runResult.Diagnostics.Select(diagnostic => diagnostic.ToString()).ShouldBeEmpty();
-    StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(source);
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.ToString()).ShouldBeEmpty();
+    StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     ErrorsOf(outputCompilation).ShouldBeEmpty();
   }
 }

@@ -263,8 +263,8 @@ internal static class ReducerAnalyzerRunner
 
   public static async Task RunAsync(string testCode, params DiagnosticResult[] expected)
   {
-    CSharpAnalyzerTest<ReducerAnalyzer, FixieVerifier> analyzerTest = AnalyzerTestFactory.Create<ReducerAnalyzer>(testCode);
-    analyzerTest.ExpectedDiagnostics.AddRange(expected);
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<ReducerAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = AnalyzerTestFactory.Create<ReducerAnalyzer>(testCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

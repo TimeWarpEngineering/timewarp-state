@@ -29,11 +29,11 @@ public class AddTimer_Should
       CancellationToken.None
     );
 
-    TimerElapsedNotification notification = await timerHarness.Publisher.FirstElapsed.Task
+    TimerElapsedNotification timerElapsedNotification = await timerHarness.PublisherRecordingPublisher.FirstElapsedTaskCompletionSource.Task
       .WaitAsync(PublishTimeout);
 
-    notification.TimerName.ShouldBe("SessionTimer");
-    notification.RestartTimer.ShouldNotBeNull();
+    timerElapsedNotification.TimerName.ShouldBe("SessionTimer");
+    timerElapsedNotification.RestartTimer.ShouldNotBeNull();
   }
 
   public async Task Not_Publish_After_Timer_Is_Removed()
@@ -58,7 +58,7 @@ public class AddTimer_Should
 
     await Task.Delay(TimeSpan.FromMilliseconds(ShortDurationMs * 4));
 
-    timerHarness.Publisher.NotificationCount.ShouldBe(0);
+    timerHarness.PublisherRecordingPublisher.NotificationCount.ShouldBe(0);
   }
 
   public async Task Not_Publish_Original_Duration_After_Update()
@@ -87,12 +87,12 @@ public class AddTimer_Should
 
     await Task.Delay(TimeSpan.FromMilliseconds(ShortDurationMs * 4));
 
-    timerHarness.Publisher.NotificationCount.ShouldBe(0);
+    timerHarness.PublisherRecordingPublisher.NotificationCount.ShouldBe(0);
   }
 
   private sealed class TimerHarness : IDisposable
   {
-    public RecordingPublisher Publisher { get; }
+    public RecordingPublisher PublisherRecordingPublisher { get; }
     public TimerState TimerState { get; }
     public TimerState.AddTimerActionSet.Handler AddHandler { get; }
     public TimerState.UpdateTimerActionSet.Handler UpdateHandler { get; }
@@ -100,12 +100,12 @@ public class AddTimer_Should
 
     public TimerHarness()
     {
-      Publisher = new RecordingPublisher();
+      PublisherRecordingPublisher = new RecordingPublisher();
       TimerState = new
       (
         Options.Create(new MultiTimerOptions()),
         NullLogger<TimerState>.Instance,
-        Publisher
+        PublisherRecordingPublisher
       );
 
       IStore store = A.Fake<IStore>();
@@ -123,7 +123,7 @@ public class AddTimer_Should
   {
     private readonly object Gate = new();
     private readonly List<INotification> Notifications = [];
-    public TaskCompletionSource<TimerElapsedNotification> FirstElapsed { get; } =
+    public TaskCompletionSource<TimerElapsedNotification> FirstElapsedTaskCompletionSource { get; } =
       new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public int NotificationCount
@@ -148,7 +148,7 @@ public class AddTimer_Should
 
         if (notification is TimerElapsedNotification timerElapsedNotification)
         {
-          FirstElapsed.TrySetResult(timerElapsedNotification);
+          FirstElapsedTaskCompletionSource.TrySetResult(timerElapsedNotification);
         }
       }
 

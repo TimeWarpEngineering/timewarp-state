@@ -7,6 +7,10 @@
 // Split from action-set-method-generator-tests.cs for the 500-line cap. Uses the same ActionSetSources prelude. A
 // TWSG003 case asserts one Error at a real tree location and no output; a silent case asserts no diagnostic and no
 // output, which is what master produced for it.
+
+// Review round 1, M1: before task 141 the generator matched only a class Action in a class state. A record or
+// struct Action, or an ActionSet in a record or struct state, got no generated code and compiled. A shape problem
+// there must not become a TWSG003 Error; the generator emits nothing, as before.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -14,9 +18,6 @@ namespace ActionSetMethodSourceGenerator_;
 
 public class Should_Skip_Silently_Shapes_Not_Served_Before
 {
-  // Review round 1, M1: before task 141 the generator matched only a class Action in a class state. A record or
-  // struct Action, or an ActionSet in a record or struct state, got no generated code and compiled. A shape problem
-  // there must not become a TWSG003 Error; the generator emits nothing, as before.
   public static void Given_Record_Action_In_A_State_That_Is_Not_Partial()
   {
     AssertSilent(

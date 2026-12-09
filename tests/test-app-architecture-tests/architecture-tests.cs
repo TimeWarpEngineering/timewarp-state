@@ -13,25 +13,25 @@ public class Should_
 {
   public static void FollowActionPolicy()
   {
-    Assembly sut = typeof(Test.App.Client.AssemblyMarker).Assembly;
-    PolicyDefinition policy = Policies.CreateActionPolicy(sut);
-    PolicyResults results = policy.Evaluate();
-    results.ShouldBeSuccessful();
+    Assembly sutAssembly = typeof(Test.App.Client.AssemblyMarker).Assembly;
+    PolicyDefinition policyDefinition = Policies.CreateActionPolicy(sutAssembly);
+    PolicyResults policyResults = policyDefinition.Evaluate();
+    policyResults.ShouldBeSuccessful();
   }
   
   public static void FollowActionHandlerPolicy()
   {
-    Assembly sut = typeof(Test.App.Client.AssemblyMarker).Assembly;
-    PolicyDefinition policy = Policies.CreateActionHandlerPolicy(requirePublicHandlers: false, sut);
-    PolicyResults results = policy.Evaluate();
-    results.ShouldBeSuccessful();
+    Assembly sutAssembly = typeof(Test.App.Client.AssemblyMarker).Assembly;
+    PolicyDefinition policyDefinition = Policies.CreateActionHandlerPolicy(requirePublicHandlers: false, sutAssembly);
+    PolicyResults policyResults = policyDefinition.Evaluate();
+    policyResults.ShouldBeSuccessful();
   }
   
   public static void FollowStatePolicy()
   {
-    Assembly sut = typeof(Test.App.Client.AssemblyMarker).Assembly;
-    PolicyDefinition policy = Policies.CreateStatePolicy(sut);
-    PolicyResults results = policy.Evaluate();
-    results.ShouldBeSuccessful();
+    Assembly sutAssembly = typeof(Test.App.Client.AssemblyMarker).Assembly;
+    PolicyDefinition policyDefinition = Policies.CreateStatePolicy(sutAssembly);
+    PolicyResults policyResults = policyDefinition.Evaluate();
+    policyResults.ShouldBeSuccessful();
   }
 }

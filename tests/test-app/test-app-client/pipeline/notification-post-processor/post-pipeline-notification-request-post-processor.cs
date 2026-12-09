@@ -23,14 +23,14 @@ internal class PostPipelineNotificationRequestPostProcessor<TRequest, TResponse>
   {
     TResponse response = await next(request, cancellationToken);
 
-    var notification = new PostPipelineNotification
+    var postPipelineNotification = new PostPipelineNotification
     {
       Request = request,
       Response = response
     };
 
     Logger.LogDebug(nameof(PostPipelineNotificationRequestPostProcessor<TRequest, TResponse>));
-    await Publisher.Publish(notification, cancellationToken);
+    await Publisher.Publish(postPipelineNotification, cancellationToken);
     return response;
   }
 }

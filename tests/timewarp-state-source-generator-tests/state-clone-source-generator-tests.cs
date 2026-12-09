@@ -24,8 +24,8 @@ public class Should_Report_TWSG002
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    IEnumerable<Diagnostic> diagnostics = runResult.Diagnostics.Concat(outputCompilation.GetDiagnostics());
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    IEnumerable<Diagnostic> diagnostics = generatorDriverRunResult.Diagnostics.Concat(outputCompilation.GetDiagnostics());
     diagnostics.Any(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.CloneUnsupportedId).ShouldBeTrue();
   }
 }
@@ -46,9 +46,9 @@ public class Should_Skip_ICloneable
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldNotContain("UnsafeAccessor");
     source.ShouldContain("RootStateForTrim<global::HandState>()");
     source.ShouldContain("StateRegistrationRegistry.Register");
@@ -75,9 +75,9 @@ public class Should_Emit_Registry_And_UnsafeAccessor
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("UnsafeAccessor");
     source.ShouldContain("StateCloneRegistry.Register<global::CountState>");
     source.ShouldContain("StateRegistrationRegistry.Register");
@@ -116,10 +116,10 @@ public class Should_Copy_AutoProperties_From_Metadata_Base
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("\"<Label>k__BackingField\"");
     outputCompilation.GetDiagnostics()
       .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)

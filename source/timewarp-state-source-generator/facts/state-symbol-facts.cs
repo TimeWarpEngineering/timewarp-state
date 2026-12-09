@@ -10,6 +10,11 @@
 // namespaces do not match.
 // FullMetadataName is the runtime Type.FullName shape (namespace, containing types joined with '+', arity suffix),
 // which is how the State manifest names types so DevTools can match them to live types and spans.
+
+// True when type is State<T> or inherits from it.
+// True when a base type of type (not the type itself) is State<T>.
+// Type names from type up to, not including, stopAt, joined with '.'.
+// The same name TimeWarp.State.Telemetry puts in the timewarp.state.action span tag.
 #endregion
 
 namespace TimeWarp.State.Facts;
@@ -22,57 +27,52 @@ internal static class StateSymbolFacts
   public static INamedTypeSymbol? GetTimeWarpStateType(Compilation compilation) =>
     compilation.GetTypeByMetadataName(StateMetadataName);
 
-  public static bool IsTimeWarpState(INamedTypeSymbol? type, INamedTypeSymbol timeWarpStateType) =>
-    type is not null
-    && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, timeWarpStateType);
+  public static bool IsTimeWarpState(INamedTypeSymbol? namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol) =>
+    namedTypeSymbol is not null
+    && SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, timeWarpStateTypeNamedTypeSymbol);
 
-  /// <summary>True when <paramref name="type"/> is <c>State&lt;T&gt;</c> or inherits from it.</summary>
-  public static bool InheritsFromTimeWarpState(INamedTypeSymbol? type, INamedTypeSymbol timeWarpStateType)
+  public static bool InheritsFromTimeWarpState(INamedTypeSymbol? namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (IsTimeWarpState(current, timeWarpStateType))
+      if (IsTimeWarpState(currentNamedTypeSymbol, timeWarpStateTypeNamedTypeSymbol))
         return true;
     }
 
     return false;
   }
 
-  /// <summary>True when a base type of <paramref name="type"/> (not the type itself) is <c>State&lt;T&gt;</c>.</summary>
-  public static bool DerivesFromTimeWarpState(INamedTypeSymbol type, INamedTypeSymbol timeWarpStateType) =>
-    InheritsFromTimeWarpState(type.BaseType, timeWarpStateType);
+  public static bool DerivesFromTimeWarpState(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol) =>
+    InheritsFromTimeWarpState(namedTypeSymbol.BaseType, timeWarpStateTypeNamedTypeSymbol);
 
-  public static bool ImplementsState(INamedTypeSymbol type, INamedTypeSymbol stateInterface)
+  public static bool ImplementsState(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol stateInterfaceNamedTypeSymbol)
   {
-    foreach (INamedTypeSymbol candidate in type.AllInterfaces)
+    foreach (INamedTypeSymbol candidateNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (SymbolEqualityComparer.Default.Equals(candidate, stateInterface))
+      if (SymbolEqualityComparer.Default.Equals(candidateNamedTypeSymbol, stateInterfaceNamedTypeSymbol))
         return true;
     }
 
     return false;
   }
 
-  /// <summary>Namespace, containing types joined with '+', then the metadata name: the runtime Type.FullName shape.</summary>
-  public static string FullMetadataName(INamedTypeSymbol type)
+  public static string FullMetadataName(INamedTypeSymbol namedTypeSymbol)
   {
     List<string> names = [];
-    for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
-      names.Insert(0, current.MetadataName);
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
+      names.Insert(0, currentNamedTypeSymbol.MetadataName);
 
     string typeName = string.Join("+", names);
-    return type.ContainingNamespace is { IsGlobalNamespace: false } containing
-      ? containing.ToDisplayString() + "." + typeName
+    return namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
+      ? namespaceSymbol.ToDisplayString() + "." + typeName
       : typeName;
   }
 
-  /// <summary>Type names from <paramref name="type"/> up to, not including, <paramref name="stopAt"/>, joined with '.'.</summary>
-  /// <remarks>The same name TimeWarp.State.Telemetry puts in the timewarp.state.action span tag.</remarks>
-  public static string NestedName(INamedTypeSymbol type, INamedTypeSymbol? stopAt)
+  public static string NestedName(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol? stopAtNamedTypeSymbol)
   {
     List<string> names = [];
-    for (INamedTypeSymbol? current = type; current is not null && !SymbolEqualityComparer.Default.Equals(current, stopAt); current = current.ContainingType)
-      names.Insert(0, current.MetadataName);
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null && !SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, stopAtNamedTypeSymbol); currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
+      names.Insert(0, currentNamedTypeSymbol.MetadataName);
 
     return string.Join(".", names);
   }

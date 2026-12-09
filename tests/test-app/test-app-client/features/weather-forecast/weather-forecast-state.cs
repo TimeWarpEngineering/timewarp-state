@@ -12,13 +12,12 @@ using static Contracts.Features.WeatherForecast.GetWeatherForecasts;
 
 public sealed partial class WeatherForecastsState: State<WeatherForecastsState>
 {
-  private Response? WeatherForecastList;
+  private Response? WeatherForecastListResponse;
 
-  public IReadOnlyList<WeatherForecastDto>? WeatherForecasts => WeatherForecastList?.AsReadOnly();
+  public IReadOnlyList<WeatherForecastDto>? WeatherForecasts => WeatherForecastListResponse?.AsReadOnly();
 
-  ///<inheritdoc/>
   public override void Initialize()
   {
-    WeatherForecastList = null;
+    WeatherForecastListResponse = null;
   }
 }

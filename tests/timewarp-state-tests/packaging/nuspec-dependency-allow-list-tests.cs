@@ -16,9 +16,9 @@ public class NuspecDependencyAllowList_Should_
 {
   public static void AcceptEachPackagesAllowList()
   {
-    foreach ((string packageId, IReadOnlySet<string> allowed) in DevCli.NuspecDependencyAllowList.AllowedByPackageId)
+    foreach ((string packageId, IReadOnlySet<string> readOnlySet) in DevCli.NuspecDependencyAllowList.AllowedByPackageId)
     {
-      IReadOnlyList<string> disallowed = DevCli.NuspecDependencyAllowList.FindDisallowed(packageId, allowed);
+      IReadOnlyList<string> disallowed = DevCli.NuspecDependencyAllowList.FindDisallowed(packageId, readOnlySet);
       disallowed.ShouldBeEmpty();
     }
   }
@@ -28,13 +28,13 @@ public class NuspecDependencyAllowList_Should_
     string sourceDirectory = Path.Combine(FindRepoRoot(), "source");
     foreach (string projectPath in Directory.GetFiles(sourceDirectory, "*.csproj", SearchOption.AllDirectories))
     {
-      System.Xml.Linq.XDocument project = System.Xml.Linq.XDocument.Load(projectPath);
-      string? packageId = project
+      System.Xml.Linq.XDocument projectXDocument = System.Xml.Linq.XDocument.Load(projectPath);
+      string? packageId = projectXDocument
         .Descendants()
         .Where(element => element.Name.LocalName == "PackageId")
         .Select(element => element.Value.Trim())
         .FirstOrDefault();
-      bool isPackable = project
+      bool isPackable = projectXDocument
         .Descendants()
         .Any(element => element.Name.LocalName == "IsPackable"
           && string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
@@ -45,7 +45,7 @@ public class NuspecDependencyAllowList_Should_
 
       string[] publicPackageIds =
       [
-        .. project
+        .. projectXDocument
           .Descendants()
           .Where(element => element.Name.LocalName == "PackageReference" && !IsPrivate(element))
           .Select(element => (string?)element.Attribute("Include"))
@@ -62,10 +62,10 @@ public class NuspecDependencyAllowList_Should_
   {
     foreach (string packageId in DevCli.NuspecDependencyAllowList.AllowedByPackageId.Keys)
     {
-      IReadOnlySet<string> allowed = DevCli.NuspecDependencyAllowList.AllowedByPackageId[packageId];
+      IReadOnlySet<string> readOnlySet = DevCli.NuspecDependencyAllowList.AllowedByPackageId[packageId];
       string[] withCompileOnlyPackages =
       [
-        .. allowed,
+        .. readOnlySet,
         "Microsoft.CodeAnalysis.CSharp",
         "JetBrains.Annotations",
       ];
@@ -116,10 +116,10 @@ public class NuspecDependencyAllowList_Should_
       .ShouldNotContain("Microsoft.CodeAnalysis.CSharp");
   }
 
-  private static bool IsPrivate(System.Xml.Linq.XElement packageReference)
+  private static bool IsPrivate(System.Xml.Linq.XElement packageReferenceXElement)
   {
-    string? privateAssets = (string?)packageReference.Attribute("PrivateAssets")
-      ?? packageReference.Elements().FirstOrDefault(element => element.Name.LocalName == "PrivateAssets")?.Value;
+    string? privateAssets = (string?)packageReferenceXElement.Attribute("PrivateAssets")
+      ?? packageReferenceXElement.Elements().FirstOrDefault(element => element.Name.LocalName == "PrivateAssets")?.Value;
     return string.Equals(privateAssets?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
   }
 
@@ -128,15 +128,15 @@ public class NuspecDependencyAllowList_Should_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(directory.FullName, "timewarp-state.slnx")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-state.slnx")))
       {
-        return directory.FullName;
+        return directoryInfo.FullName;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not find the repository root.");

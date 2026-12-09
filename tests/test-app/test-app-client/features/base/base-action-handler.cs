@@ -10,10 +10,6 @@
 // ReSharper disable UnusedMember.Global
 namespace Test.App.Client.Features.Base;
 
-/// <summary>
-/// Base Handler that makes it easy to access state
-/// </summary>
-/// <typeparam name="TAction">The Type of Action to be handled</typeparam>
 internal abstract class BaseActionHandler<TAction>
 (
   IStore store

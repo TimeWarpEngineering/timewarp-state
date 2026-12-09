@@ -21,7 +21,7 @@ public sealed class ReducerAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWS0014";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -33,7 +33,7 @@ public sealed class ReducerAnalyzer : DiagnosticAnalyzer
       description: "TimeWarp.State emits the Handler for a [Reducer] Action only when the Action is the nested Action class of a partial *ActionSet in a partial state and the action set declares static void Reduce(TState state, Action action). Otherwise TimeWarp.Mediator dispatches to a type that does not exist."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -41,27 +41,27 @@ public sealed class ReducerAnalyzer : DiagnosticAnalyzer
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static compilationStartContext =>
     {
-      INamedTypeSymbol? reducer = compilationStartContext.Compilation.GetTypeByMetadataName(ReducerFacts.AttributeMetadataName);
-      if (reducer is null)
+      INamedTypeSymbol? namedTypeSymbol = compilationStartContext.Compilation.GetTypeByMetadataName(ReducerFacts.AttributeMetadataName);
+      if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, reducer), SymbolKind.NamedType);
+      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol), SymbolKind.NamedType);
     });
   }
 
-  private static void AnalyzeNamedType(SymbolAnalysisContext context, INamedTypeSymbol reducer)
+  private static void AnalyzeNamedType(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol)
   {
-    INamedTypeSymbol type = (INamedTypeSymbol)context.Symbol;
-    AttributeData? attribute = ReducerFacts.FindAttribute(type, reducer);
-    if (attribute is null)
+    INamedTypeSymbol typeNamedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    AttributeData? attributeData = ReducerFacts.FindAttribute(typeNamedTypeSymbol, namedTypeSymbol);
+    if (attributeData is null)
       return;
 
-    if (ReducerFacts.Analyze(type, attribute, context.Compilation, out string? failure) is not null)
+    if (ReducerFacts.Analyze(typeNamedTypeSymbol, attributeData, symbolAnalysisContext.Compilation, out string? failure) is not null)
       return;
 
-    Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-      ?? type.Locations.FirstOrDefault()
+    Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+      ?? typeNamedTypeSymbol.Locations.FirstOrDefault()
       ?? Location.None;
-    context.ReportDiagnostic(Diagnostic.Create(Rule, location, type.ToDisplayString(), failure));
+    symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, location, typeNamedTypeSymbol.ToDisplayString(), failure));
   }
 }

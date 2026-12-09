@@ -21,9 +21,9 @@ public class MultiDimensional2dArrayObject
 
   public override bool Equals(object aObject)
   {
-    var basicObject = (MultiDimensional2dArrayObject)aObject;
-    return Equals(basicObject);
+    var multiDimensional2dArrayObject = (MultiDimensional2dArrayObject)aObject;
+    return Equals(multiDimensional2dArrayObject);
   }
 
-  public bool Equals(MultiDimensional2dArrayObject other) => Int2DArray.EnumerableEqual(other.Int2DArray);
+  public bool Equals(MultiDimensional2dArrayObject multiDimensional2dArrayObject) => Int2DArray.EnumerableEqual(multiDimensional2dArrayObject.Int2DArray);
 }

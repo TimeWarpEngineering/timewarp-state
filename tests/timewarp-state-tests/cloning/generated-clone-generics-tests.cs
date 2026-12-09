@@ -14,111 +14,111 @@ public partial class Should_
 {
   public void Clone_Fields_Declared_On_Generic_Types()
   {
-    var original = new UsesWrapper { W = new Wrapper<Item> { Value = new Item { V = 3 } } };
+    var usesWrapper = new UsesWrapper { WWrapper = new Wrapper<Item> { Value = new Item { V = 3 } } };
 
-    UsesWrapper clone = original.Clone()!;
+    UsesWrapper cloneUsesWrapper = usesWrapper.Clone()!;
 
-    clone.W.Value!.V.ShouldBe(3);
-    clone.W.Value.ShouldNotBeSameAs(original.W.Value);
+    cloneUsesWrapper.WWrapper.Value!.V.ShouldBe(3);
+    cloneUsesWrapper.WWrapper.Value.ShouldNotBeSameAs(usesWrapper.WWrapper.Value);
   }
 
   public void Clone_Fields_Declared_On_Types_Nested_In_Generic_Types()
   {
-    var original = new UsesNested { Inner = new Outer<Item>.Inner { Value = new Item { V = 6 } } };
-    original.Inner.Values.Add(new Item { V = 7 });
+    var usesNested = new UsesNested { Inner = new Outer<Item>.Inner { Value = new Item { V = 6 } } };
+    usesNested.Inner.Values.Add(new Item { V = 7 });
 
-    UsesNested clone = original.Clone()!;
+    UsesNested cloneUsesNested = usesNested.Clone()!;
 
-    clone.Inner!.Value!.V.ShouldBe(6);
-    clone.Inner.Value.ShouldNotBeSameAs(original.Inner.Value);
-    clone.Inner.Values[0].V.ShouldBe(7);
-    clone.Inner.Values.ShouldNotBeSameAs(original.Inner.Values);
+    cloneUsesNested.Inner!.Value!.V.ShouldBe(6);
+    cloneUsesNested.Inner.Value.ShouldNotBeSameAs(usesNested.Inner.Value);
+    cloneUsesNested.Inner.Values[0].V.ShouldBe(7);
+    cloneUsesNested.Inner.Values.ShouldNotBeSameAs(usesNested.Inner.Values);
   }
 
   public void Clone_State_With_Generic_Base_Fields()
   {
-    var original = new HistState { Count = 2 };
-    original.History.Add(new HistState { Count = 1 });
-    original.Previous = original;
+    var histState = new HistState { Count = 2 };
+    histState.History.Add(new HistState { Count = 1 });
+    histState.Previous = histState;
 
-    var clone = (HistState)StateCloneRegistry.Clone(original);
+    var cloneHistState = (HistState)StateCloneRegistry.Clone(histState);
 
-    clone.Count.ShouldBe(2);
-    clone.History.Count.ShouldBe(1);
-    clone.History[0].ShouldNotBeSameAs(original.History[0]);
-    clone.Previous.ShouldBeSameAs(clone);
-    clone.Guid.ShouldNotBe(original.Guid);
+    cloneHistState.Count.ShouldBe(2);
+    cloneHistState.History.Count.ShouldBe(1);
+    cloneHistState.History[0].ShouldNotBeSameAs(histState.History[0]);
+    cloneHistState.Previous.ShouldBeSameAs(cloneHistState);
+    cloneHistState.Guid.ShouldNotBe(histState.Guid);
   }
 
   public void Clone_Tuples_KeyValuePairs_And_Nullable_Structs()
   {
-    var original = new ValueShapes
+    var valueShapes = new ValueShapes
     {
       Tuple = ("a", new Item { V = 1 }),
       Pairs = [new KeyValuePair<string, Item>("k", new Item { V = 2 })],
       Box = new Box { Values = [1, 2] }
     };
 
-    ValueShapes clone = original.Clone()!;
+    ValueShapes cloneValueShapes = valueShapes.Clone()!;
 
-    clone.Tuple.Name.ShouldBe("a");
-    clone.Tuple.It.ShouldNotBeSameAs(original.Tuple.It);
-    clone.Pairs[0].Value.ShouldNotBeSameAs(original.Pairs[0].Value);
-    clone.Pairs[0].Value.V.ShouldBe(2);
-    clone.Box!.Value.Values.ShouldNotBeSameAs(original.Box!.Value.Values);
-    clone.Box.Value.Values.ShouldBe([1, 2]);
+    cloneValueShapes.Tuple.Name.ShouldBe("a");
+    cloneValueShapes.Tuple.It.ShouldNotBeSameAs(valueShapes.Tuple.It);
+    cloneValueShapes.Pairs[0].Value.ShouldNotBeSameAs(valueShapes.Pairs[0].Value);
+    cloneValueShapes.Pairs[0].Value.V.ShouldBe(2);
+    cloneValueShapes.Box!.Value.Values.ShouldNotBeSameAs(valueShapes.Box!.Value.Values);
+    cloneValueShapes.Box.Value.Values.ShouldBe([1, 2]);
   }
 
 
   public void Preserve_Null_Reference_And_Nullable_Box_Members()
   {
-    NullShapes original = new();
-    original.Single.ShouldBeNull();
-    original.NullBox.ShouldBeNull();
-    original.NullList.ShouldBeNull();
+    NullShapes nullShapes = new();
+    nullShapes.SingleItem.ShouldBeNull();
+    nullShapes.NullBox.ShouldBeNull();
+    nullShapes.NullList.ShouldBeNull();
 
-    NullShapes clone = original.Clone()!;
+    NullShapes cloneNullShapes = nullShapes.Clone()!;
 
-    clone.ShouldNotBeSameAs(original);
-    clone.Single.ShouldBeNull();
-    clone.NullBox.ShouldBeNull();
-    clone.NullList.ShouldBeNull();
+    cloneNullShapes.ShouldNotBeSameAs(nullShapes);
+    cloneNullShapes.SingleItem.ShouldBeNull();
+    cloneNullShapes.NullBox.ShouldBeNull();
+    cloneNullShapes.NullList.ShouldBeNull();
   }
 
   public void Preserve_Empty_And_Default_ImmutableArray_Members()
   {
-    NullShapes original = new();
-    original.EmptyArray.IsEmpty.ShouldBeTrue();
-    original.DefaultArray.IsDefault.ShouldBeTrue();
+    NullShapes nullShapes = new();
+    nullShapes.EmptyArray.IsEmpty.ShouldBeTrue();
+    nullShapes.DefaultArray.IsDefault.ShouldBeTrue();
 
-    NullShapes clone = original.Clone()!;
+    NullShapes cloneNullShapes = nullShapes.Clone()!;
 
-    clone.EmptyArray.IsDefault.ShouldBeFalse();
-    clone.EmptyArray.IsEmpty.ShouldBeTrue();
-    clone.DefaultArray.IsDefault.ShouldBeTrue();
+    cloneNullShapes.EmptyArray.IsDefault.ShouldBeFalse();
+    cloneNullShapes.EmptyArray.IsEmpty.ShouldBeTrue();
+    cloneNullShapes.DefaultArray.IsDefault.ShouldBeTrue();
   }
 
   public void Preserve_Default_Tuple_Members()
   {
-    NullShapes original = new();
+    NullShapes nullShapes = new();
 
-    NullShapes clone = original.Clone()!;
+    NullShapes cloneNullShapes = nullShapes.Clone()!;
 
-    clone.DefaultTuple.Name.ShouldBeNull();
-    clone.DefaultTuple.It.ShouldBeNull();
-    clone.DefaultValueTuple.ShouldBe(default);
+    cloneNullShapes.DefaultTuple.Name.ShouldBeNull();
+    cloneNullShapes.DefaultTuple.It.ShouldBeNull();
+    cloneNullShapes.DefaultValueTuple.ShouldBe(default);
   }
 
   public void Clone_Members_That_Are_Set_Beside_Null_Members()
   {
-    NullShapes original = new() { Single = new Item { V = 9 }, NullBox = new Box { Values = [4] } };
+    NullShapes nullShapes = new() { SingleItem = new Item { V = 9 }, NullBox = new Box { Values = [4] } };
 
-    NullShapes clone = original.Clone()!;
+    NullShapes cloneNullShapes = nullShapes.Clone()!;
 
-    clone.Single!.V.ShouldBe(9);
-    clone.Single.ShouldNotBeSameAs(original.Single);
-    clone.NullBox!.Value.Values.ShouldBe([4]);
-    clone.NullBox.Value.Values.ShouldNotBeSameAs(original.NullBox.Value.Values);
-    clone.NullList.ShouldBeNull();
+    cloneNullShapes.SingleItem!.V.ShouldBe(9);
+    cloneNullShapes.SingleItem.ShouldNotBeSameAs(nullShapes.SingleItem);
+    cloneNullShapes.NullBox!.Value.Values.ShouldBe([4]);
+    cloneNullShapes.NullBox.Value.Values.ShouldNotBeSameAs(nullShapes.NullBox.Value.Values);
+    cloneNullShapes.NullList.ShouldBeNull();
   }
 }

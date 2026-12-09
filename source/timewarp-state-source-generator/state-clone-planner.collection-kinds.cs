@@ -11,119 +11,119 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private bool TryElementType(INamedTypeSymbol type, out ITypeSymbol? element)
+  private bool TryElementType(INamedTypeSymbol namedTypeSymbol, out ITypeSymbol? typeSymbol)
   {
-    if (Implemented(type, Catalog.Enumerable) is { } implemented)
+    if (Implemented(namedTypeSymbol, CatalogStateCloneTypeCatalog.EnumerableNamedTypeSymbol) is { } implementedNamedTypeSymbol)
     {
-      element = implemented.TypeArguments[0];
+      typeSymbol = implementedNamedTypeSymbol.TypeArguments[0];
       return true;
     }
 
-    element = null;
+    typeSymbol = null;
     return false;
   }
 
-  private bool TryDictionaryArguments(INamedTypeSymbol type, out ITypeSymbol? key, out ITypeSymbol? value)
+  private bool TryDictionaryArguments(INamedTypeSymbol namedTypeSymbol, out ITypeSymbol? typeSymbol, out ITypeSymbol? valueTypeSymbol)
   {
-    INamedTypeSymbol? implemented = Implemented(type, Catalog.Dictionary) ?? Implemented(type, Catalog.ReadOnlyDictionary);
-    if (implemented is not null)
+    INamedTypeSymbol? implementedNamedTypeSymbol = Implemented(namedTypeSymbol, CatalogStateCloneTypeCatalog.DictionaryNamedTypeSymbol) ?? Implemented(namedTypeSymbol, CatalogStateCloneTypeCatalog.ReadOnlyDictionaryNamedTypeSymbol);
+    if (implementedNamedTypeSymbol is not null)
     {
-      key = implemented.TypeArguments[0];
-      value = implemented.TypeArguments[1];
+      typeSymbol = implementedNamedTypeSymbol.TypeArguments[0];
+      valueTypeSymbol = implementedNamedTypeSymbol.TypeArguments[1];
       return true;
     }
 
-    key = null;
-    value = null;
+    typeSymbol = null;
+    valueTypeSymbol = null;
     return false;
   }
 
-  private static INamedTypeSymbol? Implemented(INamedTypeSymbol type, INamedTypeSymbol? definition)
+  private static INamedTypeSymbol? Implemented(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol? definitionNamedTypeSymbol)
   {
-    if (definition is null)
+    if (definitionNamedTypeSymbol is null)
     {
       return null;
     }
 
-    if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, definition))
+    if (SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, definitionNamedTypeSymbol))
     {
-      return type;
+      return namedTypeSymbol;
     }
 
-    foreach (INamedTypeSymbol candidate in type.AllInterfaces)
+    foreach (INamedTypeSymbol candidateNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, definition))
+      if (SymbolEqualityComparer.Default.Equals(candidateNamedTypeSymbol.OriginalDefinition, definitionNamedTypeSymbol))
       {
-        return candidate;
+        return candidateNamedTypeSymbol;
       }
     }
 
     return null;
   }
 
-  private INamedTypeSymbol? CollectionDefinition(INamedTypeSymbol type)
+  private INamedTypeSymbol? CollectionDefinition(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (MatchConcrete(current) != CollectionKind.None)
+      if (MatchConcrete(currentNamedTypeSymbol) != CollectionKind.None)
       {
-        return current.OriginalDefinition;
+        return currentNamedTypeSymbol.OriginalDefinition;
       }
     }
 
     return null;
   }
 
-  private CollectionKind CollectionKindOf(INamedTypeSymbol type)
+  private CollectionKind CollectionKindOf(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind == TypeKind.Interface)
+    if (namedTypeSymbol.TypeKind == TypeKind.Interface)
     {
-      return MatchInterface(type);
+      return MatchInterface(namedTypeSymbol);
     }
 
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      CollectionKind kind = MatchConcrete(current);
-      if (kind != CollectionKind.None)
+      CollectionKind collectionKind = MatchConcrete(currentNamedTypeSymbol);
+      if (collectionKind != CollectionKind.None)
       {
-        return kind;
+        return collectionKind;
       }
     }
 
     return CollectionKind.None;
   }
 
-  private CollectionKind MatchInterface(INamedTypeSymbol type)
+  private CollectionKind MatchInterface(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach ((INamedTypeSymbol? definition, CollectionKind kind) in Catalog.InterfaceKinds)
+    foreach ((INamedTypeSymbol? definitionNamedTypeSymbol, CollectionKind collectionKind) in CatalogStateCloneTypeCatalog.InterfaceKinds)
     {
-      if (definition is not null && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, definition))
+      if (definitionNamedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, definitionNamedTypeSymbol))
       {
-        return kind;
+        return collectionKind;
       }
     }
 
     return CollectionKind.None;
   }
 
-  private CollectionKind MatchConcrete(INamedTypeSymbol type)
+  private CollectionKind MatchConcrete(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach ((INamedTypeSymbol? definition, CollectionKind kind, string _) in Catalog.ConcreteKinds)
+    foreach ((INamedTypeSymbol? definitionNamedTypeSymbol, CollectionKind collectionKind, string _) in CatalogStateCloneTypeCatalog.ConcreteKinds)
     {
-      if (definition is not null && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, definition))
+      if (definitionNamedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, definitionNamedTypeSymbol))
       {
-        return kind;
+        return collectionKind;
       }
     }
 
     return CollectionKind.None;
   }
 
-  private string DefinitionName(CollectionKind kind)
+  private string DefinitionName(CollectionKind collectionKind)
   {
-    foreach ((INamedTypeSymbol? _, CollectionKind entryKind, string metadataName) in Catalog.ConcreteKinds)
+    foreach ((INamedTypeSymbol? _, CollectionKind entryKindCollectionKind, string metadataName) in CatalogStateCloneTypeCatalog.ConcreteKinds)
     {
-      if (entryKind == kind)
+      if (entryKindCollectionKind == collectionKind)
       {
         return metadataName;
       }
@@ -132,6 +132,6 @@ internal sealed partial class StateClonePlanner
     return string.Empty;
   }
 
-  private bool SymbolEquals(INamedTypeSymbol type, string metadataName) =>
-    Catalog.SymbolEquals(type, metadataName);
+  private bool SymbolEquals(INamedTypeSymbol namedTypeSymbol, string metadataName) =>
+    CatalogStateCloneTypeCatalog.SymbolEquals(namedTypeSymbol, metadataName);
 }

@@ -28,33 +28,33 @@ public class AddTimeWarpStateDevTools_Should
     path.Contains("timewarp-state-devtools.csproj", StringComparison.Ordinal).ShouldBeFalse();
     File.Exists(path).ShouldBeTrue();
 
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-    devtools.Resource.Name.ShouldBe(TimeWarpStateDevToolsHosting.DefaultResourceName);
-    devtools.Resource.Command.ShouldBe(TimeWarpStateDevToolsHosting.ResolveAppLaunchCommand());
-    devtools.Resource.WorkingDirectory.ShouldBe(Path.GetDirectoryName(path));
-    devtools.Resource.Annotations.OfType<IProjectMetadata>().ShouldBeEmpty();
-    devtools.Resource.IsExcludedFromPublish().ShouldBeTrue();
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    resourceBuilder.Resource.Name.ShouldBe(TimeWarpStateDevToolsHosting.DefaultResourceName);
+    resourceBuilder.Resource.Command.ShouldBe(TimeWarpStateDevToolsHosting.ResolveAppLaunchCommand());
+    resourceBuilder.Resource.WorkingDirectory.ShouldBe(Path.GetDirectoryName(path));
+    resourceBuilder.Resource.Annotations.OfType<IProjectMetadata>().ShouldBeEmpty();
+    resourceBuilder.Resource.IsExcludedFromPublish().ShouldBeTrue();
 
     TimeWarpStateDevToolsHosting.DefaultResourceName.ShouldBe("timewarp-devtools");
     TimeWarpStateDevToolsHosting.DashboardLinkText.ShouldBe("TimeWarp DevTools");
 
-    EndpointAnnotation httpEndpoint = HttpEndpoint(devtools.Resource);
-    httpEndpoint.UriScheme.ShouldBe("http");
-    PropertyInfo? portVariable = typeof(EndpointAnnotation).GetProperty
+    EndpointAnnotation endpointAnnotation = HttpEndpoint(resourceBuilder.Resource);
+    endpointAnnotation.UriScheme.ShouldBe("http");
+    PropertyInfo? propertyInfo = typeof(EndpointAnnotation).GetProperty
     (
       "TargetPortEnvironmentVariable",
       BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
     );
-    portVariable.ShouldNotBeNull();
-    portVariable.GetValue(httpEndpoint).ShouldBe(TimeWarpStateDevToolsHosting.HttpPortsEnvironmentVariable);
+    propertyInfo.ShouldNotBeNull();
+    propertyInfo.GetValue(endpointAnnotation).ShouldBe(TimeWarpStateDevToolsHosting.HttpPortsEnvironmentVariable);
   }
 
   public static async Task RunThePackagedInspectorAsDevelopment()
   {
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(devtools.Resource);
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
     variables[TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable]
       .ShouldBe(TimeWarpStateDevToolsHosting.DevelopmentEnvironmentName);
   }
@@ -62,26 +62,26 @@ public class AddTimeWarpStateDevTools_Should
   public static async Task KeepCorsOriginsFromEveryInspectedApp()
   {
     string root = RepoPaths.Root();
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
     string serverA = Path.Combine(root, "samples/04-telemetry/server/sample-04-server/sample-04-server.csproj");
     string serverB = Path.Combine
     (
       root,
       "samples/00-state-action-handler/server/sample-00-server/sample-00-server.csproj"
     );
-    builder.AddDotnetProject("frontend-a", serverA).WithTimeWarpStateDevTools(devtools);
-    builder.AddDotnetProject("frontend-b", serverB).WithTimeWarpStateDevTools(devtools);
+    distributedApplicationBuilder.AddDotnetProject("frontend-a", serverA).WithTimeWarpStateDevTools(resourceBuilder);
+    distributedApplicationBuilder.AddDotnetProject("frontend-b", serverB).WithTimeWarpStateDevTools(resourceBuilder);
 
-    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(devtools.Resource);
-    ReferenceExpression expression = variables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable]
+    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
+    ReferenceExpression referenceExpression = variables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable]
       .ShouldBeOfType<ReferenceExpression>();
     List<string> names = [];
-    foreach (IValueProvider provider in expression.ValueProviders)
+    foreach (IValueProvider valueProvider in referenceExpression.ValueProviders)
     {
-      if (provider is EndpointReference endpoint)
+      if (valueProvider is EndpointReference endpointReference)
       {
-        names.Add(endpoint.Resource.Name);
+        names.Add(endpointReference.Resource.Name);
       }
     }
 
@@ -93,9 +93,9 @@ public class AddTimeWarpStateDevTools_Should
   {
     string appPath = StampedAppPath();
     File.Exists(appPath).ShouldBeTrue();
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(devtools.Resource);
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
     string environmentName = variables[TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable]
       .ShouldBeOfType<string>();
     environmentName.ShouldBe(TimeWarpStateDevToolsHosting.DevelopmentEnvironmentName);
@@ -104,19 +104,19 @@ public class AddTimeWarpStateDevTools_Should
     int port = FreePort();
     string? directory = Path.GetDirectoryName(appPath);
     directory.ShouldNotBeNullOrWhiteSpace();
-    using CancellationTokenSource lifetime = new(TimeSpan.FromSeconds(45));
-    Task<CommandOutput> running = Shell.Builder(devtools.Resource.Command)
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(45));
+    Task<CommandOutput> running = Shell.Builder(resourceBuilder.Resource.Command)
       .WithArguments(appPath)
       .WithWorkingDirectory(directory)
       .WithEnvironmentVariable(TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable, environmentName)
       .WithEnvironmentVariable(TimeWarpStateDevToolsHosting.HttpPortsEnvironmentVariable, port.ToString())
       .WithEnvironmentVariable(DevToolsIngestCors.OriginsEnvironmentVariable, origin)
       .WithNoValidation()
-      .CaptureAsync(lifetime.Token);
+      .CaptureAsync(cancellationTokenSource.Token);
     try
     {
-      using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(2) };
-      HttpStatusCode? preflightStatus = null;
+      using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(2) };
+      HttpStatusCode? httpStatusCode = null;
       bool allowed = false;
       bool pageAllows = true;
       DateTime deadline = DateTime.UtcNow.AddSeconds(40);
@@ -124,30 +124,30 @@ public class AddTimeWarpStateDevTools_Should
       {
         if (running.IsCompleted)
         {
-          CommandOutput exited = await running;
-          throw new InvalidOperationException($"Inspector exited {exited.ExitCode}. {exited.Stderr}");
+          CommandOutput commandOutput = await running;
+          throw new InvalidOperationException($"Inspector exited {commandOutput.ExitCode}. {commandOutput.Stderr}");
         }
 
         try
         {
-          using HttpRequestMessage preflight = new(HttpMethod.Options, $"http://127.0.0.1:{port}/ingest/spans");
-          preflight.Headers.TryAddWithoutValidation("Origin", origin);
-          preflight.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
-          preflight.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
-          using HttpResponseMessage preflightResponse = await client.SendAsync(preflight);
-          preflightStatus = preflightResponse.StatusCode;
-          allowed = preflightResponse.Headers.TryGetValues("Access-Control-Allow-Origin", out IEnumerable<string>? values)
+          using HttpRequestMessage httpRequestMessage = new(HttpMethod.Options, $"http://127.0.0.1:{port}/ingest/spans");
+          httpRequestMessage.Headers.TryAddWithoutValidation("Origin", origin);
+          httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
+          httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
+          using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
+          httpStatusCode = httpResponseMessage.StatusCode;
+          allowed = httpResponseMessage.Headers.TryGetValues("Access-Control-Allow-Origin", out IEnumerable<string>? values)
             && values.Contains(origin, StringComparer.Ordinal);
-          if (preflightStatus != HttpStatusCode.NoContent || !allowed)
+          if (httpStatusCode != HttpStatusCode.NoContent || !allowed)
           {
             await Task.Delay(250);
             continue;
           }
 
-          using HttpRequestMessage page = new(HttpMethod.Get, $"http://127.0.0.1:{port}/");
-          page.Headers.TryAddWithoutValidation("Origin", origin);
-          using HttpResponseMessage pageResponse = await client.SendAsync(page);
-          pageAllows = pageResponse.Headers.Contains("Access-Control-Allow-Origin");
+          using HttpRequestMessage pageHttpRequestMessage = new(HttpMethod.Get, $"http://127.0.0.1:{port}/");
+          pageHttpRequestMessage.Headers.TryAddWithoutValidation("Origin", origin);
+          using HttpResponseMessage pageResponseHttpResponseMessage = await httpClient.SendAsync(pageHttpRequestMessage);
+          pageAllows = pageResponseHttpResponseMessage.Headers.Contains("Access-Control-Allow-Origin");
           break;
         }
         catch (HttpRequestException)
@@ -156,13 +156,13 @@ public class AddTimeWarpStateDevTools_Should
         }
       }
 
-      preflightStatus.ShouldBe(HttpStatusCode.NoContent);
+      httpStatusCode.ShouldBe(HttpStatusCode.NoContent);
       allowed.ShouldBeTrue();
       pageAllows.ShouldBeFalse();
     }
     finally
     {
-      await lifetime.CancelAsync();
+      await cancellationTokenSource.CancelAsync();
       try
       {
         await running;
@@ -176,9 +176,9 @@ public class AddTimeWarpStateDevTools_Should
   public static async Task PassTheAssemblyPathToDotnet()
   {
     string path = StampedAppPath();
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-    List<object> args = await ApplyArgumentCallbacks(devtools.Resource);
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    List<object> args = await ApplyArgumentCallbacks(resourceBuilder.Resource);
     args.OfType<string>().ShouldContain(path);
   }
 
@@ -188,10 +188,10 @@ public class AddTimeWarpStateDevTools_Should
     Environment.SetEnvironmentVariable("TIMEWARP_STATE_DEVTOOLS_PROJECT", "/tmp/does-not-exist.csproj");
     try
     {
-      IDistributedApplicationBuilder builder = CreateBuilder();
-      IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-      devtools.Resource.Command.ShouldBe(TimeWarpStateDevToolsHosting.ResolveAppLaunchCommand());
-      devtools.Resource.Annotations.OfType<IProjectMetadata>().ShouldBeEmpty();
+      IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+      IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+      resourceBuilder.Resource.Command.ShouldBe(TimeWarpStateDevToolsHosting.ResolveAppLaunchCommand());
+      resourceBuilder.Resource.Annotations.OfType<IProjectMetadata>().ShouldBeEmpty();
     }
     finally
     {
@@ -209,20 +209,20 @@ public class AddTimeWarpStateDevTools_Should
   public static void AddTheInspectorProjectWhenThePathIsExplicit()
   {
     string project = Path.Combine(RepoPaths.Root(), "source", "timewarp-state-devtools", "timewarp-state-devtools.csproj");
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<DotnetProjectResource> devtools = builder.AddTimeWarpStateDevToolsProject(project);
-    devtools.Resource.GetProjectMetadata().ProjectPath.ShouldBe(Path.GetFullPath(project));
-    HttpEndpoint(devtools.Resource).UriScheme.ShouldBe("http");
-    devtools.Resource.IsExcludedFromPublish().ShouldBeTrue();
-    devtools.Resource.Name.ShouldBe(TimeWarpStateDevToolsHosting.DefaultResourceName);
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<DotnetProjectResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevToolsProject(project);
+    resourceBuilder.Resource.GetProjectMetadata().ProjectPath.ShouldBe(Path.GetFullPath(project));
+    HttpEndpoint(resourceBuilder.Resource).UriScheme.ShouldBe("http");
+    resourceBuilder.Resource.IsExcludedFromPublish().ShouldBeTrue();
+    resourceBuilder.Resource.Name.ShouldBe(TimeWarpStateDevToolsHosting.DefaultResourceName);
   }
 
   public static void UseACallerSuppliedResourceName()
   {
     const string resourceName = "custom-devtools";
-    IDistributedApplicationBuilder builder = CreateBuilder();
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools(resourceName);
-    devtools.Resource.Name.ShouldBe(resourceName);
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools(resourceName);
+    resourceBuilder.Resource.Name.ShouldBe(resourceName);
 
     string project = Path.Combine
     (
@@ -232,49 +232,49 @@ public class AddTimeWarpStateDevTools_Should
       "timewarp-state-devtools.csproj"
     );
     const string projectResourceName = "custom-devtools-project";
-    IResourceBuilder<DotnetProjectResource> projectResource =
-      builder.AddTimeWarpStateDevToolsProject(project, projectResourceName);
-    projectResource.Resource.Name.ShouldBe(projectResourceName);
+    IResourceBuilder<DotnetProjectResource> projectResourceResourceBuilder =
+      distributedApplicationBuilder.AddTimeWarpStateDevToolsProject(project, projectResourceName);
+    projectResourceResourceBuilder.Resource.Name.ShouldBe(projectResourceName);
   }
 
   public static void RejectAMissingExplicitProjectPath()
   {
-    IDistributedApplicationBuilder builder = CreateBuilder();
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
     Should.Throw<InvalidOperationException>
     (
-      () => builder.AddTimeWarpStateDevToolsProject(Path.Combine(Path.GetTempPath(), "missing-devtools.csproj"))
+      () => distributedApplicationBuilder.AddTimeWarpStateDevToolsProject(Path.Combine(Path.GetTempPath(), "missing-devtools.csproj"))
     );
   }
 
   public static async Task LabelTheDashboardLinkAndPublishTheEndpoint()
   {
     string root = RepoPaths.Root();
-    IDistributedApplicationBuilder builder = CreateBuilder();
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder();
 
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-    EndpointAnnotation httpEndpoint = HttpEndpoint(devtools.Resource);
-    httpEndpoint.UriScheme.ShouldBe("http");
-    httpEndpoint.Name.ShouldBe(TimeWarpStateDevToolsHosting.UiEndpointName);
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    EndpointAnnotation endpointAnnotation = HttpEndpoint(resourceBuilder.Resource);
+    endpointAnnotation.UriScheme.ShouldBe("http");
+    endpointAnnotation.Name.ShouldBe(TimeWarpStateDevToolsHosting.UiEndpointName);
 
     string serverProject = Path.Combine(root, "samples/04-telemetry/server/sample-04-server/sample-04-server.csproj");
-    IResourceBuilder<DotnetProjectResource> server = builder
+    IResourceBuilder<DotnetProjectResource> serverResourceBuilder = distributedApplicationBuilder
       .AddDotnetProject("sample-04-server", serverProject)
-      .WithTimeWarpStateDevTools(devtools);
+      .WithTimeWarpStateDevTools(resourceBuilder);
 
-    server.Resource.Annotations.OfType<WaitAnnotation>()
-      .ShouldContain(annotation => annotation.Resource == devtools.Resource);
+    serverResourceBuilder.Resource.Annotations.OfType<WaitAnnotation>()
+      .ShouldContain(annotation => annotation.Resource == resourceBuilder.Resource);
 
-    (await DashboardLabel(devtools.Resource)).ShouldBe(TimeWarpStateDevToolsHosting.DashboardLinkText);
+    (await DashboardLabel(resourceBuilder.Resource)).ShouldBe(TimeWarpStateDevToolsHosting.DashboardLinkText);
 
-    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(server.Resource);
+    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(serverResourceBuilder.Resource);
     variables.ContainsKey(TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable).ShouldBeTrue();
 
-    bool clientPublishesAnOrigin = server.Resource.Annotations
+    bool clientPublishesAnOrigin = serverResourceBuilder.Resource.Annotations
       .OfType<EndpointAnnotation>()
       .Any(endpoint =>
         string.Equals(endpoint.Name, "http", StringComparison.OrdinalIgnoreCase)
         || string.Equals(endpoint.Name, "https", StringComparison.OrdinalIgnoreCase));
-    Dictionary<string, object> devtoolsVariables = await ApplyEnvironmentCallbacks(devtools.Resource);
+    Dictionary<string, object> devtoolsVariables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
     devtoolsVariables
       .ContainsKey(TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable)
       .ShouldBe(clientPublishesAnOrigin);
@@ -302,26 +302,26 @@ public class AddTimeWarpStateDevTools_Should
 
   public static async Task LeaveTheInspectedAppUnwiredWhenPublishing()
   {
-    IDistributedApplicationBuilder builder = CreateBuilder(publish: true);
-    builder.ExecutionContext.IsPublishMode.ShouldBeTrue();
+    IDistributedApplicationBuilder distributedApplicationBuilder = CreateBuilder(publish: true);
+    distributedApplicationBuilder.ExecutionContext.IsPublishMode.ShouldBeTrue();
 
-    IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
     string serverProject = Path.Combine
     (
       RepoPaths.Root(),
       "samples/04-telemetry/server/sample-04-server/sample-04-server.csproj"
     );
-    IResourceBuilder<DotnetProjectResource> server = builder
+    IResourceBuilder<DotnetProjectResource> serverResourceBuilder = distributedApplicationBuilder
       .AddDotnetProject("sample-04-server", serverProject)
-      .WithTimeWarpStateDevTools(devtools);
+      .WithTimeWarpStateDevTools(resourceBuilder);
 
-    server.Resource.Annotations.OfType<WaitAnnotation>()
-      .ShouldNotContain(annotation => annotation.Resource == devtools.Resource);
+    serverResourceBuilder.Resource.Annotations.OfType<WaitAnnotation>()
+      .ShouldNotContain(annotation => annotation.Resource == resourceBuilder.Resource);
 
-    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(server.Resource);
+    Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(serverResourceBuilder.Resource);
     variables.ContainsKey(TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable).ShouldBeFalse();
 
-    Dictionary<string, object> devtoolsVariables = await ApplyEnvironmentCallbacks(devtools.Resource);
+    Dictionary<string, object> devtoolsVariables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
     devtoolsVariables.ContainsKey(TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable).ShouldBeFalse();
     devtoolsVariables.ContainsKey(TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable).ShouldBeFalse();
   }
@@ -389,27 +389,27 @@ public class AddTimeWarpStateDevTools_Should
 
   private static async Task<string?> DashboardLabel(IResource resource)
   {
-    DistributedApplicationExecutionContext execution = new(DistributedApplicationOperation.Run);
-    EndpointAnnotation endpoint = new(ProtocolType.Tcp, "http", "http", "http");
-    EndpointReference reference = new((IResourceWithEndpoints)resource, endpoint);
+    DistributedApplicationExecutionContext distributedApplicationExecutionContext = new(DistributedApplicationOperation.Run);
+    EndpointAnnotation endpointAnnotation = new(ProtocolType.Tcp, "http", "http", "http");
+    EndpointReference endpointReference = new((IResourceWithEndpoints)resource, endpointAnnotation);
     string? label = null;
-    foreach (ResourceUrlsCallbackAnnotation annotation in resource.Annotations.OfType<ResourceUrlsCallbackAnnotation>())
+    foreach (ResourceUrlsCallbackAnnotation resourceUrlsCallbackAnnotation in resource.Annotations.OfType<ResourceUrlsCallbackAnnotation>())
     {
-      ResourceUrlAnnotation url = new()
+      ResourceUrlAnnotation resourceUrlAnnotation = new()
       {
-        Endpoint = reference,
+        Endpoint = endpointReference,
         Url = "http://localhost:5288"
       };
-      ResourceUrlsCallbackContext context = new(execution, resource, [url], CancellationToken.None)
+      ResourceUrlsCallbackContext resourceUrlsCallbackContext = new(distributedApplicationExecutionContext, resource, [resourceUrlAnnotation], CancellationToken.None)
       {
         Logger = NullLogger.Instance
       };
-      await annotation.Callback(context);
-      ResourceUrlAnnotation? labeled = context.Urls.FirstOrDefault(candidate =>
+      await resourceUrlsCallbackAnnotation.Callback(resourceUrlsCallbackContext);
+      ResourceUrlAnnotation? labeledResourceUrlAnnotation = resourceUrlsCallbackContext.Urls.FirstOrDefault(candidate =>
         candidate.DisplayText == TimeWarpStateDevToolsHosting.DashboardLinkText);
-      if (labeled is not null)
+      if (labeledResourceUrlAnnotation is not null)
       {
-        label = labeled.DisplayText;
+        label = labeledResourceUrlAnnotation.DisplayText;
       }
     }
 
@@ -418,16 +418,16 @@ public class AddTimeWarpStateDevTools_Should
 
   private static async Task<Dictionary<string, object>> ApplyEnvironmentCallbacks(IResource resource)
   {
-    DistributedApplicationExecutionContext execution = new(DistributedApplicationOperation.Run);
+    DistributedApplicationExecutionContext distributedApplicationExecutionContext = new(DistributedApplicationOperation.Run);
     Dictionary<string, object> variables = [];
-    EnvironmentCallbackContext context = new(execution, resource, variables, CancellationToken.None)
+    EnvironmentCallbackContext environmentCallbackContext = new(distributedApplicationExecutionContext, resource, variables, CancellationToken.None)
     {
       Logger = NullLogger.Instance
     };
 
-    foreach (EnvironmentCallbackAnnotation annotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+    foreach (EnvironmentCallbackAnnotation environmentCallbackAnnotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
     {
-      await annotation.Callback(context);
+      await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
     return variables;
@@ -436,15 +436,15 @@ public class AddTimeWarpStateDevTools_Should
   private static async Task<List<object>> ApplyArgumentCallbacks(IResource resource)
   {
     List<object> args = [];
-    CommandLineArgsCallbackContext context = new(args, resource, CancellationToken.None)
+    CommandLineArgsCallbackContext commandLineArgsCallbackContext = new(args, resource, CancellationToken.None)
     {
       Logger = NullLogger.Instance,
       ExecutionContext = new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run)
     };
 
-    foreach (CommandLineArgsCallbackAnnotation annotation in resource.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
+    foreach (CommandLineArgsCallbackAnnotation commandLineArgsCallbackAnnotation in resource.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
     {
-      await annotation.Callback(context);
+      await commandLineArgsCallbackAnnotation.Callback(commandLineArgsCallbackContext);
     }
 
     return args;

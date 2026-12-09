@@ -6,6 +6,11 @@
 // BuildItem and ExportActivities are the channel before HTTP ingest. A down inspector returns
 // Failure and does not throw, so the inspected app keeps running. The endpoint variable gates
 // registration: unset is a no-op, a non-URI throws.
+
+// The listener and source must outlive the activity's tags. The caller disposes the activity,
+// which does not dispose these. Keep them rooted on the activity via a custom property bag
+// by disposing them when the activity is disposed through a wrapper. Callers use `using Activity`,
+// so dispose the listener and source when the activity is stopped: they are only needed to create it.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -16,19 +21,19 @@ public class DevToolsSpanExporter_Should
   {
     using Activity activity = StartActivity("CounterState", "IncrementCount");
     DevToolsSpanExporter.ShouldExport(activity).ShouldBeTrue();
-    SpanIngestItem? item = DevToolsSpanExporter.BuildItem(activity);
-    item.ShouldNotBeNull();
-    item.Attributes[InspectorCapture.StateTypeTagName].ShouldBe("CounterState");
-    item.Attributes[InspectorCapture.ActionTagName].ShouldBe("IncrementCount");
-    item.Attributes[InspectorCapture.RuntimeTagName].ShouldBe(InspectorCapture.ServerRuntime);
+    SpanIngestItem? spanIngestItem = DevToolsSpanExporter.BuildItem(activity);
+    spanIngestItem.ShouldNotBeNull();
+    spanIngestItem.Attributes[InspectorCapture.StateTypeTagName].ShouldBe("CounterState");
+    spanIngestItem.Attributes[InspectorCapture.ActionTagName].ShouldBe("IncrementCount");
+    spanIngestItem.Attributes[InspectorCapture.RuntimeTagName].ShouldBe(InspectorCapture.ServerRuntime);
   }
 
   public static void KeepAnExistingRuntimeTag()
   {
     using Activity activity = StartActivity("CounterState", "IncrementCount", runtime: "custom");
-    SpanIngestItem? item = DevToolsSpanExporter.BuildItem(activity);
-    item.ShouldNotBeNull();
-    item.Attributes[InspectorCapture.RuntimeTagName].ShouldBe("custom");
+    SpanIngestItem? spanIngestItem = DevToolsSpanExporter.BuildItem(activity);
+    spanIngestItem.ShouldNotBeNull();
+    spanIngestItem.Attributes[InspectorCapture.RuntimeTagName].ShouldBe("custom");
   }
 
   public static void CopyStoreAndRenderTagsOntoTheIngestItem()
@@ -41,28 +46,28 @@ public class DevToolsSpanExporter_Should
       storeId: storeId,
       render: InspectorCapture.InteractiveRender
     );
-    SpanIngestItem? item = DevToolsSpanExporter.BuildItem(activity);
-    item.ShouldNotBeNull();
-    item.Attributes[InspectorCapture.StoreTagName].ShouldBe(storeId);
-    item.Attributes[InspectorCapture.RenderTagName].ShouldBe(InspectorCapture.InteractiveRender);
+    SpanIngestItem? spanIngestItem = DevToolsSpanExporter.BuildItem(activity);
+    spanIngestItem.ShouldNotBeNull();
+    spanIngestItem.Attributes[InspectorCapture.StoreTagName].ShouldBe(storeId);
+    spanIngestItem.Attributes[InspectorCapture.RenderTagName].ShouldBe(InspectorCapture.InteractiveRender);
   }
 
   public static void DropInspectorStateActivities()
   {
-    using Activity inspectorState = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
-    DevToolsSpanExporter.ShouldExport(inspectorState).ShouldBeFalse();
-    DevToolsSpanExporter.BuildItem(inspectorState).ShouldBeNull();
+    using Activity activity = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
+    DevToolsSpanExporter.ShouldExport(activity).ShouldBeFalse();
+    DevToolsSpanExporter.BuildItem(activity).ShouldBeNull();
 
-    using Activity tagged = StartActivity("CounterState", "IncrementCount", inspector: true);
-    DevToolsSpanExporter.ShouldExport(tagged).ShouldBeFalse();
-    DevToolsSpanExporter.BuildItem(tagged).ShouldBeNull();
+    using Activity taggedActivity = StartActivity("CounterState", "IncrementCount", inspector: true);
+    DevToolsSpanExporter.ShouldExport(taggedActivity).ShouldBeFalse();
+    DevToolsSpanExporter.BuildItem(taggedActivity).ShouldBeNull();
   }
 
   public static void IgnoreOtherActivitySources()
   {
-    using ActivityListener listener = Listen("Other.Source");
-    using ActivitySource source = new("Other.Source");
-    using Activity? activity = source.StartActivity("Other");
+    using ActivityListener activityListener = Listen("Other.Source");
+    using ActivitySource activitySource = new("Other.Source");
+    using Activity? activity = activitySource.StartActivity("Other");
     activity.ShouldNotBeNull();
     DevToolsSpanExporter.ShouldExport(activity).ShouldBeFalse();
   }
@@ -79,9 +84,9 @@ public class DevToolsSpanExporter_Should
 
     foreach (string sourceName in sourceNames)
     {
-      using ActivityListener listener = Listen(sourceName);
-      using ActivitySource source = new(sourceName);
-      using Activity? activity = source.StartActivity("Framework");
+      using ActivityListener activityListener = Listen(sourceName);
+      using ActivitySource activitySource = new(sourceName);
+      using Activity? activity = activitySource.StartActivity("Framework");
       activity.ShouldNotBeNull();
       activity.SetTag(InspectorCapture.StateTypeTagName, "CounterState");
       activity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
@@ -92,54 +97,54 @@ public class DevToolsSpanExporter_Should
 
   public static void PostOnlyCapturedSpans()
   {
-    using HttpListener listener = new();
+    using HttpListener httpListener = new();
     int port = FreePort();
-    listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-    listener.Start();
+    httpListener.Prefixes.Add($"http://127.0.0.1:{port}/");
+    httpListener.Start();
 
-    using Activity app = StartActivity("CounterState", "IncrementCount");
-    using Activity inspector = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
-    DevToolsSpanExporter exporter = new(new Uri($"http://127.0.0.1:{port}/ingest/spans"));
+    using Activity activity = StartActivity("CounterState", "IncrementCount");
+    using Activity inspectorActivity = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
+    DevToolsSpanExporter devToolsSpanExporter = new(new Uri($"http://127.0.0.1:{port}/ingest/spans"));
     string body = "";
     Task serve = Task.Run(() =>
     {
-      HttpListenerContext context = listener.GetContext();
-      using StreamReader reader = new(context.Request.InputStream);
-      body = reader.ReadToEnd();
-      context.Response.StatusCode = 200;
-      context.Response.Close();
+      HttpListenerContext httpListenerContext = httpListener.GetContext();
+      using StreamReader streamReader = new(httpListenerContext.Request.InputStream);
+      body = streamReader.ReadToEnd();
+      httpListenerContext.Response.StatusCode = 200;
+      httpListenerContext.Response.Close();
     });
     try
     {
-      ExportResult result = exporter.ExportActivities([app, inspector]);
-      result.ShouldBe(ExportResult.Success);
+      ExportResult exportResult = devToolsSpanExporter.ExportActivities([activity, inspectorActivity]);
+      exportResult.ShouldBe(ExportResult.Success);
       serve.Wait(TimeSpan.FromSeconds(5)).ShouldBeTrue();
       body.ShouldContain("CounterState");
       body.ShouldNotContain(InspectorCapture.InspectorStateTypeName);
     }
     finally
     {
-      exporter.Dispose();
-      listener.Stop();
+      devToolsSpanExporter.Dispose();
+      httpListener.Stop();
     }
   }
 
   public static void ReturnFailureWhenTheInspectorIsDown()
   {
-    using Activity app = StartActivity("CounterState", "IncrementCount");
-    using DevToolsSpanExporter exporter = new(new Uri($"http://127.0.0.1:{FreePort()}/ingest/spans"));
-    ExportResult result = exporter.ExportActivities([app]);
-    result.ShouldBe(ExportResult.Failure);
+    using Activity activity = StartActivity("CounterState", "IncrementCount");
+    using DevToolsSpanExporter devToolsSpanExporter = new(new Uri($"http://127.0.0.1:{FreePort()}/ingest/spans"));
+    ExportResult exportResult = devToolsSpanExporter.ExportActivities([activity]);
+    exportResult.ShouldBe(ExportResult.Failure);
   }
 
   public static void SkipRegistrationWhenTheEndpointIsUnset()
   {
     WithEndpoint(null, () =>
     {
-      using TracerProvider? provider = OpenTelemetry.Sdk.CreateTracerProviderBuilder()
+      using TracerProvider? tracerProvider = OpenTelemetry.Sdk.CreateTracerProviderBuilder()
         .AddTimeWarpStateDevToolsExporter()
         .Build();
-      provider.ShouldNotBeNull();
+      tracerProvider.ShouldNotBeNull();
     });
   }
 
@@ -178,9 +183,9 @@ public class DevToolsSpanExporter_Should
     string? runtime = null
   )
   {
-    ActivityListener listener = Listen(InspectorCapture.ActivitySourceName);
-    ActivitySource source = new(InspectorCapture.ActivitySourceName);
-    Activity? activity = source.StartActivity("App.Action");
+    ActivityListener activityListener = Listen(InspectorCapture.ActivitySourceName);
+    ActivitySource activitySource = new(InspectorCapture.ActivitySourceName);
+    Activity? activity = activitySource.StartActivity("App.Action");
     activity.ShouldNotBeNull();
     activity.SetTag(InspectorCapture.StateTypeTagName, stateTypeName);
     activity.SetTag(InspectorCapture.ActionTagName, actionName);
@@ -205,24 +210,20 @@ public class DevToolsSpanExporter_Should
     }
 
     activity.Stop();
-    // The listener and source must outlive the activity's tags. The caller disposes the activity,
-    // which does not dispose these. Keep them rooted on the activity via a custom property bag
-    // by disposing them when the activity is disposed through a wrapper. Callers use `using Activity`,
-    // so dispose the listener and source when the activity is stopped: they are only needed to create it.
-    listener.Dispose();
-    source.Dispose();
+    activityListener.Dispose();
+    activitySource.Dispose();
     return activity;
   }
 
   private static ActivityListener Listen(string sourceName)
   {
-    ActivityListener listener = new()
+    ActivityListener activityListener = new()
     {
       ShouldListenTo = activitySource => activitySource.Name == sourceName,
       Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData
     };
-    ActivitySource.AddActivityListener(listener);
-    return listener;
+    ActivitySource.AddActivityListener(activityListener);
+    return activityListener;
   }
 
   private static int FreePort()

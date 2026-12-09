@@ -4,13 +4,17 @@
 
 #region Design
 // Seeds Count with the test-only Initialize(count) and calls the Clone() extension directly.
+
+// Arrange
+// Act
+// Assert
 #endregion
 
 namespace CounterState_;
 
 public class Clone_Should : BaseTest
 {
-  public Clone_Should(ClientHost webAssemblyHost) : base(webAssemblyHost)
+  public Clone_Should(ClientHost clientHost) : base(clientHost)
   {
     CounterState = Store.GetState<CounterState>();
   }
@@ -19,16 +23,13 @@ public class Clone_Should : BaseTest
 
   public void Clone()
   {
-    //Arrange
     CounterState.Initialize(count: 15);
 
-    //Act
-    CounterState? clone = CounterState.Clone();
-    clone.ShouldNotBeNull();
+    CounterState? counterState = CounterState.Clone();
+    counterState.ShouldNotBeNull();
 
-    //Assert
-    CounterState.ShouldNotBeSameAs(clone);
-    CounterState.Count.ShouldBe(clone.Count);
-    CounterState.Guid.ShouldNotBe(clone.Guid);
+    CounterState.ShouldNotBeSameAs(counterState);
+    CounterState.Count.ShouldBe(counterState.Count);
+    CounterState.Guid.ShouldNotBe(counterState.Guid);
   }
 }

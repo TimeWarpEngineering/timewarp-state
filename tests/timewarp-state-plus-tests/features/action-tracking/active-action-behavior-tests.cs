@@ -15,14 +15,14 @@ public class ActiveActionBehavior_Should
   public async Task Skip_Tracking_When_Action_Is_Internal()
   {
     RecordingSender recordingSender = new();
-    ActiveActionBehavior<TimerState.ResetTimersOnActivityActionSet.Action, object> behavior = new
+    ActiveActionBehavior<TimerState.ResetTimersOnActivityActionSet.Action, object> activeActionBehavior = new
     (
       recordingSender,
       NullLogger<ActiveActionBehavior<TimerState.ResetTimersOnActivityActionSet.Action, object>>.Instance
     );
 
     int nextCalls = 0;
-    object result = await behavior.Handle
+    object result = await activeActionBehavior.Handle
     (
       new TimerState.ResetTimersOnActivityActionSet.Action(),
       (_, _) =>
@@ -41,14 +41,14 @@ public class ActiveActionBehavior_Should
   public async Task Skip_Tracking_When_Tracked_Action_Is_Also_Internal()
   {
     RecordingSender recordingSender = new();
-    ActiveActionBehavior<TrackedInternalAction, object> behavior = new
+    ActiveActionBehavior<TrackedInternalAction, object> activeActionBehavior = new
     (
       recordingSender,
       NullLogger<ActiveActionBehavior<TrackedInternalAction, object>>.Instance
     );
 
     int nextCalls = 0;
-    await behavior.Handle
+    await activeActionBehavior.Handle
     (
       new TrackedInternalAction(),
       (_, _) =>
@@ -66,14 +66,14 @@ public class ActiveActionBehavior_Should
   public async Task Track_User_Action_With_Start_Then_Complete()
   {
     RecordingSender recordingSender = new();
-    ActiveActionBehavior<TrackedUserAction, object> behavior = new
+    ActiveActionBehavior<TrackedUserAction, object> activeActionBehavior = new
     (
       recordingSender,
       NullLogger<ActiveActionBehavior<TrackedUserAction, object>>.Instance
     );
 
     int nextCalls = 0;
-    await behavior.Handle
+    await activeActionBehavior.Handle
     (
       new TrackedUserAction(),
       (_, _) =>
@@ -94,7 +94,7 @@ public class ActiveActionBehavior_Should
   public async Task Complete_Tracking_With_None_When_The_Handler_Is_Cancelled()
   {
     RecordingSender recordingSender = new();
-    ActiveActionBehavior<TrackedUserAction, object> behavior = new
+    ActiveActionBehavior<TrackedUserAction, object> activeActionBehavior = new
     (
       recordingSender,
       NullLogger<ActiveActionBehavior<TrackedUserAction, object>>.Instance
@@ -103,7 +103,7 @@ public class ActiveActionBehavior_Should
     using CancellationTokenSource cancellationTokenSource = new();
     await Should.ThrowAsync<OperationCanceledException>
     (
-      async () => await behavior.Handle
+      async () => await activeActionBehavior.Handle
       (
         new TrackedUserAction(),
         (_, _) =>

@@ -11,17 +11,11 @@
 
 namespace TimeWarp.Features.Cloning;
 
-/// <summary>
-/// Generated state clone delegates, keyed by the state type.
-/// </summary>
 public static class StateCloneRegistry
 {
   private static ImmutableDictionary<Type, Func<IState, IState>> Cloners =
     ImmutableDictionary<Type, Func<IState, IState>>.Empty;
 
-  /// <summary>
-  /// Registers the generated clone for <typeparamref name="TState"/>.
-  /// </summary>
   public static void Register<TState>(Func<TState, TState> clone)
     where TState : class, IState
   {
@@ -35,10 +29,6 @@ public static class StateCloneRegistry
     );
   }
 
-  /// <summary>
-  /// Clones <paramref name="state"/> with the delegate registered for its runtime type.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">No generated clone is registered for the runtime type.</exception>
   public static IState Clone(IState state)
   {
     ArgumentNullException.ThrowIfNull(state);

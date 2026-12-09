@@ -18,9 +18,9 @@ public class Should_
     List<TestableComponent> components = new(componentCount);
     for (int i = 0; i < componentCount; i++)
     {
-      TestableComponent component = new($"race-{i}");
-      components.Add(component);
-      subscriptions.Add<TestState>(component);
+      TestableComponent testableComponent = new($"race-{i}");
+      components.Add(testableComponent);
+      subscriptions.Add<TestState>(testableComponent);
     }
 
     using Barrier barrier = new(2);
@@ -35,9 +35,9 @@ public class Should_
     Task removeTask = Task.Run(() =>
     {
       barrier.SignalAndWait();
-      foreach (TestableComponent component in components)
+      foreach (TestableComponent componentTestableComponent in components)
       {
-        subscriptions.Remove(component);
+        subscriptions.Remove(componentTestableComponent);
       }
     });
 
@@ -54,10 +54,10 @@ public class Should_
 
     subscriptions.ReRenderSubscribers<TestState>();
 
-    TestableComponent replacement = new("dead-1");
-    subscriptions.Add<TestState>(replacement);
+    TestableComponent testableComponent = new("dead-1");
+    subscriptions.Add<TestState>(testableComponent);
     subscriptions.ReRenderSubscribers<TestState>();
-    replacement.ReRenderCount.ShouldBe(1);
+    testableComponent.ReRenderCount.ShouldBe(1);
   }
 
   private static Subscriptions CreateSubscriptions() => new(NullLogger<Subscriptions>.Instance);
@@ -66,9 +66,9 @@ public class Should_
   private static void CreateDeadSubscription(out Subscriptions subscriptions, out WeakReference weakReference)
   {
     subscriptions = CreateSubscriptions();
-    TestableComponent component = new("dead-1");
-    subscriptions.Add<TestState>(component);
-    weakReference = new WeakReference(component);
+    TestableComponent testableComponent = new("dead-1");
+    subscriptions.Add<TestState>(testableComponent);
+    weakReference = new WeakReference(testableComponent);
   }
 
   [MethodImpl(MethodImplOptions.NoInlining)]

@@ -16,43 +16,43 @@ public class StoreSelection_Should
 
   public static void KeepThePinWhenANewerStoreArrives()
   {
-    InspectorLog log = new();
-    log.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
-    StoreSelection.Effective(log.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
+    InspectorLog inspectorLog = new();
+    inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+    StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
 
-    log.Add(Init(NewerLiveStoreId, InspectorCapture.InteractiveRender));
-    StoreSelection.Effective(log.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
-    StoreSelection.Effective(log.ListStores(), null).ShouldBe(NewerLiveStoreId);
+    inspectorLog.Add(Init(NewerLiveStoreId, InspectorCapture.InteractiveRender));
+    StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
+    StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(NewerLiveStoreId);
   }
 
   public static void TreatAStoreWithNoRenderTagAsLive()
   {
-    InspectorLog log = new();
-    log.Add(Init(LiveStoreId, ""));
-    log.Add(Init(NewerLiveStoreId, InspectorCapture.PrerenderRender));
+    InspectorLog inspectorLog = new();
+    inspectorLog.Add(Init(LiveStoreId, ""));
+    inspectorLog.Add(Init(NewerLiveStoreId, InspectorCapture.PrerenderRender));
 
-    StoreSelection.Effective(log.ListStores(), null).ShouldBe(LiveStoreId);
+    StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
   }
 
   public static void TellTheUntaggedBucketApartFromNoPin()
   {
-    InspectorLog log = new();
-    log.Add(Init("", ""));
-    log.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+    InspectorLog inspectorLog = new();
+    inspectorLog.Add(Init("", ""));
+    inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
 
-    StoreSelection.Effective(log.ListStores(), null).ShouldBe(LiveStoreId);
-    StoreSelection.Effective(log.ListStores(), "").ShouldBe("");
+    StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
+    StoreSelection.Effective(inspectorLog.ListStores(), "").ShouldBe("");
   }
 
   public static void FollowTheDefaultWhenThePinnedStoreIsGone()
   {
-    InspectorLog log = new();
-    log.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
-    StoreSelection.Effective(log.ListStores(), NewerLiveStoreId).ShouldBe(LiveStoreId);
+    InspectorLog inspectorLog = new();
+    inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+    StoreSelection.Effective(inspectorLog.ListStores(), NewerLiveStoreId).ShouldBe(LiveStoreId);
 
-    log.Clear(raiseChanged: false);
-    StoreSelection.Effective(log.ListStores(), LiveStoreId).ShouldBe("");
-    StoreSelection.Default(log.ListStores()).ShouldBeNull();
+    inspectorLog.Clear(raiseChanged: false);
+    StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe("");
+    StoreSelection.Default(inspectorLog.ListStores()).ShouldBeNull();
   }
 
   public static void ExplainFollowLiveFromOneSentence()

@@ -7,26 +7,28 @@
 // generated State.Method(...) the ActionSet method generator emits: no reflection, AOT and trim safe.
 // Arguments are positional in constructor order; trailing optional arguments may be omitted.
 // DisplayName is copied from the attribute literal and stays null when not set; no fallback is synthesized.
+
+// Human-facing label for command palettes and menus, from CatalogActionAttribute.DisplayName.
+// Null when not set; Name stays the stable identifier and consumers choose the fallback.
+// JSON schema object describing Parameters. Complex parameter types carry their CLR type name only.
+// Sends the action through the store's state. Does not check Permissions.
+// Store that resolves the owning state.
+// Positional arguments in constructor order; trailing optional arguments may be omitted.
+// Cancels the send.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Describes one cataloged action and executes it through the store.
-/// </summary>
 public sealed class ActionCatalogEntry
 {
   private readonly Func<IStore, object?[], CancellationToken, Task> Executor;
 
-  /// <summary>
-  /// Creates an entry. Called by generated code.
-  /// </summary>
   public ActionCatalogEntry
   (
     string name,
     string description,
     IReadOnlyList<string> permissions,
-    ActionVisibility visibility,
+    [TypeStemIdentifier("Generated code passes this named argument; it matches the Visibility property.")] ActionVisibility visibility,
     Type stateType,
     Type actionType,
     IReadOnlyList<ActionCatalogParameter> parameters,
@@ -47,50 +49,30 @@ public sealed class ActionCatalogEntry
     DisplayName = displayName;
   }
 
-  /// <summary>Unique catalog name, for example <c>Credentials.AddPasskey</c>.</summary>
   public string Name { get; }
 
-  /// <summary>
-  /// Human-facing label for command palettes and menus, from <see cref="CatalogActionAttribute.DisplayName"/>.
-  /// Null when not set; <see cref="Name"/> stays the stable identifier and consumers choose the fallback.
-  /// </summary>
   public string? DisplayName { get; }
 
-  /// <summary>One plain sentence describing the action.</summary>
   public string Description { get; }
 
-  /// <summary>Consumer-defined permission ids. The consumer enforces them.</summary>
   public IReadOnlyList<string> Permissions { get; }
 
-  /// <summary>Who the action is offered to.</summary>
+  [TypeStemIdentifier("Shipped authoring and catalog name; ActionVisibility already names the role.")]
   public ActionVisibility Visibility { get; }
 
-  /// <summary>The state that owns the action.</summary>
   public Type StateType { get; }
 
-  /// <summary>The nested <c>Action</c> type.</summary>
   public Type ActionType { get; }
 
-  /// <summary>Constructor parameters in order.</summary>
   public IReadOnlyList<ActionCatalogParameter> Parameters { get; }
 
-  /// <summary>
-  /// JSON schema object describing <see cref="Parameters"/>. Complex parameter types carry their CLR type name only.
-  /// </summary>
   public string InputSchema { get; }
 
-  /// <summary>
-  /// Sends the action through the store's state. Does not check <see cref="Permissions"/>.
-  /// </summary>
-  /// <param name="store">Store that resolves the owning state.</param>
-  /// <param name="arguments">Positional arguments in constructor order; trailing optional arguments may be omitted.</param>
-  /// <param name="cancellationToken">Cancels the send.</param>
   public Task Execute(IStore store, object?[]? arguments = null, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(store);
     return Executor(store, arguments ?? [], cancellationToken);
   }
 
-  /// <inheritdoc />
   public override string ToString() => Name;
 }

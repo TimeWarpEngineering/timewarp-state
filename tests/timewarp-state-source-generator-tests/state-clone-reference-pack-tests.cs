@@ -27,17 +27,17 @@ public class Should_Share_Threading_Types_From_The_Reference_Pack
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
       StateCloneGeneratorTestDriver.RunAgainstReferencePack(Source);
 
-    INamedTypeSymbol thread = outputCompilation.GetTypeByMetadataName("System.Threading.Thread").ShouldNotBeNull();
-    INamedTypeSymbol tokens = outputCompilation.GetTypeByMetadataName("System.Threading.CancellationTokenSource").ShouldNotBeNull();
-    INamedTypeSymbol gate = outputCompilation.GetTypeByMetadataName("System.Threading.SemaphoreSlim").ShouldNotBeNull();
-    SymbolEqualityComparer.Default.Equals(thread.ContainingNamespace, tokens.ContainingNamespace).ShouldBeFalse();
-    SymbolEqualityComparer.Default.Equals(thread.ContainingNamespace, gate.ContainingNamespace).ShouldBeFalse();
+    INamedTypeSymbol namedTypeSymbol = outputCompilation.GetTypeByMetadataName("System.Threading.Thread").ShouldNotBeNull();
+    INamedTypeSymbol tokensNamedTypeSymbol = outputCompilation.GetTypeByMetadataName("System.Threading.CancellationTokenSource").ShouldNotBeNull();
+    INamedTypeSymbol gateNamedTypeSymbol = outputCompilation.GetTypeByMetadataName("System.Threading.SemaphoreSlim").ShouldNotBeNull();
+    SymbolEqualityComparer.Default.Equals(namedTypeSymbol.ContainingNamespace, tokensNamedTypeSymbol.ContainingNamespace).ShouldBeFalse();
+    SymbolEqualityComparer.Default.Equals(namedTypeSymbol.ContainingNamespace, gateNamedTypeSymbol.ContainingNamespace).ShouldBeFalse();
 
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("Name = \"<Tokens>k__BackingField\"");
     source.ShouldContain("Name = \"<Gate>k__BackingField\"");
     source.ShouldNotContain("Clone_System_Threading_CancellationTokenSource");

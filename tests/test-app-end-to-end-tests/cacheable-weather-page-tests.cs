@@ -7,6 +7,21 @@
 // Reads cache-key, cache-duration and timestamp from data-qa spans and waits 11 seconds, past the 10 second
 // CacheDuration, before the third fetch. It logs each step and dumps the page HTML on failure to make CI failures
 // diagnosable.
+
+// Navigate to the Cacheable Weather page
+// Define the locators for the render modes, cache information, and weather table
+// Validate initial state
+// Click the button to fetch weather forecasts
+// Validate weather forecasts and cache state
+// Click the button a second time within the CacheDuration
+// Validate weather forecasts and cache state again
+// Wait longer than cache duration and then click the button a third time
+// Validate new weather forecasts and cache state
+// Validate render modes
+// Cache-key and timestamp spans are always in the DOM; they are empty until the first fetch.
+// Validate the weather table
+// Validate the cache key
+// Validate the timestamp
 #endregion
 
 namespace CacheableWeatherPageTests;
@@ -26,10 +41,8 @@ public class CacheableWeatherTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl() ?? throw new InvalidOperationException("SUT base URL is not configured.");
 
-    // Navigate to the Cacheable Weather page
     await Page.GotoAsync($"{SutBaseUrl}/CacheableWeatherForecastsPage");
 
-    // Define the locators for the render modes, cache information, and weather table
     CacheKeyLocator = Page.Locator("[data-qa='cache-key']");
     CacheDurationLocator = Page.Locator("[data-qa='cache-duration']");
     TimeStampLocator = Page.Locator("[data-qa='timestamp']");
@@ -42,32 +55,26 @@ public class CacheableWeatherTests : PageTest
   {
     TestContext.WriteLine("Starting TestCacheableWeather");
 
-    // Validate initial state
     TestContext.WriteLine("Step 1: Validating initial state");
     await ValidateInitialState();
     TestContext.WriteLine("Initial state validated");
 
-    // Click the button to fetch weather forecasts
     TestContext.WriteLine("Step 2: Clicking button to fetch weather forecasts");
     await FetchWeatherForecastsButtonLocator.ClickAsync();
     TestContext.WriteLine("Button clicked");
 
-    // Validate weather forecasts and cache state
     TestContext.WriteLine("Step 3: Validating weather forecasts and cache state (first fetch)");
     await ValidateWeatherForecastsAndCacheState(true);
     TestContext.WriteLine("First fetch validated");
 
-    // Click the button a second time within the CacheDuration
     TestContext.WriteLine("Step 4: Clicking button a second time within CacheDuration");
     await FetchWeatherForecastsButtonLocator.ClickAsync();
     TestContext.WriteLine("Button clicked second time");
 
-    // Validate weather forecasts and cache state again
     TestContext.WriteLine("Step 5: Validating weather forecasts and cache state (second fetch)");
     await ValidateWeatherForecastsAndCacheState(true);
     TestContext.WriteLine("Second fetch validated");
 
-    // Wait longer than cache duration and then click the button a third time
     TestContext.WriteLine("Step 6: Waiting for cache duration to expire");
     await Task.Delay(TimeSpan.FromSeconds(11));
     TestContext.WriteLine("Wait completed");
@@ -76,7 +83,6 @@ public class CacheableWeatherTests : PageTest
     await FetchWeatherForecastsButtonLocator.ClickAsync();
     TestContext.WriteLine("Button clicked third time");
 
-    // Validate new weather forecasts and cache state
     TestContext.WriteLine("Step 8: Validating new weather forecasts and cache state");
     await ValidateWeatherForecastsAndCacheState(false);
     TestContext.WriteLine("Third fetch validated");
@@ -86,10 +92,8 @@ public class CacheableWeatherTests : PageTest
 
   private async Task ValidateInitialState()
   {
-    // Validate render modes
     await PageUtilities.ValidateRenderModesAsync(this, Page, RenderModes.Wasm, ConfiguredRenderModes.InteractiveWebAssemblyRenderMode);
 
-    // Cache-key and timestamp spans are always in the DOM; they are empty until the first fetch.
     await Expect(CacheKeyLocator).ToHaveTextAsync(string.Empty);
     await Expect(TimeStampLocator).ToHaveTextAsync(string.Empty);
     await Expect(WeatherTableLocator).ToBeHiddenAsync();
@@ -100,18 +104,15 @@ public class CacheableWeatherTests : PageTest
   {
     TestContext.WriteLine("Starting ValidateWeatherForecastsAndCacheState");
 
-    // Validate the weather table
     TestContext.WriteLine("Checking if weather table is visible");
     await Expect(WeatherTableLocator).ToBeVisibleAsync();
     TestContext.WriteLine("Weather table visibility check completed");
 
-    // Validate the cache key
     const string expectedCacheKey = "Test.App.Client.Features.WeatherForecast.CacheableWeatherState+FetchWeatherForecastsActionSet+Action|{}";
     TestContext.WriteLine($"Checking cache key. Expected: {expectedCacheKey}");
     await Expect(CacheKeyLocator).ToHaveTextAsync(expectedCacheKey);
     TestContext.WriteLine("Cache key check completed");
 
-    // Validate the timestamp
     TestContext.WriteLine("Checking timestamp");
     string? currentTimestamp = await TimeStampLocator.TextContentAsync();
     TestContext.WriteLine($"Current timestamp: {currentTimestamp}");

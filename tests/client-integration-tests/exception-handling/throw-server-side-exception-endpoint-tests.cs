@@ -22,12 +22,12 @@ public class Endpoint_Should
   public async Task Return_InternalServerError_With_Message()
   {
     const string message = "endpoint test message";
-    ThrowServerSideExceptionRequest request = new() { SampleProperty = message };
+    ThrowServerSideExceptionRequest throwServerSideExceptionRequest = new() { SampleProperty = message };
 
-    using HttpResponseMessage response = await HttpClient.GetAsync(request.GetRoute());
+    using HttpResponseMessage httpResponseMessage = await HttpClient.GetAsync(throwServerSideExceptionRequest.GetRoute());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain(message);
   }
 }

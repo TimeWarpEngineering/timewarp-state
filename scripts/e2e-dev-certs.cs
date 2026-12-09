@@ -9,6 +9,9 @@
 // it would delete the developer's own certificate. Outside CI, `--check --trust` runs first and a pass skips trust.
 // Every dev-certs call gets empty stdin and a timeout, so a prompt fails fast instead of hanging. Exit codes are
 // reported as warnings.
+
+// DotNet.DevCerts().Https() has no standard input or timeout option, so the raw argument list stays on
+// DotNet.Builder(), which carries both.
 #endregion
 
 static partial class App
@@ -49,8 +52,6 @@ static partial class App
     }
   }
 
-  // DotNet.DevCerts().Https() has no standard input or timeout option, so the raw argument list stays on
-  // DotNet.Builder(), which carries both.
   static Task<int> RunDevCerts(params string[] options) =>
     DotNet.Builder()
       .WithArguments(["dev-certs", "https", .. options])

@@ -5,19 +5,18 @@
 #region Design
 // Static and stateless. Each method takes the values it formats, so the components read state and
 // pass it in, and nothing here touches InspectorLog or dispatches.
+
+// Store picker value for the current pin, or follow when the pin is not listed.
+// Row classes: row, plus selected and init when they apply.
+// Store badge classes, prefixed with prefix when given.
 #endregion
 
 namespace TimeWarp.State.DevTools.Components.Inspector;
 
-/// <summary>
-/// Formatting helpers for the Inspector components.
-/// </summary>
 public static class InspectorViewHelper
 {
-  /// <summary>One tab button: the value it selects, its label, and its <c>data-qa</c>.</summary>
   public sealed record Tab(string Value, string Label, string Qa);
 
-  /// <summary>Detail panel tabs, in display order.</summary>
   public static IReadOnlyList<Tab> DetailTabs { get; } =
   [
     new(InspectorState.DetailTabAction, "Action", "tab-action"),
@@ -26,14 +25,12 @@ public static class InspectorViewHelper
     new(InspectorState.DetailTabManifest, "Manifest", "tab-manifest")
   ];
 
-  /// <summary>State panel format tabs, in display order.</summary>
   public static IReadOnlyList<Tab> JsonViewTabs { get; } =
   [
     new(InspectorState.JsonViewTree, "Tree", "view-tree"),
     new(InspectorState.JsonViewRaw, "Raw", "view-raw")
   ];
 
-  /// <summary>Header label for <paramref name="theme"/>.</summary>
   public static string ThemeLabel(string theme) =>
     theme switch
     {
@@ -42,11 +39,10 @@ public static class InspectorViewHelper
       _ => "System"
     };
 
-  /// <summary>Which side of a truncated diff was cut.</summary>
-  public static string TruncatedHint(StateDiff.Result diff)
+  public static string TruncatedHint(StateDiff.Result result)
   {
-    ArgumentNullException.ThrowIfNull(diff);
-    return (diff.BeforeTruncated, diff.AfterTruncated) switch
+    ArgumentNullException.ThrowIfNull(result);
+    return (result.BeforeTruncated, result.AfterTruncated) switch
     {
       (true, true) => "The previous and selected snapshots are truncated.",
       (true, false) => "The previous snapshot is truncated.",
@@ -54,7 +50,6 @@ public static class InspectorViewHelper
     };
   }
 
-  /// <summary>Store picker value for the current pin, or follow when the pin is not listed.</summary>
   public static string StoreSelectValue(IReadOnlyList<StoreSummary> stores, string? pinnedStoreId)
   {
     if (!StoreSelection.IsListed(stores, pinnedStoreId) || pinnedStoreId is null)
@@ -65,42 +60,39 @@ public static class InspectorViewHelper
     return pinnedStoreId.Length == 0 ? InspectorState.StoreOptionUntagged : pinnedStoreId;
   }
 
-  /// <summary>Store picker option value for <paramref name="store"/>.</summary>
-  public static string StoreOptionValue(StoreSummary store)
+  public static string StoreOptionValue(StoreSummary storeSummary)
   {
-    ArgumentNullException.ThrowIfNull(store);
-    return store.StoreId.Length == 0 ? InspectorState.StoreOptionUntagged : store.StoreId;
+    ArgumentNullException.ThrowIfNull(storeSummary);
+    return storeSummary.StoreId.Length == 0 ? InspectorState.StoreOptionUntagged : storeSummary.StoreId;
   }
 
-  /// <summary>Store picker option text: badge and id, the bare id, or <c>(untagged)</c>.</summary>
-  public static string StoreOptionText(StoreSummary store)
+  public static string StoreOptionText(StoreSummary storeSummary)
   {
-    ArgumentNullException.ThrowIfNull(store);
-    if (store.StoreId.Length == 0)
+    ArgumentNullException.ThrowIfNull(storeSummary);
+    if (storeSummary.StoreId.Length == 0)
     {
       return "(untagged)";
     }
 
-    string label = StoreBadge.Label(store.StoreId, store.Render);
+    string label = StoreBadge.Label(storeSummary.StoreId, storeSummary.Render);
     if (label.Length == 0)
     {
-      return store.StoreId;
+      return storeSummary.StoreId;
     }
 
-    return label + " " + store.StoreId;
+    return label + " " + storeSummary.StoreId;
   }
 
-  /// <summary>Row classes: <c>row</c>, plus <c>selected</c> and <c>init</c> when they apply.</summary>
-  public static string RowClass(ActionLogEntry entry, long selectedSequence)
+  public static string RowClass(ActionLogEntry actionLogEntry, long selectedSequence)
   {
-    ArgumentNullException.ThrowIfNull(entry);
+    ArgumentNullException.ThrowIfNull(actionLogEntry);
     string css = "row";
-    if (entry.Sequence == selectedSequence)
+    if (actionLogEntry.Sequence == selectedSequence)
     {
       css += " selected";
     }
 
-    if (string.Equals(entry.Kind, InspectorCapture.InitKind, StringComparison.Ordinal))
+    if (string.Equals(actionLogEntry.Kind, InspectorCapture.InitKind, StringComparison.Ordinal))
     {
       css += " init";
     }
@@ -108,11 +100,9 @@ public static class InspectorViewHelper
     return css;
   }
 
-  /// <summary><c>tab active</c> for the current tab, otherwise <c>tab</c>.</summary>
   public static string TabClass(string tab, string current) =>
     tab == current ? "tab active" : "tab";
 
-  /// <summary>Store badge classes, prefixed with <paramref name="prefix"/> when given.</summary>
   public static string BadgeClass(string? prefix, string label)
   {
     ArgumentNullException.ThrowIfNull(label);
@@ -120,11 +110,9 @@ public static class InspectorViewHelper
     return string.IsNullOrEmpty(prefix) ? css : prefix + " " + css;
   }
 
-  /// <summary>Row time cell: local time to the millisecond.</summary>
   public static string RowTime(DateTime startTimeUtc) =>
     startTimeUtc.ToLocalTime().ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
 
-  /// <summary>Duration in milliseconds with one decimal and a <c>ms</c> unit.</summary>
   public static string Duration(double milliseconds) =>
     milliseconds.ToString("0.0", CultureInfo.InvariantCulture) + " ms";
 }

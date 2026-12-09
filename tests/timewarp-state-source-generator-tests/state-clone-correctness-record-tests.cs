@@ -12,9 +12,9 @@ public class Should_Stop_When_Planning_Is_Cancelled
 {
   public static void Given_Already_Cancelled_Token()
   {
-    CSharpCompilation compilation = CSharpCompilation.Create("Cancelled");
-    StateClonePlanner planner = new(compilation);
-    Should.Throw<OperationCanceledException>(() => planner.Plan([], new CancellationToken(true)));
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create("Cancelled");
+    StateClonePlanner stateClonePlanner = new(compilationCSharpCompilation);
+    Should.Throw<OperationCanceledException>(() => stateClonePlanner.Plan([], new CancellationToken(true)));
   }
 }
 
@@ -40,41 +40,41 @@ public class Should_Clone_Reference_Assembly_Record
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation, Assembly loaded) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation, Assembly loadedAssembly) =
       StateCloneGeneratorTestDriver.LoadReferenceClone(BaseSource, DerivedSource, "ForeignRecord");
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldNotContain("EqualityContract");
     source.ShouldContain("<Name>k__BackingField");
     source.ShouldContain("<Count>k__BackingField");
     CorrectnessDiagnostics.GeneratedErrors(outputCompilation).ShouldBeEmpty();
 
-    Type holderType = loaded.GetType("Holder").ShouldNotBeNull();
+    Type holderType = loadedAssembly.GetType("Holder").ShouldNotBeNull();
     object holder = Activator.CreateInstance(holderType).ShouldNotBeNull();
-    PropertyInfo dtoProperty = holderType.GetProperty("Dto").ShouldNotBeNull();
-    object dto = Activator.CreateInstance(dtoProperty.PropertyType, "ada", 3).ShouldNotBeNull();
-    dtoProperty.SetValue(holder, dto);
+    PropertyInfo propertyInfo = holderType.GetProperty("Dto").ShouldNotBeNull();
+    object dto = Activator.CreateInstance(propertyInfo.PropertyType, "ada", 3).ShouldNotBeNull();
+    propertyInfo.SetValue(holder, dto);
 
-    MethodInfo clone = loaded.GetType("TimeWarp.Features.Cloning.GeneratedCloneExtensions")
+    MethodInfo methodInfo = loadedAssembly.GetType("TimeWarp.Features.Cloning.GeneratedCloneExtensions")
       .ShouldNotBeNull()
       .GetMethods()
       .Single(method => method.Name == "Clone");
-    object cloned = Invoke(clone, holder).ShouldNotBeNull();
-    object clonedDto = dtoProperty.GetValue(cloned).ShouldNotBeNull();
+    object cloned = Invoke(methodInfo, holder).ShouldNotBeNull();
+    object clonedDto = propertyInfo.GetValue(cloned).ShouldNotBeNull();
     clonedDto.ShouldNotBeSameAs(dto);
-    dtoProperty.PropertyType.GetProperty("Name")!.GetValue(clonedDto).ShouldBe("ada");
-    dtoProperty.PropertyType.GetProperty("Count")!.GetValue(clonedDto).ShouldBe(3);
+    propertyInfo.PropertyType.GetProperty("Name")!.GetValue(clonedDto).ShouldBe("ada");
+    propertyInfo.PropertyType.GetProperty("Count")!.GetValue(clonedDto).ShouldBe(3);
   }
 
-  private static object? Invoke(MethodInfo method, object target)
+  private static object? Invoke(MethodInfo methodInfo, object target)
   {
     try
     {
-      return method.Invoke(null, [target]);
+      return methodInfo.Invoke(null, [target]);
     }
-    catch (TargetInvocationException exception) when (exception.InnerException is not null)
+    catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
     {
-      throw exception.InnerException;
+      throw targetInvocationException.InnerException;
     }
   }
 }

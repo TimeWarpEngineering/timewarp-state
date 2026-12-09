@@ -20,8 +20,8 @@ public class DictionaryObject : IEquatable<DictionaryObject>
   public override int GetHashCode() => base.GetHashCode();
   public override bool Equals(object aObject)
   {
-    var basicObject = (DictionaryObject)aObject;
-    return Equals(basicObject);
+    var dictionaryObject = (DictionaryObject)aObject;
+    return Equals(dictionaryObject);
   }
 
   public bool Equals(DictionaryObject other)

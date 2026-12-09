@@ -21,6 +21,8 @@
 // Both pipelines return a PipelineResult; this handler is the only place that sets the final
 // Environment.ExitCode. The NuGet API key comes from --api-key or NUGET_API_KEY (CI uses the env var
 // so the key stays off the dev argv; see workflow/nuget-push-service.cs for the remaining exposure).
+
+// GitHub Actions step output; absent on a local run.
 #endregion
 
 namespace DevCli.Commands;
@@ -38,7 +40,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 
   internal sealed class Handler : IRequestHandler<WorkflowCommand, Unit>
   {
-    private readonly PipelineConsole Output;
+    private readonly PipelineConsole OutputPipelineConsole;
     private readonly ITerminal Terminal;
     private readonly IRepoCleanService RepoCleanService;
     private readonly NuGetVersionService NuGetVersionService;
@@ -55,7 +57,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
     )
     {
       Terminal = terminal;
-      Output = new PipelineConsole(terminal);
+      OutputPipelineConsole = new PipelineConsole(terminal);
       RepoCleanService = repoCleanService;
       NuGetVersionService = nuGetVersionService;
       RepoConfigService = repoConfigService;
@@ -65,60 +67,59 @@ internal sealed class WorkflowCommand : ICommand<Unit>
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-      CiMode mode = CiModeDetector.DetermineMode(command.Mode, eventName);
+      CiMode ciMode = CiModeDetector.DetermineMode(command.Mode, eventName);
       if (string.IsNullOrEmpty(command.Mode))
       {
-        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {eventName ?? "(not set)"} -> Mode: {mode}");
+        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {eventName ?? "(not set)"} -> Mode: {ciMode}");
       }
 
-      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {mode}\n".Cyan());
+      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {ciMode}\n".Cyan());
 
-      PipelineResult result = await RunAsync(mode, command, ct);
-      Environment.ExitCode = result.Succeeded ? 0 : 1;
+      PipelineResult pipelineResult = await RunAsync(ciMode, command, ct);
+      Environment.ExitCode = pipelineResult.Succeeded ? 0 : 1;
       return Unit.Value;
     }
 
-    private async Task<PipelineResult> RunAsync(CiMode mode, WorkflowCommand command, CancellationToken ct)
+    private async Task<PipelineResult> RunAsync(CiMode ciMode, WorkflowCommand workflowCommand, CancellationToken cancellationToken)
     {
       string? repoRoot = Git.FindRoot();
       if (repoRoot is null)
       {
         Terminal.WriteErrorLine("Error: could not find repository root.");
-        return Output.Abort("repository root not found");
+        return OutputPipelineConsole.Abort("repository root not found");
       }
 
-      if (mode != CiMode.Release)
+      if (ciMode != CiMode.Release)
       {
-        return await RunPrAsync(repoRoot, ct);
+        return await RunPrAsync(repoRoot, cancellationToken);
       }
 
-      string? apiKey = string.IsNullOrEmpty(command.ApiKey)
+      string? apiKey = string.IsNullOrEmpty(workflowCommand.ApiKey)
         ? Environment.GetEnvironmentVariable(ApiKeyEnvironmentVariable)
-        : command.ApiKey;
+        : workflowCommand.ApiKey;
       CheckVersionCommand.Handler checkVersionHandler = new(Terminal, NuGetVersionService, RepoConfigService, PackableProjectService);
-      return await new ReleasePipeline(Output, checkVersionHandler, PackableProjectService).RunAsync(repoRoot, apiKey, ct);
+      return await new ReleasePipeline(OutputPipelineConsole, checkVersionHandler, PackableProjectService).RunAsync(repoRoot, apiKey, cancellationToken);
     }
 
-    private async Task<PipelineResult> RunPrAsync(string repoRoot, CancellationToken ct)
+    private async Task<PipelineResult> RunPrAsync(string repoRoot, CancellationToken cancellationToken)
     {
-      PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(repoRoot, ct);
-      Terminal.WriteLine(decision.Message);
-      if (!decision.RequiresBuild)
+      PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken);
+      Terminal.WriteLine(pullRequestBuildDecision.Message);
+      if (!pullRequestBuildDecision.RequiresBuild)
       {
-        await WriteSkipOutputAsync(ct);
-        return PipelineResult.Success;
+        await WriteSkipOutputAsync(cancellationToken);
+        return PipelineResult.SuccessPipelineResult;
       }
 
-      return await new PrPipeline(Output, RepoCleanService, PackableProjectService).RunAsync(repoRoot, ct);
+      return await new PrPipeline(OutputPipelineConsole, RepoCleanService, PackableProjectService).RunAsync(repoRoot, cancellationToken);
     }
 
-    private static async Task WriteSkipOutputAsync(CancellationToken ct)
+    private static async Task WriteSkipOutputAsync(CancellationToken cancellationToken)
     {
-      // GitHub Actions step output; absent on a local run.
       string? outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
       if (!string.IsNullOrEmpty(outputPath))
       {
-        await File.AppendAllTextAsync(outputPath, "requires_build=false\n", ct);
+        await File.AppendAllTextAsync(outputPath, "requires_build=false\n", cancellationToken);
       }
     }
   }

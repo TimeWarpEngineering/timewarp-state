@@ -25,18 +25,34 @@
 //
 // Generated method accessibility is public, except when the state is effectively public and a parameter type is only
 // internal. That used to be CS0051, so internal is the only form that compiles and nothing that compiled changes.
+
+// The shapes the pre-141 generator emitted a method for: its predicate matched a ClassDeclarationSyntax `Action`
+// inside a ClassDeclarationSyntax `*ActionSet` whose parent was a ClassDeclarationSyntax. A record is a
+// RecordDeclarationSyntax and a struct a StructDeclarationSyntax, so neither the Action nor the state may be one.
+// The state already declares the method by hand, so the generator emits nothing and the catalog calls the user's.
+// - A shape that was not served before got no generated method, so apps wrote their own (the test app's
+// ApplicationState.FiveSecondTask). Any user method with the name counts: adding a generated overload beside it
+// could make an existing call ambiguous (CS0121), which would break code that compiles today.
+// - A plain class Action in a class state always had a generated method, so only an identical parameter list
+// counts (that was CS0111).
+// The catalog executor calls `state.Method(arg0, ..., argN, externalCancellationToken: ct)` and returns the result
+// as a Task, omitting trailing parameters that have a default. A user method binds only when it is an instance
+// method reachable from the assembly, returns Task, names its last parameter externalCancellationToken, and has a
+// default wherever the generated method does.
+// Only the Action's and ActionSet's own type parameters matter: inside a generic state, `new XActionSet.Action()`
+// binds through the state's type parameters already.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
 
 internal sealed record ActionSetAnalysis
 (
-  INamedTypeSymbol State,
-  INamedTypeSymbol ActionSet,
-  INamedTypeSymbol Action,
+  INamedTypeSymbol StateNamedTypeSymbol,
+  INamedTypeSymbol ActionSetNamedTypeSymbol,
+  INamedTypeSymbol ActionNamedTypeSymbol,
   string MethodName,
   string MethodAccessibility,
-  ActionConstruction Construction,
+  ActionConstruction ActionConstruction,
   string? Failure,
   bool MethodDeclaredByUser,
   bool UserMethodCallable,
@@ -48,83 +64,70 @@ internal static class ActionSetShape
   public const string StateInterfaceMetadataName = "TimeWarp.State.IState";
   public const string ExternalCancellationTokenName = "externalCancellationToken";
 
-  public static bool IsCandidateSyntax(SyntaxNode node) =>
-    node is TypeDeclarationSyntax { Identifier.ValueText: "Action", Parent: ClassDeclarationSyntax actionSet }
-    && node is not InterfaceDeclarationSyntax
-    && actionSet.Identifier.ValueText.EndsWith("ActionSet", StringComparison.Ordinal)
-    && actionSet.Parent is TypeDeclarationSyntax;
+  public static bool IsCandidateSyntax(SyntaxNode syntaxNode) =>
+    syntaxNode is TypeDeclarationSyntax { Identifier.ValueText: "Action", Parent: ClassDeclarationSyntax classDeclarationSyntax }
+    && syntaxNode is not InterfaceDeclarationSyntax
+    && classDeclarationSyntax.Identifier.ValueText.EndsWith("ActionSet", StringComparison.Ordinal)
+    && classDeclarationSyntax.Parent is TypeDeclarationSyntax;
 
-  public static ActionSetAnalysis? Analyze(INamedTypeSymbol action, Compilation compilation, CancellationToken cancellationToken)
+  public static ActionSetAnalysis? Analyze(INamedTypeSymbol namedTypeSymbol, Compilation compilation, CancellationToken cancellationToken)
   {
-    if (action.Name != "Action" || action.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return null;
-    if (action.ContainingType is not { TypeKind: TypeKind.Class } actionSet) return null;
-    if (!actionSet.Name.EndsWith("ActionSet", StringComparison.Ordinal)) return null;
-    if (actionSet.ContainingType is not { } state) return null;
+    if (namedTypeSymbol.Name != "Action" || namedTypeSymbol.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return null;
+    if (namedTypeSymbol.ContainingType is not { TypeKind: TypeKind.Class } actionSetNamedTypeSymbol) return null;
+    if (!actionSetNamedTypeSymbol.Name.EndsWith("ActionSet", StringComparison.Ordinal)) return null;
+    if (actionSetNamedTypeSymbol.ContainingType is not { } stateNamedTypeSymbol) return null;
 
-    INamedTypeSymbol? stateInterface = compilation.GetTypeByMetadataName(StateInterfaceMetadataName);
-    if (stateInterface is null || !state.AllInterfaces.Contains(stateInterface, SymbolEqualityComparer.Default)) return null;
+    INamedTypeSymbol? stateInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(StateInterfaceMetadataName);
+    if (stateInterfaceNamedTypeSymbol is null || !stateNamedTypeSymbol.AllInterfaces.Contains(stateInterfaceNamedTypeSymbol, SymbolEqualityComparer.Default)) return null;
 
-    string methodName = actionSet.Name.Replace(oldValue: "ActionSet", newValue: "");
-    bool servedBefore = WasServedBefore(action, state);
-    ActionConstruction construction = methodName.Length == 0 || IsGeneric(action, actionSet)
+    string methodName = actionSetNamedTypeSymbol.Name.Replace(oldValue: "ActionSet", newValue: "");
+    bool servedBefore = WasServedBefore(namedTypeSymbol, stateNamedTypeSymbol);
+    ActionConstruction actionConstruction = methodName.Length == 0 || IsGeneric(namedTypeSymbol, actionSetNamedTypeSymbol)
       ? new ActionConstruction(null, [], [])
-      : ActionSetConstructorParser.Parse(action, cancellationToken);
+      : ActionSetConstructorParser.Parse(namedTypeSymbol, cancellationToken);
 
-    List<IMethodSymbol> sameSignature = methodName.Length == 0 ? [] : FindSameSignature(state, methodName, construction, compilation);
+    List<IMethodSymbol> sameSignature = methodName.Length == 0 ? [] : FindSameSignature(stateNamedTypeSymbol, methodName, actionConstruction, compilation);
     bool declaredByUser = methodName.Length > 0
-      && (sameSignature.Count > 0 || (!servedBefore && state.GetMembers(methodName).OfType<IMethodSymbol>().Any()));
-    bool userMethodCallable = declaredByUser && sameSignature.Any(method => IsCallableByCatalog(method, construction, compilation));
+      && (sameSignature.Count > 0 || (!servedBefore && stateNamedTypeSymbol.GetMembers(methodName).OfType<IMethodSymbol>().Any()));
+    bool userMethodCallable = declaredByUser && sameSignature.Any(method => IsCallableByCatalog(method, actionConstruction, compilation));
     string accessibility = "public";
-    string? failure = declaredByUser ? null : FindFailure(state, actionSet, action, methodName, construction, ref accessibility);
+    string? failure = declaredByUser ? null : FindFailure(stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, actionConstruction, ref accessibility);
     return new ActionSetAnalysis
     (
-      state, actionSet, action, methodName, accessibility, construction, failure, declaredByUser, userMethodCallable, servedBefore
+      stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, accessibility, actionConstruction, failure, declaredByUser, userMethodCallable, servedBefore
     );
   }
 
-  // The shapes the pre-141 generator emitted a method for: its predicate matched a ClassDeclarationSyntax `Action`
-  // inside a ClassDeclarationSyntax `*ActionSet` whose parent was a ClassDeclarationSyntax. A record is a
-  // RecordDeclarationSyntax and a struct a StructDeclarationSyntax, so neither the Action nor the state may be one.
-  internal static bool WasServedBefore(INamedTypeSymbol action, INamedTypeSymbol state) =>
-    action is { TypeKind: TypeKind.Class, IsRecord: false } && state is { TypeKind: TypeKind.Class, IsRecord: false };
+  internal static bool WasServedBefore(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol stateNamedTypeSymbol) =>
+    namedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false } && stateNamedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false };
 
-  // The state already declares the method by hand, so the generator emits nothing and the catalog calls the user's.
-  // - A shape that was not served before got no generated method, so apps wrote their own (the test app's
-  //   ApplicationState.FiveSecondTask). Any user method with the name counts: adding a generated overload beside it
-  //   could make an existing call ambiguous (CS0121), which would break code that compiles today.
-  // - A plain class Action in a class state always had a generated method, so only an identical parameter list
-  //   counts (that was CS0111).
-  private static List<IMethodSymbol> FindSameSignature(INamedTypeSymbol state, string methodName, ActionConstruction construction, Compilation compilation)
+  private static List<IMethodSymbol> FindSameSignature(INamedTypeSymbol namedTypeSymbol, string methodName, ActionConstruction actionConstruction, Compilation compilation)
   {
-    INamedTypeSymbol? nullable = compilation.GetSpecialType(SpecialType.System_Nullable_T) as INamedTypeSymbol;
-    INamedTypeSymbol? token = compilation.GetTypeByMetadataName("System.Threading.CancellationToken");
-    if (nullable is null || token is null) return [];
+    INamedTypeSymbol? nullableNamedTypeSymbol = compilation.GetSpecialType(SpecialType.System_Nullable_T) as INamedTypeSymbol;
+    INamedTypeSymbol? tokenNamedTypeSymbol = compilation.GetTypeByMetadataName("System.Threading.CancellationToken");
+    if (nullableNamedTypeSymbol is null || tokenNamedTypeSymbol is null) return [];
 
-    List<ITypeSymbol> generated = [.. construction.ParameterTypes, nullable.Construct(token)];
-    return state.GetMembers(methodName)
+    List<ITypeSymbol> generated = [.. actionConstruction.ParameterTypes, nullableNamedTypeSymbol.Construct(tokenNamedTypeSymbol)];
+    return namedTypeSymbol.GetMembers(methodName)
       .OfType<IMethodSymbol>()
       .Where(method => method.Parameters.Length == generated.Count
         && method.Parameters.Select(parameter => parameter.Type).SequenceEqual(generated, SymbolEqualityComparer.Default))
       .ToList();
   }
 
-  // The catalog executor calls `state.Method(arg0, ..., argN, externalCancellationToken: ct)` and returns the result
-  // as a Task, omitting trailing parameters that have a default. A user method binds only when it is an instance
-  // method reachable from the assembly, returns Task, names its last parameter externalCancellationToken, and has a
-  // default wherever the generated method does.
-  private static bool IsCallableByCatalog(IMethodSymbol method, ActionConstruction construction, Compilation compilation)
+  private static bool IsCallableByCatalog(IMethodSymbol methodSymbol, ActionConstruction actionConstruction, Compilation compilation)
   {
-    if (method.IsStatic || !IsAccessibleFromState(method.DeclaredAccessibility))
+    if (methodSymbol.IsStatic || !IsAccessibleFromState(methodSymbol.DeclaredAccessibility))
       return false;
 
-    INamedTypeSymbol? task = compilation.GetTypeByMetadataName("System.Threading.Tasks.Task");
-    if (task is null || !SymbolEqualityComparer.Default.Equals(method.ReturnType, task)) return false;
+    INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName("System.Threading.Tasks.Task");
+    if (namedTypeSymbol is null || !SymbolEqualityComparer.Default.Equals(methodSymbol.ReturnType, namedTypeSymbol)) return false;
 
-    if (method.Parameters[method.Parameters.Length - 1].Name != ExternalCancellationTokenName) return false;
+    if (methodSymbol.Parameters[methodSymbol.Parameters.Length - 1].Name != ExternalCancellationTokenName) return false;
 
-    for (int index = 0; index < construction.Parameters.Count; index++)
+    for (int index = 0; index < actionConstruction.Parameters.Count; index++)
     {
-      if (construction.Parameters[index].DefaultValue is not null && !method.Parameters[index].HasExplicitDefaultValue)
+      if (actionConstruction.Parameters[index].DefaultValue is not null && !methodSymbol.Parameters[index].HasExplicitDefaultValue)
         return false;
     }
 
@@ -133,51 +136,51 @@ internal static class ActionSetShape
 
   private static string? FindFailure
   (
-    INamedTypeSymbol state,
-    INamedTypeSymbol actionSet,
-    INamedTypeSymbol action,
+    INamedTypeSymbol namedTypeSymbol,
+    INamedTypeSymbol actionSetNamedTypeSymbol,
+    INamedTypeSymbol actionNamedTypeSymbol,
     string methodName,
-    ActionConstruction construction,
+    ActionConstruction actionConstruction,
     ref string accessibility
   )
   {
     if (methodName.Length == 0)
-      return $"the action set '{actionSet.Name}' has no name before 'ActionSet' to name the method";
+      return $"the action set '{actionSetNamedTypeSymbol.Name}' has no name before 'ActionSet' to name the method";
 
-    if (IsGeneric(action, actionSet))
+    if (IsGeneric(actionNamedTypeSymbol, actionSetNamedTypeSymbol))
       return "the Action or its ActionSet is generic, so the method cannot name the Action";
 
-    for (INamedTypeSymbol? current = state; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (!IsPartial(current))
-        return $"'{current.ToDisplayString()}' is not partial; add the partial modifier so the generated method can join it";
+      if (!IsPartial(currentNamedTypeSymbol))
+        return $"'{currentNamedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated method can join it";
     }
 
-    if (action.IsAbstract)
+    if (actionNamedTypeSymbol.IsAbstract)
       return "the Action is abstract and cannot be constructed";
 
-    if (!IsAccessibleFromState(action.DeclaredAccessibility))
+    if (!IsAccessibleFromState(actionNamedTypeSymbol.DeclaredAccessibility))
       return "the Action is private or protected inside its ActionSet, so the state cannot construct it";
 
-    if (construction.Constructor is { } constructor && !IsAccessibleFromState(constructor.DeclaredAccessibility))
+    if (actionConstruction.ConstructorMethodSymbol is { } methodSymbol && !IsAccessibleFromState(methodSymbol.DeclaredAccessibility))
       return "the Action constructor is private or protected, so the state cannot call it";
 
     HashSet<string> names = new(StringComparer.Ordinal);
-    foreach (ActionParameterModel parameter in construction.Parameters)
+    foreach (ActionParameterModel actionParameterModel in actionConstruction.Parameters)
     {
-      if (parameter.CatalogName == ExternalCancellationTokenName)
-        return $"parameter '{parameter.CatalogName}' collides with the generated '{ExternalCancellationTokenName}' parameter";
-      if (!names.Add(parameter.CatalogName))
-        return $"two parameters would both be named '{parameter.CatalogName}' (a required member and a constructor parameter)";
+      if (actionParameterModel.CatalogName == ExternalCancellationTokenName)
+        return $"parameter '{actionParameterModel.CatalogName}' collides with the generated '{ExternalCancellationTokenName}' parameter";
+      if (!names.Add(actionParameterModel.CatalogName))
+        return $"two parameters would both be named '{actionParameterModel.CatalogName}' (a required member and a constructor parameter)";
     }
 
-    ISymbol? clash = state.GetMembers(methodName).FirstOrDefault(member => member.Kind != SymbolKind.Method);
-    if (clash is not null)
-      return $"'{state.ToDisplayString()}' already has a {clash.Kind.ToString().ToLowerInvariant()} named '{methodName}'";
+    ISymbol? symbol = namedTypeSymbol.GetMembers(methodName).FirstOrDefault(member => member.Kind != SymbolKind.Method);
+    if (symbol is not null)
+      return $"'{namedTypeSymbol.ToDisplayString()}' already has a {symbol.Kind.ToString().ToLowerInvariant()} named '{methodName}'";
 
-    int stateRank = EffectiveRank(state);
-    int parameterRank = construction.Constructor?.Parameters.Select(parameter => EffectiveRank(parameter.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
-    parameterRank = Math.Min(parameterRank, RequiredMemberRank(action));
+    int stateRank = EffectiveRank(namedTypeSymbol);
+    int parameterRank = actionConstruction.ConstructorMethodSymbol?.Parameters.Select(parameter => EffectiveRank(parameter.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
+    parameterRank = Math.Min(parameterRank, RequiredMemberRank(actionNamedTypeSymbol));
     if (parameterRank < InternalRank)
       return "a parameter type is private or protected, so a method on the state cannot expose it";
     if (stateRank == PublicRank && parameterRank == InternalRank)
@@ -189,39 +192,37 @@ internal static class ActionSetShape
   private const int PublicRank = 2;
   private const int InternalRank = 1;
 
-  private static int RequiredMemberRank(INamedTypeSymbol action)
+  private static int RequiredMemberRank(INamedTypeSymbol namedTypeSymbol)
   {
     int rank = PublicRank;
-    for (INamedTypeSymbol? current = action; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (ISymbol member in current.GetMembers())
+      foreach (ISymbol symbol in currentNamedTypeSymbol.GetMembers())
       {
-        ITypeSymbol? type = member switch
+        ITypeSymbol? typeSymbol = symbol switch
         {
-          IPropertySymbol { IsRequired: true } property => property.Type,
-          IFieldSymbol { IsRequired: true } field => field.Type,
+          IPropertySymbol { IsRequired: true } propertySymbol => propertySymbol.Type,
+          IFieldSymbol { IsRequired: true } fieldSymbol => fieldSymbol.Type,
           _ => null
         };
-        if (type is not null) rank = Math.Min(rank, EffectiveRank(type));
+        if (typeSymbol is not null) rank = Math.Min(rank, EffectiveRank(typeSymbol));
       }
     }
 
     return rank;
   }
 
-  // Only the Action's and ActionSet's own type parameters matter: inside a generic state, `new XActionSet.Action()`
-  // binds through the state's type parameters already.
-  private static bool IsGeneric(INamedTypeSymbol action, INamedTypeSymbol actionSet) =>
-    action.TypeParameters.Length > 0 || actionSet.TypeParameters.Length > 0;
+  private static bool IsGeneric(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionSetNamedTypeSymbol) =>
+    namedTypeSymbol.TypeParameters.Length > 0 || actionSetNamedTypeSymbol.TypeParameters.Length > 0;
 
   private static bool IsAccessibleFromState(Accessibility accessibility) =>
     accessibility is not (Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal);
 
-  internal static bool IsPartial(INamedTypeSymbol type) =>
-    type.DeclaringSyntaxReferences.Length > 0
-    && type.DeclaringSyntaxReferences.All(reference =>
-      reference.GetSyntax() is TypeDeclarationSyntax declaration
-      && declaration.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+  internal static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
+    && namedTypeSymbol.DeclaringSyntaxReferences.All(reference =>
+      reference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
+      && typeDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
 
   private static int Rank(Accessibility accessibility) => accessibility switch
   {
@@ -230,20 +231,20 @@ internal static class ActionSetShape
     _ => 0
   };
 
-  internal static int EffectiveRank(ITypeSymbol type)
+  internal static int EffectiveRank(ITypeSymbol typeSymbol)
   {
-    switch (type)
+    switch (typeSymbol)
     {
-      case IArrayTypeSymbol array:
-        return EffectiveRank(array.ElementType);
-      case IPointerTypeSymbol pointer:
-        return EffectiveRank(pointer.PointedAtType);
-      case INamedTypeSymbol named:
+      case IArrayTypeSymbol arrayTypeSymbol:
+        return EffectiveRank(arrayTypeSymbol.ElementType);
+      case IPointerTypeSymbol pointerTypeSymbol:
+        return EffectiveRank(pointerTypeSymbol.PointedAtType);
+      case INamedTypeSymbol namedTypeSymbol:
         int rank = PublicRank;
-        for (INamedTypeSymbol? current = named; current is not null; current = current.ContainingType)
-          rank = Math.Min(rank, Rank(current.DeclaredAccessibility));
-        foreach (ITypeSymbol argument in named.TypeArguments)
-          rank = Math.Min(rank, EffectiveRank(argument));
+        for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
+          rank = Math.Min(rank, Rank(currentNamedTypeSymbol.DeclaredAccessibility));
+        foreach (ITypeSymbol argumentTypeSymbol in namedTypeSymbol.TypeArguments)
+          rank = Math.Min(rank, EffectiveRank(argumentTypeSymbol));
         return rank;
       default:
         return PublicRank;

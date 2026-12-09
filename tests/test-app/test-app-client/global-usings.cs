@@ -5,6 +5,9 @@
 #region Design
 // PersistentStateAttribute is aliased to TimeWarp's attribute because .NET 10 added a same-named ASP.NET Core
 // attribute that collides under the Components using.
+
+// .NET 10 added Microsoft.AspNetCore.Components.PersistentStateAttribute, which collides with
+// TimeWarp's under the global Components using. Alias [PersistentState] to TimeWarp's attribute.
 #endregion
 
 global using TimeWarp.Features.Cloning;
@@ -14,8 +17,6 @@ global using Blazored.LocalStorage;
 global using Blazored.SessionStorage;
 global using TimeWarp.State;
 global using TimeWarp.Features.Persistence;
-// .NET 10 added Microsoft.AspNetCore.Components.PersistentStateAttribute, which collides with
-// TimeWarp's under the global Components using. Alias [PersistentState] to TimeWarp's attribute.
 global using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 global using TimeWarp.Features.Routing;
 global using Shouldly;

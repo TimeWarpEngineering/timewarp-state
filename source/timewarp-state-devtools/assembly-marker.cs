@@ -13,7 +13,4 @@
 
 namespace TimeWarp.State.DevTools;
 
-/// <summary>
-/// Marker type for the TimeWarp.State.DevTools assembly.
-/// </summary>
 public sealed class AssemblyMarker;

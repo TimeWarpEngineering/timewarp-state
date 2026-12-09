@@ -11,28 +11,22 @@ namespace TimeWarp.State.DevTools.Features.Inspector;
 
 partial class InspectorState
 {
-  /// <summary>Sets <see cref="InspectorState.DetailTab"/>.</summary>
   public static class SetDetailTabActionSet
   {
-    /// <summary>The set-detail-tab action.</summary>
     public sealed class Action : IAction
     {
-      /// <summary>Creates the action.</summary>
       public Action(string tab)
       {
         Tab = tab ?? "";
       }
 
-      /// <summary><c>action</c>, <c>state</c>, or <c>diff</c>.</summary>
       public string Tab { get; }
     }
 
-    /// <summary>Writes the tab onto <see cref="InspectorState"/>.</summary>
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
     {
       private InspectorState InspectorState => Store.GetState<InspectorState>();
 
-      /// <inheritdoc />
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         if

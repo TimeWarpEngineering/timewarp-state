@@ -9,6 +9,8 @@
 // with the Handler the generator emits added as a ".g.cs" file carrying [GeneratedCode], which is what the analyzers
 // see on a real build. The "still reports" tests prove the short shape does not hide a real fault from a rule.
 // {|#0:...|} marks the expected location.
+
+// The Handler the State generator emits for DecrementActionSet (see reducer-handler-emitter.cs).
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -299,7 +301,6 @@ internal static class ReducerShapeRunner
 
     """;
 
-  // The Handler the State generator emits for DecrementActionSet (see reducer-handler-emitter.cs).
   private const string GeneratedHandler =
     """
     using TimeWarp.State;
@@ -339,16 +340,16 @@ internal static class ReducerShapeRunner
   public static async Task RunAsync<TAnalyzer>(string testCode, params DiagnosticResult[] expected)
     where TAnalyzer : DiagnosticAnalyzer, new()
   {
-    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTest = AnalyzerTestFactory.Create<TAnalyzer>(testCode);
-    analyzerTest.ExpectedDiagnostics.AddRange(expected);
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = AnalyzerTestFactory.Create<TAnalyzer>(testCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task RunWithGeneratedHandlerAsync<TAnalyzer>(string testCode)
     where TAnalyzer : DiagnosticAnalyzer, new()
   {
-    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTest =
+    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest =
       AnalyzerTestFactory.Create<TAnalyzer>(("State.cs", testCode), ("Handler.g.cs", GeneratedHandler));
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

@@ -5,6 +5,8 @@
 #region Design
 // public sealed because the Mediator source generator registers actions across assemblies. Partial Policies class,
 // one file per policy.
+
+// TODO: Action and Handler should be in the same file which should be named `<State>.<MethodName>.cs` and located in a `Actions` folder.
 #endregion
 
 namespace TimeWarp.State.Policies;
@@ -12,12 +14,11 @@ namespace TimeWarp.State.Policies;
 public static partial class Policies
 {
   
-  // TODO: Action and Handler should be in the same file which should be named `<State>.<MethodName>.cs` and located in a `Actions` folder. 
   
   public static PolicyDefinition CreateActionPolicy(params Assembly[] assemblies)
   {
-    BeNestedInStateCustomRule beNestedInState = new();
-    BeNestedInActionSetCustomRule beNestedInActionSet = new();
+    BeNestedInStateCustomRule beNestedInStateCustomRule = new();
+    BeNestedInActionSetCustomRule beNestedInActionSetCustomRule = new();
     
     return Policy.Define("TimeWarp Action Policy", "See https://timewarpengineering.github.io/timewarp-architecture/")
       .For(Types.InAssemblies(assemblies))
@@ -41,7 +42,7 @@ public static partial class Policies
           .And()
           .AreNotInterfaces()
           .Should()
-          .MeetCustomRule(beNestedInActionSet),
+          .MeetCustomRule(beNestedInActionSetCustomRule),
         "Action Nesting", 
         "Actions must be nested in a class with suffix of 'ActionSet'."
       )
@@ -53,7 +54,7 @@ public static partial class Policies
           .And()
           .AreNotInterfaces()
           .Should()
-          .MeetCustomRule(beNestedInState),
+          .MeetCustomRule(beNestedInStateCustomRule),
         "Action Nesting", 
         "Actions must be nested in the State they act upon."
       )

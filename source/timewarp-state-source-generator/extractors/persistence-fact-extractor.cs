@@ -22,18 +22,20 @@
 // | the type derives from State<T> (Sender, CancellationToken)     | generator: TWSG003 when State<T> is referenced  |
 // | the attribute is TimeWarp's [PersistentState]                  | none: name match by design (non-breaking)       |
 // | AttributeUsage(Class) keeps it off structs and records structs | the compiler (CS0592)                           |
+
+// The PersistentStateMethod member name (SessionStorage, LocalStorage) from the bound attribute's first argument.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
 
 internal static class PersistenceFactExtractor
 {
-  public static bool IsCandidateSyntax(SyntaxNode node)
+  public static bool IsCandidateSyntax(SyntaxNode syntaxNode)
   {
-    if (node is not ClassDeclarationSyntax { AttributeLists.Count: > 0 } classDeclaration)
+    if (syntaxNode is not ClassDeclarationSyntax { AttributeLists.Count: > 0 } classDeclarationSyntax)
       return false;
 
-    return classDeclaration.AttributeLists
+    return classDeclarationSyntax.AttributeLists
       .SelectMany(attributeList => attributeList.Attributes)
       .Any(attribute => IsPersistentStateName(attribute.Name.ToString()));
   }
@@ -45,77 +47,76 @@ internal static class PersistenceFactExtractor
     || name.EndsWith("::PersistentState", StringComparison.Ordinal)
     || name.EndsWith("::PersistentStateAttribute", StringComparison.Ordinal);
 
-  public static PersistenceFact? Extract(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  public static PersistenceFact? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    ClassDeclarationSyntax classDeclaration = (ClassDeclarationSyntax)context.Node;
-    if (context.SemanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol state)
+    ClassDeclarationSyntax classDeclarationSyntax = (ClassDeclarationSyntax)generatorSyntaxContext.Node;
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
       return null;
 
-    string stateKey = StateSymbolFacts.FullMetadataName(state);
-    string? method = GetMethod(state);
-    string className = classDeclaration.Identifier.Text;
-    LocationInfo? location = LocationInfo.From(classDeclaration.Identifier.GetLocation());
+    string stateKey = StateSymbolFacts.FullMetadataName(namedTypeSymbol);
+    string? method = GetMethod(namedTypeSymbol);
+    string className = classDeclarationSyntax.Identifier.Text;
+    LocationInfo? locationInfo = LocationInfo.From(classDeclarationSyntax.Identifier.GetLocation());
 
-    if (state.ContainingType is not null)
+    if (namedTypeSymbol.ContainingType is not null)
     {
       return new PersistenceFact
       (
-        Model: null,
-        new GeneratorDiagnosticInfo(StateGeneratorDiagnostics.NestedPersistentStateId, location, new EquatableArray<string>([className])),
+        PersistenceModel: null,
+        new GeneratorDiagnosticInfo(StateGeneratorDiagnostics.NestedPersistentStateId, locationInfo, new EquatableArray<string>([className])),
         stateKey,
         method
       );
     }
 
     string? failure = null;
-    if (!classDeclaration.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)))
-      failure = $"'{state.ToDisplayString()}' is not partial; add the partial modifier so the generated Load can join it";
+    if (!classDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)))
+      failure = $"'{namedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated Load can join it";
 
-    INamedTypeSymbol? stateBase = StateSymbolFacts.GetTimeWarpStateType(context.SemanticModel.Compilation);
-    if (failure is null && stateBase is not null && !StateSymbolFacts.DerivesFromTimeWarpState(state, stateBase))
-      failure = $"'{state.ToDisplayString()}' does not derive from State<T>, which provides Sender and CancellationToken";
+    INamedTypeSymbol? stateBaseNamedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(generatorSyntaxContext.SemanticModel.Compilation);
+    if (failure is null && stateBaseNamedTypeSymbol is not null && !StateSymbolFacts.DerivesFromTimeWarpState(namedTypeSymbol, stateBaseNamedTypeSymbol))
+      failure = $"'{namedTypeSymbol.ToDisplayString()}' does not derive from State<T>, which provides Sender and CancellationToken";
 
     if (failure is not null)
     {
       return new PersistenceFact
       (
-        Model: null,
+        PersistenceModel: null,
         new GeneratorDiagnosticInfo
         (
           StateGeneratorDiagnostics.CannotGenerateMemberId,
-          location,
-          new EquatableArray<string>([$"{state.Name}.Load", state.ToDisplayString(), failure])
+          locationInfo,
+          new EquatableArray<string>([$"{namedTypeSymbol.Name}.Load", namedTypeSymbol.ToDisplayString(), failure])
         ),
         stateKey,
         method
       );
     }
 
-    string? namespaceName = state.ContainingNamespace is { IsGlobalNamespace: false } containing
-      ? containing.ToDisplayString()
+    string? namespaceName = namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
+      ? namespaceSymbol.ToDisplayString()
       : null;
-    string typeParameters = state.TypeParameters.Length == 0
+    string typeParameters = namedTypeSymbol.TypeParameters.Length == 0
       ? string.Empty
-      : $"<{string.Join(", ", state.TypeParameters.Select(parameter => parameter.Name))}>";
-    string hintName = $"{namespaceName ?? "Global"}.{state.MetadataName}_Persistence.g.cs";
+      : $"<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(parameter => parameter.Name))}>";
+    string hintName = $"{namespaceName ?? "Global"}.{namedTypeSymbol.MetadataName}_Persistence.g.cs";
 
-    return new PersistenceFact(new PersistenceModel(namespaceName, className + typeParameters, hintName), Diagnostic: null, stateKey, method);
+    return new PersistenceFact(new PersistenceModel(namespaceName, className + typeParameters, hintName), GeneratorDiagnosticInfo: null, stateKey, method);
   }
 
-  // The PersistentStateMethod member name (SessionStorage, LocalStorage) from the bound attribute's first argument.
-  private static string? GetMethod(INamedTypeSymbol state)
+  private static string? GetMethod(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in state.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass is not { Name: "PersistentStateAttribute" }) continue;
-      if (attribute.ConstructorArguments.Length == 0) continue;
+      if (attributeData.AttributeClass is not { Name: "PersistentStateAttribute" }) continue;
+      if (attributeData.ConstructorArguments.Length == 0) continue;
 
-      TypedConstant argument = attribute.ConstructorArguments[0];
-      if (argument.Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType || argument.Value is null) return null;
+      TypedConstant typedConstant = attributeData.ConstructorArguments[0];
+      if (typedConstant.Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } enumTypeNamedTypeSymbol || typedConstant.Value is null) return null;
 
-      return enumType.GetMembers()
+      return enumTypeNamedTypeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
-        .FirstOrDefault(field => field.HasConstantValue && Equals(field.ConstantValue, argument.Value))
+        .FirstOrDefault(field => field.HasConstantValue && Equals(field.ConstantValue, typedConstant.Value))
         ?.Name;
     }
 

@@ -11,24 +11,16 @@
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Carries an assembly's TimeWarp.State manifest: its states and their actions, as JSON. Applied by the source generator.
-/// </summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
 public sealed class StateManifestAttribute : Attribute
 {
-  /// <summary>Creates the attribute. Called by generated code.</summary>
-  /// <param name="version">Manifest format version.</param>
-  /// <param name="json">The manifest document.</param>
   public StateManifestAttribute(int version, string json)
   {
     Version = version;
     Json = json;
   }
 
-  /// <summary>Manifest format version. See <see cref="StateManifest.CurrentVersion"/>.</summary>
   public int Version { get; }
 
-  /// <summary>The manifest document. Parse it with <see cref="StateManifest.Parse"/>.</summary>
   public string Json { get; }
 }

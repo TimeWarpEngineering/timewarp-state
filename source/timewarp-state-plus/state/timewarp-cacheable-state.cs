@@ -10,6 +10,13 @@
 // states; it does not stop A : TimeWarpCacheableState<B> where B is another cacheable state, so the argument should
 // be the derived state itself by convention. StateInheritanceAnalyzer checks only classes that derive directly from
 // State<T>, so it allows this abstract intermediate and does not check classes that derive from it.
+
+// Checks if the cache is valid based on the current cache key and timestamp
+// The cache key to validate against
+// True if the cache is valid, otherwise false
+// overload IsCacheValid to take in an IAction and serialize it to use as the cache key
+// use System.Text.Json to serialize the action to a string
+// public bool IsCacheValid(IAction action) => IsCacheValid(JsonSerializer.Serialize(action));
 #endregion
 
 namespace TimeWarp.State.Plus.State;
@@ -21,11 +28,6 @@ where TState : TimeWarpCacheableState<TState>
   public DateTime? TimeStamp { get; private set; }
   public TimeSpan CacheDuration { get; protected set; }
   
-  /// <summary>
-  /// Checks if the cache is valid based on the current cache key and timestamp
-  /// </summary>
-  /// <param name="currentCacheKey">The cache key to validate against</param>
-  /// <returns>True if the cache is valid, otherwise false</returns>
   protected bool IsCacheValid(string currentCacheKey)
   {
     return CacheKey == currentCacheKey &&
@@ -33,9 +35,6 @@ where TState : TimeWarpCacheableState<TState>
       (DateTime.UtcNow - TimeStamp.Value) < CacheDuration;
   }
 
-  // overload IsCacheValid to take in an IAction and serialize it to use as the cache key
-  // use System.Text.Json to serialize the action to a string
-  // public bool IsCacheValid(IAction action) => IsCacheValid(JsonSerializer.Serialize(action));
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The cache key serializes the action instance. The action type is a nested type on a state the clone generator roots.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The cache key serializes the action instance. The action type is a nested type on a state the clone generator roots.")]

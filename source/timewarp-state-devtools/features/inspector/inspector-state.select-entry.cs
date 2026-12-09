@@ -12,34 +12,28 @@ namespace TimeWarp.State.DevTools.Features.Inspector;
 
 partial class InspectorState
 {
-  /// <summary>Sets <see cref="InspectorState.SelectedSequence"/> and pins the row's store.</summary>
   public static class SelectEntryActionSet
   {
-    /// <summary>The select-entry action.</summary>
     public sealed class Action : IAction
     {
-      /// <summary>Creates the action.</summary>
       public Action(long sequence)
       {
         Sequence = sequence;
       }
 
-      /// <summary>Row sequence, or 0 to clear.</summary>
       public long Sequence { get; }
     }
 
-    /// <summary>Writes the selection and the row's store onto <see cref="InspectorState"/>.</summary>
     public sealed class Handler(IStore store, InspectorLog inspectorLog) : StateActionHandler<Action>(store)
     {
       private InspectorState InspectorState => Store.GetState<InspectorState>();
 
-      /// <inheritdoc />
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         InspectorState.SelectedSequence = action.Sequence;
-        if (inspectorLog.TryGetEntry(action.Sequence, out ActionLogEntry? entry) && entry is not null)
+        if (inspectorLog.TryGetEntry(action.Sequence, out ActionLogEntry? actionLogEntry) && actionLogEntry is not null)
         {
-          InspectorState.SelectedStoreId = entry.StoreId;
+          InspectorState.SelectedStoreId = actionLogEntry.StoreId;
         }
 
         return default;

@@ -24,8 +24,8 @@ public class ArrayObject : IEquatable<ArrayObject>
 
   public override bool Equals(object aObject)
   {
-    var basicObject = (ArrayObject)aObject;
-    return Equals(basicObject);
+    var arrayObject = (ArrayObject)aObject;
+    return Equals(arrayObject);
   }
 
   public bool Equals(ArrayObject other)

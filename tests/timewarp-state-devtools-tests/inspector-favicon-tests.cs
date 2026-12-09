@@ -18,10 +18,10 @@ public class InspectorFavicon_Should
     File.Exists(Path.Combine(repo, "source", "timewarp-state-devtools", "wwwroot", "logo.png")).ShouldBeFalse();
     File.Exists(Path.Combine(repo, "assets", "logo.png")).ShouldBeTrue();
 
-    await using WebApplicationFactory<Program> factory = new();
-    HttpClient client = factory.CreateClient();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    HttpClient httpClient = webApplicationFactory.CreateClient();
 
-    string body = await client.GetStringAsync("/");
+    string body = await httpClient.GetStringAsync("/");
     int headStart = body.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
     int headEnd = body.IndexOf("</head>", headStart, StringComparison.OrdinalIgnoreCase);
     headStart.ShouldBeGreaterThanOrEqualTo(0);
@@ -33,10 +33,10 @@ public class InspectorFavicon_Should
     head.ShouldNotContain("image/svg+xml");
     head.ShouldNotContain("apple-touch-icon");
 
-    using HttpResponseMessage icon = await client.GetAsync("/logo.png");
-    icon.StatusCode.ShouldBe(HttpStatusCode.OK);
-    icon.Content.Headers.ContentType?.MediaType.ShouldBe("image/png");
-    byte[] served = await icon.Content.ReadAsByteArrayAsync();
+    using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/logo.png");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("image/png");
+    byte[] served = await httpResponseMessage.Content.ReadAsByteArrayAsync();
     served.ShouldBe(File.ReadAllBytes(Path.Combine(repo, "assets", "logo.png")));
   }
 }

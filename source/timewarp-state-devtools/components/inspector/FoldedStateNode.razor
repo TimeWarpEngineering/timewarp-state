@@ -10,7 +10,7 @@
   StateTree.Document document = StateTree.Parse(State.Json, State.Truncated, State.StateTypeName);
 }
 
-@if (!document.Parsed || document.Root is null)
+@if (!document.Parsed || document.RootNode is null)
 {
   <h3>@State.StateTypeName</h3>
   @if (document.Truncated)
@@ -25,5 +25,5 @@
 }
 else
 {
-  <StateTreeView Node="document.Root" InspectorState="InspectorState" OnToggle="OnToggle" />
+  <StateTreeView Node="document.RootNode" InspectorState="InspectorState" OnToggle="OnToggle" />
 }

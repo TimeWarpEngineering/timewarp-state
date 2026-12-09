@@ -15,12 +15,12 @@ public partial class Should_
 {
   public async Task Throw_InvalidCloneException_When_Clone_Copies_Guid()
   {
-    EqualGuidState originalState = new(Guid.NewGuid());
-    Harness<EqualGuidState.ThrowAction> harness = CreateHarness<EqualGuidState.ThrowAction>(originalState);
+    EqualGuidState equalGuidState = new(Guid.NewGuid());
+    Harness<EqualGuidState.ThrowAction> harness = CreateHarness<EqualGuidState.ThrowAction>(equalGuidState);
 
-    InvalidCloneException exception = await Should.ThrowAsync<InvalidCloneException>
+    InvalidCloneException invalidCloneException = await Should.ThrowAsync<InvalidCloneException>
     (
-      async () => await harness.Behavior.Handle
+      async () => await harness.BehaviorStateTransactionBehavior.Handle
       (
         new EqualGuidState.ThrowAction(),
         (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -28,22 +28,22 @@ public partial class Should_
       )
     );
 
-    exception.EnclosingStateType.ShouldBe(typeof(EqualGuidState));
-    exception.CloneCause.ShouldBe(InvalidCloneException.Cause.EqualGuid);
-    exception.Message.ShouldContain("equal Guid");
-    exception.Message.ShouldContain("[CloneShared]");
-    harness.Store.CurrentState.ShouldBeSameAs(originalState);
-    harness.Publisher.Publications.ShouldBeEmpty();
+    invalidCloneException.EnclosingStateType.ShouldBe(typeof(EqualGuidState));
+    invalidCloneException.CloneCause.ShouldBe(InvalidCloneException.Cause.EqualGuid);
+    invalidCloneException.Message.ShouldContain("equal Guid");
+    invalidCloneException.Message.ShouldContain("[CloneShared]");
+    harness.StoreRecordingStore.CurrentState.ShouldBeSameAs(equalGuidState);
+    harness.PublisherRecordingPublisher.Publications.ShouldBeEmpty();
   }
 
   public async Task Throw_InvalidCloneException_When_Clone_Guid_Is_Empty()
   {
-    EmptyGuidState originalState = new(Guid.NewGuid());
-    Harness<EmptyGuidState.ThrowAction> harness = CreateHarness<EmptyGuidState.ThrowAction>(originalState);
+    EmptyGuidState emptyGuidState = new(Guid.NewGuid());
+    Harness<EmptyGuidState.ThrowAction> harness = CreateHarness<EmptyGuidState.ThrowAction>(emptyGuidState);
 
-    InvalidCloneException exception = await Should.ThrowAsync<InvalidCloneException>
+    InvalidCloneException invalidCloneException = await Should.ThrowAsync<InvalidCloneException>
     (
-      async () => await harness.Behavior.Handle
+      async () => await harness.BehaviorStateTransactionBehavior.Handle
       (
         new EmptyGuidState.ThrowAction(),
         (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -51,25 +51,25 @@ public partial class Should_
       )
     );
 
-    exception.EnclosingStateType.ShouldBe(typeof(EmptyGuidState));
-    exception.CloneCause.ShouldBe(InvalidCloneException.Cause.EmptyGuid);
-    exception.Message.ShouldContain("empty Guid");
-    exception.Message.ShouldContain("construct the clone so the initializer runs");
-    exception.Message.ShouldContain("[CloneShared]");
-    harness.Store.CurrentState.ShouldBeSameAs(originalState);
-    harness.Publisher.Publications.ShouldBeEmpty();
+    invalidCloneException.EnclosingStateType.ShouldBe(typeof(EmptyGuidState));
+    invalidCloneException.CloneCause.ShouldBe(InvalidCloneException.Cause.EmptyGuid);
+    invalidCloneException.Message.ShouldContain("empty Guid");
+    invalidCloneException.Message.ShouldContain("construct the clone so the initializer runs");
+    invalidCloneException.Message.ShouldContain("[CloneShared]");
+    harness.StoreRecordingStore.CurrentState.ShouldBeSameAs(emptyGuidState);
+    harness.PublisherRecordingPublisher.Publications.ShouldBeEmpty();
   }
 
   public async Task Throw_When_State_Has_No_Clone()
   {
-    ThrowingConstructorState originalState = new(seed: 1);
-    originalState.Guid.ShouldNotBe(Guid.Empty);
+    ThrowingConstructorState throwingConstructorState = new(seed: 1);
+    throwingConstructorState.Guid.ShouldNotBe(Guid.Empty);
     Harness<ThrowingConstructorState.ThrowAction> harness =
-      CreateHarness<ThrowingConstructorState.ThrowAction>(originalState);
+      CreateHarness<ThrowingConstructorState.ThrowAction>(throwingConstructorState);
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
-      async () => await harness.Behavior.Handle
+      async () => await harness.BehaviorStateTransactionBehavior.Handle
       (
         new ThrowingConstructorState.ThrowAction(),
         (_, _) => new ValueTask<Unit>(Unit.Value),
@@ -77,9 +77,9 @@ public partial class Should_
       )
     );
 
-    exception.Message.ShouldContain(nameof(ThrowingConstructorState));
-    exception.Message.ShouldContain("ICloneable");
-    harness.Store.CurrentState.ShouldBeSameAs(originalState);
-    harness.Publisher.Publications.ShouldBeEmpty();
+    invalidOperationException.Message.ShouldContain(nameof(ThrowingConstructorState));
+    invalidOperationException.Message.ShouldContain("ICloneable");
+    harness.StoreRecordingStore.CurrentState.ShouldBeSameAs(throwingConstructorState);
+    harness.PublisherRecordingPublisher.Publications.ShouldBeEmpty();
   }
 }

@@ -9,8 +9,5 @@
 
 namespace Sample04Wasm;
 
-/// <summary>
-/// JSON contract for the WebAssembly counter state.
-/// </summary>
 [JsonSerializable(typeof(WasmCounterState))]
 public sealed partial class Sample04WasmJsonContext : JsonSerializerContext;

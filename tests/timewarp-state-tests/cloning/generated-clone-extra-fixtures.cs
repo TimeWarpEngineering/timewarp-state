@@ -15,7 +15,7 @@ public partial class Should_
   [NotTest]
   public sealed class NullShapes
   {
-    public Item? Single { get; set; }
+    public Item? SingleItem { get; set; }
     public Box? NullBox { get; set; }
     public List<Item>? NullList { get; set; }
     public ImmutableArray<Item> EmptyArray { get; set; } = ImmutableArray<Item>.Empty;
@@ -28,12 +28,12 @@ public partial class Should_
   [NotTest]
   public sealed class ImmutableAndFrozenShapes
   {
-    public ImmutableQueue<Item> Queue { get; set; } = ImmutableQueue<Item>.Empty;
+    public ImmutableQueue<Item> QueueImmutableQueue { get; set; } = ImmutableQueue<Item>.Empty;
     public ImmutableHashSet<Item> Set { get; set; } = ImmutableHashSet<Item>.Empty;
     public ImmutableHashSet<int> Numbers { get; set; } = ImmutableHashSet<int>.Empty;
-    public FrozenSet<Item> Frozen { get; set; } = FrozenSet<Item>.Empty;
-    public FrozenSet<int> FrozenNumbers { get; set; } = FrozenSet<int>.Empty;
-    public FrozenDictionary<string, Item> FrozenMap { get; set; } = FrozenDictionary<string, Item>.Empty;
+    public FrozenSet<Item> FrozenFrozenSet { get; set; } = FrozenSet<Item>.Empty;
+    public FrozenSet<int> FrozenNumbersFrozenSet { get; set; } = FrozenSet<int>.Empty;
+    public FrozenDictionary<string, Item> FrozenMapFrozenDictionary { get; set; } = FrozenDictionary<string, Item>.Empty;
   }
 
   [GenerateClone]
@@ -53,22 +53,22 @@ public partial class Should_
   [NotTest]
   public sealed class SubclassHolder
   {
-    public TaggedList Tagged { get; set; } = new();
+    public TaggedList TaggedTaggedList { get; set; } = new();
   }
 
   [NotTest]
-  public record PersonRecord(string Name, Item Tag)
+  public record PersonRecord(string Name, Item item)
   {
     public int Age { get; init; }
   }
 
-  public readonly record struct Point(int X, Item Tag);
+  public readonly record struct Point(int X, Item item);
 
   [GenerateClone]
   [NotTest]
   public sealed class RecordHolder
   {
-    public PersonRecord? Person { get; set; }
+    public PersonRecord? PersonPersonRecord { get; set; }
     public Point Point { get; set; }
   }
 
@@ -94,8 +94,8 @@ public partial class Should_
   public sealed class FieldSharedHolder
   {
     [field: CloneShared]
-    public Clock? Shared { get; set; }
+    public Clock? SharedClock { get; set; }
 
-    public Item? Own { get; set; }
+    public Item? OwnItem { get; set; }
   }
 }

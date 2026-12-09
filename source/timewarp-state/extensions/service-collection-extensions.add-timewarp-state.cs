@@ -9,23 +9,29 @@
 // subscriptions, JavaScript dispatch, NavigationManager HttpClient) are AddTimeWarpStateBlazor in
 // TimeWarp.State.Blazor. Nothing mediator-related is registered: behaviors are woven at compile time
 // (see assembly-marker.cs).
+
+// Register TimeWarp.State services based on the Configure options
+// The order of registration matters.
+// If the user wants to change the order they can configure themselves vs using this extension
+// If no assemblies are specified then we will use the assembly that called this method.
+// This is to avoid the user having to specify the assembly in the options.
+// If the user specifies any assemblies they will have to specify the calling assembly also if they want it to be used.
+// TimeWarp.Mediator links handlers and pipeline behaviors at compile time. The consuming
+// application references TimeWarp.Mediator.Generators and calls the generated
+// AddGeneratedMediator<ClientPipeline>(); this assembly joins that graph via
+// [assembly: MediatorAssembly], is scoped to the ClientPipeline via [assembly: MediatorScope] and
+// declares its behaviors with [assembly: MediatorBehavior(..., Scope = typeof(ClientPipeline))]
+// (see assembly-marker.cs): state-initialization -> state-transaction.
+// Render subscriptions are woven by TimeWarp.State.Blazor when that package is referenced.
+// Nothing mediator-related is registered here. UseStateTransactionBehavior is
+// honored at runtime by StateTransactionBehavior itself (it reads TimeWarpStateOptions).
+// If no ILogger is registered it would throw as we inject it. This provides us with a NullLogger to avoid that
 #endregion
 
 namespace TimeWarp.State;
 
 public static partial class ServiceCollectionExtensions
 {
-  /// <summary>
-  /// Register TimeWarp.State services based on the Configure options
-  /// </summary>
-  /// <param name="serviceCollection"></param>
-  /// <param name="configureTimeWarpStateOptionsAction"></param>
-  /// <returns></returns>
-  /// <example></example>
-  /// <remarks>
-  /// The order of registration matters.
-  /// If the user wants to change the order they can configure themselves vs using this extension
-  /// </remarks>
   public static IServiceCollection AddTimeWarpState
   (
     this IServiceCollection serviceCollection,
@@ -37,9 +43,6 @@ public static partial class ServiceCollectionExtensions
 
     if (!timeWarpStateOptions.Assemblies.Any())
     {
-      // If no assemblies are specified then we will use the assembly that called this method.
-      // This is to avoid the user having to specify the assembly in the options.
-      // If the user specifies any assemblies they will have to specify the calling assembly also if they want it to be used.
       timeWarpStateOptions.Assemblies = [Assembly.GetCallingAssembly()];
     }
     TimeWarpStateOptionsValidator.Validate(timeWarpStateOptions);
@@ -51,23 +54,10 @@ public static partial class ServiceCollectionExtensions
     EnsureLogger(serviceCollection);
     EnsureStates(serviceCollection, timeWarpStateOptions);
 
-    // TimeWarp.Mediator links handlers and pipeline behaviors at compile time. The consuming
-    // application references TimeWarp.Mediator.Generators and calls the generated
-    // AddGeneratedMediator<ClientPipeline>(); this assembly joins that graph via
-    // [assembly: MediatorAssembly], is scoped to the ClientPipeline via [assembly: MediatorScope] and
-    // declares its behaviors with [assembly: MediatorBehavior(..., Scope = typeof(ClientPipeline))]
-    // (see assembly-marker.cs): state-initialization -> state-transaction.
-    // Render subscriptions are woven by TimeWarp.State.Blazor when that package is referenced.
-    // Nothing mediator-related is registered here. UseStateTransactionBehavior is
-    // honored at runtime by StateTransactionBehavior itself (it reads TimeWarpStateOptions).
 
     return serviceCollection;
   }
 
-  /// <summary>
-  /// If no ILogger is registered it would throw as we inject it.  This provides us with a NullLogger to avoid that
-  /// </summary>
-  /// <param name="serviceCollection"></param>
   private static void EnsureLogger(IServiceCollection serviceCollection)
   {
     serviceCollection.TryAddSingleton(typeof(ILogger<>), typeof(NullLogger<>));

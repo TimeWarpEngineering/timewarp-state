@@ -10,6 +10,11 @@
 // Locate-run walks first-parent history through ArtifactSourceWalk (task 133); GhGitCommitCiLookup is
 // its gh/git side. A failed gh run list throws GhRunListException so the walk ends and locate-run
 // reports GhFailed, as it did before the walk existed.
+
+// Locate-run result. TargetSha is the commit whose artifact is promoted: HEAD, or the
+// green commit HEAD is SkippedCommitCount kanban-only commits past. On failure it is HEAD.
+// Thrown by GhGitCommitCiLookup when gh run list exits non-zero.
+// --no-renames lists both sides of a rename, so a move from source/ into kanban/ still shows source/.
 #endregion
 
 namespace DevCli.Commands;
@@ -22,13 +27,9 @@ internal enum LocateRunStatus
   NoMatchingRun
 }
 
-/// <summary>
-/// Locate-run result. <see cref="TargetSha"/> is the commit whose artifact is promoted: HEAD, or the
-/// green commit HEAD is <see cref="SkippedCommitCount"/> kanban-only commits past. On failure it is HEAD.
-/// </summary>
 internal sealed record LocateRunOutcome
 (
-  LocateRunStatus Status,
+  LocateRunStatus LocateRunStatus,
   string HeadSha,
   string TargetSha,
   int SkippedCommitCount,
@@ -36,8 +37,8 @@ internal sealed record LocateRunOutcome
   string? Detail
 )
 {
-  public static LocateRunOutcome Failed(LocateRunStatus status, string headSha, string? detail) =>
-    new(status, headSha, headSha, 0, [], detail);
+  public static LocateRunOutcome Failed(LocateRunStatus locateRunStatus, string headSha, string? detail) =>
+    new(locateRunStatus, headSha, headSha, 0, [], detail);
 }
 
 internal enum DownloadArtifactStatus
@@ -46,7 +47,7 @@ internal enum DownloadArtifactStatus
   Exhausted
 }
 
-internal sealed record DownloadArtifactOutcome(DownloadArtifactStatus Status, CiRunSummary? Run, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
+internal sealed record DownloadArtifactOutcome(DownloadArtifactStatus DownloadArtifactStatus, CiRunSummary? CiRunSummary, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
 
 internal sealed record ExpiredArtifactEncounter(long RunId, string Event, IReadOnlyList<string> ArtifactNames);
 
@@ -59,76 +60,76 @@ internal sealed class CiArtifactService
     Terminal = terminal;
   }
 
-  public static async Task<LocateRunOutcome> LocateCiRunAsync(CancellationToken ct)
+  public static async Task<LocateRunOutcome> LocateCiRunAsync(CancellationToken cancellationToken)
   {
-    CommandOutput headResult = await ReleaseGitGate.GitAsync(ct, "rev-parse", "HEAD");
+    CommandOutput commandOutput = await ReleaseGitGate.GitAsync(cancellationToken, "rev-parse", "HEAD");
 
-    if (headResult.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Could not determine HEAD commit: {headResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"Could not determine HEAD commit: {commandOutput.Stderr.Trim()}");
     }
 
-    string headSha = headResult.Stdout.Trim();
+    string headSha = commandOutput.Stdout.Trim();
 
-    CommandOutput revListResult = await ReleaseGitGate.GitAsync(ct, "rev-list", "--first-parent", $"--max-count={ReleaseGuard.ReleaseTargetWalkLimit}", headSha);
+    CommandOutput revListResultCommandOutput = await ReleaseGitGate.GitAsync(cancellationToken, "rev-list", "--first-parent", $"--max-count={ReleaseGuard.ReleaseTargetWalkLimit}", headSha);
 
-    if (revListResult.ExitCode != 0)
+    if (revListResultCommandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Could not list first-parent history from HEAD: {revListResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"Could not list first-parent history from HEAD: {revListResultCommandOutput.Stderr.Trim()}");
     }
 
-    string[] firstParentShas = revListResult.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    string[] firstParentShas = revListResultCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    ArtifactSourceWalkResult walk;
+    ArtifactSourceWalkResult artifactSourceWalkResult;
     try
     {
-      walk = await ArtifactSourceWalk.RunAsync(headSha, firstParentShas, new GhGitCommitCiLookup(), ct);
+      artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(headSha, firstParentShas, new GhGitCommitCiLookup(), cancellationToken);
     }
     catch (Win32Exception)
     {
       return LocateRunOutcome.Failed(LocateRunStatus.GhUnavailable, headSha, null);
     }
-    catch (GhRunListException exception)
+    catch (GhRunListException ghRunListException)
     {
-      return LocateRunOutcome.Failed(LocateRunStatus.GhFailed, headSha, exception.Message);
+      return LocateRunOutcome.Failed(LocateRunStatus.GhFailed, headSha, ghRunListException.Message);
     }
 
-    if (!walk.Verdict.Ok)
+    if (!artifactSourceWalkResult.ReleaseTargetVerdict.Ok)
     {
-      string? detail = walk.ShippingCommitSha is null
+      string? detail = artifactSourceWalkResult.ShippingCommitSha is null
         ? null
-        : $"Commit {walk.ShippingCommitSha} changes {walk.ShippingPath}, outside {ReleaseGuard.NonShippingPathPrefix}, so no earlier green run can stand in for it.";
+        : $"Commit {artifactSourceWalkResult.ShippingCommitSha} changes {artifactSourceWalkResult.ShippingPath}, outside {ReleaseGuard.NonShippingPathPrefix}, so no earlier green run can stand in for it.";
       return LocateRunOutcome.Failed(LocateRunStatus.NoMatchingRun, headSha, detail);
     }
 
-    return new LocateRunOutcome(LocateRunStatus.Found, headSha, walk.Verdict.TargetSha!, walk.Verdict.SkippedCommitCount, walk.CandidateRuns, null);
+    return new LocateRunOutcome(LocateRunStatus.Found, headSha, artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha!, artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount, artifactSourceWalkResult.CandidateRuns, null);
   }
 
   public async Task<DownloadArtifactOutcome> DownloadPackagesArtifactAsync(
     string repoRoot,
     IReadOnlyList<CiRunSummary> candidateRuns,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
     List<ExpiredArtifactEncounter> expiredEncounters = [];
 
-    foreach (CiRunSummary run in candidateRuns)
+    foreach (CiRunSummary ciRunSummary in candidateRuns)
     {
-      CommandOutput artifactsResult = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
+      CommandOutput commandOutput = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{ciRunSummary.DatabaseId}/artifacts")
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
 
-      if (artifactsResult.ExitCode != 0)
+      if (commandOutput.ExitCode != 0)
       {
-        throw new InvalidOperationException($"Failed to list artifacts for run {run.DatabaseId}: {artifactsResult.Stderr.Trim()}");
+        throw new InvalidOperationException($"Failed to list artifacts for run {ciRunSummary.DatabaseId}: {commandOutput.Stderr.Trim()}");
       }
 
-      RunArtifactListResponse? artifactList = JsonSerializer.Deserialize(artifactsResult.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
-      PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifactList?.Artifacts ?? []);
+      RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize(commandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
+      PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(runArtifactListResponse?.Artifacts ?? []);
 
       if (packagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.Expired)
       {
-        expiredEncounters.Add(new ExpiredArtifactEncounter(run.DatabaseId, run.Event, packagesArtifactOutcome.ExpiredNames));
+        expiredEncounters.Add(new ExpiredArtifactEncounter(ciRunSummary.DatabaseId, ciRunSummary.Event, packagesArtifactOutcome.ExpiredNames));
         continue;
       }
 
@@ -137,7 +138,7 @@ internal sealed class CiArtifactService
         continue;
       }
 
-      RunArtifact artifact = packagesArtifactOutcome.RunArtifact!;
+      RunArtifact runArtifact = packagesArtifactOutcome.RunArtifact!;
 
       if (Directory.Exists(artifactsDir))
       {
@@ -146,29 +147,28 @@ internal sealed class CiArtifactService
 
       Directory.CreateDirectory(artifactsDir);
 
-      Terminal.WriteLine($"Downloading artifact '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
+      Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} ({ciRunSummary.Event})...");
 
       int exitCode = await Gh.Run()
-        .Download(run.DatabaseId.ToString(CultureInfo.InvariantCulture))
-        .WithName(artifact.Name)
+        .Download(ciRunSummary.DatabaseId.ToString(CultureInfo.InvariantCulture))
+        .WithName(runArtifact.Name)
         .WithDirectory(artifactsDir)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (exitCode != 0)
       {
-        throw new InvalidOperationException($"Failed to download artifact '{artifact.Name}' from run {run.DatabaseId} (gh exit {exitCode}).");
+        throw new InvalidOperationException($"Failed to download artifact '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} (gh exit {exitCode}).");
       }
 
-      return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, run, artifact.Name, expiredEncounters);
+      return new DownloadArtifactOutcome(DownloadArtifactStatus.Downloaded, ciRunSummary, runArtifact.Name, expiredEncounters);
     }
 
     return new DownloadArtifactOutcome(DownloadArtifactStatus.Exhausted, null, null, expiredEncounters);
   }
 }
 
-/// <summary>Thrown by <see cref="GhGitCommitCiLookup"/> when <c>gh run list</c> exits non-zero.</summary>
 internal sealed class GhRunListException : Exception
 {
   public GhRunListException(string message) : base(message) { }
@@ -178,12 +178,11 @@ internal sealed class GhRunListException : Exception
   public GhRunListException(string message, Exception innerException) : base(message, innerException) { }
 }
 
-/// <summary>The real <see cref="ICommitCiLookup"/>: <c>gh run list</c> per commit and <c>git diff</c> for paths.</summary>
 internal sealed class GhGitCommitCiLookup : ICommitCiLookup
 {
   public async Task<IReadOnlyList<CiRunSummary>> GetSuccessfulRunsAsync(string sha, CancellationToken ct)
   {
-    CommandOutput runListResult = await Gh.Run()
+    CommandOutput commandOutput = await Gh.Run()
       .List()
       .WithWorkflow("workflow.yml")
       .WithCommit(sha)
@@ -192,24 +191,23 @@ internal sealed class GhGitCommitCiLookup : ICommitCiLookup
       .WithNoValidation()
       .CaptureAsync(ct);
 
-    if (runListResult.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
-      throw new GhRunListException(runListResult.Stderr.Trim());
+      throw new GhRunListException(commandOutput.Stderr.Trim());
     }
 
-    return JsonSerializer.Deserialize(runListResult.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [];
+    return JsonSerializer.Deserialize(commandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [];
   }
 
   public async Task<IReadOnlyList<string>> GetChangedPathsAsync(string sha, CancellationToken ct)
   {
-    // --no-renames lists both sides of a rename, so a move from source/ into kanban/ still shows source/.
-    CommandOutput diffResult = await ReleaseGitGate.GitAsync(ct, "diff", "--name-only", "--no-renames", $"{sha}^1", sha);
+    CommandOutput commandOutput = await ReleaseGitGate.GitAsync(ct, "diff", "--name-only", "--no-renames", $"{sha}^1", sha);
 
-    if (diffResult.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Could not list the paths changed by {sha}: {diffResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"Could not list the paths changed by {sha}: {commandOutput.Stderr.Trim()}");
     }
 
-    return diffResult.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    return commandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
   }
 }

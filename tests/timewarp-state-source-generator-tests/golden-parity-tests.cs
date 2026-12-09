@@ -10,6 +10,8 @@
 // Set TIMEWARP_STATE_UPDATE_GOLDEN=1 to rewrite the files. Do that only for an intended output change, and review the
 // diff like code.
 // The files are read relative to this source file (CallerFilePath), so nothing is copied to the output folder.
+
+// Names every case key, so adding, renaming or dropping a case fails here until a Given_ test above covers it.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -21,31 +23,31 @@ internal static class Golden
 
   public static IIncrementalGenerator[] Generators() => [new TimeWarpStateGenerator()];
 
-  public static string Render(GeneratorDriver driver)
+  public static string Render(GeneratorDriver generatorDriver)
   {
-    GeneratorDriverRunResult run = driver.GetRunResult();
-    StringBuilder builder = new();
-    foreach (GeneratedSourceResult source in run.Results
+    GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.GetRunResult();
+    StringBuilder stringBuilder = new();
+    foreach (GeneratedSourceResult generatedSourceResult in generatorDriverRunResult.Results
       .SelectMany(result => result.GeneratedSources)
       .Where(source => source.HintName != ManifestEmitter.HintName)
       .OrderBy(source => source.HintName, StringComparer.Ordinal))
     {
-      builder.Append("// ==== ").Append(source.HintName).Append(" ====\n");
-      builder.Append(source.SourceText.ToString().Replace("\r\n", "\n"));
-      builder.Append('\n');
+      stringBuilder.Append("// ==== ").Append(generatedSourceResult.HintName).Append(" ====\n");
+      stringBuilder.Append(generatedSourceResult.SourceText.ToString().Replace("\r\n", "\n"));
+      stringBuilder.Append('\n');
     }
 
-    builder.Append("// ==== diagnostics ====\n");
-    foreach (Diagnostic diagnostic in run.Diagnostics
+    stringBuilder.Append("// ==== diagnostics ====\n");
+    foreach (Diagnostic diagnostic in generatorDriverRunResult.Diagnostics
       .OrderBy(diagnostic => diagnostic.Location.GetLineSpan().Path, StringComparer.Ordinal)
       .ThenBy(diagnostic => diagnostic.Location.SourceSpan.Start)
       .ThenBy(diagnostic => diagnostic.Id, StringComparer.Ordinal))
     {
-      FileLinePositionSpan span = diagnostic.Location.GetLineSpan();
-      builder.Append($"{diagnostic.Id} {diagnostic.Severity} {span.Path}({span.StartLinePosition.Line + 1},{span.StartLinePosition.Character + 1}): {diagnostic.GetMessage()}\n");
+      FileLinePositionSpan fileLinePositionSpan = diagnostic.Location.GetLineSpan();
+      stringBuilder.Append($"{diagnostic.Id} {diagnostic.Severity} {fileLinePositionSpan.Path}({fileLinePositionSpan.StartLinePosition.Line + 1},{fileLinePositionSpan.StartLinePosition.Character + 1}): {diagnostic.GetMessage()}\n");
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
   public static void Verify(string caseName, string actual, [CallerFilePath] string callerPath = "")
@@ -68,14 +70,14 @@ internal static class Golden
 
   public static string RunBare(string source)
   {
-    CSharpCompilation compilation = CSharpCompilation.Create
+    CSharpCompilation compilationCSharpCompilation = CSharpCompilation.Create
     (
       assemblyName: "Golden.Bare",
       syntaxTrees: [GeneratorTestHost.Parse(source, "Host.cs")],
       references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
     );
-    return Render(GeneratorTestHost.Run(compilation, Generators()).Driver);
+    return Render(GeneratorTestHost.Run(compilationCSharpCompilation, Generators()).Driver);
   }
 }
 
@@ -92,7 +94,6 @@ public class Should_Match_Pre_142_Output
   public static void Given_Persistence_Without_TimeWarp_State() =>
     Golden.Verify("persistence-bare", Golden.RunBare(GoldenSources.BareCases["persistence-bare"]));
 
-  // Names every case key, so adding, renaming or dropping a case fails here until a Given_ test above covers it.
   public static void Given_Every_Case_Has_A_Test()
   {
     GoldenSources.Cases.Keys.Order(StringComparer.Ordinal).ShouldBe(["clone", "counter", "failures", "shapes"]);

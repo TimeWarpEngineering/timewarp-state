@@ -14,10 +14,10 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal static class PersistenceEmitter
 {
-  public static void Emit(PersistenceModel model, SourceProductionContext context)
+  public static void Emit(PersistenceModel persistenceModel, SourceProductionContext sourceProductionContext)
   {
-    string generatedCode = GenerateLoadClassCode(model.NamespaceName, model.TypeName);
-    context.AddSource(model.HintName, SourceText.From(generatedCode, Encoding.UTF8));
+    string generatedCode = GenerateLoadClassCode(persistenceModel.NamespaceName, persistenceModel.TypeName);
+    sourceProductionContext.AddSource(persistenceModel.HintName, SourceText.From(generatedCode, Encoding.UTF8));
   }
 
   internal static string GenerateLoadClassCode(string? namespaceName, string typeName)

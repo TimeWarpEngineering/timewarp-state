@@ -18,43 +18,43 @@ internal sealed record LocationInfo
 (
   string FilePath,
   TextSpan TextSpan,
-  LinePositionSpan LineSpan
+  LinePositionSpan LinePositionSpan
 )
 {
   public static LocationInfo? From(Location? location)
   {
     if (location is null || !location.IsInSource) return null;
-    FileLinePositionSpan lineSpan = location.GetLineSpan();
-    return new LocationInfo(location.SourceTree?.FilePath ?? lineSpan.Path ?? string.Empty, location.SourceSpan, lineSpan.Span);
+    FileLinePositionSpan fileLinePositionSpan = location.GetLineSpan();
+    return new LocationInfo(location.SourceTree?.FilePath ?? fileLinePositionSpan.Path ?? string.Empty, location.SourceSpan, fileLinePositionSpan.Span);
   }
 
   public Location ToLocation(Compilation? compilation)
   {
     if (compilation is not null)
     {
-      foreach (SyntaxTree tree in compilation.SyntaxTrees)
+      foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
       {
-        if (tree.FilePath == FilePath && TextSpan.End <= tree.Length)
-          return Location.Create(tree, TextSpan);
+        if (syntaxTree.FilePath == FilePath && TextSpan.End <= syntaxTree.Length)
+          return Location.Create(syntaxTree, TextSpan);
       }
     }
 
-    return Location.Create(FilePath, TextSpan, LineSpan);
+    return Location.Create(FilePath, TextSpan, LinePositionSpan);
   }
 }
 
 internal sealed record GeneratorDiagnosticInfo
 (
   string Id,
-  LocationInfo? Location,
-  EquatableArray<string> Arguments
+  LocationInfo? LocationInfo,
+  EquatableArray<string> ArgumentsEquatableArray
 )
 {
   public Diagnostic ToDiagnostic(Compilation? compilation)
   {
-    DiagnosticDescriptor descriptor = StateGeneratorDiagnostics.Find(Id);
-    Location location = Location?.ToLocation(compilation) ?? Microsoft.CodeAnalysis.Location.None;
-    return Diagnostic.Create(descriptor, location, Arguments.Cast<object>().ToArray());
+    DiagnosticDescriptor diagnosticDescriptor = StateGeneratorDiagnostics.Find(Id);
+    Location location = LocationInfo?.ToLocation(compilation) ?? Microsoft.CodeAnalysis.Location.None;
+    return Diagnostic.Create(diagnosticDescriptor, location, ArgumentsEquatableArray.Cast<object>().ToArray());
   }
 }
 
@@ -64,7 +64,7 @@ internal static class StateGeneratorDiagnostics
   public const string CloneUnsupportedId = "TWSG002";
   public const string CannotGenerateMemberId = "TWSG003";
 
-  public static readonly DiagnosticDescriptor NestedPersistentState =
+  public static readonly DiagnosticDescriptor NestedPersistentStateDiagnosticDescriptor =
     new
     (
       NestedPersistentStateId,
@@ -76,7 +76,7 @@ internal static class StateGeneratorDiagnostics
       description: "Policies nest actions in states, not states in other types. Nested [PersistentState] would emit a top-level partial that does not merge with the nested type."
     );
 
-  public static readonly DiagnosticDescriptor CloneUnsupported =
+  public static readonly DiagnosticDescriptor CloneUnsupportedDiagnosticDescriptor =
     new
     (
       CloneUnsupportedId,
@@ -88,7 +88,7 @@ internal static class StateGeneratorDiagnostics
       description: "The state clone source generator could not emit a clone. Implement ICloneable, mark the member [CloneShared] to copy it by reference, or change the member named in the message."
     );
 
-  public static readonly DiagnosticDescriptor CannotGenerateMember =
+  public static readonly DiagnosticDescriptor CannotGenerateMemberDiagnosticDescriptor =
     new
     (
       CannotGenerateMemberId,
@@ -102,8 +102,8 @@ internal static class StateGeneratorDiagnostics
 
   public static DiagnosticDescriptor Find(string id) => id switch
   {
-    CannotGenerateMemberId => CannotGenerateMember,
-    NestedPersistentStateId => NestedPersistentState,
+    CannotGenerateMemberId => CannotGenerateMemberDiagnosticDescriptor,
+    NestedPersistentStateId => NestedPersistentStateDiagnosticDescriptor,
     _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown generator diagnostic id.")
   };
 }

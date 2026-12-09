@@ -26,26 +26,26 @@ internal static class IncomingTraceContext
     }
 
     string? tracestate = Environment.GetEnvironmentVariable("TRACESTATE");
-    if (!ActivityContext.TryParse(traceparent, tracestate, isRemote: true, out ActivityContext context))
+    if (!ActivityContext.TryParse(traceparent, tracestate, isRemote: true, out ActivityContext activityContext))
     {
       return null;
     }
 
-    if (context.TraceId == default || context.SpanId == default)
+    if (activityContext.TraceId == default || activityContext.SpanId == default)
     {
       return null;
     }
 
     Activity activity = new("incoming");
     activity.SetIdFormat(ActivityIdFormat.W3C);
-    activity.SetParentId(context.TraceId, context.SpanId, context.TraceFlags);
-    if (!string.IsNullOrEmpty(context.TraceState))
+    activity.SetParentId(activityContext.TraceId, activityContext.SpanId, activityContext.TraceFlags);
+    if (!string.IsNullOrEmpty(activityContext.TraceState))
     {
-      activity.TraceStateString = context.TraceState;
+      activity.TraceStateString = activityContext.TraceState;
     }
 
     activity.Start();
-    SpanIdField(activity) = context.SpanId.ToHexString();
+    SpanIdField(activity) = activityContext.SpanId.ToHexString();
     return activity;
   }
 

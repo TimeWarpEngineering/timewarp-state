@@ -16,93 +16,93 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal static class DispatchMethodEmitter
 {
-  public static void Emit(ActionSetMethodModel model, SourceProductionContext context) =>
-    context.AddSource(model.HintName, GenerateMethodCode(model));
+  public static void Emit(ActionSetMethodModel actionSetMethodModel, SourceProductionContext sourceProductionContext) =>
+    sourceProductionContext.AddSource(actionSetMethodModel.HintName, GenerateMethodCode(actionSetMethodModel));
 
-  internal static string GenerateMethodCode(ActionSetMethodModel model)
+  internal static string GenerateMethodCode(ActionSetMethodModel actionSetMethodModel)
   {
     string parameterList = string.Join
     (
       separator: ", ",
-      model.Parameters.Select(parameter =>
+      actionSetMethodModel.ParametersEquatableArray.Select(parameter =>
         $"{parameter.Type} {parameter.Name}{(parameter.DefaultExpression is null ? "" : $" = {parameter.DefaultExpression}")}")
     );
 
     string argumentList = string.Join
     (
       separator: ", ",
-      model.Parameters.Where(parameter => parameter.InitializerMember is null).Select(parameter => parameter.Name)
+      actionSetMethodModel.ParametersEquatableArray.Where(parameter => parameter.InitializerMember is null).Select(parameter => parameter.Name)
     );
 
     string initializer = string.Join
     (
       separator: ", ",
-      model.Parameters.Where(parameter => parameter.InitializerMember is not null)
+      actionSetMethodModel.ParametersEquatableArray.Where(parameter => parameter.InitializerMember is not null)
         .Select(parameter => $"{parameter.InitializerMember} = {parameter.Name}")
     );
 
-    string construction = model.SendsActionParameter
-      ? model.Parameters[0].Name
+    string construction = actionSetMethodModel.SendsActionParameter
+      ? actionSetMethodModel.ParametersEquatableArray[0].Name
       : initializer.Length == 0
-        ? $"new {model.ActionSetName}.Action({argumentList})"
-        : $"new {model.ActionSetName}.Action({argumentList}) {{ {initializer} }}";
+        ? $"new {actionSetMethodModel.ActionSetName}.Action({argumentList})"
+        : $"new {actionSetMethodModel.ActionSetName}.Action({argumentList}) {{ {initializer} }}";
 
-    string separator = model.Parameters.Count > 0 ? ", " : "";
+    string separator = actionSetMethodModel.ParametersEquatableArray.Count > 0 ? ", " : "";
 
-    var builder = new StringBuilder();
-    builder.AppendLine("#nullable enable");
-    builder.AppendLine();
-    builder.AppendLine("#pragma warning disable CS1591");
-    if (model.NamespaceName is not null)
+    var stringBuilder = new StringBuilder();
+    stringBuilder.AppendLine("#nullable enable");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("#pragma warning disable CS1591");
+    if (actionSetMethodModel.NamespaceName is not null)
     {
-      builder.AppendLine($"namespace {model.NamespaceName};");
-      builder.AppendLine();
+      stringBuilder.AppendLine($"namespace {actionSetMethodModel.NamespaceName};");
+      stringBuilder.AppendLine();
     }
 
-    builder.AppendLine("using System.Threading;");
-    builder.AppendLine("using System.Threading.Tasks;");
-    builder.AppendLine();
+    stringBuilder.AppendLine("using System.Threading;");
+    stringBuilder.AppendLine("using System.Threading.Tasks;");
+    stringBuilder.AppendLine();
 
     string indent = string.Empty;
-    foreach (string header in model.TypeHeaders)
+    foreach (string header in actionSetMethodModel.TypeHeadersEquatableArray)
     {
-      builder.AppendLine($"{indent}{header}");
-      builder.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}{header}");
+      stringBuilder.AppendLine($"{indent}{{");
       indent += "    ";
     }
 
-    builder.AppendLine($"{indent}{model.Accessibility} async Task {model.MethodName}({parameterList}{separator}CancellationToken? externalCancellationToken = null)");
-    builder.AppendLine($"{indent}{{");
-    builder.AppendLine($"{indent}    using CancellationTokenSource? linkedCts = externalCancellationToken.HasValue");
-    builder.AppendLine($"{indent}        ? CancellationTokenSource.CreateLinkedTokenSource(externalCancellationToken.Value, CancellationToken)");
-    builder.AppendLine($"{indent}        : null;");
-    builder.AppendLine();
-    builder.AppendLine($"{indent}    await Sender.Send");
-    builder.AppendLine($"{indent}    (");
-    builder.AppendLine($"{indent}        {construction},");
-    builder.AppendLine($"{indent}        linkedCts?.Token ?? CancellationToken");
-    builder.AppendLine($"{indent}    );");
-    builder.AppendLine($"{indent}}}");
+    stringBuilder.AppendLine($"{indent}{actionSetMethodModel.Accessibility} async Task {actionSetMethodModel.MethodName}({parameterList}{separator}CancellationToken? externalCancellationToken = null)");
+    stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}    using CancellationTokenSource? linkedCts = externalCancellationToken.HasValue");
+    stringBuilder.AppendLine($"{indent}        ? CancellationTokenSource.CreateLinkedTokenSource(externalCancellationToken.Value, CancellationToken)");
+    stringBuilder.AppendLine($"{indent}        : null;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"{indent}    await Sender.Send");
+    stringBuilder.AppendLine($"{indent}    (");
+    stringBuilder.AppendLine($"{indent}        {construction},");
+    stringBuilder.AppendLine($"{indent}        linkedCts?.Token ?? CancellationToken");
+    stringBuilder.AppendLine($"{indent}    );");
+    stringBuilder.AppendLine($"{indent}}}");
 
-    for (int depth = model.TypeHeaders.Count - 1; depth >= 0; depth--)
+    for (int depth = actionSetMethodModel.TypeHeadersEquatableArray.Count - 1; depth >= 0; depth--)
     {
       indent = indent.Substring(0, depth * 4);
-      builder.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}}}");
     }
 
-    builder.AppendLine("#pragma warning restore CS1591");
-    return builder.ToString();
+    stringBuilder.AppendLine("#pragma warning restore CS1591");
+    return stringBuilder.ToString();
   }
 }
 
 internal sealed record ActionSetMethodModel
 (
   string? NamespaceName,
-  EquatableArray<string> TypeHeaders,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string ActionSetName,
   string MethodName,
   string Accessibility,
-  EquatableArray<ActionParameterModel> Parameters,
+  EquatableArray<ActionParameterModel> ParametersEquatableArray,
   string HintName,
   bool SendsActionParameter = false
 );

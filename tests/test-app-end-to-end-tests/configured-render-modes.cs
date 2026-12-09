@@ -6,6 +6,9 @@
 // InteractiveAuto resolves once the component is interactive, so the expected configured mode is
 // InteractiveServerRenderMode or InteractiveWebAssemblyRenderMode, not InteractiveAutoRenderMode; static pages report
 // None.
+
+// InteractiveAuto resolves after the component is interactive: AssignedRenderMode.GetType().Name
+// becomes InteractiveServerRenderMode or InteractiveWebAssemblyRenderMode, not InteractiveAutoRenderMode.
 #endregion
 
 namespace Test.App.EndToEnd.Tests;
@@ -17,8 +20,6 @@ public static class ConfiguredRenderModes
   public const string InteractiveWebAssemblyRenderMode = "InteractiveWebAssemblyRenderMode";
   public const string None = "None";
 
-  // InteractiveAuto resolves after the component is interactive: AssignedRenderMode.GetType().Name
-  // becomes InteractiveServerRenderMode or InteractiveWebAssemblyRenderMode, not InteractiveAutoRenderMode.
   public static string ForCurrentRenderMode(string currentRenderMode)
   {
     return currentRenderMode switch

@@ -13,18 +13,14 @@ namespace TimeWarp.State.DevTools.Features.Inspector;
 
 partial class InspectorState
 {
-  /// <summary>Toggles <see cref="InspectorState.Paused"/>.</summary>
   public static class TogglePauseActionSet
   {
-    /// <summary>The toggle-pause action.</summary>
     public sealed class Action : IAction;
 
-    /// <summary>Flips pause on the state and the mailbox.</summary>
     public sealed class Handler(IStore store, InspectorLog inspectorLog) : StateActionHandler<Action>(store)
     {
       private InspectorState InspectorState => Store.GetState<InspectorState>();
 
-      /// <inheritdoc />
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         bool paused = !inspectorLog.IsPaused;

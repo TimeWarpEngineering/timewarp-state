@@ -6,6 +6,12 @@
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. It waits for
 // window.TimeWarpState.jsonRequestHandler before clicking; the count goes from 3 to 10.
+
+// Navigate to the JavaScript Interop page
+// Define the locators for the render modes and counter state
+// Validate Server Side
+// Reload
+// Validate in Wasm
 #endregion
 
 namespace JavaScriptInteropPageTests;
@@ -22,10 +28,8 @@ public class JavaScriptInteropTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl();
 
-    // Navigate to the JavaScript Interop page
     await Page.GotoAsync($"{SutBaseUrl}/JavaScriptInteropPage");
 
-    // Define the locators for the render modes and counter state
     CounterStateCountLocator = Page.Locator("[data-qa='counter-state-count']");
     IncrementButtonLocator = Page.Locator("[data-qa='increment-button']");
   }
@@ -33,14 +37,11 @@ public class JavaScriptInteropTests : PageTest
   [TestMethod]
   public async Task TestJavaScriptInterop()
   {
-    // Validate Server Side
     await ValidateJavaScript(RenderModes.Server);
 
-    // Reload
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
     
-    // Validate in Wasm
     await ValidateJavaScript(RenderModes.Wasm);
   }
   private async Task ValidateJavaScript(string expectedCurrentMode)

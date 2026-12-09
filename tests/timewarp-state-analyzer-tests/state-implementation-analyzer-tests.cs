@@ -27,19 +27,19 @@ public class Should_Not_Trigger_TWS0009
       }
       """;
 
-    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = TestCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -59,25 +59,25 @@ public class Should_Trigger_TWS0009
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult("TWS0009", DiagnosticSeverity.Error)
+    DiagnosticResult diagnosticResult = new DiagnosticResult("TWS0009", DiagnosticSeverity.Error)
       .WithSpan(3, 14, 3, 22)
       .WithArguments("BadState");
 
-    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = TestCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(diagnosticResult);
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -97,19 +97,19 @@ public class Should_Not_Trigger_TWS0009_For_AccessibleCtor_Or_Abstract
       }
       """;
 
-    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = TestCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_AbstractState()
@@ -124,18 +124,18 @@ public class Should_Not_Trigger_TWS0009_For_AccessibleCtor_Or_Abstract
       }
       """;
 
-    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<StateImplementationAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = TestCode,
-      ReferenceAssemblies = AnalyzerTestFactory.Net110
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies
     };
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
 
-    await analyzerTest.RunAsync();
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }

@@ -5,6 +5,8 @@
 #region Design
 // Calls the PushRouteInfo handler directly with a fake store, a NavigationManager whose Uri can be set,
 // and an IJSRuntime that answers "import" with a module exporting getDocumentTitle.
+
+// BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #endregion
 
 // ReSharper disable UnusedType.Global
@@ -25,7 +27,6 @@ public class PushRouteInfo_Should
     protected override void NavigateToCore(string uri, bool forceLoad) => Uri = uri;
   }
 
-  // BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #pragma warning disable BL0016
   private sealed class TitleJsRuntime : IJSRuntime
   {
@@ -86,35 +87,35 @@ public class PushRouteInfo_Should
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
 
-    MutableNavigationManager nav = new();
-    TitleJsRuntime jsRuntime = new();
-    RouteState.PushRouteInfoActionSet.Handler handler = new(nav, jsRuntime, store);
-    return (handler, nav, jsRuntime, routeState);
+    MutableNavigationManager mutableNavigationManager = new();
+    TitleJsRuntime titleJsRuntime = new();
+    RouteState.PushRouteInfoActionSet.Handler handler = new(mutableNavigationManager, titleJsRuntime, store);
+    return (handler, mutableNavigationManager, titleJsRuntime, routeState);
   }
 
   private static async Task PushAsync
   (
     RouteState.PushRouteInfoActionSet.Handler handler,
-    MutableNavigationManager nav,
-    TitleJsRuntime jsRuntime,
+    MutableNavigationManager mutableNavigationManager,
+    TitleJsRuntime titleJsRuntime,
     string url,
     string title
   )
   {
-    nav.SetUri(url);
-    jsRuntime.Title = title;
+    mutableNavigationManager.SetUri(url);
+    titleJsRuntime.Title = title;
     await handler.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
   }
 
   public async Task Truncate_To_Oldest_When_Revisiting_A_After_A_B_C()
   {
-    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager nav, TitleJsRuntime jsRuntime, RouteState routeState) =
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
       CreateHandler();
 
-    await PushAsync(handler, nav, jsRuntime, UrlA, "A");
-    await PushAsync(handler, nav, jsRuntime, UrlB, "B");
-    await PushAsync(handler, nav, jsRuntime, UrlC, "C");
-    await PushAsync(handler, nav, jsRuntime, UrlA, "A revisited");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlB, "B");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlC, "C");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A revisited");
 
     routeState.Routes.Select(routeInfo => routeInfo.Url).ShouldBe([UrlA]);
     routeState.Routes.Single().PageTitle.ShouldBe("A revisited");
@@ -122,13 +123,13 @@ public class PushRouteInfo_Should
 
   public async Task Truncate_To_B_When_Revisiting_B_After_A_B_C_Without_GoBack()
   {
-    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager nav, TitleJsRuntime jsRuntime, RouteState routeState) =
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
       CreateHandler();
 
-    await PushAsync(handler, nav, jsRuntime, UrlA, "A");
-    await PushAsync(handler, nav, jsRuntime, UrlB, "B");
-    await PushAsync(handler, nav, jsRuntime, UrlC, "C");
-    await PushAsync(handler, nav, jsRuntime, UrlB, "B via browser Back");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlB, "B");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlC, "C");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlB, "B via browser Back");
 
     routeState.Routes.Select(routeInfo => routeInfo.Url).ShouldBe([UrlB, UrlA]);
     routeState.Routes.Select(routeInfo => routeInfo.PageTitle).ShouldBe(["B via browser Back", "A"]);
@@ -136,11 +137,11 @@ public class PushRouteInfo_Should
 
   public async Task Update_Title_In_Place_When_Pushing_The_Same_Url_Twice()
   {
-    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager nav, TitleJsRuntime jsRuntime, RouteState routeState) =
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
       CreateHandler();
 
-    await PushAsync(handler, nav, jsRuntime, UrlA, "First");
-    await PushAsync(handler, nav, jsRuntime, UrlA, "Updated");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "First");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "Updated");
 
     routeState.Routes.Count().ShouldBe(1);
     routeState.Routes.Single().Url.ShouldBe(UrlA);
@@ -149,23 +150,23 @@ public class PushRouteInfo_Should
 
   public async Task Still_Push_When_The_Url_Is_New()
   {
-    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager nav, TitleJsRuntime jsRuntime, RouteState routeState) =
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
       CreateHandler();
 
-    await PushAsync(handler, nav, jsRuntime, UrlA, "A");
-    await PushAsync(handler, nav, jsRuntime, UrlB, "B");
-    await PushAsync(handler, nav, jsRuntime, UrlC, "C");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlB, "B");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlC, "C");
 
     routeState.Routes.Select(routeInfo => routeInfo.Url).ShouldBe([UrlC, UrlB, UrlA]);
   }
 
   public async Task Push_With_An_Empty_Title_When_JavaScript_Disconnects()
   {
-    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager nav, TitleJsRuntime jsRuntime, RouteState routeState) =
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
       CreateHandler();
-    jsRuntime.ThrowOnImport = true;
+    titleJsRuntime.ThrowOnImport = true;
 
-    await PushAsync(handler, nav, jsRuntime, UrlA, "A");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A");
 
     routeState.Routes.Single().Url.ShouldBe(UrlA);
     routeState.Routes.Single().PageTitle.ShouldBe(string.Empty);

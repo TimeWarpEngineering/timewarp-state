@@ -7,18 +7,18 @@
 // EnsureNotType list for StartProcessing / CompleteProcessing so a forgotten exclusion skips
 // tracking instead of throwing. Re-entrant start/complete sends stay on ClientPipeline.
 // CompleteProcessing uses CancellationToken.None so a cancelled request cannot leave IsActive stuck.
+
+// Pipeline behavior that tracks [TrackAction] actions in ActionTrackingState.
+// Opt-in: the host declares [assembly: MediatorBehavior(typeof(ActiveActionBehavior<,>), order: ..., Scope = typeof(ClientPipeline))].
+// Re-entrant sends (start/complete tracking) stay on the ClientPipeline.
+// IInternalAction requests skip tracking even when they also carry [TrackAction].
+// If an exception is thrown, we still want to complete the tracking
 #endregion
 
 namespace TimeWarp.Features.ActionTracking;
 
 using static ActionTrackingState;
 
-/// <summary>
-/// Pipeline behavior that tracks <c>[TrackAction]</c> actions in <see cref="ActionTrackingState"/>.
-/// Opt-in: the host declares <c>[assembly: MediatorBehavior(typeof(ActiveActionBehavior&lt;,&gt;), order: ..., Scope = typeof(ClientPipeline))]</c>.
-/// Re-entrant sends (start/complete tracking) stay on the <see cref="ClientPipeline"/>.
-/// <see cref="IInternalAction"/> requests skip tracking even when they also carry <c>[TrackAction]</c>.
-/// </summary>
 public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TAction, TResponse>
   where TAction : notnull, IAction
 {
@@ -43,7 +43,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
     {
       Logger.LogDebug
       (
-        State.Plus.EventIds.ActionTrackingBehavior_StartTracking,
+        State.Plus.EventIds.ActionTrackingBehavior_StartTrackingEventId,
         "Start tracking Action of type {actionType}",
         action.GetType().FullName
       );
@@ -51,7 +51,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
       
       Logger.LogDebug
       (
-        State.Plus.EventIds.ActionTrackingBehavior_StartProcessing,
+        State.Plus.EventIds.ActionTrackingBehavior_StartProcessingEventId,
         "Start processing Action of type {actionType}",
         action.GetType().FullName
       );
@@ -61,11 +61,11 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
       {
         response = await next(action, cancellationToken);
       }
-      finally // If an exception is thrown, we still want to complete the tracking
+      finally
       {
         Logger.LogDebug
         (
-          State.Plus.EventIds.ActionTrackingBehavior_CompletedProcessing,
+          State.Plus.EventIds.ActionTrackingBehavior_CompletedProcessingEventId,
           "Completed process Action of type {actionType}",
           action.GetType().FullName
         );
@@ -73,7 +73,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
         await Sender.Send(new CompleteProcessingActionSet.Action(action), CancellationToken.None);
         Logger.LogDebug
         (
-          State.Plus.EventIds.ActionTrackingBehavior_CompletedTracking,
+          State.Plus.EventIds.ActionTrackingBehavior_CompletedTrackingEventId,
           "Completed tracking Action of type {actionType}",
           action.GetType().FullName
         );

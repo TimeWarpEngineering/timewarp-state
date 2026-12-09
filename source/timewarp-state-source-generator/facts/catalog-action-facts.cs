@@ -15,6 +15,9 @@
 // State.Method can exist, so an entry is skipped where an executor would not compile.
 // ReadAttribute mirrors the CatalogActionAttribute properties: Description, Name, DisplayName, Permissions,
 // Visibility (default Human = 1).
+
+// Default catalog name: <StateWithoutSuffix>.<ActionSetWithoutSuffix>.
+// The catalog name: the attribute's Name when set, otherwise the default name.
 #endregion
 
 namespace TimeWarp.State.Facts;
@@ -33,31 +36,27 @@ internal static class CatalogActionFacts
 {
   public const string AttributeMetadataName = "TimeWarp.State.CatalogActionAttribute";
 
-  /// <summary>
-  /// The catalog placement rule: <paramref name="action"/> is <c>State.XActionSet.Action</c>, none generic, all at
-  /// least internal.
-  /// </summary>
-  public static bool TryGetPlacement(INamedTypeSymbol action, out INamedTypeSymbol actionSet, out INamedTypeSymbol state)
+  public static bool TryGetPlacement(INamedTypeSymbol namedTypeSymbol, out INamedTypeSymbol actionSetNamedTypeSymbol, out INamedTypeSymbol stateNamedTypeSymbol)
   {
-    actionSet = null!;
-    state = null!;
-    if (action.Name != "Action") return false;
-    if (action.ContainingType is not { } containingSet) return false;
-    if (!containingSet.Name.EndsWith("ActionSet", StringComparison.Ordinal) || containingSet.Name == "ActionSet") return false;
-    if (containingSet.ContainingType is not { } containingState) return false;
-    if (containingState.IsGenericType || containingSet.IsGenericType || action.IsGenericType) return false;
-    if (!IsVisibleInAssembly(action)) return false;
+    actionSetNamedTypeSymbol = null!;
+    stateNamedTypeSymbol = null!;
+    if (namedTypeSymbol.Name != "Action") return false;
+    if (namedTypeSymbol.ContainingType is not { } containingSetNamedTypeSymbol) return false;
+    if (!containingSetNamedTypeSymbol.Name.EndsWith("ActionSet", StringComparison.Ordinal) || containingSetNamedTypeSymbol.Name == "ActionSet") return false;
+    if (containingSetNamedTypeSymbol.ContainingType is not { } containingStateNamedTypeSymbol) return false;
+    if (containingStateNamedTypeSymbol.IsGenericType || containingSetNamedTypeSymbol.IsGenericType || namedTypeSymbol.IsGenericType) return false;
+    if (!IsVisibleInAssembly(namedTypeSymbol)) return false;
 
-    actionSet = containingSet;
-    state = containingState;
+    actionSetNamedTypeSymbol = containingSetNamedTypeSymbol;
+    stateNamedTypeSymbol = containingStateNamedTypeSymbol;
     return true;
   }
 
-  public static bool IsVisibleInAssembly(INamedTypeSymbol symbol)
+  public static bool IsVisibleInAssembly(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = symbol; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      switch (current.DeclaredAccessibility)
+      switch (currentNamedTypeSymbol.DeclaredAccessibility)
       {
         case Accessibility.Public:
         case Accessibility.Internal:
@@ -71,7 +70,6 @@ internal static class CatalogActionFacts
     return true;
   }
 
-  /// <summary>Default catalog name: &lt;StateWithoutSuffix&gt;.&lt;ActionSetWithoutSuffix&gt;.</summary>
   public static string GetDefaultName(string stateName, string actionSetName)
   {
     string state = stateName.EndsWith("State", StringComparison.Ordinal) && stateName.Length > "State".Length
@@ -81,40 +79,39 @@ internal static class CatalogActionFacts
     return $"{state}.{actionSet}";
   }
 
-  public static AttributeData? FindAttribute(INamedTypeSymbol type, INamedTypeSymbol catalogAction) =>
-    type.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, catalogAction));
+  public static AttributeData? FindAttribute(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol catalogActionNamedTypeSymbol) =>
+    namedTypeSymbol.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, catalogActionNamedTypeSymbol));
 
-  public static CatalogActionAttributeFacts ReadAttribute(AttributeData attribute)
+  public static CatalogActionAttributeFacts ReadAttribute(AttributeData attributeData)
   {
-    CatalogActionAttributeFacts facts = new();
-    foreach (KeyValuePair<string, TypedConstant> argument in attribute.NamedArguments)
+    CatalogActionAttributeFacts catalogActionAttributeFacts = new();
+    foreach (KeyValuePair<string, TypedConstant> keyValuePair in attributeData.NamedArguments)
     {
-      switch (argument.Key)
+      switch (keyValuePair.Key)
       {
         case "Description":
-          facts.Description = argument.Value.Value as string ?? string.Empty;
+          catalogActionAttributeFacts.Description = keyValuePair.Value.Value as string ?? string.Empty;
           break;
         case "Name":
-          facts.Name = argument.Value.Value as string;
+          catalogActionAttributeFacts.Name = keyValuePair.Value.Value as string;
           break;
         case "DisplayName":
-          facts.HasDisplayName = argument.Value.Kind != TypedConstantKind.Error;
-          facts.DisplayName = argument.Value.Value as string;
+          catalogActionAttributeFacts.HasDisplayName = keyValuePair.Value.Kind != TypedConstantKind.Error;
+          catalogActionAttributeFacts.DisplayName = keyValuePair.Value.Value as string;
           break;
         case "Permissions":
-          if (!argument.Value.IsNull)
-            facts.Permissions.AddRange(argument.Value.Values.Select(value => value.Value as string ?? string.Empty));
+          if (!keyValuePair.Value.IsNull)
+            catalogActionAttributeFacts.Permissions.AddRange(keyValuePair.Value.Values.Select(value => value.Value as string ?? string.Empty));
           break;
         case "Visibility":
-          if (argument.Value.Value is int value) facts.Visibility = value;
+          if (keyValuePair.Value.Value is int value) catalogActionAttributeFacts.Visibility = value;
           break;
       }
     }
 
-    return facts;
+    return catalogActionAttributeFacts;
   }
 
-  /// <summary>The catalog name: the attribute's Name when set, otherwise the default name.</summary>
-  public static string GetName(CatalogActionAttributeFacts facts, INamedTypeSymbol state, INamedTypeSymbol actionSet) =>
-    string.IsNullOrWhiteSpace(facts.Name) ? GetDefaultName(state.Name, actionSet.Name) : facts.Name!;
+  public static string GetName(CatalogActionAttributeFacts catalogActionAttributeFacts, INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionSetNamedTypeSymbol) =>
+    string.IsNullOrWhiteSpace(catalogActionAttributeFacts.Name) ? GetDefaultName(namedTypeSymbol.Name, actionSetNamedTypeSymbol.Name) : catalogActionAttributeFacts.Name!;
 }

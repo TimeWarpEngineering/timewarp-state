@@ -5,6 +5,8 @@
 #region Design
 // The Action is marked [TrackAction]. The handler only awaits Task.Delay(2s) with the cancellation
 // token and changes no state.
+
+// Simulate a 2-second action
 #endregion
 
 namespace Sample02Wasm.Features.Demo;
@@ -26,7 +28,6 @@ partial class DemoState
                 CancellationToken cancellationToken
             )
             {
-                // Simulate a 2-second action
                 await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
             }
         }

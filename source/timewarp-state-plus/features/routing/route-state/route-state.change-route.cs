@@ -7,6 +7,8 @@
 // Resolving RouteState before NavigateTo constructs RouteStackLocationReconciler first, including when state
 // transactions are off. This handler does not pop the stack. A committed navigation truncates when the URL is
 // already stored. PushRouteInfo records a URL that is not.
+
+// RouteState's DI constructor starts RouteStackLocationReconciler before NavigateTo.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -41,7 +43,6 @@ public partial class RouteState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        // RouteState's DI constructor starts RouteStackLocationReconciler before NavigateTo.
         _ = Store.GetState<RouteState>();
 
         Logger.LogDebug("ChangeRouteAction.Handle NewRoute:{NewRoute}", action.NewRoute);

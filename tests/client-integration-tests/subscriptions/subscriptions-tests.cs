@@ -5,114 +5,99 @@
 #region Design
 // Uses the scoped Subscriptions service with a TestableComponent double that counts ReRender calls; no Blazor renderer
 // is involved. Each test uses its own component ids.
+
+// Arrange
+// Act
+// Assert
+// Act - add same component twice
+// Assert - should only render once (not duplicated)
+// Assert - no re-renders after removal
+// Assert - should not re-render when ShouldReRender returns false
+// Act - only trigger CounterState subscribers
+// Assert - all components should be re-rendered
 #endregion
 
 namespace SubscriptionsTests;
 
-/// <summary>
-/// Integration tests for the Subscriptions system.
-/// Tests subscription management, re-rendering, and component lifecycle.
-/// </summary>
 public class Subscriptions_Should : BaseTest
 {
   public Subscriptions_Should(ClientHost clientHost) : base(clientHost) { }
 
   public void AddSubscription_AndTriggerReRender()
   {
-    // Arrange
-    var component = new TestableComponent("test-component-1");
+    var testableComponent = new TestableComponent("test-component-1");
     
-    // Act
-    Subscriptions.Add<CounterState>(component);
+    Subscriptions.Add<CounterState>(testableComponent);
     Subscriptions.ReRenderSubscribers<CounterState>();
 
-    // Assert
-    component.ReRenderCount.ShouldBe(1);
+    testableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public void NotAddDuplicate_ForSameComponentAndState()
   {
-    // Arrange
-    var component = new TestableComponent("test-component-2");
+    var testableComponent = new TestableComponent("test-component-2");
     
-    // Act - add same component twice
-    Subscriptions.Add<CounterState>(component);
-    Subscriptions.Add<CounterState>(component);
+    Subscriptions.Add<CounterState>(testableComponent);
+    Subscriptions.Add<CounterState>(testableComponent);
     Subscriptions.ReRenderSubscribers<CounterState>();
 
-    // Assert - should only render once (not duplicated)
-    component.ReRenderCount.ShouldBe(1);
+    testableComponent.ReRenderCount.ShouldBe(1);
   }
 
   public void RemoveAllSubscriptions_ForComponent()
   {
-    // Arrange
-    var component = new TestableComponent("test-component-3");
-    Subscriptions.Add<CounterState>(component);
-    Subscriptions.Add<BlueState>(component);
+    var testableComponent = new TestableComponent("test-component-3");
+    Subscriptions.Add<CounterState>(testableComponent);
+    Subscriptions.Add<BlueState>(testableComponent);
 
-    // Act
-    Subscriptions.Remove(component);
+    Subscriptions.Remove(testableComponent);
     Subscriptions.ReRenderSubscribers<CounterState>();
     Subscriptions.ReRenderSubscribers<BlueState>();
 
-    // Assert - no re-renders after removal
-    component.ReRenderCount.ShouldBe(0);
+    testableComponent.ReRenderCount.ShouldBe(0);
   }
 
   public void RespectShouldReRender_ReturnValue()
   {
-    // Arrange
-    var component = new TestableComponent("test-component-4") { ShouldReRenderValue = false };
-    Subscriptions.Add<CounterState>(component);
+    var testableComponent = new TestableComponent("test-component-4") { ShouldReRenderValue = false };
+    Subscriptions.Add<CounterState>(testableComponent);
 
-    // Act
     Subscriptions.ReRenderSubscribers<CounterState>();
 
-    // Assert - should not re-render when ShouldReRender returns false
-    component.ReRenderCount.ShouldBe(0);
+    testableComponent.ReRenderCount.ShouldBe(0);
   }
 
   public void OnlyReRender_MatchingStateType()
   {
-    // Arrange
-    var counterComponent = new TestableComponent("counter-component");
-    var blueComponent = new TestableComponent("blue-component");
+    var testableComponent = new TestableComponent("counter-component");
+    var blueComponentTestableComponent = new TestableComponent("blue-component");
     
-    Subscriptions.Add<CounterState>(counterComponent);
-    Subscriptions.Add<BlueState>(blueComponent);
+    Subscriptions.Add<CounterState>(testableComponent);
+    Subscriptions.Add<BlueState>(blueComponentTestableComponent);
 
-    // Act - only trigger CounterState subscribers
     Subscriptions.ReRenderSubscribers<CounterState>();
 
-    // Assert
-    counterComponent.ReRenderCount.ShouldBe(1);
-    blueComponent.ReRenderCount.ShouldBe(0);
+    testableComponent.ReRenderCount.ShouldBe(1);
+    blueComponentTestableComponent.ReRenderCount.ShouldBe(0);
   }
 
   public void ReRenderMultipleComponents_ForSameState()
   {
-    // Arrange
-    var component1 = new TestableComponent("multi-component-1");
-    var component2 = new TestableComponent("multi-component-2");
-    var component3 = new TestableComponent("multi-component-3");
+    var testableComponent = new TestableComponent("multi-component-1");
+    var component2TestableComponent = new TestableComponent("multi-component-2");
+    var component3TestableComponent = new TestableComponent("multi-component-3");
     
-    Subscriptions.Add<CounterState>(component1);
-    Subscriptions.Add<CounterState>(component2);
-    Subscriptions.Add<CounterState>(component3);
+    Subscriptions.Add<CounterState>(testableComponent);
+    Subscriptions.Add<CounterState>(component2TestableComponent);
+    Subscriptions.Add<CounterState>(component3TestableComponent);
 
-    // Act
     Subscriptions.ReRenderSubscribers<CounterState>();
 
-    // Assert - all components should be re-rendered
-    component1.ReRenderCount.ShouldBe(1);
-    component2.ReRenderCount.ShouldBe(1);
-    component3.ReRenderCount.ShouldBe(1);
+    testableComponent.ReRenderCount.ShouldBe(1);
+    component2TestableComponent.ReRenderCount.ShouldBe(1);
+    component3TestableComponent.ReRenderCount.ShouldBe(1);
   }
 
-  /// <summary>
-  /// Minimal test double implementing ITimeWarpStateComponent.
-  /// </summary>
   private class TestableComponent : ITimeWarpStateComponent
   {
     public string Id { get; }

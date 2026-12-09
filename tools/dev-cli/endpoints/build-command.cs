@@ -26,8 +26,8 @@ internal sealed class BuildCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private BuildCommand Command = null!;
-    private CancellationToken Ct;
+    private BuildCommand CommandBuildCommand = null!;
+    private CancellationToken CtCancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -37,8 +37,8 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      CommandBuildCommand = command;
+      CtCancellationToken = ct;
 
       if (!FindRepoRoot())
       {
@@ -76,19 +76,19 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     private async Task<bool> CleanAsync()
     {
-      if (!Command.Clean)
+      if (!CommandBuildCommand.Clean)
       {
         return true;
       }
 
       string solutionFile = Path.Combine(RepoRoot, "timewarp-state.slnx");
       Terminal.WriteLine($"\nCleaning {solutionFile}...");
-      CommandResult command = DotNet.Clean()
+      CommandResult commandResult = DotNet.Clean()
         .WithProject(solutionFile)
         .WithNoValidation()
         .Build();
 
-      return await ExecuteAsync(command, "Clean failed!");
+      return await ExecuteAsync(commandResult, "Clean failed!");
     }
 
     private async Task<bool> BuildAsync()
@@ -101,13 +101,13 @@ internal sealed class BuildCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"\nBuilding {filterPath} (sample 00 auto omitted until pack)...");
-      CommandResult command = DotNet.Build()
+      CommandResult commandResult = DotNet.Build()
         .WithProject(filterPath)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
 
-      return await ExecuteAsync(command, "Build failed!");
+      return await ExecuteAsync(commandResult, "Build failed!");
     }
 
     private string? TryWriteBuildFilter(string solutionFile)
@@ -119,11 +119,11 @@ internal sealed class BuildCommand : ICommand<Unit>
         return null;
       }
 
-      XDocument document = XDocument.Load(solutionFile);
+      XDocument documentXDocument = XDocument.Load(solutionFile);
       List<string> projectPaths = [];
-      foreach (XElement projectElement in document.Descendants("Project"))
+      foreach (XElement projectElementXElement in documentXDocument.Descendants("Project"))
       {
-        string? path = projectElement.Attribute("Path")?.Value;
+        string? path = projectElementXElement.Attribute("Path")?.Value;
         if (string.IsNullOrWhiteSpace(path))
         {
           continue;
@@ -172,14 +172,14 @@ internal sealed class BuildCommand : ICommand<Unit>
     private static string QuoteJsonString(string value) =>
       $"\"{value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
 
-    private async Task<bool> ExecuteAsync(CommandResult command, string failureMessage)
+    private async Task<bool> ExecuteAsync(CommandResult commandResult, string failureMessage)
     {
-      if (Command.Quiet)
+      if (CommandBuildCommand.Quiet)
       {
-        CommandOutput result = await command.CaptureAsync(Ct);
-        if (!result.Success)
+        CommandOutput commandOutput = await commandResult.CaptureAsync(CtCancellationToken);
+        if (!commandOutput.Success)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(commandOutput.Combined);
           Terminal.WriteErrorLine(failureMessage.Red());
           Environment.ExitCode = 1;
           return false;
@@ -188,7 +188,7 @@ internal sealed class BuildCommand : ICommand<Unit>
         return true;
       }
 
-      int exitCode = await command.RunAsync(Ct);
+      int exitCode = await commandResult.RunAsync(CtCancellationToken);
       if (exitCode != 0)
       {
         Terminal.WriteErrorLine(failureMessage.Red());

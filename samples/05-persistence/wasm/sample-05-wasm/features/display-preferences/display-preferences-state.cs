@@ -12,12 +12,10 @@
 
 namespace Sample05Wasm.Features.DisplayPreferences;
 
-/// <summary>
-/// Display choices kept for this origin.
-/// </summary>
 [PersistentState(PersistentStateMethod.LocalStorage)]
 public sealed partial class DisplayPreferencesState : State<DisplayPreferencesState>
 {
+  [TypeStemIdentifier("Persisted local-storage key accent; a rename would reset saved preferences.")]
   public AccentKind Accent { get; private set; }
 
   public bool Compact { get; private set; }
@@ -25,7 +23,7 @@ public sealed partial class DisplayPreferencesState : State<DisplayPreferencesSt
   public DisplayPreferencesState() { }
 
   [JsonConstructor]
-  public DisplayPreferencesState(Guid guid, AccentKind accent = AccentKind.Slate, bool compact = false)
+  public DisplayPreferencesState(Guid guid, [TypeStemIdentifier("Persisted local-storage key accent; a rename would reset saved preferences.")] AccentKind accent = AccentKind.Slate, bool compact = false)
   {
     Guid = guid;
     Accent = accent;

@@ -20,9 +20,9 @@ public class Should_Handle_Degenerate_Attribute_Use
       [GenerateClone] public class Empty { }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("global::Empty clone = new();");
     source.ShouldNotContain("F_");
     StateCloneShapeSources.ErrorsOf(outputCompilation).ShouldBeEmpty();
@@ -40,10 +40,10 @@ public class Should_Handle_Degenerate_Attribute_Use
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
     StateCloneShapeSources.ErrorsOf(outputCompilation).ShouldHaveSingleItem().ShouldContain("CS0592");
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("F_Count_");
     source.ShouldNotContain("Refresh");
   }

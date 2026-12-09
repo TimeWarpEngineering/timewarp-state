@@ -17,34 +17,31 @@
 // source first, so a declared request also written in source (or declared twice) yields one method and one row.
 // StateKey is StateSymbolFacts.FullMetadataName, the runtime Type.FullName shape, so the manifest can join facts by
 // state and DevTools can join manifest entries to live types.
+
+// One nested *ActionSet.Action: its dispatch method or failure, catalog entry, manifest entry, and the
+// [Reducer] handler when one is emitted.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
 
-/// <summary>
-/// One nested <c>*ActionSet.Action</c>: its dispatch method or failure, catalog entry, manifest entry, and the
-/// <c>[Reducer]</c> handler when one is emitted.
-/// </summary>
 internal sealed record ActionFact
 (
   string StateKey,
-  ActionSetMethodModel? Method,
-  GeneratorDiagnosticInfo? Diagnostic,
-  CatalogEntryModel? Catalog,
-  ManifestActionModel Manifest,
-  ReducerHandlerModel? Handler
+  ActionSetMethodModel? ActionSetMethodModel,
+  GeneratorDiagnosticInfo? GeneratorDiagnosticInfo,
+  CatalogEntryModel? CatalogEntryModel,
+  ManifestActionModel ManifestActionModel,
+  ReducerHandlerModel? ReducerHandlerModel
 );
 
-/// <summary>One <c>[PersistentState]</c> class declaration: its Load model or failure, and the persistence method.</summary>
 internal sealed record PersistenceFact
 (
-  PersistenceModel? Model,
-  GeneratorDiagnosticInfo? Diagnostic,
+  PersistenceModel? PersistenceModel,
+  GeneratorDiagnosticInfo? GeneratorDiagnosticInfo,
   string StateKey,
   string? Method
 );
 
-/// <summary>One concrete state type (implements IState, not abstract).</summary>
 internal sealed record StateFact
 (
   string Key,
@@ -52,29 +49,28 @@ internal sealed record StateFact
   string CloneKind
 );
 
-/// <summary>Per-compilation facts: the assembly name and whether TimeWarp.State has the manifest attribute.</summary>
 internal sealed record AssemblyFact
 (
   string? AssemblyName,
   bool ManifestAvailable
 );
 
-internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic> Diagnostics)
+internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic> DiagnosticsEquatableArray)
 {
-  public static readonly ClonePlanResult Empty = new(null, new EquatableArray<Diagnostic>([]));
+  public static readonly ClonePlanResult EmptyClonePlanResult = new(null, new EquatableArray<Diagnostic>([]));
 }
 
 internal sealed record CatalogModel
 (
   string NamespaceName,
-  EquatableArray<CatalogEntryModel> Entries
+  EquatableArray<CatalogEntryModel> EntriesEquatableArray
 );
 
 internal sealed record ManifestModel
 (
   string NamespaceName,
   string AssemblyName,
-  EquatableArray<ManifestStateModel> States
+  EquatableArray<ManifestStateModel> StatesEquatableArray
 );
 
 internal sealed record ManifestStateModel
@@ -83,7 +79,7 @@ internal sealed record ManifestStateModel
   string Name,
   string? Persistent,
   string CloneKind,
-  EquatableArray<ManifestActionModel> Actions
+  EquatableArray<ManifestActionModel> ActionsEquatableArray
 );
 
 internal sealed record ManifestActionModel
@@ -91,7 +87,7 @@ internal sealed record ManifestActionModel
   string Type,
   string Name,
   string? Method,
-  EquatableArray<ManifestParameterModel> Parameters,
+  EquatableArray<ManifestParameterModel> ParametersEquatableArray,
   string? Catalog,
   bool Tracked,
   string Origin = ManifestActionModel.SourceOrigin,
@@ -99,10 +95,8 @@ internal sealed record ManifestActionModel
   string? Response = null
 )
 {
-  /// <summary>An action written in this compilation's source.</summary>
   public const string SourceOrigin = "source";
 
-  /// <summary>An action another generator emits, declared by a GeneratedRequestPattern (task 160).</summary>
   public const string DeclaredOrigin = "declared";
 }
 
@@ -114,14 +108,13 @@ internal sealed record ManifestParameterModel
   bool Required
 );
 
-/// <summary>Everything the State emitters need, built once per compilation by <see cref="StateGraphBuilder"/>.</summary>
 internal sealed record StateGraph
 (
-  EquatableArray<ActionSetMethodModel> DispatchMethods,
-  EquatableArray<ReducerHandlerModel> ReducerHandlers,
-  EquatableArray<PersistenceModel> PersistenceLoads,
-  CatalogModel Catalog,
-  ManifestModel? Manifest,
-  ClonePlanResult ClonePlan,
-  EquatableArray<GeneratorDiagnosticInfo> Diagnostics
+  EquatableArray<ActionSetMethodModel> DispatchMethodsEquatableArray,
+  EquatableArray<ReducerHandlerModel> ReducerHandlersEquatableArray,
+  EquatableArray<PersistenceModel> PersistenceLoadsEquatableArray,
+  CatalogModel CatalogModel,
+  ManifestModel? ManifestModel,
+  ClonePlanResult ClonePlanResult,
+  EquatableArray<GeneratorDiagnosticInfo> DiagnosticsEquatableArray
 );

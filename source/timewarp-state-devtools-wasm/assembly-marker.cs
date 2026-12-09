@@ -8,7 +8,4 @@
 
 namespace TimeWarp.State.DevTools.Wasm;
 
-/// <summary>
-/// Marker type for the TimeWarp.State.DevTools.Wasm assembly.
-/// </summary>
 public sealed class AssemblyMarker;

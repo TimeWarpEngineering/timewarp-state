@@ -5,11 +5,12 @@
 #region Design
 // Behaviors are fixed at compile time by assembly attributes: pre notification 500, post notification 510, persistence
 // 520, active action tracking 530, event stream 540. Lower order is outermost, so they run inside the library's own
-// behaviors (100-400).
-#endregion
+// behaviors at orders 100 through 400.
 
 // Every action/handler in this app is a ClientPipeline member; behaviors are woven only into
 // that pipeline.
+#endregion
+
 [assembly: MediatorScope(typeof(ClientPipeline))]
 [assembly: MediatorBehavior(typeof(PrePipelineNotificationRequestPreProcessor<,>), order: 500, Scope = typeof(ClientPipeline))]
 [assembly: MediatorBehavior(typeof(PostPipelineNotificationRequestPostProcessor<,>), order: 510, Scope = typeof(ClientPipeline))]

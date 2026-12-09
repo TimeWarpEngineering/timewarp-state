@@ -21,50 +21,44 @@
 
 namespace TimeWarp.State.DevTools;
 
-/// <summary>
-/// DevTools host entry point.
-/// </summary>
 public class Program
 {
-  /// <summary>
-  /// Starts the inspector.
-  /// </summary>
   public static void Main(string[] args)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
 
-    builder.Services.AddRazorComponents()
+    webApplicationBuilder.Services.AddRazorComponents()
       .AddInteractiveServerComponents();
 
-    builder.Services.AddSingleton<InspectorLog>();
-    builder.Services.AddSingleton<InspectorManifest>();
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
-    builder.Services.AddTimeWarpState();
-    builder.Services.AddTimeWarpStateBlazor();
-    bool ingestCors = DevToolsIngestCors.Add(builder);
+    webApplicationBuilder.Services.AddSingleton<InspectorLog>();
+    webApplicationBuilder.Services.AddSingleton<InspectorManifest>();
+    webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
+    webApplicationBuilder.Services.AddTimeWarpState();
+    webApplicationBuilder.Services.AddTimeWarpStateBlazor();
+    bool ingestCors = DevToolsIngestCors.Add(webApplicationBuilder);
 
-    WebApplication app = builder.Build();
+    WebApplication webApplication = webApplicationBuilder.Build();
 
-    if (!app.Environment.IsDevelopment())
+    if (!webApplication.Environment.IsDevelopment())
     {
-      app.UseExceptionHandler("/Error");
+      webApplication.UseExceptionHandler("/Error");
     }
 
-    StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
-    app.MapStaticAssets();
+    StaticWebAssetsLoader.UseStaticWebAssets(webApplication.Environment, webApplication.Configuration);
+    webApplication.MapStaticAssets();
     if (ingestCors)
     {
-      DevToolsIngestCors.Use(app);
+      DevToolsIngestCors.Use(webApplication);
     }
 
-    app.UseAntiforgery();
+    webApplication.UseAntiforgery();
 
-    SpanIngestEndpoint.Map(app, ingestCors);
-    ManifestIngestEndpoint.Map(app, ingestCors);
+    SpanIngestEndpoint.Map(webApplication, ingestCors);
+    ManifestIngestEndpoint.Map(webApplication, ingestCors);
 
-    app.MapRazorComponents<Components.App>()
+    webApplication.MapRazorComponents<Components.App>()
       .AddInteractiveServerRenderMode();
 
-    app.Run();
+    webApplication.Run();
   }
 }

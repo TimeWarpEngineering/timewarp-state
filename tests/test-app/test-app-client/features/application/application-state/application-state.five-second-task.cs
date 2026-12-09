@@ -37,14 +37,14 @@ public partial class ApplicationState
 
   public async Task FiveSecondTask(CancellationToken? externalCancellationToken = null)
   {
-    using CancellationTokenSource? linkedCts = externalCancellationToken.HasValue
+    using CancellationTokenSource? cancellationTokenSource = externalCancellationToken.HasValue
       ? CancellationTokenSource.CreateLinkedTokenSource(externalCancellationToken.Value, CancellationToken)
       : null;
 
     await Sender.Send
     (
       new FiveSecondTaskActionSet.Action(),
-      linkedCts?.Token ?? CancellationToken
+      cancellationTokenSource?.Token ?? CancellationToken
     );
   }
 }

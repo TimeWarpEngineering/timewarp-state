@@ -29,7 +29,7 @@ internal sealed class NuGetPushService
     IReadOnlyList<PackableProject> projects,
     string version,
     string? apiKey,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
     HashSet<string> expectedNupkgFileNames = [.. projects.Select(project => $"{project.PackageId}.{version}.nupkg")];
@@ -48,18 +48,18 @@ internal sealed class NuGetPushService
       throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the derived packable set: {string.Join(", ", unexpectedNupkgFileNames)}");
     }
 
-    foreach (PackableProject project in projects)
+    foreach (PackableProject packableProject in projects)
     {
-      string nupkgPath = Path.Combine(artifactsDir, $"{project.PackageId}.{version}.nupkg");
+      string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
 
       if (!File.Exists(nupkgPath))
       {
         throw new FileNotFoundException($"Package not found: {nupkgPath}");
       }
 
-      Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg...");
+      Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg...");
 
-      DotNetNuGetPushBuilder push = DotNet.NuGet()
+      DotNetNuGetPushBuilder dotNetNuGetPushBuilder = DotNet.NuGet()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .Push(nupkgPath)
@@ -68,14 +68,14 @@ internal sealed class NuGetPushService
 
       if (!string.IsNullOrEmpty(apiKey))
       {
-        push = push.WithApiKey(apiKey);
+        dotNetNuGetPushBuilder = dotNetNuGetPushBuilder.WithApiKey(apiKey);
       }
 
-      int exitCode = await push.RunAsync(ct);
+      int exitCode = await dotNetNuGetPushBuilder.RunAsync(cancellationToken);
 
       if (exitCode != 0)
       {
-        throw new InvalidOperationException($"Failed to push {project.PackageId} (dotnet nuget push exit {exitCode})!");
+        throw new InvalidOperationException($"Failed to push {packableProject.PackageId} (dotnet nuget push exit {exitCode})!");
       }
     }
 

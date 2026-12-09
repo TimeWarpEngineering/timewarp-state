@@ -15,7 +15,7 @@ public sealed class RecordingLogger<T> : ILogger<T>
 {
   public List<LogEntry> Entries { get; } = [];
 
-  public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+  public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.InstanceNullScope;
 
   public bool IsEnabled(LogLevel logLevel) => true;
 
@@ -33,7 +33,7 @@ public sealed class RecordingLogger<T> : ILogger<T>
 
   private sealed class NullScope : IDisposable
   {
-    public static readonly NullScope Instance = new();
+    public static readonly NullScope InstanceNullScope = new();
 
     public void Dispose() { }
   }
@@ -42,14 +42,14 @@ public sealed class RecordingLogger<T> : ILogger<T>
 [NotTest]
 public sealed class LogEntry
 {
-  public LogEntry(LogLevel level, EventId eventId, string message)
+  public LogEntry(LogLevel logLevel, EventId eventId, string message)
   {
-    Level = level;
+    LevelLogLevel = logLevel;
     EventId = eventId;
     Message = message;
   }
 
-  public LogLevel Level { get; }
+  public LogLevel LevelLogLevel { get; }
   public EventId EventId { get; }
   public string Message { get; }
 }

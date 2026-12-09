@@ -4,6 +4,8 @@
 
 #region Design
 // Nested in Should_ so each case names the fixture without a public test type. Partial keeps the case file under the line cap.
+
+// next delegate that mutates the live (cloned) state and then fails with the given exception.
 #endregion
 
 namespace StateTransactionBehaviorTests;
@@ -14,47 +16,46 @@ public partial class Should_
   (
     IState originalState,
     Action<TimeWarpStateOptions>? configure = null,
-    RecordingLogger<StateTransactionBehavior<TAction, Unit>>? logger = null
+    RecordingLogger<StateTransactionBehavior<TAction, Unit>>? loggerRecordingLogger = null
   )
     where TAction : IAction
   {
     RecordingStore recordingStore = new(originalState);
     RecordingPublisher recordingPublisher = new();
-    RecordingLogger<StateTransactionBehavior<TAction, Unit>> recordingLogger = logger ?? new();
-    TimeWarpStateOptions options = new(new ServiceCollection());
-    configure?.Invoke(options);
+    RecordingLogger<StateTransactionBehavior<TAction, Unit>> recordingLogger = loggerRecordingLogger ?? new();
+    TimeWarpStateOptions timeWarpStateOptions = new(new ServiceCollection());
+    configure?.Invoke(timeWarpStateOptions);
 
     return new Harness<TAction>
     {
-      Behavior = new StateTransactionBehavior<TAction, Unit>(recordingLogger, recordingStore, recordingPublisher, options),
-      Store = recordingStore,
-      Publisher = recordingPublisher,
-      Logger = recordingLogger
+      BehaviorStateTransactionBehavior = new StateTransactionBehavior<TAction, Unit>(recordingLogger, recordingStore, recordingPublisher, timeWarpStateOptions),
+      StoreRecordingStore = recordingStore,
+      PublisherRecordingPublisher = recordingPublisher,
+      LoggerRecordingLogger = recordingLogger
     };
   }
 
   private static Harness<TransactionTestState.ThrowAction> CreateHarness
   (
-    TransactionTestState originalState,
+    TransactionTestState transactionTestState,
     Action<TimeWarpStateOptions>? configure = null
   )
   {
-    return CreateHarness<TransactionTestState.ThrowAction>(originalState, configure);
+    return CreateHarness<TransactionTestState.ThrowAction>(transactionTestState, configure);
   }
 
   private static TransactionTestState CreateOriginalState() => new(Guid.NewGuid(), value: 5);
 
-  // next delegate that mutates the live (cloned) state and then fails with the given exception.
   private static MessageHandlerDelegate<TransactionTestState.ThrowAction, Unit> MutateThenThrow
   (
-    RecordingStore store,
+    RecordingStore recordingStore,
     Exception exception,
     int value = 99
   )
   {
     return (_, _) =>
     {
-      ((TransactionTestState)store.CurrentState).Value = value;
+      ((TransactionTestState)recordingStore.CurrentState).Value = value;
       return new ValueTask<Unit>(Task.FromException<Unit>(exception));
     };
   }
@@ -62,10 +63,10 @@ public partial class Should_
   private sealed class Harness<TAction>
     where TAction : IAction
   {
-    public required StateTransactionBehavior<TAction, Unit> Behavior { get; init; }
-    public required RecordingStore Store { get; init; }
-    public required RecordingPublisher Publisher { get; init; }
-    public required RecordingLogger<StateTransactionBehavior<TAction, Unit>> Logger { get; init; }
+    public required StateTransactionBehavior<TAction, Unit> BehaviorStateTransactionBehavior { get; init; }
+    public required RecordingStore StoreRecordingStore { get; init; }
+    public required RecordingPublisher PublisherRecordingPublisher { get; init; }
+    public required RecordingLogger<StateTransactionBehavior<TAction, Unit>> LoggerRecordingLogger { get; init; }
   }
 
   private sealed class TransactionTestState : IState, ICloneable

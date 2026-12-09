@@ -8,6 +8,10 @@
 // would not compile (CS0246 in Mediator.g.cs) or Send would throw MissingMessageHandlerException, so these tests fail
 // loudly. The state transaction behavior clones the state before the handler runs, so each assertion reads the state
 // from the store again after sending.
+
+// Arrange
+// Act
+// Assert
 #endregion
 
 namespace ReducerDispatch;
@@ -20,40 +24,32 @@ public class DecrementCount_Should : BaseTest
 
   public async Task Reduce_WhenSentThroughThePipeline()
   {
-    // Arrange
     Store.RemoveState<Counter.CounterState>();
     Store.GetState<Counter.CounterState>().Initialize(count: 10);
 
-    // Act
     await Send(new Counter.CounterState.DecrementCountActionSet.Action(amount: 4));
 
-    // Assert
     Store.GetState<Counter.CounterState>().Count.ShouldBe(6);
   }
 
   public async Task Reduce_WhenCalledThroughTheDispatchMethod()
   {
-    // Arrange
     Store.RemoveState<Counter.CounterState>();
     Counter.CounterState counterState = Store.GetState<Counter.CounterState>();
     counterState.Initialize(count: 10);
 
-    // Act
     await counterState.DecrementCount(amount: 3);
 
-    // Assert
     Store.GetState<Counter.CounterState>().Count.ShouldBe(7);
   }
 
   public void UseTheGeneratedHandler()
   {
-    // Act
-    GeneratedCodeAttribute? generated = typeof(Counter.CounterState.DecrementCountActionSet.Handler)
+    GeneratedCodeAttribute? generatedCodeAttribute = typeof(Counter.CounterState.DecrementCountActionSet.Handler)
       .GetCustomAttribute<GeneratedCodeAttribute>();
 
-    // Assert
-    generated.ShouldNotBeNull();
-    generated.Tool.ShouldBe("TimeWarp.State.SourceGenerator");
+    generatedCodeAttribute.ShouldNotBeNull();
+    generatedCodeAttribute.Tool.ShouldBe("TimeWarp.State.SourceGenerator");
     typeof(Counter.CounterState.DecrementCountActionSet.Handler)
       .IsAssignableTo(typeof(StateActionHandler<Counter.CounterState.DecrementCountActionSet.Action>))
       .ShouldBeTrue();

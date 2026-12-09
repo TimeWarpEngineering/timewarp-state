@@ -25,68 +25,73 @@
 // There is no parent-folder walk and no TIMEWARP_STATE_DEVTOOLS_PROJECT override.
 // It calls AddDotnetProject from Aspire.Hosting.Dotnet. Aspire 17 made AddProject(name, path)
 // obsolete, so the switch returns a DotnetProjectResource builder.
+
+// Environment variable that carries the DevTools origin to the inspected app. Must equal
+// TimeWarpStateDevToolsExport.EndpointEnvironmentVariable; a test asserts the match.
+// Default Aspire resource name.
+// Assembly metadata key whose value is the full path of TimeWarp.State.DevTools.dll
+// inside the restored TimeWarp.State.DevTools.App package.
+// Fallback command name when ResolveAppLaunchCommand() finds no host path.
+// Environment variable set to DevelopmentEnvironmentName on the packaged
+// inspector in run mode. The published tools folder has no launch profile.
+// Comma-separated browser origins allowed to call the inspector ingest route.
+// Must equal DevToolsIngestCors.OriginsEnvironmentVariable. A test asserts the match.
+// Resolves the host from an explicit dotnetHostPath, then
+// processPath when that file is the muxer, then dotnetRoot.
+// Adds the packaged DevTools inspector as an executable resource, declares its HTTP endpoint,
+// and labels that endpoint on the dashboard. In run mode the executable's
+// TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable is
+// TimeWarpStateDevToolsHosting.DevelopmentEnvironmentName. The resource is
+// omitted from publish output.
+// The distributed application builder.
+// Resource name. Defaults to TimeWarpStateDevToolsHosting.DefaultResourceName.
+// The DevTools executable resource.
+// The package targets did not stamp the inspector path.
+// Adds the DevTools inspector project at projectPath. Inner-loop switch for
+// work on the inspector. The path is explicit. Nothing walks parent folders.
+// Full or relative path of the inspector csproj.
+// The DevTools project resource.
+// projectPath is not a file.
+// Publishes the DevTools origin to builder and waits for DevTools to start.
+// The inspected app reads TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable
+// and calls AddTimeWarpStateDevToolsExporter. The inspector receives
+// TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable from the inspected
+// resource's http and https endpoints. Each call adds to the same origin list.
+// In publish mode the inspected resource is returned unchanged, so publish output
+// does not reference the inspector.
+// Inspected resource type.
+// DevTools resource type. The packaged app is an executable; the project switch is a project.
+// The inspected resource.
+// The resource from AddTimeWarpStateDevTools or AddTimeWarpStateDevToolsProject.
+// The inspected resource builder.
 #endregion
 
 namespace TimeWarp.State.DevTools.Hosting;
 
-/// <summary>
-/// Names used by <see cref="TimeWarpStateDevToolsHostingExtensions"/>.
-/// </summary>
 public static class TimeWarpStateDevToolsHosting
 {
-  /// <summary>
-  /// Environment variable that carries the DevTools origin to the inspected app. Must equal
-  /// <c>TimeWarpStateDevToolsExport.EndpointEnvironmentVariable</c>; a test asserts the match.
-  /// </summary>
   public const string EndpointEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
 
-  /// <summary>Default Aspire resource name.</summary>
   public const string DefaultResourceName = "timewarp-devtools";
 
-  /// <summary>
-  /// HTTP endpoint name. <see cref="TimeWarpStateDevToolsHostingExtensions.AddTimeWarpStateDevTools"/>
-  /// declares it with <c>WithHttpEndpoint</c>.
-  /// </summary>
   public const string UiEndpointName = "http";
 
-  /// <summary>Dashboard link text for the DevTools UI.</summary>
   public const string DashboardLinkText = "TimeWarp DevTools";
 
-  /// <summary>
-  /// Assembly metadata key whose value is the full path of <c>TimeWarp.State.DevTools.dll</c>
-  /// inside the restored <c>TimeWarp.State.DevTools.App</c> package.
-  /// </summary>
   public const string AppPathMetadataKey = "timewarpstatedevtoolspath";
 
-  /// <summary>File name of the published inspector assembly.</summary>
   public const string AppAssemblyFileName = "TimeWarp.State.DevTools.dll";
 
-  /// <summary>
-  /// Fallback command name when <see cref="ResolveAppLaunchCommand()"/> finds no host path.
-  /// </summary>
   public const string AppLaunchCommand = "dotnet";
 
-  /// <summary>Environment variable that receives the inspector's HTTP target port.</summary>
   public const string HttpPortsEnvironmentVariable = "ASPNETCORE_HTTP_PORTS";
 
-  /// <summary>
-  /// Environment variable set to <see cref="DevelopmentEnvironmentName"/> on the packaged
-  /// inspector in run mode. The published tools folder has no launch profile.
-  /// </summary>
   public const string AspNetCoreEnvironmentVariable = "ASPNETCORE_ENVIRONMENT";
 
-  /// <summary>Value of <see cref="AspNetCoreEnvironmentVariable"/> in run mode.</summary>
   public const string DevelopmentEnvironmentName = "Development";
 
-  /// <summary>
-  /// Comma-separated browser origins allowed to call the inspector ingest route.
-  /// Must equal <c>DevToolsIngestCors.OriginsEnvironmentVariable</c>. A test asserts the match.
-  /// </summary>
   public const string CorsOriginsEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS";
 
-  /// <summary>
-  /// .NET host Aspire should execute. <see cref="AppLaunchCommand"/> is the last fallback.
-  /// </summary>
   internal static string ResolveAppLaunchCommand()
   {
     return ResolveAppLaunchCommand
@@ -97,10 +102,6 @@ public static class TimeWarpStateDevToolsHosting
     );
   }
 
-  /// <summary>
-  /// Resolves the host from an explicit <paramref name="dotnetHostPath"/>, then
-  /// <paramref name="processPath"/> when that file is the muxer, then <paramref name="dotnetRoot"/>.
-  /// </summary>
   internal static string ResolveAppLaunchCommand
   (
     string? dotnetHostPath,
@@ -140,35 +141,21 @@ public static class TimeWarpStateDevToolsHosting
   }
 }
 
-/// <summary>
-/// Aspire registration for the TimeWarp DevTools app.
-/// </summary>
 public static class TimeWarpStateDevToolsHostingExtensions
 {
-  /// <summary>
-  /// Adds the packaged DevTools inspector as an executable resource, declares its HTTP endpoint,
-  /// and labels that endpoint on the dashboard. In run mode the executable's
-  /// <see cref="TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable"/> is
-  /// <see cref="TimeWarpStateDevToolsHosting.DevelopmentEnvironmentName"/>. The resource is
-  /// omitted from publish output.
-  /// </summary>
-  /// <param name="builder">The distributed application builder.</param>
-  /// <param name="name">Resource name. Defaults to <see cref="TimeWarpStateDevToolsHosting.DefaultResourceName"/>.</param>
-  /// <returns>The DevTools executable resource.</returns>
-  /// <exception cref="InvalidOperationException">The package targets did not stamp the inspector path.</exception>
   [MethodImpl(MethodImplOptions.NoInlining)]
   public static IResourceBuilder<ExecutableResource> AddTimeWarpStateDevTools
   (
-    this IDistributedApplicationBuilder builder,
+    this IDistributedApplicationBuilder distributedApplicationBuilder,
     string name = TimeWarpStateDevToolsHosting.DefaultResourceName
   )
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(distributedApplicationBuilder);
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
     string? appPath = ReadAppPath(Assembly.GetEntryAssembly())
       ?? ReadAppPath(Assembly.GetCallingAssembly());
-    bool publishMode = builder.ExecutionContext.IsPublishMode;
+    bool publishMode = distributedApplicationBuilder.ExecutionContext.IsPublishMode;
     if (string.IsNullOrWhiteSpace(appPath) || (!publishMode && !File.Exists(appPath)))
     {
       throw new InvalidOperationException
@@ -187,7 +174,7 @@ public static class TimeWarpStateDevToolsHostingExtensions
       throw new InvalidOperationException($"Inspector path has no directory: '{appPath}'.");
     }
 
-    IResourceBuilder<ExecutableResource> executable = builder
+    IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder
       .AddExecutable
       (
         name,
@@ -204,33 +191,24 @@ public static class TimeWarpStateDevToolsHostingExtensions
 
     if (!publishMode)
     {
-      executable.WithEnvironment
+      resourceBuilder.WithEnvironment
       (
         TimeWarpStateDevToolsHosting.AspNetCoreEnvironmentVariable,
         TimeWarpStateDevToolsHosting.DevelopmentEnvironmentName
       );
     }
 
-    return executable;
+    return resourceBuilder;
   }
 
-  /// <summary>
-  /// Adds the DevTools inspector project at <paramref name="projectPath"/>. Inner-loop switch for
-  /// work on the inspector. The path is explicit. Nothing walks parent folders.
-  /// </summary>
-  /// <param name="builder">The distributed application builder.</param>
-  /// <param name="projectPath">Full or relative path of the inspector csproj.</param>
-  /// <param name="name">Resource name. Defaults to <see cref="TimeWarpStateDevToolsHosting.DefaultResourceName"/>.</param>
-  /// <returns>The DevTools project resource.</returns>
-  /// <exception cref="InvalidOperationException"><paramref name="projectPath"/> is not a file.</exception>
   public static IResourceBuilder<DotnetProjectResource> AddTimeWarpStateDevToolsProject
   (
-    this IDistributedApplicationBuilder builder,
+    this IDistributedApplicationBuilder distributedApplicationBuilder,
     string projectPath,
     string name = TimeWarpStateDevToolsHosting.DefaultResourceName
   )
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(distributedApplicationBuilder);
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
 
@@ -240,80 +218,66 @@ public static class TimeWarpStateDevToolsHostingExtensions
       throw new InvalidOperationException($"DevTools project does not exist: '{fullPath}'.");
     }
 
-    return builder
+    return distributedApplicationBuilder
       .AddDotnetProject(name, fullPath)
       .WithHttpEndpoint(name: TimeWarpStateDevToolsHosting.UiEndpointName)
       .LabelDevToolsUi();
   }
 
-  /// <summary>
-  /// Publishes the DevTools origin to <paramref name="builder"/> and waits for DevTools to start.
-  /// The inspected app reads <see cref="TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable"/>
-  /// and calls <c>AddTimeWarpStateDevToolsExporter</c>. The inspector receives
-  /// <see cref="TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable"/> from the inspected
-  /// resource's http and https endpoints. Each call adds to the same origin list.
-  /// In publish mode the inspected resource is returned unchanged, so publish output
-  /// does not reference the inspector.
-  /// </summary>
-  /// <typeparam name="T">Inspected resource type.</typeparam>
-  /// <typeparam name="TDevTools">DevTools resource type. The packaged app is an executable; the project switch is a project.</typeparam>
-  /// <param name="builder">The inspected resource.</param>
-  /// <param name="devtools">The resource from <see cref="AddTimeWarpStateDevTools"/> or <see cref="AddTimeWarpStateDevToolsProject"/>.</param>
-  /// <returns>The inspected resource builder.</returns>
   public static IResourceBuilder<T> WithTimeWarpStateDevTools<T, TDevTools>
   (
-    this IResourceBuilder<T> builder,
-    IResourceBuilder<TDevTools> devtools
+    this IResourceBuilder<T> resourceBuilder,
+    IResourceBuilder<TDevTools> devtoolsResourceBuilder
   )
     where T : IResourceWithEnvironment, IResourceWithWaitSupport
     where TDevTools : IResourceWithEndpoints, IResourceWithEnvironment
   {
-    ArgumentNullException.ThrowIfNull(builder);
-    ArgumentNullException.ThrowIfNull(devtools);
+    ArgumentNullException.ThrowIfNull(resourceBuilder);
+    ArgumentNullException.ThrowIfNull(devtoolsResourceBuilder);
 
-    if (builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
+    if (resourceBuilder.ApplicationBuilder.ExecutionContext.IsPublishMode)
     {
-      return builder;
+      return resourceBuilder;
     }
 
-    PublishClientOrigins(builder, devtools);
+    PublishClientOrigins(resourceBuilder, devtoolsResourceBuilder);
 
-    IResource devtoolsResource = devtools.Resource;
-    IResourceBuilder<IResource> dependency = builder.ApplicationBuilder.CreateResourceBuilder(devtoolsResource);
+    IResource devtoolsResource = devtoolsResourceBuilder.Resource;
+    IResourceBuilder<IResource> dependencyResourceBuilder = resourceBuilder.ApplicationBuilder.CreateResourceBuilder(devtoolsResource);
 
-    return builder
+    return resourceBuilder
       .WithEnvironment
       (
         TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable,
-        devtools.GetEndpoint(TimeWarpStateDevToolsHosting.UiEndpointName)
+        devtoolsResourceBuilder.GetEndpoint(TimeWarpStateDevToolsHosting.UiEndpointName)
       )
-      .WaitFor(dependency);
+      .WaitFor(dependencyResourceBuilder);
   }
 
   private static void PublishClientOrigins<T, TDevTools>
   (
-    IResourceBuilder<T> inspected,
-    IResourceBuilder<TDevTools> devtools
+    IResourceBuilder<T> resourceBuilder,
+    IResourceBuilder<TDevTools> devtoolsResourceBuilder
   )
     where T : IResource
     where TDevTools : IResourceWithEnvironment
   {
-    if (inspected.Resource is not IResourceWithEndpoints client)
+    if (resourceBuilder.Resource is not IResourceWithEndpoints resourceWithEndpoints)
     {
       return;
     }
 
     List<EndpointReference> origins = [];
-    EndpointReference https = new(client, "https");
-    EndpointReference http = new(client, "http");
-    if (https.Exists)
+    EndpointReference endpointReference = new(resourceWithEndpoints, "https");
+    EndpointReference httpEndpointReference = new(resourceWithEndpoints, "http");
+    if (endpointReference.Exists)
     {
-      origins.Add(https);
+      origins.Add(endpointReference);
     }
 
-    if (http.Exists)
+    if (httpEndpointReference.Exists)
     {
-      origins.Add(http);
+      origins.Add(httpEndpointReference);
     }
 
     if (origins.Count == 0)
@@ -321,41 +285,41 @@ public static class TimeWarpStateDevToolsHostingExtensions
       return;
     }
 
-    CorsOriginsAnnotation annotation = devtools.Resource.Annotations
+    CorsOriginsAnnotation corsOriginsAnnotation = devtoolsResourceBuilder.Resource.Annotations
       .OfType<CorsOriginsAnnotation>()
-      .SingleOrDefault() ?? RegisterCorsOrigins(devtools);
-    annotation.Endpoints.AddRange(origins);
+      .SingleOrDefault() ?? RegisterCorsOrigins(devtoolsResourceBuilder);
+    corsOriginsAnnotation.Endpoints.AddRange(origins);
   }
 
-  private static CorsOriginsAnnotation RegisterCorsOrigins<TDevTools>(IResourceBuilder<TDevTools> devtools)
+  private static CorsOriginsAnnotation RegisterCorsOrigins<TDevTools>(IResourceBuilder<TDevTools> resourceBuilder)
     where TDevTools : IResourceWithEnvironment
   {
-    CorsOriginsAnnotation annotation = new();
-    devtools.WithAnnotation(annotation);
-    devtools.WithEnvironment(context =>
+    CorsOriginsAnnotation corsOriginsAnnotation = new();
+    resourceBuilder.WithAnnotation(corsOriginsAnnotation);
+    resourceBuilder.WithEnvironment(context =>
     {
-      CorsOriginsAnnotation collected = context.Resource.Annotations
+      CorsOriginsAnnotation collectedCorsOriginsAnnotation = context.Resource.Annotations
         .OfType<CorsOriginsAnnotation>()
         .Single();
-      if (collected.Endpoints.Count == 0)
+      if (collectedCorsOriginsAnnotation.Endpoints.Count == 0)
       {
         return;
       }
 
-      ReferenceExpressionBuilder expression = new();
-      for (int index = 0; index < collected.Endpoints.Count; index++)
+      ReferenceExpressionBuilder referenceExpressionBuilder = new();
+      for (int index = 0; index < collectedCorsOriginsAnnotation.Endpoints.Count; index++)
       {
         if (index > 0)
         {
-          expression.AppendLiteral(",");
+          referenceExpressionBuilder.AppendLiteral(",");
         }
 
-        expression.AppendValueProvider(collected.Endpoints[index]);
+        referenceExpressionBuilder.AppendValueProvider(collectedCorsOriginsAnnotation.Endpoints[index]);
       }
 
-      context.EnvironmentVariables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable] = expression.Build();
+      context.EnvironmentVariables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable] = referenceExpressionBuilder.Build();
     });
-    return annotation;
+    return corsOriginsAnnotation;
   }
 
   private sealed class CorsOriginsAnnotation : IResourceAnnotation
@@ -363,10 +327,10 @@ public static class TimeWarpStateDevToolsHostingExtensions
     public List<EndpointReference> Endpoints { get; } = [];
   }
 
-  private static IResourceBuilder<T> LabelDevToolsUi<T>(this IResourceBuilder<T> builder)
+  private static IResourceBuilder<T> LabelDevToolsUi<T>(this IResourceBuilder<T> resourceBuilder)
     where T : IResource
   {
-    return builder
+    return resourceBuilder
       .WithUrlForEndpoint
       (
         TimeWarpStateDevToolsHosting.UiEndpointName,
@@ -382,12 +346,12 @@ public static class TimeWarpStateDevToolsHostingExtensions
       return null;
     }
 
-    foreach (AssemblyMetadataAttribute attribute in assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
+    foreach (AssemblyMetadataAttribute assemblyMetadataAttribute in assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
     {
-      if (string.Equals(attribute.Key, TimeWarpStateDevToolsHosting.AppPathMetadataKey, StringComparison.Ordinal)
-        && !string.IsNullOrWhiteSpace(attribute.Value))
+      if (string.Equals(assemblyMetadataAttribute.Key, TimeWarpStateDevToolsHosting.AppPathMetadataKey, StringComparison.Ordinal)
+        && !string.IsNullOrWhiteSpace(assemblyMetadataAttribute.Value))
       {
-        return attribute.Value;
+        return assemblyMetadataAttribute.Value;
       }
     }
 

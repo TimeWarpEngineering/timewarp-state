@@ -9,24 +9,19 @@
 // and with nothing to send no request is made. The attribute is read by type, not by name, which stays AOT safe.
 // The post happens once and is not retried. A DevTools instance started after the app shows no manifest until the app
 // restarts. Re-posting would need a retry loop or a DevTools pull, which this channel does not have yet.
+
+// Hosted service that posts State manifests to POST /ingest/manifest when the host starts.
+// Posts the manifests. Returns true when DevTools accepted them. Never throws.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// Hosted service that posts State manifests to <c>POST /ingest/manifest</c> when the host starts.
-/// </summary>
 public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
 {
   private readonly HttpClient HttpClient;
   private readonly Uri IngestUri;
   private readonly Assembly[] Assemblies;
 
-  /// <summary>
-  /// Creates a publisher that posts to <paramref name="ingestUri"/>.
-  /// </summary>
-  /// <param name="ingestUri">Absolute <c>/ingest/manifest</c> URI.</param>
-  /// <param name="assemblies">Assemblies whose manifests are sent.</param>
   public DevToolsManifestPublisher(Uri ingestUri, IEnumerable<Assembly> assemblies)
   {
     ArgumentNullException.ThrowIfNull(ingestUri);
@@ -44,27 +39,21 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
     };
   }
 
-  /// <summary>
-  /// The raw manifest JSON of each assembly that declares states.
-  /// </summary>
   internal static List<string> CollectManifests(IEnumerable<Assembly> assemblies)
   {
     List<string> manifests = [];
     foreach (Assembly assembly in assemblies)
     {
-      StateManifestAttribute? attribute = assembly?.GetCustomAttribute<StateManifestAttribute>();
-      if (attribute is not null && !string.IsNullOrWhiteSpace(attribute.Json))
+      StateManifestAttribute? stateManifestAttribute = assembly?.GetCustomAttribute<StateManifestAttribute>();
+      if (stateManifestAttribute is not null && !string.IsNullOrWhiteSpace(stateManifestAttribute.Json))
       {
-        manifests.Add(attribute.Json);
+        manifests.Add(stateManifestAttribute.Json);
       }
     }
 
     return manifests;
   }
 
-  /// <summary>
-  /// Posts the manifests. Returns true when DevTools accepted them. Never throws.
-  /// </summary>
   internal async Task<bool> PublishAsync(CancellationToken cancellationToken)
   {
     try
@@ -75,17 +64,17 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
         return false;
       }
 
-      ManifestIngestDocument document = new()
+      ManifestIngestDocument manifestIngestDocument = new()
       {
         Manifests = manifests
       };
-      string json = JsonSerializer.Serialize(document, ManifestIngestJsonContext.Default.ManifestIngestDocument);
-      using HttpRequestMessage request = new(HttpMethod.Post, IngestUri)
+      string json = JsonSerializer.Serialize(manifestIngestDocument, ManifestIngestJsonContext.Default.ManifestIngestDocument);
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
       {
         Content = new StringContent(json, Encoding.UTF8, "application/json")
       };
-      using HttpResponseMessage response = await HttpClient.SendAsync(request, cancellationToken);
-      return response.IsSuccessStatusCode;
+      using HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, cancellationToken);
+      return httpResponseMessage.IsSuccessStatusCode;
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
@@ -93,16 +82,13 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
     }
   }
 
-  /// <inheritdoc />
   public async Task StartAsync(CancellationToken cancellationToken)
   {
     await PublishAsync(cancellationToken);
   }
 
-  /// <inheritdoc />
   public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-  /// <inheritdoc />
   public void Dispose()
   {
     HttpClient.Dispose();

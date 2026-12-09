@@ -6,6 +6,14 @@
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. An unchanged Guid shows
 // StateTransactionBehavior restored the pre-action clone.
+
+// Navigate to the Exception page
+// Define the locators for the render modes and counter state
+// Validate Server Side
+// Reload
+// Validate in Wasm
+// Throw client-side exception and validate
+// Throw server-side exception and validate
 #endregion
 
 namespace ThrowExceptionPageTests;
@@ -23,10 +31,8 @@ public class ThrowExceptionTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl();
 
-    // Navigate to the Exception page
     await Page.GotoAsync($"{SutBaseUrl}/ThrowExceptionPage");
 
-    // Define the locators for the render modes and counter state
     CounterStateGuidLocator = Page.Locator("[data-qa='counter-state-guid']");
     ThrowClientSideExceptionButtonLocator = Page.Locator("[data-qa='throw-client-side-exception']");
     ThrowServerSideExceptionButtonLocator = Page.Locator("[data-qa='throw-server-side-exception']");
@@ -35,14 +41,11 @@ public class ThrowExceptionTests : PageTest
   [TestMethod]
   public async Task TestThrowException()
   {
-    // Validate Server Side
     await ValidateExceptionHandling(RenderModes.Server);
 
-    // Reload
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
     
-    // Validate in Wasm
     await ValidateExceptionHandling(RenderModes.Wasm);
   }
 
@@ -53,11 +56,9 @@ public class ThrowExceptionTests : PageTest
     string? initialGuid = await CounterStateGuidLocator.TextContentAsync();
     initialGuid.ShouldNotBeNull();
     
-    // Throw client-side exception and validate
     await ThrowClientSideExceptionButtonLocator.ClickAsync();
     await Expect(CounterStateGuidLocator).ToHaveTextAsync(initialGuid!);
 
-    // Throw server-side exception and validate
     await ThrowServerSideExceptionButtonLocator.ClickAsync();
     await Expect(CounterStateGuidLocator).ToHaveTextAsync(initialGuid!);
   }

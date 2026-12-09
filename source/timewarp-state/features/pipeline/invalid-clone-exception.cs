@@ -7,29 +7,23 @@
 // An empty Guid means the clone was not constructed, so the Guid initializer did not run. An equal Guid means the
 // clone copied the original. Both messages point at ICloneable, at [CloneShared] for an injected service, and at
 // the attributes that leave a member at its constructor value: IgnoreDataMember, NonSerialized and JsonIgnore.
+
+// Creates an exception for a clone whose Guid is empty or equal to the original.
+// State type that owned the action.
+// Whether the clone Guid was empty or copied.
 #endregion
 
 namespace TimeWarp.Features.StateTransactions;
 
 public class InvalidCloneException : Exception
 {
-  /// <summary>
-  /// Why <see cref="StateTransactionBehavior{TRequest, TResponse}"/> rejected the clone.
-  /// </summary>
   public enum Cause
   {
-    /// <summary>The clone's Guid is <see cref="Guid.Empty"/>.</summary>
     EmptyGuid,
 
-    /// <summary>The clone's Guid equals the original state's Guid.</summary>
     EqualGuid
   }
 
-  /// <summary>
-  /// Creates an exception for a clone whose Guid is empty or equal to the original.
-  /// </summary>
-  /// <param name="enclosingStateType">State type that owned the action.</param>
-  /// <param name="cause">Whether the clone Guid was empty or copied.</param>
   public InvalidCloneException(Type enclosingStateType, Cause cause)
     : base(CreateMessage(enclosingStateType, cause))
   {
@@ -38,10 +32,8 @@ public class InvalidCloneException : Exception
     CloneCause = cause;
   }
 
-  /// <summary>State type that owned the action whose clone was rejected.</summary>
   public Type EnclosingStateType { get; }
 
-  /// <summary>Whether the clone Guid was empty or equal to the original.</summary>
   public Cause CloneCause { get; }
 
   private static string CreateMessage(Type enclosingStateType, Cause cause) =>

@@ -7,18 +7,14 @@
 // The copy is complete before the method returns, because ActivityStopped may dispose the activity
 // as soon as the callback returns. No HTTP and no runtime stamp live here: each exporter stamps
 // timewarp.state.runtime for the process it runs in.
+
+// Builds an ingest item, or null when activity is not a captured TimeWarp.State span.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// Maps a completed <see cref="Activity"/> to <see cref="SpanIngestItem"/>.
-/// </summary>
 internal static class SpanIngestMapping
 {
-  /// <summary>
-  /// Builds an ingest item, or null when <paramref name="activity"/> is not a captured TimeWarp.State span.
-  /// </summary>
   internal static SpanIngestItem? FromActivity(Activity activity)
   {
     ArgumentNullException.ThrowIfNull(activity);
@@ -34,7 +30,7 @@ internal static class SpanIngestMapping
       return null;
     }
 
-    SpanIngestItem item = new()
+    SpanIngestItem spanIngestItem = new()
     {
       Name = activity.DisplayName ?? activity.OperationName,
       TraceId = activity.TraceId.ToString(),
@@ -47,7 +43,7 @@ internal static class SpanIngestMapping
 
     foreach (ActivityEvent activityEvent in activity.Events)
     {
-      item.Events.Add
+      spanIngestItem.Events.Add
       (
         new SpanIngestEvent
         {
@@ -57,7 +53,7 @@ internal static class SpanIngestMapping
       );
     }
 
-    return item;
+    return spanIngestItem;
   }
 
   private static string? Tag(Activity activity, string name)
@@ -69,14 +65,14 @@ internal static class SpanIngestMapping
   private static Dictionary<string, string> StringTags(IEnumerable<KeyValuePair<string, object?>> tags)
   {
     Dictionary<string, string> attributes = [];
-    foreach (KeyValuePair<string, object?> tag in tags)
+    foreach (KeyValuePair<string, object?> keyValuePair in tags)
     {
-      if (tag.Value is null)
+      if (keyValuePair.Value is null)
       {
         continue;
       }
 
-      attributes[tag.Key] = tag.Value as string ?? tag.Value.ToString() ?? "";
+      attributes[keyValuePair.Key] = keyValuePair.Value as string ?? keyValuePair.Value.ToString() ?? "";
     }
 
     return attributes;

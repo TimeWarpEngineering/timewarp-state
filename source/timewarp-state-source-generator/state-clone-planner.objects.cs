@@ -4,6 +4,11 @@
 
 #region Design
 // A value type with nothing to copy is shared. CloneShared members are assigned by reference and are not classified. Ignored members keep the constructor value. Metadata types are checked before any field is copied.
+
+// Referenced assemblies do not expose <Prop>k__BackingField through GetMembers. The getter is still
+// CompilerGenerated, and the field name is fixed, so copy those properties the same way.
+// Copy the reference (or the whole value) without classifying the member type. Classification is what rejects
+// an interface with no visible implementation and a framework type whose private fields cannot be seen.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -11,42 +16,42 @@ namespace TimeWarp.State.SourceGenerator;
 internal sealed partial class StateClonePlanner
 {
 
-  private void ClassifyInterface(Slot slot, INamedTypeSymbol type)
+  private void ClassifyInterface(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
-    if (FindHiddenSubtype(type, implementations: true) is { } hidden)
+    if (FindHiddenSubtype(namedTypeSymbol, implementations: true) is { } hiddenNamedTypeSymbol)
     {
-      Fail(slot, HiddenSubtypeDetail(hidden), LocationOf(hidden));
+      Fail(slot, HiddenSubtypeDetail(hiddenNamedTypeSymbol), LocationOf(hiddenNamedTypeSymbol));
       return;
     }
 
-    List<INamedTypeSymbol> implementations = FindImplementations(type);
-    if (implementations.Count == 0 && !AssignableTo(type, "System.ICloneable"))
+    List<INamedTypeSymbol> implementations = FindImplementations(namedTypeSymbol);
+    if (implementations.Count == 0 && !AssignableTo(namedTypeSymbol, "System.ICloneable"))
     {
-      Fail(slot, $"interface or abstract type '{type.ToDisplayString()}' has no implementation the generator can see", LocationOf(type));
+      Fail(slot, $"interface or abstract type '{namedTypeSymbol.ToDisplayString()}' has no implementation the generator can see", LocationOf(namedTypeSymbol));
       return;
     }
 
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     slot.IsDispatch = true;
-    foreach (INamedTypeSymbol implementation in implementations)
+    foreach (INamedTypeSymbol implementationNamedTypeSymbol in implementations)
     {
-      AddCase(slot, implementation, "typed", required: true, guard: false);
+      AddCase(slot, implementationNamedTypeSymbol, "typed", required: true, guard: false);
     }
   }
 
-  private void ClassifyObject(Slot slot, INamedTypeSymbol type)
+  private void ClassifyObject(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
     List<string> lines = [];
-    string name = type.ToDisplayString(Format);
-    if (!type.IsValueType)
+    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
+    if (!namedTypeSymbol.IsValueType)
     {
       lines.Add($"if (map.TryGet(source, out {name}? existing))");
       lines.Add("{");
       lines.Add("  return existing;");
       lines.Add("}");
-      if (!TryEmitConstruction(type, lines, out string? problem))
+      if (!TryEmitConstruction(namedTypeSymbol, lines, out string? problem))
       {
-        Fail(slot, problem!, LocationOf(type));
+        Fail(slot, problem!, LocationOf(namedTypeSymbol));
         return;
       }
 
@@ -57,81 +62,79 @@ internal sealed partial class StateClonePlanner
       lines.Add($"{name} clone = source;");
     }
 
-    bool copied = AppendExtraFields(slot, type, lines, stopBefore: null);
-    if (slot.Kind == SlotKind.Error)
+    bool copied = AppendExtraFields(slot, namedTypeSymbol, lines, stopBeforeNamedTypeSymbol: null);
+    if (slot.KindSlotKind == SlotKind.Error)
     {
       return;
     }
 
-    if (type.IsValueType && !copied)
+    if (namedTypeSymbol.IsValueType && !copied)
     {
-      slot.Kind = SlotKind.Share;
+      slot.KindSlotKind = SlotKind.Share;
       slot.Statements = null;
       return;
     }
 
-    slot.Kind = SlotKind.Clone;
+    slot.KindSlotKind = SlotKind.Clone;
     lines.Add("return clone;");
     slot.Statements = lines;
   }
 
-  private bool AppendExtraFields(Slot slot, INamedTypeSymbol type, List<string> lines, INamedTypeSymbol? stopBefore)
+  private bool AppendExtraFields(Slot slot, INamedTypeSymbol namedTypeSymbol, List<string> lines, INamedTypeSymbol? stopBeforeNamedTypeSymbol)
   {
-    foreach (INamedTypeSymbol current in EnumerateHierarchy(type, stopBefore))
+    foreach (INamedTypeSymbol currentNamedTypeSymbol in EnumerateHierarchy(namedTypeSymbol, stopBeforeNamedTypeSymbol))
     {
-      if (IsFromSource(current))
+      if (IsFromSource(currentNamedTypeSymbol))
       {
         continue;
       }
 
-      string? problem = MetadataProblem(current);
+      string? problem = MetadataProblem(currentNamedTypeSymbol);
       if (problem is not null)
       {
-        Fail(slot, problem, SourceLocation(type));
+        Fail(slot, problem, SourceLocation(namedTypeSymbol));
         return false;
       }
     }
 
     bool copied = false;
     HashSet<ISymbol> copiedMembers = new(SymbolEqualityComparer.Default);
-    foreach (IFieldSymbol field in EnumerateFields(type, stopBefore))
+    foreach (IFieldSymbol fieldSymbol in EnumerateFields(namedTypeSymbol, stopBeforeNamedTypeSymbol))
     {
-      if (field.AssociatedSymbol is not null)
+      if (fieldSymbol.AssociatedSymbol is not null)
       {
-        copiedMembers.Add(field.AssociatedSymbol);
+        copiedMembers.Add(fieldSymbol.AssociatedSymbol);
       }
 
-      bool shared = IsCloneShared(field);
-      if (!shared && IsIgnored(field))
+      bool shared = IsCloneShared(fieldSymbol);
+      if (!shared && IsIgnored(fieldSymbol))
       {
         continue;
       }
 
-      CloneMember member = new(field.Type, field.OriginalDefinition.Type, field.Name, field.ContainingType, FieldLocation(field));
-      if (!AppendMember(slot, type, lines, member, shared, ref copied))
+      CloneMember cloneMember = new(fieldSymbol.Type, fieldSymbol.OriginalDefinition.Type, fieldSymbol.Name, fieldSymbol.ContainingType, FieldLocation(fieldSymbol));
+      if (!AppendMember(slot, namedTypeSymbol, lines, cloneMember, shared, ref copied))
       {
         return copied;
       }
     }
 
-    // Referenced assemblies do not expose <Prop>k__BackingField through GetMembers. The getter is still
-    // CompilerGenerated, and the field name is fixed, so copy those properties the same way.
-    foreach ((IPropertySymbol property, INamedTypeSymbol declaringType) in EnumerateAutoProperties(type, stopBefore))
+    foreach ((IPropertySymbol propertySymbol, INamedTypeSymbol declaringTypeNamedTypeSymbol) in EnumerateAutoProperties(namedTypeSymbol, stopBeforeNamedTypeSymbol))
     {
-      if (!copiedMembers.Add(property))
+      if (!copiedMembers.Add(propertySymbol))
       {
         continue;
       }
 
-      bool shared = HasCloneSharedAttribute(property);
-      if (!shared && HasIgnoreAttribute(property))
+      bool shared = HasCloneSharedAttribute(propertySymbol);
+      if (!shared && HasIgnoreAttribute(propertySymbol))
       {
         continue;
       }
 
-      Location? location = property.Locations.FirstOrDefault(candidate => candidate.IsInSource);
-      CloneMember member = new(property.Type, property.OriginalDefinition.Type, $"<{property.Name}>k__BackingField", declaringType, location);
-      if (!AppendMember(slot, type, lines, member, shared, ref copied))
+      Location? location = propertySymbol.Locations.FirstOrDefault(candidate => candidate.IsInSource);
+      CloneMember memberCloneMember = new(propertySymbol.Type, propertySymbol.OriginalDefinition.Type, $"<{propertySymbol.Name}>k__BackingField", declaringTypeNamedTypeSymbol, location);
+      if (!AppendMember(slot, namedTypeSymbol, lines, memberCloneMember, shared, ref copied))
       {
         return copied;
       }
@@ -140,55 +143,53 @@ internal sealed partial class StateClonePlanner
     return copied;
   }
 
-  private bool AppendMember(Slot slot, INamedTypeSymbol type, List<string> lines, CloneMember member, bool shared, ref bool copied) =>
+  private bool AppendMember(Slot slot, INamedTypeSymbol namedTypeSymbol, List<string> lines, CloneMember cloneMember, bool shared, ref bool copied) =>
     shared
-      ? TryAppendSharedMember(slot, type, lines, member, ref copied)
-      : TryAppendMember(slot, type, lines, member, ref copied);
+      ? TryAppendSharedMember(slot, namedTypeSymbol, lines, cloneMember, ref copied)
+      : TryAppendMember(slot, namedTypeSymbol, lines, cloneMember, ref copied);
 
-  private bool TryAppendMember(Slot slot, INamedTypeSymbol type, List<string> lines, CloneMember member, ref bool copied)
+  private bool TryAppendMember(Slot slot, INamedTypeSymbol namedTypeSymbol, List<string> lines, CloneMember cloneMember, ref bool copied)
   {
-    Location? location = member.Location is { IsInSource: true } ? member.Location : SourceLocation(type);
-    Slot fieldSlot = Build(member.Type);
+    Location? location = cloneMember.Location is { IsInSource: true } ? cloneMember.Location : SourceLocation(namedTypeSymbol);
+    Slot fieldSlot = Build(cloneMember.TypeSymbol);
     slot.Dependencies.Add(fieldSlot);
-    if (fieldSlot.Kind == SlotKind.Error)
+    if (fieldSlot.KindSlotKind == SlotKind.Error)
     {
-      Fail(slot, $"member '{DisplayMemberName(member.FieldName)}' of type '{member.Type.ToDisplayString()}' cannot be cloned ({fieldSlot.Detail})", location, fieldSlot, member: true);
+      Fail(slot, $"member '{DisplayMemberName(cloneMember.FieldName)}' of type '{cloneMember.TypeSymbol.ToDisplayString()}' cannot be cloned ({fieldSlot.Detail})", location, fieldSlot, member: true);
       return false;
     }
 
-    if (type.IsValueType && fieldSlot.Kind == SlotKind.Share)
+    if (namedTypeSymbol.IsValueType && fieldSlot.KindSlotKind == SlotKind.Share)
     {
       return true;
     }
 
-    string? accessor = FieldAccessor(member.DeclaringType, member.FieldName, member.DefinitionType, out string? problem);
+    string? accessor = FieldAccessor(cloneMember.NamedTypeSymbol, cloneMember.FieldName, cloneMember.DefinitionTypeTypeSymbol, out string? problem);
     if (accessor is null)
     {
-      Fail(slot, $"member '{DisplayMemberName(member.FieldName)}' cannot be written ({problem})", location, member: true);
+      Fail(slot, $"member '{DisplayMemberName(cloneMember.FieldName)}' cannot be written ({problem})", location, member: true);
       return false;
     }
 
-    string read = type.IsValueType ? $"{accessor}(ref source)" : $"{accessor}(source)";
-    string write = type.IsValueType ? $"{accessor}(ref clone)" : $"{accessor}(clone)";
+    string read = namedTypeSymbol.IsValueType ? $"{accessor}(ref source)" : $"{accessor}(source)";
+    string write = namedTypeSymbol.IsValueType ? $"{accessor}(ref clone)" : $"{accessor}(clone)";
     lines.Add($"{write} = {CopyExpression(fieldSlot, read)};");
     copied = true;
     return true;
   }
 
-  // Copy the reference (or the whole value) without classifying the member type. Classification is what rejects
-  // an interface with no visible implementation and a framework type whose private fields cannot be seen.
-  private bool TryAppendSharedMember(Slot slot, INamedTypeSymbol type, List<string> lines, CloneMember member, ref bool copied)
+  private bool TryAppendSharedMember(Slot slot, INamedTypeSymbol namedTypeSymbol, List<string> lines, CloneMember cloneMember, ref bool copied)
   {
-    Location? location = member.Location is { IsInSource: true } ? member.Location : SourceLocation(type);
-    string? accessor = FieldAccessor(member.DeclaringType, member.FieldName, member.DefinitionType, out string? problem);
+    Location? location = cloneMember.Location is { IsInSource: true } ? cloneMember.Location : SourceLocation(namedTypeSymbol);
+    string? accessor = FieldAccessor(cloneMember.NamedTypeSymbol, cloneMember.FieldName, cloneMember.DefinitionTypeTypeSymbol, out string? problem);
     if (accessor is null)
     {
-      Fail(slot, $"member '{DisplayMemberName(member.FieldName)}' cannot be written ({problem})", location, member: true);
+      Fail(slot, $"member '{DisplayMemberName(cloneMember.FieldName)}' cannot be written ({problem})", location, member: true);
       return false;
     }
 
-    string read = type.IsValueType ? $"{accessor}(ref source)" : $"{accessor}(source)";
-    string write = type.IsValueType ? $"{accessor}(ref clone)" : $"{accessor}(clone)";
+    string read = namedTypeSymbol.IsValueType ? $"{accessor}(ref source)" : $"{accessor}(source)";
+    string write = namedTypeSymbol.IsValueType ? $"{accessor}(ref clone)" : $"{accessor}(clone)";
     lines.Add($"{write} = {read};");
     copied = true;
     return true;

@@ -13,13 +13,15 @@
 // CancelOperations does not stop the walk; failures are rethrown together afterwards.
 // StateInitializationTasks stays internal. IStore exposes WaitForInitializationAsync and
 // FindInitializationTask instead of the dictionary.
+
+// Unique Guid for the Store.
+// Useful when logging
+// Check if the state exists before trying to access it
+// If the state has been removed then does it make sense to keep this new one?
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-///
-/// </summary>
 internal partial class Store : IStore
 {
   private readonly JsonSerializerOptions JsonSerializerOptions;
@@ -31,10 +33,6 @@ internal partial class Store : IStore
   private readonly IPublisher<ClientPipeline> Publisher;
   private readonly TimeWarpStateOptions TimeWarpStateOptions;
 
-  /// <summary>
-  /// Unique Guid for the Store.
-  /// </summary>
-  /// <remarks>Useful when logging </remarks>
   public Guid Guid { get; } = Guid.NewGuid();
   internal ConcurrentDictionary<string, Task> StateInitializationTasks { get; } = new();
 
@@ -47,7 +45,7 @@ internal partial class Store : IStore
   )
   {
     Logger = logger;
-    Logger.LogDebug(EventIds.Store_Constructing, "constructing {StoreName} with guid:{Guid}", nameof(Store), Guid);
+    Logger.LogDebug(EventIds.Store_ConstructingEventId, "constructing {StoreName} with guid:{Guid}", nameof(Store), Guid);
     ServiceProvider = serviceProvider;
     Publisher = publisher;
     TimeWarpStateOptions = timeWarpStateOptions;
@@ -58,11 +56,6 @@ internal partial class Store : IStore
     StateInitializationLocks = new ConcurrentDictionary<string, object>();
   }
 
-  /// <summary>
-  /// Get the State of the particular type
-  /// </summary>
-  /// <typeparam name="TState"></typeparam>
-  /// <returns>The specific IState</returns>
   public TState GetState<TState>() where TState : IState
   {
     Type stateType = typeof(TState);
@@ -81,9 +74,6 @@ internal partial class Store : IStore
     RemoveStateByName(typeName);
   }
 
-  /// <summary>
-  /// Remove every state the way <see cref="RemoveState{TState}"/> does.
-  /// </summary>
   public void Reset()
   {
     string[] typeNames = States.Keys
@@ -126,10 +116,6 @@ internal partial class Store : IStore
       : null;
   }
 
-  /// <summary>
-  /// Set the state for specific Type
-  /// </summary>
-  /// <param name="newState"></param>
   public void SetState(IState newState)
   {
     string typeName = newState.GetType().FullName ?? throw new InvalidOperationException();
@@ -144,7 +130,7 @@ internal partial class Store : IStore
 
       if (States.TryGetValue(typeName, out IState? existingState))
       {
-        Logger.LogDebug(EventIds.Store_GetState, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
+        Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
         return existingState;
       }
 
@@ -153,25 +139,25 @@ internal partial class Store : IStore
       {
         if (States.TryGetValue(typeName, out existingState))
         {
-          Logger.LogDebug(EventIds.Store_GetState, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
+          Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
           return existingState;
         }
 
-        Logger.LogDebug(EventIds.Store_CreateState, "Creating State of type: {typeName}", typeName);
+        Logger.LogDebug(EventIds.Store_CreateStateEventId, "Creating State of type: {typeName}", typeName);
 
-        IState created = (IState)ServiceProvider.GetRequiredService(stateType);
-        created.Sender = ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-        created.Initialize();
+        IState createdState = (IState)ServiceProvider.GetRequiredService(stateType);
+        createdState.Sender = ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+        createdState.Initialize();
 
-        IState state = States.GetOrAdd(typeName, created);
-        if (!ReferenceEquals(state, created))
+        IState state = States.GetOrAdd(typeName, createdState);
+        if (!ReferenceEquals(state, createdState))
         {
-          if (created is IDisposable disposable)
+          if (createdState is IDisposable disposable)
           {
             disposable.Dispose();
           }
 
-          Logger.LogDebug(EventIds.Store_GetState, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, state.Guid);
+          Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, state.Guid);
           return state;
         }
 
@@ -209,7 +195,7 @@ internal partial class Store : IStore
     {
       Logger.LogDebug
       (
-        EventIds.Store_RemoveState,
+        EventIds.Store_RemoveStateEventId,
         "{Timestamp:O} Removing State: {TypeName}",
         DateTime.UtcNow,
         typeName
@@ -225,13 +211,11 @@ internal partial class Store : IStore
   {
     var newState = (IState)newStateObject;
 
-    // Check if the state exists before trying to access it
-    // If the state has been removed then does it make sense to keep this new one?
     if (States.TryGetValue(typeName, out var currentState))
     {
       Logger.LogDebug
       (
-        EventIds.Store_SetState,
+        EventIds.Store_SetStateEventId,
         "Assigning State. Type:{typeName}, Guid:{newState.Guid}",
         typeName,
         newState.Guid

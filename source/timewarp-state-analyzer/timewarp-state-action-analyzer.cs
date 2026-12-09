@@ -5,6 +5,11 @@
 
 #region Design
 // Checks IAction through the base-type chain and IState on any enclosing type, comparing by display-name strings.
+
+// This analyzer only concerns itself with type declarations (classes, structs, records).
+// Recursively check if any base class implements IAction
+// Check all ancestor classes.
+// Look at the interfaces the class implements. If it implements IState, return true.
 #endregion
 
 namespace TimeWarp.State.Analyzer;
@@ -16,24 +21,24 @@ public class TimeWarpStateActionAnalyzer : DiagnosticAnalyzer
   public const string IActionDefinition = "TimeWarp.Mediator.IAction";
   public const string IStateDefinition = "TimeWarp.State.IState";
 
-  private static readonly LocalizableString Title = "TimeWarp.State Action should be a nested type of its State";
-  private static readonly LocalizableString MessageFormat = "The Action '{0}' is not a nested type of its State";
-  private static readonly LocalizableString Description = "TimeWarp.State Actions should be nested types of their corresponding States.";
+  private static readonly LocalizableString TitleLocalizableString = "TimeWarp.State Action should be a nested type of its State";
+  private static readonly LocalizableString MessageFormatLocalizableString = "The Action '{0}' is not a nested type of its State";
+  private static readonly LocalizableString DescriptionLocalizableString = "TimeWarp.State Actions should be nested types of their corresponding States.";
   private const string Category = "TimeWarp.State";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       NestActionInStateDiagnosticId,
-      Title,
-      MessageFormat,
+      TitleLocalizableString,
+      MessageFormatLocalizableString,
       Category,
       DiagnosticSeverity.Error,
       isEnabledByDefault: true,
-      description: Description
+      description: DescriptionLocalizableString
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -44,60 +49,56 @@ public class TimeWarpStateActionAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxNodeAction(AnalyzeTypeDeclaration, SyntaxKind.StructDeclaration);
   }
 
-  private static void AnalyzeTypeDeclaration(SyntaxNodeAnalysisContext context)
+  private static void AnalyzeTypeDeclaration(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext)
   {
-    // This analyzer only concerns itself with type declarations (classes, structs, records).
-    if (context.Node is not TypeDeclarationSyntax typeDeclaration) return;
+    if (syntaxNodeAnalysisContext.Node is not TypeDeclarationSyntax typeDeclarationSyntax) return;
 
-    if (!ImplementsIAction(context, typeDeclaration)) return;
+    if (!ImplementsIAction(syntaxNodeAnalysisContext, typeDeclarationSyntax)) return;
 
-    if (typeDeclaration.Modifiers.Any(SyntaxKind.AbstractKeyword)) return;
+    if (typeDeclarationSyntax.Modifiers.Any(SyntaxKind.AbstractKeyword)) return;
 
-    if (!IsNestedInIState(context, typeDeclaration))
+    if (!IsNestedInIState(syntaxNodeAnalysisContext, typeDeclarationSyntax))
     {
-      ReportDiagnostic(context, typeDeclaration.Identifier);
+      ReportDiagnostic(syntaxNodeAnalysisContext, typeDeclarationSyntax.Identifier);
     }
   }
 
-  private static bool ImplementsIAction(SyntaxNodeAnalysisContext context, TypeDeclarationSyntax typeDeclaration)
+  private static bool ImplementsIAction(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, TypeDeclarationSyntax typeDeclarationSyntax)
   {
-    INamedTypeSymbol? symbolInfo = context.SemanticModel.GetDeclaredSymbol(typeDeclaration);
+    INamedTypeSymbol? namedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(typeDeclarationSyntax);
 
-    return ImplementsIAction(symbolInfo);
+    return ImplementsIAction(namedTypeSymbol);
   }
 
-  private static bool ImplementsIAction(ITypeSymbol? symbolInfo)
+  private static bool ImplementsIAction(ITypeSymbol? typeSymbol)
   {
-    if (symbolInfo == null)
+    if (typeSymbol == null)
     {
       return false;
     }
 
-    return Enumerable.Any(symbolInfo.Interfaces, namedTypeSymbol => namedTypeSymbol.OriginalDefinition.ToString() == IActionDefinition) ||
-      // Recursively check if any base class implements IAction
-      ImplementsIAction(symbolInfo.BaseType);
+    return Enumerable.Any(typeSymbol.Interfaces, namedTypeSymbol => namedTypeSymbol.OriginalDefinition.ToString() == IActionDefinition) ||
+      ImplementsIAction(typeSymbol.BaseType);
   }
 
-  private static bool IsNestedInIState(SyntaxNodeAnalysisContext context, TypeDeclarationSyntax typeDeclaration)
+  private static bool IsNestedInIState(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, TypeDeclarationSyntax typeDeclarationSyntax)
   {
-    // Check all ancestor classes.
-    IEnumerable<TypeDeclarationSyntax> typeDeclarations = typeDeclaration.Ancestors().OfType<TypeDeclarationSyntax>();
-    foreach (TypeDeclarationSyntax ancestorTypeDeclaration in typeDeclarations)
+    IEnumerable<TypeDeclarationSyntax> typeDeclarations = typeDeclarationSyntax.Ancestors().OfType<TypeDeclarationSyntax>();
+    foreach (TypeDeclarationSyntax ancestorTypeDeclarationTypeDeclarationSyntax in typeDeclarations)
     {
-      INamedTypeSymbol? classSymbol = context.SemanticModel.GetDeclaredSymbol(ancestorTypeDeclaration);
-      if (classSymbol == null) continue;
+      INamedTypeSymbol? namedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(ancestorTypeDeclarationTypeDeclarationSyntax);
+      if (namedTypeSymbol == null) continue;
 
-      // Look at the interfaces the class implements. If it implements IState, return true.
-      if (classSymbol.AllInterfaces.Any(interfaceSymbol => interfaceSymbol.ToDisplayString() == IStateDefinition))
+      if (namedTypeSymbol.AllInterfaces.Any(interfaceSymbol => interfaceSymbol.ToDisplayString() == IStateDefinition))
         return true;
     }
 
     return false;
   }
 
-  private static void ReportDiagnostic(SyntaxNodeAnalysisContext context, SyntaxToken identifier)
+  private static void ReportDiagnostic(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, SyntaxToken syntaxToken)
   {
-    Diagnostic diagnostic = Diagnostic.Create(Rule, identifier.GetLocation(), identifier.Text);
-    context.ReportDiagnostic(diagnostic);
+    Diagnostic diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, syntaxToken.GetLocation(), syntaxToken.Text);
+    syntaxNodeAnalysisContext.ReportDiagnostic(diagnostic);
   }
 }

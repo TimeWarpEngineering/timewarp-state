@@ -17,16 +17,25 @@
 // an idle state whose only snapshot was evicted from the display cap still appears in its store's fold.
 // Only Clear resets the index. WithSequence copies every ActionLogEntry field, including Runtime,
 // because the stored row is a new instance.
+
+// True when new spans wait in the pause buffer.
+// Latest snapshot per state type for the default store (StoreSelection.Default):
+// the newest store that is not a prerender. One slot per state in that store.
+// Latest snapshot per state type for the store that owns sequence,
+// among that store's visible entries with ActionLogEntry.Sequence less than or equal to it.
+// Appends entry to the visible list, or to the pause buffer when paused.
+// Assigns ActionLogEntry.Sequence.
+// Sets the pause flag and raises Changed when the flag changed, so every circuit
+// refreshes its pause display. Resuming moves the pause buffer onto the visible list in the same
+// lock acquisition, so no concurrent Add can interleave with the flush.
+// Drops visible spans and the pause buffer.
+// When true and anything was dropped, raises Changed so every circuit refreshes.
 #endregion
 
 namespace TimeWarp.State.DevTools;
 
-/// <summary>
-/// Displayed spans and the pause buffer.
-/// </summary>
 public sealed class InspectorLog
 {
-  /// <summary>Visible entries kept after the cap.</summary>
   public const int MaxEntries = 500;
 
   private readonly object Sync = new();
@@ -36,12 +45,8 @@ public sealed class InspectorLog
   private long NextSequence = 1;
   private bool Paused;
 
-  /// <summary>Raised after the visible list changes.</summary>
   public event Action? Changed;
 
-  /// <summary>
-  /// True when new spans wait in the pause buffer.
-  /// </summary>
   public bool IsPaused
   {
     get
@@ -53,9 +58,6 @@ public sealed class InspectorLog
     }
   }
 
-  /// <summary>
-  /// Copies the visible list.
-  /// </summary>
   public IReadOnlyList<ActionLogEntry> Snapshot()
   {
     lock (Sync)
@@ -64,9 +66,6 @@ public sealed class InspectorLog
     }
   }
 
-  /// <summary>
-  /// Stores that have a visible span or a folded snapshot, newest first.
-  /// </summary>
   public IReadOnlyList<StoreSummary> ListStores()
   {
     lock (Sync)
@@ -75,22 +74,15 @@ public sealed class InspectorLog
     }
   }
 
-  /// <summary>
-  /// Latest snapshot per state type for the default store (<see cref="StoreSelection.Default"/>):
-  /// the newest store that is not a prerender. One slot per state in that store.
-  /// </summary>
   public IReadOnlyList<FoldedState> FoldCurrent()
   {
     lock (Sync)
     {
-      StoreSummary? store = StoreSelection.Default(OrderStores(CollectStores()));
-      return store is null ? [] : FoldStoreLocked(store.StoreId);
+      StoreSummary? storeSummary = StoreSelection.Default(OrderStores(CollectStores()));
+      return storeSummary is null ? [] : FoldStoreLocked(storeSummary.StoreId);
     }
   }
 
-  /// <summary>
-  /// Latest snapshot per state type for <paramref name="storeId"/>, including snapshots whose rows were trimmed.
-  /// </summary>
   public IReadOnlyList<FoldedState> FoldStore(string storeId)
   {
     ArgumentNullException.ThrowIfNull(storeId);
@@ -100,64 +92,53 @@ public sealed class InspectorLog
     }
   }
 
-  /// <summary>
-  /// Latest snapshot per state type for the store that owns <paramref name="sequence"/>,
-  /// among that store's visible entries with <see cref="ActionLogEntry.Sequence"/> less than or equal to it.
-  /// </summary>
   public IReadOnlyList<FoldedState> FoldThrough(long sequence)
   {
     lock (Sync)
     {
       string? storeId = StoreIdOf(sequence);
       Dictionary<string, FoldedState> folded = new(StringComparer.Ordinal);
-      foreach (ActionLogEntry entry in Entries)
+      foreach (ActionLogEntry actionLogEntry in Entries)
       {
-        if (entry.Sequence > sequence)
+        if (actionLogEntry.Sequence > sequence)
         {
           break;
         }
 
-        if (storeId is not null && !string.Equals(entry.StoreId, storeId, StringComparison.Ordinal))
+        if (storeId is not null && !string.Equals(actionLogEntry.StoreId, storeId, StringComparison.Ordinal))
         {
           continue;
         }
 
-        Note(folded, entry);
+        Note(folded, actionLogEntry);
       }
 
       return Order(folded.Values);
     }
   }
 
-  /// <summary>
-  /// Finds the visible entry with <paramref name="sequence"/>.
-  /// </summary>
-  public bool TryGetEntry(long sequence, out ActionLogEntry? entry)
+  public bool TryGetEntry(long sequence, out ActionLogEntry? actionLogEntry)
   {
     lock (Sync)
     {
-      foreach (ActionLogEntry candidate in Entries)
+      foreach (ActionLogEntry candidateActionLogEntry in Entries)
       {
-        if (candidate.Sequence == sequence)
+        if (candidateActionLogEntry.Sequence == sequence)
         {
-          entry = candidate;
+          actionLogEntry = candidateActionLogEntry;
           return true;
         }
       }
     }
 
-    entry = null;
+    actionLogEntry = null;
     return false;
   }
 
-  /// <summary>
-  /// Latest snapshot of <paramref name="stateTypeName"/> in the same store as <paramref name="sequence"/>,
-  /// with sequence strictly less than <paramref name="sequence"/>.
-  /// </summary>
-  public bool TryGetPreviousSnapshot(string stateTypeName, long sequence, out FoldedState? previous)
+  public bool TryGetPreviousSnapshot(string stateTypeName, long sequence, out FoldedState? foldedState)
   {
     ArgumentNullException.ThrowIfNull(stateTypeName);
-    previous = null;
+    foldedState = null;
     if (stateTypeName.Length == 0)
     {
       return false;
@@ -171,54 +152,50 @@ public sealed class InspectorLog
         return false;
       }
 
-      foreach (ActionLogEntry entry in Entries)
+      foreach (ActionLogEntry actionLogEntry in Entries)
       {
-        if (entry.Sequence >= sequence)
+        if (actionLogEntry.Sequence >= sequence)
         {
           break;
         }
 
-        if (!string.Equals(entry.StoreId, storeId, StringComparison.Ordinal))
+        if (!string.Equals(actionLogEntry.StoreId, storeId, StringComparison.Ordinal))
         {
           continue;
         }
 
-        if (!string.Equals(entry.StateTypeName, stateTypeName, StringComparison.Ordinal))
+        if (!string.Equals(actionLogEntry.StateTypeName, stateTypeName, StringComparison.Ordinal))
         {
           continue;
         }
 
-        if (string.IsNullOrEmpty(entry.SnapshotJson))
+        if (string.IsNullOrEmpty(actionLogEntry.SnapshotJson))
         {
           continue;
         }
 
-        previous = ToFolded(entry);
+        foldedState = ToFolded(actionLogEntry);
       }
     }
 
-    return previous is not null;
+    return foldedState is not null;
   }
 
-  /// <summary>
-  /// Appends <paramref name="entry"/> to the visible list, or to the pause buffer when paused.
-  /// Assigns <see cref="ActionLogEntry.Sequence"/>.
-  /// </summary>
-  public void Add(ActionLogEntry entry)
+  public void Add(ActionLogEntry actionLogEntry)
   {
-    ArgumentNullException.ThrowIfNull(entry);
+    ArgumentNullException.ThrowIfNull(actionLogEntry);
     Action? changed = null;
     lock (Sync)
     {
-      ActionLogEntry stored = WithSequence(entry);
+      ActionLogEntry storedActionLogEntry = WithSequence(actionLogEntry);
       if (Paused)
       {
-        Pending.Add(stored);
+        Pending.Add(storedActionLogEntry);
         Trim(Pending);
       }
       else
       {
-        AppendVisible(stored);
+        AppendVisible(storedActionLogEntry);
         changed = Changed;
       }
     }
@@ -226,11 +203,6 @@ public sealed class InspectorLog
     changed?.Invoke();
   }
 
-  /// <summary>
-  /// Sets the pause flag and raises <see cref="Changed"/> when the flag changed, so every circuit
-  /// refreshes its pause display. Resuming moves the pause buffer onto the visible list in the same
-  /// lock acquisition, so no concurrent <see cref="Add"/> can interleave with the flush.
-  /// </summary>
   public void SetPaused(bool paused)
   {
     Action? changed = null;
@@ -244,10 +216,10 @@ public sealed class InspectorLog
 
       if (!paused && Pending.Count > 0)
       {
-        foreach (ActionLogEntry entry in Pending)
+        foreach (ActionLogEntry actionLogEntry in Pending)
         {
-          Entries.Add(entry);
-          Note(LatestByStoreAndState, entry);
+          Entries.Add(actionLogEntry);
+          Note(LatestByStoreAndState, actionLogEntry);
         }
 
         Pending.Clear();
@@ -259,10 +231,6 @@ public sealed class InspectorLog
     changed?.Invoke();
   }
 
-  /// <summary>
-  /// Drops visible spans and the pause buffer.
-  /// </summary>
-  /// <param name="raiseChanged">When true and anything was dropped, raises <see cref="Changed"/> so every circuit refreshes.</param>
   public void Clear(bool raiseChanged)
   {
     Action? changed = null;
@@ -281,46 +249,46 @@ public sealed class InspectorLog
     changed?.Invoke();
   }
 
-  private ActionLogEntry WithSequence(ActionLogEntry entry)
+  private ActionLogEntry WithSequence(ActionLogEntry actionLogEntry)
   {
     long sequence = NextSequence;
     NextSequence++;
     return new ActionLogEntry
     {
       Sequence = sequence,
-      Name = entry.Name,
-      ActionName = entry.ActionName,
-      StateTypeName = entry.StateTypeName,
-      Status = entry.Status,
-      DurationMilliseconds = entry.DurationMilliseconds,
-      StartTimeUtc = entry.StartTimeUtc,
-      SpanId = entry.SpanId,
-      SnapshotJson = entry.SnapshotJson,
-      SnapshotKind = entry.SnapshotKind,
-      SnapshotTruncated = entry.SnapshotTruncated,
-      Kind = entry.Kind,
-      StoreId = entry.StoreId,
-      Render = entry.Render,
-      Runtime = entry.Runtime,
-      Attributes = entry.Attributes
+      Name = actionLogEntry.Name,
+      ActionName = actionLogEntry.ActionName,
+      StateTypeName = actionLogEntry.StateTypeName,
+      Status = actionLogEntry.Status,
+      DurationMilliseconds = actionLogEntry.DurationMilliseconds,
+      StartTimeUtc = actionLogEntry.StartTimeUtc,
+      SpanId = actionLogEntry.SpanId,
+      SnapshotJson = actionLogEntry.SnapshotJson,
+      SnapshotKind = actionLogEntry.SnapshotKind,
+      SnapshotTruncated = actionLogEntry.SnapshotTruncated,
+      Kind = actionLogEntry.Kind,
+      StoreId = actionLogEntry.StoreId,
+      Render = actionLogEntry.Render,
+      Runtime = actionLogEntry.Runtime,
+      Attributes = actionLogEntry.Attributes
     };
   }
 
-  private void AppendVisible(ActionLogEntry stored)
+  private void AppendVisible(ActionLogEntry actionLogEntry)
   {
-    Entries.Add(stored);
-    Note(LatestByStoreAndState, stored);
+    Entries.Add(actionLogEntry);
+    Note(LatestByStoreAndState, actionLogEntry);
     Trim(Entries);
   }
 
   private IReadOnlyList<FoldedState> FoldStoreLocked(string storeId)
   {
     List<FoldedState> folded = [];
-    foreach (KeyValuePair<string, FoldedState> pair in LatestByStoreAndState)
+    foreach (KeyValuePair<string, FoldedState> keyValuePair in LatestByStoreAndState)
     {
-      if (string.Equals(StoreIdFromKey(pair.Key), storeId, StringComparison.Ordinal))
+      if (string.Equals(StoreIdFromKey(keyValuePair.Key), storeId, StringComparison.Ordinal))
       {
-        folded.Add(pair.Value);
+        folded.Add(keyValuePair.Value);
       }
     }
 
@@ -330,14 +298,14 @@ public sealed class InspectorLog
   private Dictionary<string, StoreWork> CollectStores()
   {
     Dictionary<string, StoreWork> stores = new(StringComparer.Ordinal);
-    foreach (ActionLogEntry entry in Entries)
+    foreach (ActionLogEntry actionLogEntry in Entries)
     {
-      Touch(stores, entry.StoreId, entry.Render, entry.Sequence);
+      Touch(stores, actionLogEntry.StoreId, actionLogEntry.Render, actionLogEntry.Sequence);
     }
 
-    foreach (KeyValuePair<string, FoldedState> pair in LatestByStoreAndState)
+    foreach (KeyValuePair<string, FoldedState> keyValuePair in LatestByStoreAndState)
     {
-      Touch(stores, pair.Value.StoreId, pair.Value.Render, pair.Value.Sequence);
+      Touch(stores, keyValuePair.Value.StoreId, keyValuePair.Value.Render, keyValuePair.Value.Sequence);
     }
 
     return stores;
@@ -345,23 +313,23 @@ public sealed class InspectorLog
 
   private static void Touch(Dictionary<string, StoreWork> stores, string storeId, string render, long sequence)
   {
-    if (!stores.TryGetValue(storeId, out StoreWork? store))
+    if (!stores.TryGetValue(storeId, out StoreWork? storeWork))
     {
       stores[storeId] = new StoreWork(storeId, render, sequence);
       return;
     }
 
-    if (sequence < store.FirstSequence)
+    if (sequence < storeWork.FirstSequence)
     {
-      store.FirstSequence = sequence;
+      storeWork.FirstSequence = sequence;
     }
 
-    if (sequence >= store.LatestSequence)
+    if (sequence >= storeWork.LatestSequence)
     {
-      store.LatestSequence = sequence;
+      storeWork.LatestSequence = sequence;
       if (render.Length > 0)
       {
-        store.Render = render;
+        storeWork.Render = render;
       }
     }
   }
@@ -380,11 +348,11 @@ public sealed class InspectorLog
 
   private string? StoreIdOf(long sequence)
   {
-    foreach (ActionLogEntry entry in Entries)
+    foreach (ActionLogEntry actionLogEntry in Entries)
     {
-      if (entry.Sequence == sequence)
+      if (actionLogEntry.Sequence == sequence)
       {
-        return entry.StoreId;
+        return actionLogEntry.StoreId;
       }
     }
 
@@ -397,25 +365,25 @@ public sealed class InspectorLog
     return split < 0 ? key : key[..split];
   }
 
-  private static void Note(Dictionary<string, FoldedState> folded, ActionLogEntry entry)
+  private static void Note(Dictionary<string, FoldedState> folded, ActionLogEntry actionLogEntry)
   {
-    if (entry.StateTypeName.Length == 0 || string.IsNullOrEmpty(entry.SnapshotJson))
+    if (actionLogEntry.StateTypeName.Length == 0 || string.IsNullOrEmpty(actionLogEntry.SnapshotJson))
     {
       return;
     }
 
-    folded[entry.StoreId + "\n" + entry.StateTypeName] = ToFolded(entry);
+    folded[actionLogEntry.StoreId + "\n" + actionLogEntry.StateTypeName] = ToFolded(actionLogEntry);
   }
 
-  private static FoldedState ToFolded(ActionLogEntry entry) =>
+  private static FoldedState ToFolded(ActionLogEntry actionLogEntry) =>
     new()
     {
-      StateTypeName = entry.StateTypeName,
-      Sequence = entry.Sequence,
-      Json = entry.SnapshotJson ?? "",
-      Truncated = entry.SnapshotTruncated,
-      StoreId = entry.StoreId,
-      Render = entry.Render
+      StateTypeName = actionLogEntry.StateTypeName,
+      Sequence = actionLogEntry.Sequence,
+      Json = actionLogEntry.SnapshotJson ?? "",
+      Truncated = actionLogEntry.SnapshotTruncated,
+      StoreId = actionLogEntry.StoreId,
+      Render = actionLogEntry.Render
     };
 
   private static FoldedState[] Order(IEnumerable<FoldedState> folded) =>

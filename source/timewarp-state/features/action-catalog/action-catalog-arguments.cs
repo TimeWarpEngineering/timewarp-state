@@ -6,18 +6,21 @@
 // Converts without reflection and only for the value kinds the generated input schema advertises (enums, Guid,
 // date/time types, primitives, string), always with the invariant culture. Any failure becomes an ArgumentException
 // that names the action and parameter.
+
+// Throws when the argument count is outside the action's required/total range.
+// Returns the argument at index as T.
+// An argument that is already a T is returned as is. Otherwise the values the generated
+// input schema advertises are converted without reflection: enums from a member name (case-insensitive) or an
+// integral number; Guid, DateTime, DateTimeOffset, DateOnly,
+// TimeOnly and TimeSpan from a string; and numeric, bool, char
+// and string parameters from any IConvertible (for example int to long or "5" to int),
+// all using the invariant culture. Anything else, or a failed conversion, throws ArgumentException.
 #endregion
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Argument helpers used by generated <see cref="ActionCatalogEntry"/> executors.
-/// </summary>
 public static class ActionCatalogArguments
 {
-  /// <summary>
-  /// Throws when the argument count is outside the action's required/total range.
-  /// </summary>
   public static void EnsureCount(string actionName, object?[] arguments, int required, int total)
   {
     ArgumentNullException.ThrowIfNull(arguments);
@@ -32,17 +35,6 @@ public static class ActionCatalogArguments
     }
   }
 
-  /// <summary>
-  /// Returns the argument at <paramref name="index"/> as <typeparamref name="T"/>.
-  /// </summary>
-  /// <remarks>
-  /// An argument that is already a <typeparamref name="T"/> is returned as is. Otherwise the values the generated
-  /// input schema advertises are converted without reflection: enums from a member name (case-insensitive) or an
-  /// integral number; <see cref="Guid"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/>, <see cref="DateOnly"/>,
-  /// <see cref="TimeOnly"/> and <see cref="TimeSpan"/> from a string; and numeric, <see cref="bool"/>, <see cref="char"/>
-  /// and <see cref="string"/> parameters from any <see cref="IConvertible"/> (for example int to long or "5" to int),
-  /// all using the invariant culture. Anything else, or a failed conversion, throws <see cref="ArgumentException"/>.
-  /// </remarks>
   public static T Get<T>(string actionName, object?[] arguments, int index, string parameterName)
   {
     ArgumentNullException.ThrowIfNull(arguments);
@@ -50,7 +42,7 @@ public static class ActionCatalogArguments
     if (value is T typed) return typed;
     if (value is null && default(T) is null) return default!;
 
-    Exception? inner = null;
+    Exception? innerException = null;
     if (value is not null)
     {
       try
@@ -59,7 +51,7 @@ public static class ActionCatalogArguments
       }
       catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException or ArgumentException)
       {
-        inner = exception;
+        innerException = exception;
       }
     }
 
@@ -67,7 +59,7 @@ public static class ActionCatalogArguments
     (
       $"Action '{actionName}' parameter '{parameterName}' expects {typeof(T)} but received {value?.GetType().ToString() ?? "null"}.",
       nameof(arguments),
-      inner
+      innerException
     );
   }
 

@@ -10,17 +10,10 @@
 
 namespace TimeWarp.State.Telemetry;
 
-/// <summary>
-/// Holds the last serialized snapshot per state type for the current scope.
-/// </summary>
 public sealed class StateSnapshotCache
 {
   private readonly ConcurrentDictionary<string, string> LastJsonByStateTypeName = new();
 
-  /// <summary>
-  /// Records <paramref name="json"/> for <paramref name="stateTypeName"/> and returns how it compares
-  /// to the previous value.
-  /// </summary>
   public SnapshotChange Record(string stateTypeName, string json)
   {
     ArgumentException.ThrowIfNullOrEmpty(stateTypeName);
@@ -42,23 +35,11 @@ public sealed class StateSnapshotCache
   }
 }
 
-/// <summary>
-/// Result of comparing a new snapshot to the cached JSON for that state type.
-/// </summary>
 public enum SnapshotChange
 {
-  /// <summary>
-  /// First snapshot for this state type in the scope.
-  /// </summary>
   Initial = 0,
 
-  /// <summary>
-  /// JSON differs from the last recorded snapshot.
-  /// </summary>
   Changed = 1,
 
-  /// <summary>
-  /// JSON is identical to the last recorded snapshot.
-  /// </summary>
   Unchanged = 2
 }

@@ -8,15 +8,17 @@
 // reason of every run of the named step, so ShouldAllBe(Cached or Unchanged) is the Mediator-style assertion.
 // Driver and compilation share one parse options instance; generated trees must be parsed the same way.
 // Platform references are built once; a MetadataReference is immutable.
+
+// Reasons for a step that must have run or been cached; an unknown step name fails instead of passing.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator.Tests;
 
 internal static class GeneratorTestHost
 {
-  public static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+  public static readonly CSharpParseOptions ParseOptionsCSharpParseOptions = new(LanguageVersion.Latest);
 
-  private static readonly Lazy<MetadataReference[]> References = new(() =>
+  private static readonly Lazy<MetadataReference[]> ReferencesLazy = new(() =>
     ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
       .Split(Path.PathSeparator)
       .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
@@ -29,18 +31,18 @@ internal static class GeneratorTestHost
     (
       assemblyName: assemblyName,
       syntaxTrees: [Parse(source, "Host.cs")],
-      references: References.Value,
+      references: ReferencesLazy.Value,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
     );
 
-  public static SyntaxTree Parse(string source, string path) => CSharpSyntaxTree.ParseText(source, ParseOptions, path: path);
+  public static SyntaxTree Parse(string source, string path) => CSharpSyntaxTree.ParseText(source, ParseOptionsCSharpParseOptions, path: path);
 
   public static GeneratorDriver CreateDriver(params IIncrementalGenerator[] generators) =>
     CSharpGeneratorDriver.Create
     (
       generators.Select(generator => generator.AsSourceGenerator()),
       additionalTexts: null,
-      parseOptions: ParseOptions,
+      parseOptions: ParseOptionsCSharpParseOptions,
       optionsProvider: null,
       driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true)
     );
@@ -51,27 +53,26 @@ internal static class GeneratorTestHost
     params IIncrementalGenerator[] generators
   )
   {
-    GeneratorDriver driver = CreateDriver(generators)
-      .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics);
-    return (driver, output, diagnostics);
+    GeneratorDriver generatorDriver = CreateDriver(generators)
+      .RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> diagnostics);
+    return (generatorDriver, outputCompilation, diagnostics);
   }
 
-  public static IncrementalStepRunReason[] Reasons(GeneratorRunResult result, string stepName) =>
-    result.TrackedSteps.TryGetValue(stepName, out ImmutableArray<IncrementalGeneratorRunStep> steps)
+  public static IncrementalStepRunReason[] Reasons(GeneratorRunResult generatorRunResult, string stepName) =>
+    generatorRunResult.TrackedSteps.TryGetValue(stepName, out ImmutableArray<IncrementalGeneratorRunStep> steps)
       ? steps.SelectMany(step => step.Outputs).Select(output => output.Reason).ToArray()
       : [];
 
-  /// <summary>Reasons for a step that must have run or been cached; an unknown step name fails instead of passing.</summary>
-  public static IncrementalStepRunReason[] TrackedReasons(GeneratorRunResult result, string stepName)
+  public static IncrementalStepRunReason[] TrackedReasons(GeneratorRunResult generatorRunResult, string stepName)
   {
-    IncrementalStepRunReason[] reasons = Reasons(result, stepName);
+    IncrementalStepRunReason[] reasons = Reasons(generatorRunResult, stepName);
     reasons.ShouldNotBeEmpty($"step '{stepName}' was not tracked");
     return reasons;
   }
 
-  public static IncrementalStepRunReason[] OutputReasons(GeneratorRunResult result)
+  public static IncrementalStepRunReason[] OutputReasons(GeneratorRunResult generatorRunResult)
   {
-    IncrementalStepRunReason[] reasons = result.TrackedOutputSteps
+    IncrementalStepRunReason[] reasons = generatorRunResult.TrackedOutputSteps
       .SelectMany(pair => pair.Value)
       .SelectMany(step => step.Outputs)
       .Select(output => output.Reason)
@@ -80,22 +81,22 @@ internal static class GeneratorTestHost
     return reasons;
   }
 
-  public static string[] GeneratedTexts(GeneratorDriver driver) =>
-    driver.GetRunResult().Results
+  public static string[] GeneratedTexts(GeneratorDriver generatorDriver) =>
+    generatorDriver.GetRunResult().Results
       .SelectMany(result => result.GeneratedSources)
       .OrderBy(source => source.HintName, StringComparer.Ordinal)
       .Select(source => source.HintName + "\n" + source.SourceText)
       .ToArray();
 
-  public static GeneratedSourceResult[] Sources(GeneratorDriver driver) =>
-    driver.GetRunResult().Results.SelectMany(result => result.GeneratedSources).ToArray();
+  public static GeneratedSourceResult[] Sources(GeneratorDriver generatorDriver) =>
+    generatorDriver.GetRunResult().Results.SelectMany(result => result.GeneratedSources).ToArray();
 
-  public static void ShouldCompile(Compilation output) =>
-    output.GetDiagnostics()
+  public static void ShouldCompile(Compilation compilation) =>
+    compilation.GetDiagnostics()
       .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
       .Select(diagnostic => diagnostic.ToString())
       .ShouldBeEmpty();
 
-  public static bool IsCachedOrUnchanged(IncrementalStepRunReason reason) =>
-    reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged;
+  public static bool IsCachedOrUnchanged(IncrementalStepRunReason incrementalStepRunReason) =>
+    incrementalStepRunReason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged;
 }

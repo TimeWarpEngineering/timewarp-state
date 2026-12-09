@@ -10,15 +10,15 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal sealed class CaseRequest
 {
-  public CaseRequest(ITypeSymbol type, string variable, int depth, bool guard)
+  public CaseRequest(ITypeSymbol typeSymbol, string variable, int depth, bool guard)
   {
-    Type = type;
+    TypeSymbol = typeSymbol;
     Variable = variable;
     Depth = depth;
     Guard = guard;
   }
 
-  public ITypeSymbol Type { get; }
+  public ITypeSymbol TypeSymbol { get; }
   public string Variable { get; }
   public int Depth { get; }
   public bool Guard { get; }

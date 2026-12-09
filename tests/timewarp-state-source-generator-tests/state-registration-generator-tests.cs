@@ -27,9 +27,9 @@ public class Should_Register_Nested_State
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("TryAddTransient<global::Outer.InnerState>");
     GeneratedOutput.Errors(outputCompilation).ShouldBeEmpty();
   }
@@ -55,9 +55,9 @@ public class Should_Register_Concrete_Child_Of_Generic_Base
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("TryAddTransient<global::ChildState>");
     source.ShouldNotContain("TryAddTransient<global::Holder");
     GeneratedOutput.Errors(outputCompilation).ShouldBeEmpty();
@@ -85,9 +85,9 @@ public class Should_Register_Closed_ICloneable_Generic
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("TryAddTransient<global::Box<int>>");
     source.ShouldContain("RootStateForTrim<global::Box<int>>");
     source.ShouldNotContain("UnsafeAccessor");
@@ -117,9 +117,9 @@ public class Should_Not_Register_GenerateClone_NonState
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("TryAddTransient<global::CountState>");
     source.ShouldNotContain("TryAddTransient<global::Payload>");
     GeneratedOutput.Errors(outputCompilation).ShouldBeEmpty();
@@ -140,9 +140,9 @@ public class Should_Not_Register_Open_Or_FileLocal_State
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.Any(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.CloneUnsupportedId).ShouldBeTrue();
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.CloneUnsupportedId).ShouldBeTrue();
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     if (source is not null)
     {
       source.ShouldNotContain("TryAddTransient");
@@ -163,9 +163,9 @@ public class Should_Not_Register_Open_Or_FileLocal_State
       }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
-    runResult.Diagnostics.Any(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.CloneUnsupportedId).ShouldBeTrue();
-    string? source = StateCloneGeneratorTestDriver.CloneSource(runResult);
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = StateCloneGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == StateGeneratorDiagnostics.CloneUnsupportedId).ShouldBeTrue();
+    string? source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult);
     if (source is not null)
     {
       source.ShouldNotContain("TryAddTransient");

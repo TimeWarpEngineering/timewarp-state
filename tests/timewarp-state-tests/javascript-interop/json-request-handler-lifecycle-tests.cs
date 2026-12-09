@@ -5,6 +5,8 @@
 #region Design
 // A script runtime counts InitializeJavaScriptInterop calls. Task 063 fixed a leaked DotNetObjectReference
 // without a regression test; the second InitAsync must not create another root.
+
+// BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #endregion
 
 namespace JsonRequestHandlerLifecycle_;
@@ -14,7 +16,7 @@ public class Should_
   public async Task Init_Once_And_Dispose_Twice()
   {
     ScriptRuntime scriptRuntime = new();
-    JsonRequestHandler handler = new
+    JsonRequestHandler jsonRequestHandler = new
     (
       NullLogger<JsonRequestHandler>.Instance,
       new UnusedSender(),
@@ -23,18 +25,17 @@ public class Should_
       new JavaScriptDispatchRegistry()
     );
 
-    await handler.InitAsync();
-    await handler.InitAsync();
+    await jsonRequestHandler.InitAsync();
+    await jsonRequestHandler.InitAsync();
     scriptRuntime.InitCalls.ShouldBe(1);
 
-    handler.Dispose();
-    handler.Dispose();
+    jsonRequestHandler.Dispose();
+    jsonRequestHandler.Dispose();
 
-    await handler.InitAsync();
+    await jsonRequestHandler.InitAsync();
     scriptRuntime.InitCalls.ShouldBe(1);
   }
 
-  // BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #pragma warning disable BL0016
   private sealed class ScriptRuntime : IJSRuntime
   {

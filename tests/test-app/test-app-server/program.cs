@@ -9,6 +9,13 @@
 // Days defaults to 5 so a plain api/weather request still works. The throw-server-side-exception endpoint
 // throws InvalidOperationException with the query message. App is fully qualified: inside Test.App.Server the
 // bare name App binds to the Test.App namespace before any global using.
+
+// The server pipeline registers only handlers and behaviors marked ServerPipeline. Client.Program.ConfigureServices
+// already registered the client store pipeline as ISender<ClientPipeline>. AddGeneratedMediator is internal to this
+// assembly, so the client copy is not visible and the call is not ambiguous. The client MediatorManifest is internal
+// too, so the startup log lists the server pipeline only.
+// Outside Development the app uses HSTS with the default 30-day max age (https://aka.ms/aspnetcore-hsts). HTTPS
+// redirection is not enabled.
 #endregion
 
 namespace Test.App.Server;
@@ -17,55 +24,46 @@ internal class Program
 {
   private static void Main(string[] args)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
 
-    // Add services to the container.
-    builder.Services.AddRazorComponents()
+    webApplicationBuilder.Services.AddRazorComponents()
         .AddInteractiveServerComponents()
         .AddInteractiveWebAssemblyComponents();
 
-    Client.Program.ConfigureServices(builder.Services, builder.Configuration);
+    Client.Program.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    // Server-scoped pipeline: only handlers/behaviors marked ServerPipeline. The client store
-    // pipeline was already registered above by Client.Program.ConfigureServices as ISender<ClientPipeline>.
-    // AddGeneratedMediator is internal to this assembly (TimeWarp.Mediator 15), so the
-    // client's copy is not visible and the call is not ambiguous. The client's MediatorManifest
-    // is internal too, so this log lists the server pipeline only.
-    builder.Services.AddGeneratedMediator<ServerPipeline>();
+    webApplicationBuilder.Services.AddGeneratedMediator<ServerPipeline>();
 
-    builder.Logging.AddConsole().AddDebug().SetMinimumLevel(LogLevel.Debug);
+    webApplicationBuilder.Logging.AddConsole().AddDebug().SetMinimumLevel(LogLevel.Debug);
 
-    WebApplication app = builder.Build();
+    WebApplication webApplication = webApplicationBuilder.Build();
 
-    ILogger<Program> logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
-    builder.Services.LogTimeWarpStateMiddleware(logger, MediatorManifest.Json);
+    ILogger<Program> logger = webApplication.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
+    webApplicationBuilder.Services.LogTimeWarpStateMiddleware(logger, MediatorManifest.Json);
 
-    // Configure the HTTP request pipeline.
-    if (!app.Environment.IsDevelopment())
+    if (!webApplication.Environment.IsDevelopment())
     {
-      app.UseExceptionHandler("/Error", createScopeForErrors: true);
-      // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-      app.UseHsts();
+      webApplication.UseExceptionHandler("/Error", createScopeForErrors: true);
+      webApplication.UseHsts();
     }
 
-    // app.UseHttpsRedirection();
 
-    app.MapStaticAssets();
-    app.UseAntiforgery();
+    webApplication.MapStaticAssets();
+    webApplication.UseAntiforgery();
 
-    app.MapRazorComponents<Test.App.Components.App>()
+    webApplication.MapRazorComponents<Test.App.Components.App>()
         .AddInteractiveServerRenderMode()
         .AddInteractiveWebAssemblyRenderMode()
         .AddAdditionalAssemblies(typeof(Test.App.Client.AssemblyMarker).Assembly);
 
-    app.MapGet
+    webApplication.MapGet
     (
       GetWeatherForecasts.Query.RouteTemplate,
       async (ISender<ServerPipeline> sender, CancellationToken cancellationToken, int days = 5) =>
         Results.Ok(await sender.Send(new GetWeatherForecastsRequest { Days = days }, cancellationToken))
     );
 
-    app.MapGet
+    webApplication.MapGet
     (
       ThrowServerSideExceptionRequest.RouteTemplate,
       (HttpContext httpContext) =>
@@ -76,7 +74,7 @@ internal class Program
       }
     );
 
-    app.Run();
+    webApplication.Run();
 
   }
 }

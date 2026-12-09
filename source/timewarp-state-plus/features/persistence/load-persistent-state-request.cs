@@ -5,24 +5,21 @@
 #region Design
 // Hand-written rather than generated: the TimeWarp.Mediator generator cannot see other generators' output, so a
 // generated handler was never linked (NoHandlerException). States without [PersistentState] are skipped.
+
+// Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10).
+// A Mediator request to (re)load a [PersistentState] state from its configured store.
+// This is hand-written (not source-generated) on purpose. TimeWarp.Mediator links handlers at
+// compile time via its own source generator, which only sees the original syntax trees — never
+// the output of another generator. The previous design generated a per-state
+// LoadActionSet.Handler in the persistence generator, so the mediator never saw or linked
+// it and dispatching the load action threw NoHandlerException at runtime.
+// A single hand-written request + handler lives in source, so the mediator generator links it.
 #endregion
 
 namespace TimeWarp.State.Plus.PersistentState;
 
-// Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10).
 using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 
-/// <summary>
-/// A Mediator request to (re)load a <c>[PersistentState]</c> state from its configured store.
-/// </summary>
-/// <remarks>
-/// This is hand-written (not source-generated) on purpose. TimeWarp.Mediator links handlers at
-/// compile time via its own source generator, which only sees the original syntax trees — never
-/// the output of another generator. The previous design generated a per-state
-/// <c>LoadActionSet.Handler</c> in the persistence generator, so the mediator never saw or linked
-/// it and dispatching the load action threw <see cref="NoHandlerException"/> at runtime.
-/// A single hand-written request + handler lives in source, so the mediator generator links it.
-/// </remarks>
 public class LoadPersistentStateRequest : IRequest
 {
   public LoadPersistentStateRequest(Type stateType) => StateType = stateType;

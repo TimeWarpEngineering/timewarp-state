@@ -6,6 +6,13 @@
 // Test-only members call ThrowIfNotTestAssembly.
 // StateTestOptions.Enable() is the only opt-in. The assembly-name sniff is gone: a name that contains
 // "test" (Contoso.Latest, Acme.Testimonials) is not enough.
+
+// JsonIgnore keeps Sender out of JSON serialization and out of the state deep clone.
+// IgnoreDataMember keeps properties out of the state deep clone (TimeWarp.Features.Cloning)
+// They change on every instance creation and are not needed for cloning
+// Throws when the caller is not allowed to use a test-only member.
+// Caller assembly. Recorded only so the exception can name it. The name is not a pass.
+// The process has not called StateTestOptions.Enable.
 #endregion
 
 namespace TimeWarp.State;
@@ -20,7 +27,6 @@ where TState : State<TState>
 
   #region JsonIgnore
 
-  // JsonIgnore keeps Sender out of JSON serialization and out of the state deep clone.
 
   [JsonIgnore]
   public ISender<ClientPipeline> Sender { get; set; } = null!;
@@ -29,18 +35,12 @@ where TState : State<TState>
 
   #region IgnoreDataMember
 
-  // IgnoreDataMember keeps properties out of the state deep clone (TimeWarp.Features.Cloning)
-  // They change on every instance creation and are not needed for cloning
 
   [IgnoreDataMember]
   public Guid Guid { get; protected init; } = Guid.NewGuid();
 
   #endregion
 
-  /// <summary>
-  /// DI Constructor
-  /// </summary>
-  /// <param name="sender"></param>
   protected State(ISender<ClientPipeline> sender)
   {
     Sender = sender;
@@ -49,15 +49,6 @@ where TState : State<TState>
   [JsonConstructor]
   protected State() {}
 
-  /// <summary>
-  /// Throws when the caller is not allowed to use a test-only member.
-  /// </summary>
-  /// <param name="assembly">
-  /// Caller assembly. Recorded only so the exception can name it. The name is not a pass.
-  /// </param>
-  /// <exception cref="FieldAccessException">
-  /// The process has not called <see cref="StateTestOptions.Enable"/>.
-  /// </exception>
   protected void ThrowIfNotTestAssembly(Assembly assembly)
   {
     ArgumentNullException.ThrowIfNull(assembly);
@@ -73,9 +64,6 @@ where TState : State<TState>
     );
   }
 
-  /// <summary>
-  /// Override this to Set the initial state
-  /// </summary>
   public abstract void Initialize();
 
   public void CancelOperations()

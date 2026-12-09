@@ -27,24 +27,26 @@
 //      set. Any accessibility works, because the Handler is nested in the action set.
 // Known limit, shared with the catalog fact: the generator's transform reruns only when the Action's own tree changes.
 // A Reduce method declared in another partial file shows up on that tree's next edit.
+
+// The handlerTypeName constructor argument, including its default. Null when it is not a string.
 #endregion
 
 namespace TimeWarp.State.Facts;
 
 internal sealed class ReducerPlan
 {
-  public ReducerPlan(INamedTypeSymbol state, INamedTypeSymbol actionSet, INamedTypeSymbol action, string handlerName, string accessibility)
+  public ReducerPlan(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionSetNamedTypeSymbol, INamedTypeSymbol actionNamedTypeSymbol, string handlerName, string accessibility)
   {
-    State = state;
-    ActionSet = actionSet;
-    Action = action;
+    NamedTypeSymbol = namedTypeSymbol;
+    ActionSetNamedTypeSymbol = actionSetNamedTypeSymbol;
+    ActionNamedTypeSymbol = actionNamedTypeSymbol;
     HandlerName = handlerName;
     Accessibility = accessibility;
   }
 
-  public INamedTypeSymbol State { get; }
-  public INamedTypeSymbol ActionSet { get; }
-  public INamedTypeSymbol Action { get; }
+  public INamedTypeSymbol NamedTypeSymbol { get; }
+  public INamedTypeSymbol ActionSetNamedTypeSymbol { get; }
+  public INamedTypeSymbol ActionNamedTypeSymbol { get; }
   public string HandlerName { get; }
   public string Accessibility { get; }
 }
@@ -59,67 +61,64 @@ internal static class ReducerFacts
   public const string DefaultHandlerName = "Handler";
   public const string ReduceMethodName = "Reduce";
 
-  public static AttributeData? FindAttribute(INamedTypeSymbol action, INamedTypeSymbol reducerAttribute)
+  public static AttributeData? FindAttribute(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol reducerAttributeNamedTypeSymbol)
   {
-    foreach (AttributeData attribute in action.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, reducerAttribute))
-        return attribute;
+      if (SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, reducerAttributeNamedTypeSymbol))
+        return attributeData;
     }
 
     return null;
   }
 
-  /// <summary>
-  /// The plan the generator emits from, or the reason it emits nothing. Exactly one of the two is non-null.
-  /// </summary>
-  public static ReducerPlan? Analyze(INamedTypeSymbol action, AttributeData attribute, Compilation compilation, out string? failure)
+  public static ReducerPlan? Analyze(INamedTypeSymbol namedTypeSymbol, AttributeData attributeData, Compilation compilation, out string? failure)
   {
     failure = null;
-    if (action.Name != "Action" || action.TypeKind != TypeKind.Class
-        || action.ContainingType is not { TypeKind: TypeKind.Class } actionSet
-        || !actionSet.Name.EndsWith("ActionSet", StringComparison.Ordinal)
-        || actionSet.ContainingType is not { } state
-        || compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName) is not { } stateInterface
-        || !StateSymbolFacts.ImplementsState(state, stateInterface))
+    if (namedTypeSymbol.Name != "Action" || namedTypeSymbol.TypeKind != TypeKind.Class
+        || namedTypeSymbol.ContainingType is not { TypeKind: TypeKind.Class } actionSetNamedTypeSymbol
+        || !actionSetNamedTypeSymbol.Name.EndsWith("ActionSet", StringComparison.Ordinal)
+        || actionSetNamedTypeSymbol.ContainingType is not { } stateNamedTypeSymbol
+        || compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName) is not { } stateInterfaceNamedTypeSymbol
+        || !StateSymbolFacts.ImplementsState(stateNamedTypeSymbol, stateInterfaceNamedTypeSymbol))
     {
       failure = "it is not the nested Action class of an *ActionSet inside a state";
       return null;
     }
 
-    for (INamedTypeSymbol? current = action; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (current.IsGenericType)
+      if (currentNamedTypeSymbol.IsGenericType)
       {
-        failure = $"'{current.ToDisplayString()}' is generic, so Mediator cannot name the generated handler";
+        failure = $"'{currentNamedTypeSymbol.ToDisplayString()}' is generic, so Mediator cannot name the generated handler";
         return null;
       }
     }
 
-    if (state.IsAbstract)
+    if (stateNamedTypeSymbol.IsAbstract)
     {
-      failure = $"the state '{state.ToDisplayString()}' is abstract, so the store cannot provide it to Reduce";
+      failure = $"the state '{stateNamedTypeSymbol.ToDisplayString()}' is abstract, so the store cannot provide it to Reduce";
       return null;
     }
 
-    INamedTypeSymbol? actionInterface = compilation.GetTypeByMetadataName(ActionInterfaceMetadataName);
-    if (actionInterface is null || !action.AllInterfaces.Contains(actionInterface, SymbolEqualityComparer.Default))
+    INamedTypeSymbol? actionInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(ActionInterfaceMetadataName);
+    if (actionInterfaceNamedTypeSymbol is null || !namedTypeSymbol.AllInterfaces.Contains(actionInterfaceNamedTypeSymbol, SymbolEqualityComparer.Default))
     {
       failure = "the Action does not implement IAction";
       return null;
     }
 
-    for (INamedTypeSymbol? current = actionSet; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? current2NamedTypeSymbol = actionSetNamedTypeSymbol; current2NamedTypeSymbol is not null; current2NamedTypeSymbol = current2NamedTypeSymbol.ContainingType)
     {
-      if (!IsPartial(current))
+      if (!IsPartial(current2NamedTypeSymbol))
       {
-        failure = $"'{current.ToDisplayString()}' is not partial; add the partial modifier so the generated handler can join it";
+        failure = $"'{current2NamedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated handler can join it";
         return null;
       }
     }
 
     string accessibility;
-    switch (action.DeclaredAccessibility)
+    switch (namedTypeSymbol.DeclaredAccessibility)
     {
       case Microsoft.CodeAnalysis.Accessibility.Public:
         accessibility = "public";
@@ -133,70 +132,69 @@ internal static class ReducerFacts
         return null;
     }
 
-    string? handlerName = ReadHandlerName(attribute);
+    string? handlerName = ReadHandlerName(attributeData);
     if (handlerName is null || !SyntaxFacts.IsValidIdentifier(handlerName))
     {
       failure = $"the handler name '{handlerName}' is not a simple type name; the generator emits one type nested in the action set";
       return null;
     }
 
-    INamedTypeSymbol? generatedCode = compilation.GetTypeByMetadataName(GeneratedCodeAttributeMetadataName);
-    foreach (ISymbol member in actionSet.GetMembers(handlerName))
+    INamedTypeSymbol? generatedCodeNamedTypeSymbol = compilation.GetTypeByMetadataName(GeneratedCodeAttributeMetadataName);
+    foreach (ISymbol symbol in actionSetNamedTypeSymbol.GetMembers(handlerName))
     {
-      if (!IsEmittedByThisGenerator(member, generatedCode))
+      if (!IsEmittedByThisGenerator(symbol, generatedCodeNamedTypeSymbol))
       {
         failure = $"the action set already declares '{handlerName}'; remove it, or remove [Reducer] and keep the hand-written handler";
         return null;
       }
     }
 
-    int reducers = actionSet.GetMembers(ReduceMethodName)
+    int reducers = actionSetNamedTypeSymbol.GetMembers(ReduceMethodName)
       .OfType<IMethodSymbol>()
-      .Count(method => IsReducer(method, state, action));
+      .Count(method => IsReducer(method, stateNamedTypeSymbol, namedTypeSymbol));
     if (reducers != 1)
     {
-      failure = $"the action set does not declare 'static void {ReduceMethodName}({state.Name} state, Action action)'";
+      failure = $"the action set does not declare 'static void {ReduceMethodName}({stateNamedTypeSymbol.Name} state, Action action)'";
       return null;
     }
 
-    return new ReducerPlan(state, actionSet, action, handlerName, accessibility);
+    return new ReducerPlan(stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, handlerName, accessibility);
   }
 
-  /// <summary>The handlerTypeName constructor argument, including its default. Null when it is not a string.</summary>
-  public static string? ReadHandlerName(AttributeData attribute)
+  public static string? ReadHandlerName(AttributeData attributeData)
   {
-    if (attribute.AttributeConstructor is not { } constructor) return DefaultHandlerName;
+    if (attributeData.AttributeConstructor is not { } methodSymbol) return DefaultHandlerName;
 
-    int count = Math.Min(constructor.Parameters.Length, attribute.ConstructorArguments.Length);
+    int count = Math.Min(methodSymbol.Parameters.Length, attributeData.ConstructorArguments.Length);
     for (int index = 0; index < count; index++)
     {
-      if (constructor.Parameters[index].Name != HandlerTypeNameParameter) continue;
-      return attribute.ConstructorArguments[index].Value as string;
+      if (methodSymbol.Parameters[index].Name != HandlerTypeNameParameter) continue;
+      return attributeData.ConstructorArguments[index].Value as string;
     }
 
     return DefaultHandlerName;
   }
 
-  private static bool IsReducer(IMethodSymbol method, INamedTypeSymbol state, INamedTypeSymbol action) =>
-    method.IsStatic
-    && method.ReturnsVoid
-    && !method.IsGenericMethod
-    && method.Parameters.Length == 2
-    && method.Parameters.All(parameter => parameter.RefKind == RefKind.None)
-    && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, state)
-    && SymbolEqualityComparer.Default.Equals(method.Parameters[1].Type, action);
+  private static bool IsReducer(IMethodSymbol methodSymbol, INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionNamedTypeSymbol) =>
+    methodSymbol.IsStatic
+    && methodSymbol.ReturnsVoid
+    && !methodSymbol.IsGenericMethod
+    && methodSymbol.Parameters.Length == 2
+    && methodSymbol.Parameters.All(parameter => parameter.RefKind == RefKind.None)
+    && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[0].Type, namedTypeSymbol)
+    && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[1].Type, actionNamedTypeSymbol);
 
-  private static bool IsEmittedByThisGenerator(ISymbol member, INamedTypeSymbol? generatedCode) =>
-    generatedCode is not null
-    && member is INamedTypeSymbol
-    && member.GetAttributes().Any(attribute =>
-      SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, generatedCode)
+  private static bool IsEmittedByThisGenerator(ISymbol symbol, INamedTypeSymbol? namedTypeSymbol) =>
+    namedTypeSymbol is not null
+    && symbol is INamedTypeSymbol
+    && symbol.GetAttributes().Any(attribute =>
+      SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, namedTypeSymbol)
       && attribute.ConstructorArguments.Length > 0
       && attribute.ConstructorArguments[0].Value as string == GeneratorToolName);
 
-  private static bool IsPartial(INamedTypeSymbol type) =>
-    type.DeclaringSyntaxReferences.Length > 0
-    && type.DeclaringSyntaxReferences.All(reference =>
-      reference.GetSyntax() is TypeDeclarationSyntax declaration
-      && declaration.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+  private static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
+    && namedTypeSymbol.DeclaringSyntaxReferences.All(reference =>
+      reference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
+      && typeDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
 }

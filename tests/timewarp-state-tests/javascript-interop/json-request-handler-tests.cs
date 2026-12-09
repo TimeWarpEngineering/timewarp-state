@@ -5,6 +5,8 @@
 #region Design
 // Constructs JsonRequestHandler directly with a RecordingJsRuntime that counts InvokeAsync calls and keeps the last
 // arguments; the sender is null because no request is dispatched.
+
+// BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #endregion
 
 namespace JsonRequestHandlerTests;
@@ -25,9 +27,9 @@ public class Should_
     recordingJsRuntime.LastIdentifier.ShouldBe("InitializeJavaScriptInterop");
     recordingJsRuntime.LastArgs.ShouldNotBeNull();
     recordingJsRuntime.LastArgs.Length.ShouldBe(1);
-    DotNetObjectReference<JsonRequestHandler> jsonRequestHandlerReference =
+    DotNetObjectReference<JsonRequestHandler> dotNetObjectReference =
       recordingJsRuntime.LastArgs[0].ShouldBeOfType<DotNetObjectReference<JsonRequestHandler>>();
-    jsonRequestHandlerReference.Value.ShouldBe(jsonRequestHandler);
+    dotNetObjectReference.Value.ShouldBe(jsonRequestHandler);
   }
 
   public async Task Dispose_Releases_The_DotNetObjectReference()
@@ -35,12 +37,12 @@ public class Should_
     RecordingJsRuntime recordingJsRuntime = new();
     JsonRequestHandler jsonRequestHandler = CreateHandler(recordingJsRuntime);
     await jsonRequestHandler.InitAsync();
-    DotNetObjectReference<JsonRequestHandler> jsonRequestHandlerReference =
+    DotNetObjectReference<JsonRequestHandler> dotNetObjectReference =
       recordingJsRuntime.LastArgs![0].ShouldBeOfType<DotNetObjectReference<JsonRequestHandler>>();
 
     jsonRequestHandler.Dispose();
 
-    Should.Throw<ObjectDisposedException>(() => _ = jsonRequestHandlerReference.Value);
+    Should.Throw<ObjectDisposedException>(() => _ = dotNetObjectReference.Value);
   }
 
   public async Task DisposeAsync_Releases_The_DotNetObjectReference()
@@ -48,12 +50,12 @@ public class Should_
     RecordingJsRuntime recordingJsRuntime = new();
     JsonRequestHandler jsonRequestHandler = CreateHandler(recordingJsRuntime);
     await jsonRequestHandler.InitAsync();
-    DotNetObjectReference<JsonRequestHandler> jsonRequestHandlerReference =
+    DotNetObjectReference<JsonRequestHandler> dotNetObjectReference =
       recordingJsRuntime.LastArgs![0].ShouldBeOfType<DotNetObjectReference<JsonRequestHandler>>();
 
     await jsonRequestHandler.DisposeAsync();
 
-    Should.Throw<ObjectDisposedException>(() => _ = jsonRequestHandlerReference.Value);
+    Should.Throw<ObjectDisposedException>(() => _ = dotNetObjectReference.Value);
   }
 
   public static void Dispose_Without_Init_Does_Not_Throw()
@@ -83,7 +85,6 @@ public class Should_
     );
   }
 
-  // BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #pragma warning disable BL0016
   private sealed class RecordingJsRuntime : IJSRuntime
   {

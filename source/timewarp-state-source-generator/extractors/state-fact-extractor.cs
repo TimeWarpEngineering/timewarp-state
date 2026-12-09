@@ -16,23 +16,23 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal static class StateFactExtractor
 {
-  public static bool IsCandidateSyntax(SyntaxNode node) =>
-    node is ClassDeclarationSyntax { BaseList: not null } or RecordDeclarationSyntax { BaseList: not null, ClassOrStructKeyword.ValueText: not "struct" };
+  public static bool IsCandidateSyntax(SyntaxNode syntaxNode) =>
+    syntaxNode is ClassDeclarationSyntax { BaseList: not null } or RecordDeclarationSyntax { BaseList: not null, ClassOrStructKeyword.ValueText: not "struct" };
 
-  public static StateFact? Extract(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  public static StateFact? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type)
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(generatorSyntaxContext.Node, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
       return null;
-    if (type.IsAbstract || type.TypeKind != TypeKind.Class) return null;
+    if (namedTypeSymbol.IsAbstract || namedTypeSymbol.TypeKind != TypeKind.Class) return null;
 
-    INamedTypeSymbol? stateInterface = context.SemanticModel.Compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName);
-    if (stateInterface is null || !StateSymbolFacts.ImplementsState(type, stateInterface)) return null;
+    INamedTypeSymbol? stateInterfaceNamedTypeSymbol = generatorSyntaxContext.SemanticModel.Compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName);
+    if (stateInterfaceNamedTypeSymbol is null || !StateSymbolFacts.ImplementsState(namedTypeSymbol, stateInterfaceNamedTypeSymbol)) return null;
 
-    SyntaxReference? first = type.DeclaringSyntaxReferences
+    SyntaxReference? syntaxReference = namedTypeSymbol.DeclaringSyntaxReferences
       .FirstOrDefault(reference => reference.GetSyntax(cancellationToken) is TypeDeclarationSyntax { BaseList: not null });
-    if (first is null || first.SyntaxTree != context.Node.SyntaxTree || first.Span != context.Node.Span) return null;
+    if (syntaxReference is null || syntaxReference.SyntaxTree != generatorSyntaxContext.Node.SyntaxTree || syntaxReference.Span != generatorSyntaxContext.Node.Span) return null;
 
-    bool cloneable = type.AllInterfaces.Any(candidate => candidate.ToDisplayString() == "System.ICloneable");
-    return new StateFact(StateSymbolFacts.FullMetadataName(type), type.MetadataName, cloneable ? "cloneable" : "generated");
+    bool cloneable = namedTypeSymbol.AllInterfaces.Any(candidate => candidate.ToDisplayString() == "System.ICloneable");
+    return new StateFact(StateSymbolFacts.FullMetadataName(namedTypeSymbol), namedTypeSymbol.MetadataName, cloneable ? "cloneable" : "generated");
   }
 }

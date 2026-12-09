@@ -11,12 +11,8 @@
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// Base for the generated assembly attribute that exposes an assembly's action catalog.
-/// </summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
 public abstract class ActionCatalogProviderAttribute : Attribute
 {
-  /// <summary>Cataloged actions declared in the assembly.</summary>
   public abstract IReadOnlyList<ActionCatalogEntry> Entries { get; }
 }

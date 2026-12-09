@@ -6,7 +6,7 @@
 
 <TwPageTitle>@Title</TwPageTitle>
 <h1>@Title</h1>
-@RenderModeDisplay
+@RenderModeDisplayRenderFragment
 <hr>
 <!-- Arrange -->
 <!-- Test description -->
@@ -32,7 +32,7 @@
 <div style="border: 2px solid blue; padding: 10px; margin-bottom: 20px;">
   <h2>System Under Test: CustomInput Component</h2>
   <EditForm FormName="TheForm" Model=@MyModel>
-    <CustomInput @bind-Value=MyModel.Amount ValidationFor=@(() => MyModel.Amount) Label="Amount"/>
+    <CustomInput @bind-Value=MyModel.Amount ValidationForExpression=@(() => MyModel.Amount) Label="Amount"/>
   </EditForm>
 </div>
 

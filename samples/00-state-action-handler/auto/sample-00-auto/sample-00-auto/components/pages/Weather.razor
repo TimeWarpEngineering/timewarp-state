@@ -24,13 +24,13 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var forecast in forecasts)
+            @foreach (WeatherForecast weatherForecast in forecasts)
             {
                 <tr>
-                    <td>@forecast.Date.ToShortDateString()</td>
-                    <td>@forecast.TemperatureC</td>
-                    <td>@forecast.TemperatureF</td>
-                    <td>@forecast.Summary</td>
+                    <td>@weatherForecast.Date.ToShortDateString()</td>
+                    <td>@weatherForecast.TemperatureC</td>
+                    <td>@weatherForecast.TemperatureF</td>
+                    <td>@weatherForecast.Summary</td>
                 </tr>
             }
         </tbody>

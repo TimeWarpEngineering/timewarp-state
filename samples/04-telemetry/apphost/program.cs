@@ -8,8 +8,8 @@
 // TimeWarp.State activities to the inspector.
 #endregion
 
-IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
-IResourceBuilder<ExecutableResource> devtools = builder.AddTimeWarpStateDevTools();
-builder.AddDotnetProject("sample-04-server", "../server/sample-04-server/sample-04-server.csproj")
-  .WithTimeWarpStateDevTools(devtools);
-builder.Build().Run();
+IDistributedApplicationBuilder distributedApplicationBuilder = DistributedApplication.CreateBuilder(args);
+IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+distributedApplicationBuilder.AddDotnetProject("sample-04-server", "../server/sample-04-server/sample-04-server.csproj")
+  .WithTimeWarpStateDevTools(resourceBuilder);
+distributedApplicationBuilder.Build().Run();

@@ -10,19 +10,19 @@ namespace TimeWarp.State.SourceGenerator;
 
 internal readonly struct CloneMember
 {
-  public CloneMember(ITypeSymbol type, ITypeSymbol definitionType, string fieldName, INamedTypeSymbol declaringType, Location? location)
+  public CloneMember(ITypeSymbol typeSymbol, ITypeSymbol definitionTypeTypeSymbol, string fieldName, INamedTypeSymbol namedTypeSymbol, Location? location)
   {
-    Type = type;
-    DefinitionType = definitionType;
+    TypeSymbol = typeSymbol;
+    DefinitionTypeTypeSymbol = definitionTypeTypeSymbol;
     FieldName = fieldName;
-    DeclaringType = declaringType;
+    NamedTypeSymbol = namedTypeSymbol;
     Location = location;
   }
 
-  public ITypeSymbol Type { get; }
-  public ITypeSymbol DefinitionType { get; }
+  public ITypeSymbol TypeSymbol { get; }
+  public ITypeSymbol DefinitionTypeTypeSymbol { get; }
   public string FieldName { get; }
-  public INamedTypeSymbol DeclaringType { get; }
+  public INamedTypeSymbol NamedTypeSymbol { get; }
   public Location? Location { get; }
 }
 

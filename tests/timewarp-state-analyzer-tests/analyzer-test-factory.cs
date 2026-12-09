@@ -6,16 +6,20 @@
 // Microsoft.CodeAnalysis.Analyzer.Testing has no net11 ReferenceAssemblies yet, so Net110 pins the
 // Microsoft.NETCore.App.Ref 11.0.0 pack, which must stay in step with Directory.Packages.props.
 // AddLibraryReferences adds TimeWarp.State.dll and TimeWarp.Mediator.dll from the test output folder.
+
+// Microsoft.CodeAnalysis.Analyzer.Testing 1.1.4 has no ReferenceAssemblies.Net.Net110 yet, so pin the
+// net11 targeting pack explicitly. Keep the version in step with the Microsoft.* 11.0.x entries in
+// Directory.Packages.props (re-pin to 11.0.0 at GA).
+// Multi-source overload: each tuple becomes one named file in the compilation (a ".g.cs" name makes it generated code).
+// Use net11 reference assemblies so the in-memory compilation's System.Runtime matches the
+// net11 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
 #endregion
 
 namespace TimeWarp.State.Analyzer.Tests;
 
 internal static class AnalyzerTestFactory
 {
-  // Microsoft.CodeAnalysis.Analyzer.Testing 1.1.4 has no ReferenceAssemblies.Net.Net110 yet, so pin the
-  // net11 targeting pack explicitly. Keep the version in step with the Microsoft.* 11.0.x entries in
-  // Directory.Packages.props (re-pin to 11.0.0 at GA).
-  internal static readonly ReferenceAssemblies Net110 = new
+  internal static readonly ReferenceAssemblies Net110ReferenceAssemblies = new
   (
     targetFramework: "net11.0",
     referenceAssemblyPackage: new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.0"),
@@ -25,45 +29,42 @@ internal static class AnalyzerTestFactory
   public static CSharpAnalyzerTest<TAnalyzer, FixieVerifier> Create<TAnalyzer>(string testCode)
     where TAnalyzer : DiagnosticAnalyzer, new()
   {
-    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
       TestCode = testCode,
-      ReferenceAssemblies = Net110
+      ReferenceAssemblies = Net110ReferenceAssemblies
     };
 
-    AddLibraryReferences(analyzerTest);
-    return analyzerTest;
+    AddLibraryReferences(analyzerTestCSharpAnalyzerTest);
+    return analyzerTestCSharpAnalyzerTest;
   }
 
-  // Multi-source overload: each tuple becomes one named file in the compilation (a ".g.cs" name makes it generated code).
   public static CSharpAnalyzerTest<TAnalyzer, FixieVerifier> Create<TAnalyzer>(params (string FileName, string Source)[] sources)
     where TAnalyzer : DiagnosticAnalyzer, new()
   {
-    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTest = new()
+    CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = new()
     {
-      ReferenceAssemblies = Net110
+      ReferenceAssemblies = Net110ReferenceAssemblies
     };
 
     foreach ((string fileName, string source) in sources)
     {
-      analyzerTest.TestState.Sources.Add((fileName, source));
+      analyzerTestCSharpAnalyzerTest.TestState.Sources.Add((fileName, source));
     }
 
-    AddLibraryReferences(analyzerTest);
-    return analyzerTest;
+    AddLibraryReferences(analyzerTestCSharpAnalyzerTest);
+    return analyzerTestCSharpAnalyzerTest;
   }
 
-  public static void AddLibraryReferences<TAnalyzer>(CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTest)
+  public static void AddLibraryReferences<TAnalyzer>(CSharpAnalyzerTest<TAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest)
     where TAnalyzer : DiagnosticAnalyzer, new()
   {
-    // Use net11 reference assemblies so the in-memory compilation's System.Runtime matches the
-    // net11 TimeWarp.State (and TimeWarp.Mediator) assemblies referenced below (otherwise CS1705).
-    analyzerTest.ReferenceAssemblies = Net110;
+    analyzerTestCSharpAnalyzerTest.ReferenceAssemblies = Net110ReferenceAssemblies;
 
     const string TimeWarpStateAssemblyPath = @"TimeWarp.State.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(TimeWarpStateAssemblyPath));
 
     const string MediatorAssemblyPath = @"TimeWarp.Mediator.dll";
-    analyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
+    analyzerTestCSharpAnalyzerTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(MediatorAssemblyPath));
   }
 }

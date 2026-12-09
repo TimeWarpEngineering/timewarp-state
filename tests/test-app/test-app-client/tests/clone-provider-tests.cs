@@ -15,7 +15,7 @@ public static class CloneProviderTests
 {
   public static void Should_Clone_BasicObject()
   {
-    var original = new BasicObject
+    var basicObject = new BasicObject
     {
       BoolValue = true,
       ByteValue = 0x10,
@@ -23,15 +23,15 @@ public static class CloneProviderTests
       LongValue = 10000,
       StringValue = "Test String"
     };
-    BasicObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    BasicObject? clonedBasicObject = basicObject.Clone();
+    clonedBasicObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedBasicObject.ShouldBe(basicObject);
   }
 
   public static void ModifiedClone_Basic_ShouldNotBeEqual()
   {
-    var original = new BasicObject
+    var basicObject = new BasicObject
     {
       BoolValue = true,
       ByteValue = 0x10,
@@ -39,30 +39,30 @@ public static class CloneProviderTests
       LongValue = 10000,
       StringValue = "Test String"
     };
-    BasicObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.StringValue = "A different string";
+    BasicObject? clonedBasicObject = basicObject.Clone();
+    clonedBasicObject.ShouldNotBeNull();
+    clonedBasicObject.StringValue = "A different string";
 
-    cloned.ShouldNotBe(original);
+    clonedBasicObject.ShouldNotBe(basicObject);
   }
 
   public static void Should_Clone_ArrayObject()
   {
-    var original = new ArrayObject
+    var arrayObject = new ArrayObject
     {
       ByteArray = [0x01, 0x02, 0x03, 0x04],
       IntArray = [1, 2, 3, 4],
       DoubleArray = [1.0, 2.0, 3.0, 4.0, 5.0]
     };
-    ArrayObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    ArrayObject? clonedArrayObject = arrayObject.Clone();
+    clonedArrayObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedArrayObject.ShouldBe(arrayObject);
   }
 
   public static void Should_Clone_2dMultidimensionalArrayObject()
   {
-    var original = new MultiDimensional2dArrayObject
+    var multiDimensional2dArrayObject = new MultiDimensional2dArrayObject
     {
       Int2DArray = new[,] {
                 { 1, 2 },
@@ -71,45 +71,45 @@ public static class CloneProviderTests
                 { 7, 8 }
             }
     };
-    MultiDimensional2dArrayObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    MultiDimensional2dArrayObject? clonedMultiDimensional2dArrayObject = multiDimensional2dArrayObject.Clone();
+    clonedMultiDimensional2dArrayObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedMultiDimensional2dArrayObject.ShouldBe(multiDimensional2dArrayObject);
   }
 
   public static void Should_Clone_3dMultidimensionalArrayObject()
   {
-    var original = new MultiDimensional3dArrayObject
+    var multiDimensional3dArrayObject = new MultiDimensional3dArrayObject
     {
       Int3DArray = new[,,] {
                 { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } },
                 { { 10, 11, 12 }, { 13, 14, 15 }, { 16, 17, 18 } }
             }
     };
-    MultiDimensional3dArrayObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    MultiDimensional3dArrayObject? clonedMultiDimensional3dArrayObject = multiDimensional3dArrayObject.Clone();
+    clonedMultiDimensional3dArrayObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedMultiDimensional3dArrayObject.ShouldBe(multiDimensional3dArrayObject);
   }
 
   public static void ModifiedClone_Array_ShouldNotBeEqual()
   {
-    var original = new ArrayObject
+    var arrayObject = new ArrayObject
     {
       ByteArray = [0x01, 0x02, 0x03, 0x04],
       IntArray = [1, 2, 3, 4],
       DoubleArray = [1.0, 2.0, 3.0, 4.0, 5.0]
     };
-    ArrayObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.ByteArray[2] = 0x10;
+    ArrayObject? clonedArrayObject = arrayObject.Clone();
+    clonedArrayObject.ShouldNotBeNull();
+    clonedArrayObject.ByteArray[2] = 0x10;
 
-    cloned.ShouldNotBe(original);
+    clonedArrayObject.ShouldNotBe(arrayObject);
   }
 
   public static void Should_Clone_CollectionObject()
   {
-    var original = new CollectionObject
+    var collectionObject = new CollectionObject
     {
       IntCollection = new List<int> { 1, 2, 3, 4 },
       ObjectCollection = new List<BasicObject>
@@ -126,15 +126,15 @@ public static class CloneProviderTests
                     }
                 }
     };
-    CollectionObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    CollectionObject? clonedCollectionObject = collectionObject.Clone();
+    clonedCollectionObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedCollectionObject.ShouldBe(collectionObject);
   }
 
   public static void ModifiedClone_Collection_ShouldNotBeEqual()
   {
-    var original = new CollectionObject
+    var collectionObject = new CollectionObject
     {
       IntCollection = new List<int> { 1, 2, 3, 4 },
       ObjectCollection = new List<BasicObject>
@@ -151,16 +151,16 @@ public static class CloneProviderTests
                     }
                 }
     };
-    CollectionObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.ObjectCollection.Skip(1).First().BoolValue = true;
+    CollectionObject? clonedCollectionObject = collectionObject.Clone();
+    clonedCollectionObject.ShouldNotBeNull();
+    clonedCollectionObject.ObjectCollection.Skip(1).First().BoolValue = true;
 
-    cloned.ShouldNotBe(original);
+    clonedCollectionObject.ShouldNotBe(collectionObject);
   }
 
   public static void Should_Clone_DictionaryObject()
   {
-    var original = new DictionaryObject
+    var dictionaryObject = new DictionaryObject
     {
       Collection = {
                     { 1, new BasicObject { IntValue = 1, LongValue = 10 } },
@@ -168,15 +168,15 @@ public static class CloneProviderTests
                     { 3, new BasicObject { IntValue = 3, LongValue = 30} }
                 }
     };
-    DictionaryObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    DictionaryObject? clonedDictionaryObject = dictionaryObject.Clone();
+    clonedDictionaryObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedDictionaryObject.ShouldBe(dictionaryObject);
   }
 
   public static void ModifiedClone_Dictionary_ShouldNotBeEqual()
   {
-    var original = new DictionaryObject
+    var dictionaryObject = new DictionaryObject
     {
       Collection = {
                     { 1, new BasicObject { IntValue = 1, LongValue = 10 } },
@@ -184,16 +184,16 @@ public static class CloneProviderTests
                     { 3, new BasicObject { IntValue = 3, LongValue = 30} }
                 }
     };
-    DictionaryObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.Collection[2].LongValue = 200;
+    DictionaryObject? clonedDictionaryObject = dictionaryObject.Clone();
+    clonedDictionaryObject.ShouldNotBeNull();
+    clonedDictionaryObject.Collection[2].LongValue = 200;
 
-    cloned.ShouldNotBe(original);
+    clonedDictionaryObject.ShouldNotBe(dictionaryObject);
   }
 
   public static void Should_Clone_InterfacesObject()
   {
-    var original = new InterfaceObject
+    var interfaceObject = new InterfaceObject
     {
       BoolValue = true,
       IntValue = 10,
@@ -204,15 +204,15 @@ public static class CloneProviderTests
                     { 3, new BasicObject { IntValue = 3, LongValue = 30 } }
                 }
     };
-    InterfaceObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    InterfaceObject? clonedInterfaceObject = interfaceObject.Clone();
+    clonedInterfaceObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedInterfaceObject.ShouldBe(interfaceObject);
   }
 
   public static void ModifiedClone_InterfaceObject_ShouldNotBeEqual()
   {
-    var original = new InterfaceObject
+    var interfaceObject = new InterfaceObject
     {
       BoolValue = true,
       IntValue = 10,
@@ -223,43 +223,43 @@ public static class CloneProviderTests
                     { 3, new BasicObject { IntValue = 3, LongValue = 30 } }
                 }
     };
-    InterfaceObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.DictionaryValue[2].StringValue = "Test string";
+    InterfaceObject? clonedInterfaceObject = interfaceObject.Clone();
+    clonedInterfaceObject.ShouldNotBeNull();
+    clonedInterfaceObject.DictionaryValue[2].StringValue = "Test string";
 
-    cloned.ShouldNotBe(original);
+    clonedInterfaceObject.ShouldNotBe(interfaceObject);
   }
 
   public static void Should_Clone_ComplexObject()
   {
-    using var original = new ComplexObject(100);
-    ComplexObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    using var complexObject = new ComplexObject(100);
+    ComplexObject? clonedComplexObject = complexObject.Clone();
+    clonedComplexObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedComplexObject.ShouldBe(complexObject);
   }
 
   public static void ModifiedClone_ComplexObject_ShouldNotBeEqual()
   {
-    using var original = new ComplexObject(100);
-    ComplexObject? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
-    cloned.listOfStrings.Add("new string");
+    using var complexObject = new ComplexObject(100);
+    ComplexObject? clonedComplexObject = complexObject.Clone();
+    clonedComplexObject.ShouldNotBeNull();
+    clonedComplexObject.listOfStrings.Add("new string");
 
-    cloned.ShouldNotBe(original);
+    clonedComplexObject.ShouldNotBe(complexObject);
   }
 
   public static void Should_Clone_CustomCollectionObject()
   {
-    var original = new CustomCollectionObject<BasicObject>(100, "test")
+    var customCollectionObject = new CustomCollectionObject<BasicObject>(100, "test")
             {
                 new() { IntValue = 1, BoolValue = true, ByteValue = 10, LongValue = 100, StringValue = "Test 1" },
                 new() { IntValue = 2, BoolValue = false, ByteValue = 20, LongValue = 200, StringValue = "Test 2" },
                 new() { IntValue = 3, BoolValue = true, ByteValue = 30, LongValue = 300, StringValue = "Test 3" }
             };
-    CustomCollectionObject<BasicObject>? cloned = original.Clone();
-    cloned.ShouldNotBeNull();
+    CustomCollectionObject<BasicObject>? clonedCustomCollectionObject = customCollectionObject.Clone();
+    clonedCustomCollectionObject.ShouldNotBeNull();
 
-    cloned.ShouldBe(original);
+    clonedCustomCollectionObject.ShouldBe(customCollectionObject);
   }
 }

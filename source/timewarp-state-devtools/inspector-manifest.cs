@@ -9,41 +9,39 @@
 // already known can still be replaced. Changed is raised outside the lock, and only when something changed. SetAll
 // stores a whole ingest request under one lock and raises Changed once, so a request does not re-render N times.
 // The manifests are read-only data: nothing here dispatches an action in the inspected app.
+
+// Stores manifest, replacing any manifest for the same assembly name.
+// A parsed manifest.
+// False when the assembly is new and MaxAssemblies is reached.
+// Stores each manifest in manifests as Set does, and raises
+// Changed at most once for the whole batch.
+// Parsed manifests, applied in order.
+// How many were stored. A new assembly past MaxAssemblies is not.
 #endregion
 
 namespace TimeWarp.State.DevTools;
 
-/// <summary>
-/// The State manifests posted by inspected apps.
-/// </summary>
 public sealed class InspectorManifest
 {
-  /// <summary>Most distinct assemblies kept.</summary>
   public const int MaxAssemblies = 64;
 
   private readonly object Sync = new();
   private readonly Dictionary<string, StateManifest> ByAssembly = new(StringComparer.Ordinal);
 
-  /// <summary>Raised after the stored manifests change.</summary>
   public event Action? Changed;
 
-  /// <summary>
-  /// Stores <paramref name="manifest"/>, replacing any manifest for the same assembly name.
-  /// </summary>
-  /// <param name="manifest">A parsed manifest.</param>
-  /// <returns>False when the assembly is new and <see cref="MaxAssemblies"/> is reached.</returns>
-  public bool Set(StateManifest manifest)
+  public bool Set(StateManifest stateManifest)
   {
-    ArgumentNullException.ThrowIfNull(manifest);
+    ArgumentNullException.ThrowIfNull(stateManifest);
     Action? changed;
     lock (Sync)
     {
-      if (!ByAssembly.ContainsKey(manifest.AssemblyName) && ByAssembly.Count >= MaxAssemblies)
+      if (!ByAssembly.ContainsKey(stateManifest.AssemblyName) && ByAssembly.Count >= MaxAssemblies)
       {
         return false;
       }
 
-      ByAssembly[manifest.AssemblyName] = manifest;
+      ByAssembly[stateManifest.AssemblyName] = stateManifest;
       changed = Changed;
     }
 
@@ -51,12 +49,6 @@ public sealed class InspectorManifest
     return true;
   }
 
-  /// <summary>
-  /// Stores each manifest in <paramref name="manifests"/> as <see cref="Set"/> does, and raises
-  /// <see cref="Changed"/> at most once for the whole batch.
-  /// </summary>
-  /// <param name="manifests">Parsed manifests, applied in order.</param>
-  /// <returns>How many were stored. A new assembly past <see cref="MaxAssemblies"/> is not.</returns>
   public int SetAll(IEnumerable<StateManifest> manifests)
   {
     ArgumentNullException.ThrowIfNull(manifests);
@@ -64,15 +56,15 @@ public sealed class InspectorManifest
     Action? changed;
     lock (Sync)
     {
-      foreach (StateManifest manifest in manifests)
+      foreach (StateManifest stateManifest in manifests)
       {
-        ArgumentNullException.ThrowIfNull(manifest, nameof(manifests));
-        if (!ByAssembly.ContainsKey(manifest.AssemblyName) && ByAssembly.Count >= MaxAssemblies)
+        ArgumentNullException.ThrowIfNull(stateManifest, nameof(manifests));
+        if (!ByAssembly.ContainsKey(stateManifest.AssemblyName) && ByAssembly.Count >= MaxAssemblies)
         {
           continue;
         }
 
-        ByAssembly[manifest.AssemblyName] = manifest;
+        ByAssembly[stateManifest.AssemblyName] = stateManifest;
         stored++;
       }
 
@@ -83,9 +75,6 @@ public sealed class InspectorManifest
     return stored;
   }
 
-  /// <summary>
-  /// Copies the stored manifests, ordered by assembly name.
-  /// </summary>
   public IReadOnlyList<StateManifest> Snapshot()
   {
     lock (Sync)

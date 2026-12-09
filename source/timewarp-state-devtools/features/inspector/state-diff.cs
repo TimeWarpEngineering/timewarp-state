@@ -7,23 +7,21 @@
 // Equal subtrees are omitted. A truncated side is not parsed; the result records which side was truncated.
 // Missing previous JSON is an initial snapshot: every node is added.
 // No reflection. Paths have the same shape as StateTree; the inspector keys diff expansion separately.
+// Compare takes the previous snapshot (beforeJson) and the selected one (afterJson). Null or empty beforeJson
+// means there is no earlier snapshot; null or empty afterJson means the span had none. beforeTruncated and
+// afterTruncated say that a payload was cut. rootName is the state type name and becomes the root path.
+// Result.BeforeTruncated and Result.AfterTruncated are set together with Status.Truncated. Result.Nodes is
+// empty unless Status is Changes. Result.Raw is the selected snapshot text, or empty when there was none.
+// Result.Initial is true when there was no earlier snapshot and the selected JSON is entirely added.
+// Node.ValueKind is the scalar colour, and is null when the two sides have different kinds.
+// ChangeKind.Added is a node present only in the selected snapshot; ChangeKind.Removed is a node present
+// only in the previous snapshot.
 #endregion
 
 namespace TimeWarp.State.DevTools.Features.Inspector;
 
-/// <summary>
-/// Diff of one state's snapshot against the previous snapshot of that state.
-/// </summary>
 public static class StateDiff
 {
-  /// <summary>
-  /// Compares <paramref name="beforeJson"/> to <paramref name="afterJson"/>.
-  /// </summary>
-  /// <param name="beforeJson">Previous snapshot. Null or empty means there is no earlier snapshot.</param>
-  /// <param name="beforeTruncated">True when the previous payload was truncated.</param>
-  /// <param name="afterJson">Selected snapshot. Null or empty means the span had none.</param>
-  /// <param name="afterTruncated">True when the selected payload was truncated.</param>
-  /// <param name="rootName">State type name used as the root path.</param>
   public static Result Compare
   (
     string? beforeJson,
@@ -44,10 +42,10 @@ public static class StateDiff
       return new Result(Status.Truncated, [], afterJson, initial: false, beforeTruncated, afterTruncated);
     }
 
-    JsonNode? afterNode;
+    JsonNode? jsonNode;
     try
     {
-      afterNode = JsonNode.Parse(afterJson);
+      jsonNode = JsonNode.Parse(afterJson);
     }
     catch (JsonException)
     {
@@ -56,39 +54,39 @@ public static class StateDiff
 
     if (string.IsNullOrEmpty(beforeJson))
     {
-      Node added = Added(rootName, rootName, afterNode);
-      return new Result(Status.Changes, [added], afterJson, initial: true);
+      Node node = Added(rootName, rootName, jsonNode);
+      return new Result(Status.Changes, [node], afterJson, initial: true);
     }
 
-    JsonNode? beforeNode;
+    JsonNode? beforeNodeJsonNode;
     try
     {
-      beforeNode = JsonNode.Parse(beforeJson);
+      beforeNodeJsonNode = JsonNode.Parse(beforeJson);
     }
     catch (JsonException)
     {
       return new Result(Status.Unparsed, [], afterJson, initial: false);
     }
 
-    Node? diff = DiffPresent(rootName, rootName, beforeNode, afterNode);
-    if (diff is null)
+    Node? diffNode = DiffPresent(rootName, rootName, beforeNodeJsonNode, jsonNode);
+    if (diffNode is null)
     {
       return new Result(Status.NoChange, [], afterJson, initial: false);
     }
 
-    return new Result(Status.Changes, [diff], afterJson, initial: false);
+    return new Result(Status.Changes, [diffNode], afterJson, initial: false);
   }
 
-  private static Node? DiffPresent(string name, string path, JsonNode? before, JsonNode? after)
+  private static Node? DiffPresent(string name, string path, JsonNode? jsonNode, JsonNode? afterJsonNode)
   {
-    if (JsonNode.DeepEquals(before, after))
+    if (JsonNode.DeepEquals(jsonNode, afterJsonNode))
     {
       return null;
     }
 
-    if (before is JsonObject beforeObject && after is JsonObject afterObject)
+    if (jsonNode is JsonObject jsonObject && afterJsonNode is JsonObject afterObjectJsonObject)
     {
-      List<Node> children = DiffObjects(path, beforeObject, afterObject);
+      List<Node> children = DiffObjects(path, jsonObject, afterObjectJsonObject);
       if (children.Count == 0)
       {
         return null;
@@ -97,9 +95,9 @@ public static class StateDiff
       return Branch(name, path, ChangeKind.Nested, children);
     }
 
-    if (before is JsonArray beforeArray && after is JsonArray afterArray)
+    if (jsonNode is JsonArray jsonArray && afterJsonNode is JsonArray afterArrayJsonArray)
     {
-      List<Node> children = DiffArrays(path, beforeArray, afterArray);
+      List<Node> children = DiffArrays(path, jsonArray, afterArrayJsonArray);
       if (children.Count == 0)
       {
         return null;
@@ -108,8 +106,8 @@ public static class StateDiff
       return Branch(name, path, ChangeKind.Nested, children);
     }
 
-    (string beforeText, StateTree.ValueKind beforeKind) = StateTree.Describe(before);
-    (string afterText, StateTree.ValueKind afterKind) = StateTree.Describe(after);
+    (string beforeText, StateTree.ValueKind valueKind) = StateTree.Describe(jsonNode);
+    (string afterText, StateTree.ValueKind afterKindValueKind) = StateTree.Describe(afterJsonNode);
     return new Node
     {
       Name = name,
@@ -117,23 +115,23 @@ public static class StateDiff
       Kind = ChangeKind.Changed,
       BeforeText = beforeText,
       AfterText = afterText,
-      ValueKind = beforeKind == afterKind ? afterKind : null
+      ValueKind = valueKind == afterKindValueKind ? afterKindValueKind : null
     };
   }
 
-  private static List<Node> DiffObjects(string path, JsonObject before, JsonObject after)
+  private static List<Node> DiffObjects(string path, JsonObject jsonObject, JsonObject afterJsonObject)
   {
     List<string> keys = [];
-    foreach (KeyValuePair<string, JsonNode?> pair in before)
+    foreach (KeyValuePair<string, JsonNode?> keyValuePair in jsonObject)
     {
-      keys.Add(pair.Key);
+      keys.Add(keyValuePair.Key);
     }
 
-    foreach (KeyValuePair<string, JsonNode?> pair in after)
+    foreach (KeyValuePair<string, JsonNode?> pairKeyValuePair in afterJsonObject)
     {
-      if (!before.ContainsKey(pair.Key))
+      if (!jsonObject.ContainsKey(pairKeyValuePair.Key))
       {
-        keys.Add(pair.Key);
+        keys.Add(pairKeyValuePair.Key);
       }
     }
 
@@ -142,123 +140,121 @@ public static class StateDiff
     foreach (string key in keys)
     {
       string childPath = path + "." + key;
-      bool inBefore = before.ContainsKey(key);
-      bool inAfter = after.ContainsKey(key);
+      bool inBefore = jsonObject.ContainsKey(key);
+      bool inAfter = afterJsonObject.ContainsKey(key);
       if (inBefore && !inAfter)
       {
-        children.Add(Removed(key, childPath, before[key]));
+        children.Add(Removed(key, childPath, jsonObject[key]));
         continue;
       }
 
       if (!inBefore && inAfter)
       {
-        children.Add(Added(key, childPath, after[key]));
+        children.Add(Added(key, childPath, afterJsonObject[key]));
         continue;
       }
 
-      Node? child = DiffPresent(key, childPath, before[key], after[key]);
-      if (child is not null)
+      Node? node = DiffPresent(key, childPath, jsonObject[key], afterJsonObject[key]);
+      if (node is not null)
       {
-        children.Add(child);
+        children.Add(node);
       }
     }
 
     return children;
   }
 
-  private static List<Node> DiffArrays(string path, JsonArray before, JsonArray after)
+  private static List<Node> DiffArrays(string path, JsonArray jsonArray, JsonArray afterJsonArray)
   {
-    int count = Math.Max(before.Count, after.Count);
+    int count = Math.Max(jsonArray.Count, afterJsonArray.Count);
     List<Node> children = [];
     for (int index = 0; index < count; index++)
     {
       string label = index.ToString(CultureInfo.InvariantCulture);
       string childPath = path + "[" + label + "]";
-      if (index >= before.Count)
+      if (index >= jsonArray.Count)
       {
-        children.Add(Added(label, childPath, after[index]));
+        children.Add(Added(label, childPath, afterJsonArray[index]));
         continue;
       }
 
-      if (index >= after.Count)
+      if (index >= afterJsonArray.Count)
       {
-        children.Add(Removed(label, childPath, before[index]));
+        children.Add(Removed(label, childPath, jsonArray[index]));
         continue;
       }
 
-      Node? child = DiffPresent(label, childPath, before[index], after[index]);
-      if (child is not null)
+      Node? node = DiffPresent(label, childPath, jsonArray[index], afterJsonArray[index]);
+      if (node is not null)
       {
-        children.Add(child);
+        children.Add(node);
       }
     }
 
     return children;
   }
 
-  private static Node Added(string name, string path, JsonNode? node) =>
-    Shape(name, path, ChangeKind.Added, node, removed: false);
+  private static Node Added(string name, string path, JsonNode? jsonNode) =>
+    Shape(name, path, ChangeKind.Added, jsonNode, removed: false);
 
-  private static Node Removed(string name, string path, JsonNode? node) =>
-    Shape(name, path, ChangeKind.Removed, node, removed: true);
+  private static Node Removed(string name, string path, JsonNode? jsonNode) =>
+    Shape(name, path, ChangeKind.Removed, jsonNode, removed: true);
 
-  private static Node Shape(string name, string path, ChangeKind kind, JsonNode? node, bool removed)
+  private static Node Shape(string name, string path, ChangeKind changeKind, JsonNode? jsonNode, bool removed)
   {
-    if (node is JsonObject jsonObject)
+    if (jsonNode is JsonObject jsonObject)
     {
       List<string> keys = [];
-      foreach (KeyValuePair<string, JsonNode?> pair in jsonObject)
+      foreach (KeyValuePair<string, JsonNode?> keyValuePair in jsonObject)
       {
-        keys.Add(pair.Key);
+        keys.Add(keyValuePair.Key);
       }
 
       keys.Sort(StringComparer.Ordinal);
       List<Node> children = new(keys.Count);
       foreach (string key in keys)
       {
-        children.Add(Shape(key, path + "." + key, kind, jsonObject[key], removed));
+        children.Add(Shape(key, path + "." + key, changeKind, jsonObject[key], removed));
       }
 
-      return Branch(name, path, kind, children);
+      return Branch(name, path, changeKind, children);
     }
 
-    if (node is JsonArray jsonArray)
+    if (jsonNode is JsonArray jsonArray)
     {
       List<Node> children = new(jsonArray.Count);
       for (int index = 0; index < jsonArray.Count; index++)
       {
         string label = index.ToString(CultureInfo.InvariantCulture);
-        children.Add(Shape(label, path + "[" + label + "]", kind, jsonArray[index], removed));
+        children.Add(Shape(label, path + "[" + label + "]", changeKind, jsonArray[index], removed));
       }
 
-      return Branch(name, path, kind, children);
+      return Branch(name, path, changeKind, children);
     }
 
-    (string text, StateTree.ValueKind valueKind) = StateTree.Describe(node);
+    (string text, StateTree.ValueKind valueKind) = StateTree.Describe(jsonNode);
     return new Node
     {
       Name = name,
       Path = path,
-      Kind = kind,
+      Kind = changeKind,
       BeforeText = removed ? text : null,
       AfterText = removed ? null : text,
       ValueKind = valueKind
     };
   }
 
-  private static Node Branch(string name, string path, ChangeKind kind, List<Node> children) =>
+  private static Node Branch(string name, string path, ChangeKind changeKind, List<Node> children) =>
     new()
     {
       Name = name,
       Path = path,
-      Kind = kind,
+      Kind = changeKind,
       Children = children
     };
 
-  /// <summary>Outcome of <see cref="Compare"/>.</summary>
   public sealed class Result
   {
-    /// <summary>Creates a result.</summary>
     public Result
     (
       Status status,
@@ -277,82 +273,58 @@ public static class StateDiff
       Initial = initial;
     }
 
-    /// <summary>True when the previous snapshot was truncated. Set with <see cref="StateDiff.Status.Truncated"/>.</summary>
     public bool BeforeTruncated { get; }
 
-    /// <summary>True when the selected snapshot was truncated. Set with <see cref="StateDiff.Status.Truncated"/>.</summary>
     public bool AfterTruncated { get; }
 
-    /// <summary>How the two snapshots compared.</summary>
     public Status Status { get; }
 
-    /// <summary>Changed nodes. Empty unless <see cref="Status"/> is <see cref="StateDiff.Status.Changes"/>.</summary>
     public IReadOnlyList<Node> Nodes { get; }
 
-    /// <summary>Selected snapshot text, or empty when there was none.</summary>
     public string Raw { get; }
 
-    /// <summary>True when there was no earlier snapshot and the selected JSON is entirely added.</summary>
     public bool Initial { get; }
   }
 
-  /// <summary>Comparison outcome.</summary>
   public enum Status
   {
-    /// <summary>The selected span had no snapshot.</summary>
     NoSnapshot = 0,
 
-    /// <summary>A side was truncated, so the tree was not built.</summary>
     Truncated = 1,
 
-    /// <summary>The snapshots are structurally equal.</summary>
     NoChange = 2,
 
-    /// <summary><see cref="Result.Nodes"/> lists the structural changes.</summary>
     Changes = 3,
 
-    /// <summary>A side was not valid JSON.</summary>
     Unparsed = 4
   }
 
-  /// <summary>One changed node.</summary>
   public sealed class Node
   {
-    /// <summary>Property name or array index.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Expansion path. Same shape as <see cref="StateTree.Node.Path"/>.</summary>
     public required string Path { get; init; }
 
-    /// <summary>How this node differs.</summary>
+    [TypeStemIdentifier("Kind is the discriminator of a diff node; ChangeKind already names the role.")]
     public required ChangeKind Kind { get; init; }
 
-    /// <summary>Previous scalar text. Set for removed and changed scalars.</summary>
     public string? BeforeText { get; init; }
 
-    /// <summary>New scalar text. Set for added and changed scalars.</summary>
     public string? AfterText { get; init; }
 
-    /// <summary>Scalar colour. Null when the two sides have different kinds.</summary>
     public StateTree.ValueKind? ValueKind { get; init; }
 
-    /// <summary>Nested changes. Empty for a scalar.</summary>
     public IReadOnlyList<Node> Children { get; init; } = [];
   }
 
-  /// <summary>Kind of structural change.</summary>
   public enum ChangeKind
   {
-    /// <summary>Present only in the selected snapshot.</summary>
     Added = 0,
 
-    /// <summary>Present only in the previous snapshot.</summary>
     Removed = 1,
 
-    /// <summary>Scalar or type change at this node.</summary>
     Changed = 2,
 
-    /// <summary>Container whose children differ. The container itself is not added or removed.</summary>
     Nested = 3
   }
 }

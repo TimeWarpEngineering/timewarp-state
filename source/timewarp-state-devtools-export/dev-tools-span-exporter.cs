@@ -12,22 +12,17 @@
 // InspectorCapture drops the inspector's own spans before the POST. This path is the server
 // exporter. The browser uses TimeWarp.State.DevTools.Wasm because this Send cannot run there.
 // A copied span with no timewarp.state.runtime tag is stamped server.
+
+// Builds the JSON document for activity, or null when the span is not captured.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// Exports <see cref="Activity"/> batches to <c>POST /ingest/spans</c>.
-/// </summary>
 public sealed class DevToolsSpanExporter : BaseExporter<Activity>
 {
   private readonly HttpClient HttpClient;
   private readonly Uri IngestUri;
 
-  /// <summary>
-  /// Creates an exporter that posts to <paramref name="ingestUri"/>.
-  /// </summary>
-  /// <param name="ingestUri">Absolute <c>/ingest/spans</c> URI.</param>
   public DevToolsSpanExporter(Uri ingestUri)
   {
     ArgumentNullException.ThrowIfNull(ingestUri);
@@ -43,7 +38,6 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     };
   }
 
-  /// <inheritdoc />
   public override ExportResult Export(in Batch<Activity> batch)
   {
     List<Activity> activities = [];
@@ -55,9 +49,6 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     return ExportActivities(activities);
   }
 
-  /// <summary>
-  /// Builds the JSON document for <paramref name="activity"/>, or null when the span is not captured.
-  /// </summary>
   internal static SpanIngestItem? BuildItem(Activity activity)
   {
     ArgumentNullException.ThrowIfNull(activity);
@@ -66,18 +57,18 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
       return null;
     }
 
-    SpanIngestItem? item = SpanIngestMapping.FromActivity(activity);
-    if (item is null)
+    SpanIngestItem? spanIngestItem = SpanIngestMapping.FromActivity(activity);
+    if (spanIngestItem is null)
     {
       return null;
     }
 
-    if (!item.Attributes.ContainsKey(InspectorCapture.RuntimeTagName))
+    if (!spanIngestItem.Attributes.ContainsKey(InspectorCapture.RuntimeTagName))
     {
-      item.Attributes[InspectorCapture.RuntimeTagName] = InspectorCapture.ServerRuntime;
+      spanIngestItem.Attributes[InspectorCapture.RuntimeTagName] = InspectorCapture.ServerRuntime;
     }
 
-    return item;
+    return spanIngestItem;
   }
 
   internal static bool ShouldExport(Activity activity)
@@ -97,10 +88,10 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     List<SpanIngestItem> spans = [];
     foreach (Activity activity in activities)
     {
-      SpanIngestItem? item = BuildItem(activity);
-      if (item is not null)
+      SpanIngestItem? spanIngestItem = BuildItem(activity);
+      if (spanIngestItem is not null)
       {
-        spans.Add(item);
+        spans.Add(spanIngestItem);
       }
     }
 
@@ -109,20 +100,20 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
       return ExportResult.Success;
     }
 
-    SpanIngestDocument document = new()
+    SpanIngestDocument spanIngestDocument = new()
     {
       Spans = spans
     };
 
     try
     {
-      string json = JsonSerializer.Serialize(document, SpanIngestJsonContext.Default.SpanIngestDocument);
-      using HttpRequestMessage request = new(HttpMethod.Post, IngestUri)
+      string json = JsonSerializer.Serialize(spanIngestDocument, SpanIngestJsonContext.Default.SpanIngestDocument);
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
       {
         Content = new StringContent(json, Encoding.UTF8, "application/json")
       };
-      using HttpResponseMessage response = HttpClient.Send(request, CancellationToken.None);
-      return response.IsSuccessStatusCode ? ExportResult.Success : ExportResult.Failure;
+      using HttpResponseMessage httpResponseMessage = HttpClient.Send(httpRequestMessage, CancellationToken.None);
+      return httpResponseMessage.IsSuccessStatusCode ? ExportResult.Success : ExportResult.Failure;
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
@@ -130,7 +121,6 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     }
   }
 
-  /// <inheritdoc />
   protected override void Dispose(bool disposing)
   {
     if (disposing)

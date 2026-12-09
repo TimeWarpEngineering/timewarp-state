@@ -6,6 +6,14 @@
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. The expected entries come from the
 // test app's EventStreamBehavior.
+
+// Navigate to the Event Stream page
+// Define the locators for the events list, counter state, and increment button
+// Validate Server Side
+// Reload
+// Validate in Wasm
+// Click the increment button and validate events list
+// Validate the counter state count increment
 #endregion
 
 namespace EventStreamPageTests;
@@ -23,10 +31,8 @@ public class EventStreamTests : PageTest
   {
     SutBaseUrl = Configuration.GetSutBaseUrl();
 
-    // Navigate to the Event Stream page
     await Page.GotoAsync($"{SutBaseUrl}/EventStreamPage");
 
-    // Define the locators for the events list, counter state, and increment button
     EventsListLocator = Page.Locator("[data-qa='events-list']");
     CounterStateCountLocator = Page.Locator("[data-qa='counter'] [data-qa='count']");
     IncrementCounterStateCountButtonLocator = Page.Locator("[data-qa='counter'] button");
@@ -35,14 +41,11 @@ public class EventStreamTests : PageTest
   [TestMethod]
   public async Task TestEventStream()
   {
-    // Validate Server Side
     await ValidateEventStream(RenderModes.Server);
 
-    // Reload
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
     
-    // Validate in Wasm
     await ValidateEventStream(RenderModes.Wasm);
   }
 
@@ -52,11 +55,9 @@ public class EventStreamTests : PageTest
 
     string initialCounterStateCount = await CounterStateCountLocator.TextContentAsync() ?? throw new InvalidOperationException("Counter state count is null.");
     
-    // Click the increment button and validate events list
     await IncrementCounterStateCountButtonLocator.ClickAsync();
     await ValidateEventsList();
 
-    // Validate the counter state count increment
     int expectedCount = int.Parse(initialCounterStateCount) + 5;
     await Expect(CounterStateCountLocator).ToHaveTextAsync(expectedCount.ToString());
   }

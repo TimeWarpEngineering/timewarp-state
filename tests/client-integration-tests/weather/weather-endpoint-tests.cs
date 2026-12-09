@@ -20,11 +20,11 @@ public class Endpoint_Should
 
   public async Task Return_Five_Forecasts_When_Days_Is_Omitted()
   {
-    using HttpResponseMessage response = await HttpClient.GetAsync(Query.RouteTemplate);
+    using HttpResponseMessage httpResponseMessage = await HttpClient.GetAsync(Query.RouteTemplate);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    body.RootElement.ValueKind.ShouldBe(JsonValueKind.Array);
-    body.RootElement.GetArrayLength().ShouldBe(5);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    jsonDocument.RootElement.ValueKind.ShouldBe(JsonValueKind.Array);
+    jsonDocument.RootElement.GetArrayLength().ShouldBe(5);
   }
 }

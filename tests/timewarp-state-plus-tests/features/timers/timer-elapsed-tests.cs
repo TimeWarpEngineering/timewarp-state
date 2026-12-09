@@ -13,38 +13,38 @@ public class TimerElapsed_Should
 {
   public async Task Publish_The_Notification_And_Restart_The_Named_Timer()
   {
-    ListLogger logger = new();
-    RecordingPublisher publisher = new();
-    using TimerState timerState = Create(logger, publisher, "hourly");
+    ListLogger listLogger = new();
+    RecordingPublisher recordingPublisher = new();
+    using TimerState timerState = Create(listLogger, recordingPublisher, "hourly");
 
     await timerState.PublishElapsedAsync("hourly");
 
-    publisher.Notifications.Count.ShouldBe(1);
-    TimerElapsedNotification notification = publisher.Notifications[0].ShouldBeOfType<TimerElapsedNotification>();
-    notification.TimerName.ShouldBe("hourly");
+    recordingPublisher.Notifications.Count.ShouldBe(1);
+    TimerElapsedNotification timerElapsedNotification = recordingPublisher.Notifications[0].ShouldBeOfType<TimerElapsedNotification>();
+    timerElapsedNotification.TimerName.ShouldBe("hourly");
 
-    notification.RestartTimer();
+    timerElapsedNotification.RestartTimer();
 
-    logger.EventIds.ShouldContain(EventIds.MultiTimerPostProcessor_TimerRestarted.Id);
+    listLogger.EventIds.ShouldContain(EventIds.MultiTimerPostProcessor_TimerRestartedEventId.Id);
   }
 
   public async Task Log_And_Complete_When_A_Handler_Throws()
   {
-    ListLogger logger = new();
-    RecordingPublisher publisher = new() { ThrowOnPublish = true };
-    using TimerState timerState = Create(logger, publisher, "hourly");
+    ListLogger listLogger = new();
+    RecordingPublisher recordingPublisher = new() { ThrowOnPublish = true };
+    using TimerState timerState = Create(listLogger, recordingPublisher, "hourly");
 
     await timerState.PublishElapsedAsync("hourly");
 
-    logger.Levels.ShouldContain(LogLevel.Error);
-    logger.EventIds.ShouldContain(EventIds.MultiTimerPostProcessor_TimerElapsedFailed.Id);
+    listLogger.Levels.ShouldContain(LogLevel.Error);
+    listLogger.EventIds.ShouldContain(EventIds.MultiTimerPostProcessor_TimerElapsedFailedEventId.Id);
   }
 
-  private static TimerState Create(ListLogger logger, RecordingPublisher publisher, string timerName)
+  private static TimerState Create(ListLogger listLogger, RecordingPublisher recordingPublisher, string timerName)
   {
-    MultiTimerOptions options = new();
-    options.Timers[timerName] = new TimerConfig { Duration = 3_600_000, ResetOnActivity = false };
-    TimerState timerState = new(Options.Create(options), logger, publisher);
+    MultiTimerOptions multiTimerOptions = new();
+    multiTimerOptions.Timers[timerName] = new TimerConfig { Duration = 3_600_000, ResetOnActivity = false };
+    TimerState timerState = new(Options.Create(multiTimerOptions), listLogger, recordingPublisher);
     timerState.Initialize();
     return timerState;
   }

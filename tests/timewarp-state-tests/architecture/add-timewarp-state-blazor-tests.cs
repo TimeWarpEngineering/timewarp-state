@@ -9,6 +9,10 @@
 // the way a Development host does. ContainerProbeAction is public so the mediator generator emits
 // AddGeneratedMediator<ClientPipeline> and links every handler the referenced Blazor assembly exposes.
 // A handler whose services are missing fails ValidateOnBuild. AddTimeWarpStateBlazor does not register HttpClient.
+
+// The test assembly's fixture states take services a host does not register. Scan the library instead.
+// Public so the mediator generator links it. A private request is invisible to that generator, and then
+// AddGeneratedMediator<ClientPipeline> is not emitted and referenced handlers are not registered.
 #endregion
 
 namespace AddTimeWarpStateBlazorTests;
@@ -17,41 +21,41 @@ public class Should_
 {
   public static void Register_Blazor_Services_After_AddTimeWarpState()
   {
-    ServiceCollection services = new();
+    ServiceCollection serviceCollection = new();
 
-    services.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    AssertBlazorServicesRegisteredOnce(services);
+    AssertBlazorServicesRegisteredOnce(serviceCollection);
   }
 
   public static void Register_Blazor_Services_Before_AddTimeWarpState_And_Twice()
   {
-    ServiceCollection services = new();
+    ServiceCollection serviceCollection = new();
 
-    services.AddTimeWarpStateBlazor();
-    services.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    AssertBlazorServicesRegisteredOnce(services);
+    AssertBlazorServicesRegisteredOnce(serviceCollection);
   }
 
   public static void Register_JsonRequestHandler_From_AddJavaScriptDispatch()
   {
-    ServiceCollection services = new();
+    ServiceCollection serviceCollection = new();
 
-    services.AddJavaScriptDispatch(_ => { });
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddJavaScriptDispatch(_ => { });
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    Count<JsonRequestHandler>(services).ShouldBe(1);
+    Count<JsonRequestHandler>(serviceCollection).ShouldBe(1);
   }
 
-  private static void AssertBlazorServicesRegisteredOnce(ServiceCollection services)
+  private static void AssertBlazorServicesRegisteredOnce(ServiceCollection serviceCollection)
   {
-    Count<RenderSubscriptionContext>(services).ShouldBe(1);
-    Count<JsonRequestHandler>(services).ShouldBe(1);
-    Count<JavaScriptDispatchRegistry>(services).ShouldBe(1);
-    Count<IStateRenderKind>(services).ShouldBe(1);
+    Count<RenderSubscriptionContext>(serviceCollection).ShouldBe(1);
+    Count<JsonRequestHandler>(serviceCollection).ShouldBe(1);
+    Count<JavaScriptDispatchRegistry>(serviceCollection).ShouldBe(1);
+    Count<IStateRenderKind>(serviceCollection).ShouldBe(1);
   }
 
   public static void KeepTheFirstObservedRenderKind()
@@ -66,14 +70,13 @@ public class Should_
 
   public static void ValidateOnBuild_Without_ReduxDevTools()
   {
-    ServiceCollection services = new();
-    services.AddSingleton<IJSRuntime, NullJsRuntime>();
-    services.AddGeneratedMediator<ClientPipeline>();
-    // The test assembly's fixture states take services a host does not register. Scan the library instead.
-    services.AddTimeWarpState(options => options.Assemblies = [typeof(TimeWarpStateOptions).Assembly]);
-    services.AddTimeWarpStateBlazor();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton<IJSRuntime, NullJsRuntime>();
+    serviceCollection.AddGeneratedMediator<ClientPipeline>();
+    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(TimeWarpStateOptions).Assembly]);
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    using ServiceProvider provider = services.BuildServiceProvider
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider
     (
       new ServiceProviderOptions
       {
@@ -82,12 +85,10 @@ public class Should_
       }
     );
 
-    using IServiceScope scope = provider.CreateScope();
-    scope.ServiceProvider.GetRequiredService<IStore>().ShouldNotBeNull();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    serviceScope.ServiceProvider.GetRequiredService<IStore>().ShouldNotBeNull();
   }
 
-  // Public so the mediator generator links it. A private request is invisible to that generator, and then
-  // AddGeneratedMediator<ClientPipeline> is not emitted and referenced handlers are not registered.
   public sealed class ContainerProbeAction : IAction;
 
   public sealed class ContainerProbeHandler : IRequestHandler<ContainerProbeAction>
@@ -95,8 +96,8 @@ public class Should_
     public ValueTask Handle(ContainerProbeAction request, CancellationToken cancellationToken) => ValueTask.CompletedTask;
   }
 
-  private static int Count<T>(ServiceCollection services) =>
-    services.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(T));
+  private static int Count<T>(ServiceCollection serviceCollection) =>
+    serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(T));
 
   private sealed class NullJsRuntime : IJSRuntime
   {

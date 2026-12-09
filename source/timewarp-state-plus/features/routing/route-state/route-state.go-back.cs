@@ -9,6 +9,9 @@
 // when the user stays. RouteStackLocationReconciler truncates to the committed URL when that URL is already on
 // the stack. A URL that is not on the stack is left for PushRouteInfo.
 // A prevented navigation does not raise LocationChanged, so the stack stays as it was. This handler does not throw.
+
+// The current page occupies the top. The destination must remain, so clamp to Count - 1 (CanGoBack is Count > 1).
+// ToArray is top-first. Index amountToGoBack is the entry that would be on top after that many pops.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -46,14 +49,12 @@ public partial class RouteState
       {
         if (RouteState.IsRouteStackEmpty || action.Amount == 0) return default;
 
-        // The current page occupies the top. The destination must remain, so clamp to Count - 1 (CanGoBack is Count > 1).
         int amountToGoBack = Math.Min(action.Amount, RouteState.RouteStack.Count - 1);
         if (amountToGoBack <= 0) return default;
 
-        // ToArray is top-first. Index amountToGoBack is the entry that would be on top after that many pops.
         RouteInfo[] routes = RouteState.RouteStack.ToArray();
-        RouteInfo target = routes[amountToGoBack];
-        NavigationManager.NavigateTo(target.Url);
+        RouteInfo routeInfo = routes[amountToGoBack];
+        NavigationManager.NavigateTo(routeInfo.Url);
         return default;
       }
     }

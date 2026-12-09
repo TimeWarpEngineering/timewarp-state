@@ -55,7 +55,7 @@ public partial class CacheableWeatherState
 
         ArgumentNullException.ThrowIfNull(getWeatherForecastsResponse);
 
-        CacheableWeatherState.WeatherForecastList = getWeatherForecastsResponse;
+        CacheableWeatherState.WeatherForecastListResponse = getWeatherForecastsResponse;
       }
     }
   }

@@ -31,11 +31,11 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Counter Counter { get; set; } = new(); }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.GetMessage().ShouldContain("private field 'Hidden'");
-    error.Location.IsInSource.ShouldBeTrue();
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.GetMessage().ShouldContain("private field 'Hidden'");
+    diagnostic.Location.IsInSource.ShouldBeTrue();
   }
 
   public static void Given_Implementation_Type_With_Only_AutoProperties()
@@ -57,9 +57,9 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Dto Dto { get; set; } = new(); }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource);
-    runResult.Diagnostics.ShouldBeEmpty();
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
     outputCompilation.GetDiagnostics()
       .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
       .Select(diagnostic => diagnostic.ToString())
@@ -80,9 +80,9 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Dto? Dto { get; set; } }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource, referenceAssembly: true);
-    runResult.Diagnostics.ShouldBeEmpty();
+    generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
   }
 
   public static void Given_Reference_Assembly_Type_With_Computed_Property()
@@ -103,11 +103,11 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Dto? Dto { get; set; } }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource, referenceAssembly: true);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.GetMessage().ShouldContain("reference assembly");
-    error.GetMessage().ShouldContain("ProduceReferenceAssembly=false");
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.GetMessage().ShouldContain("reference assembly");
+    diagnostic.GetMessage().ShouldContain("ProduceReferenceAssembly=false");
   }
 
   public static void Given_Framework_Reference_Assembly_Omits_ProduceReferenceAssembly_Hint()
@@ -128,11 +128,11 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Dto? Dto { get; set; } }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource, referenceAssembly: true, baseAssemblyName: "System.Foreign");
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.GetMessage().ShouldContain("reference assembly 'System.Foreign'");
-    error.GetMessage().ShouldNotContain("ProduceReferenceAssembly");
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.GetMessage().ShouldContain("reference assembly 'System.Foreign'");
+    diagnostic.GetMessage().ShouldNotContain("ProduceReferenceAssembly");
   }
 
   private const string HierarchySource =
@@ -154,10 +154,10 @@ public class Should_Check_Metadata_Types
   [Input(true)]
   public static void Given_Metadata_Hierarchy_Dispatches_To_Its_Subtypes(bool referenceAssembly)
   {
-    (GeneratorDriverRunResult runResult, Compilation outputCompilation) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(HierarchySource, HierarchyHolder, referenceAssembly);
-    runResult.Diagnostics.Select(diagnostic => diagnostic.ToString()).ShouldBeEmpty();
-    string source = StateCloneGeneratorTestDriver.CloneSource(runResult).ShouldNotBeNull();
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.ToString()).ShouldBeEmpty();
+    string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("case global::Foreign.Circle ");
     source.ShouldContain("case global::Foreign.Dog ");
     outputCompilation.GetDiagnostics()
@@ -181,10 +181,10 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Animal? A { get; set; } }
       """;
 
-    (GeneratorDriverRunResult runResult, Compilation _) =
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource);
-    Diagnostic error = runResult.Diagnostics.ShouldHaveSingleItem();
-    error.Location.IsInSource.ShouldBeTrue();
-    error.GetMessage().ShouldContain("subtype 'Foreign.Cat'");
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Location.IsInSource.ShouldBeTrue();
+    diagnostic.GetMessage().ShouldContain("subtype 'Foreign.Cat'");
   }
 }

@@ -9,12 +9,8 @@
 
 namespace Sample09Console.Features.Roles;
 
-/// <summary>Adds the role <paramref name="Name"/>.</summary>
-/// <param name="Name">The role name.</param>
 [System.ComponentModel.Description("Add a role.")]
 public sealed record AddRole(string Name);
 
-/// <summary>Removes the role <paramref name="Name"/>.</summary>
-/// <param name="Name">The role name.</param>
 [System.ComponentModel.Description("Remove a role.")]
 public sealed record RemoveRole(string Name);

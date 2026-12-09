@@ -6,9 +6,17 @@
 // Seeds RouteState through Initialize and calls the GoBack handler directly with a fake store and a recording
 // NavigationManager. The file header calls it a temporary repro; its comments admit seed order is uncertain, so only
 // counts and whether navigation happened are asserted.
-#endregion
 
 // Temporary repro test for code-review finding 3 (GoBack off-by-one).
+// RouteState.Initialize(Stack) re-pushes in enumeration order (top-first),
+// which reverses the stack — so push bottom-to-top here to end up bottom-to-top after the copy...
+// To be safe, push in reverse so the LAST element of stackBottomToTop ends up on top.
+// seed enumerates top-first; Initialize pushes in that order, so the original bottom ends up on top.
+// For this repro only the COUNT matters for the crash, order only matters for the navigation-target assertion.
+// Stack depth 1 (only the current page, no history): GoBack is a no-op, not a crash.
+// Sanity check that the normal case works: depth 2, go back 1.
+#endregion
+
 // ReSharper disable UnusedType.Global
 namespace GoBackRepro_;
 
@@ -28,55 +36,48 @@ public class GoBack_Should
     var routeState = new RouteState(sender);
 
     Stack<RouteState.RouteInfo> seed = new();
-    // RouteState.Initialize(Stack) re-pushes in enumeration order (top-first),
-    // which reverses the stack — so push bottom-to-top here to end up bottom-to-top after the copy...
-    // To be safe, push in reverse so the LAST element of stackBottomToTop ends up on top.
     foreach (RouteState.RouteInfo routeInfo in stackBottomToTop)
     {
       seed.Push(routeInfo);
     }
 
-    // seed enumerates top-first; Initialize pushes in that order, so the original bottom ends up on top.
-    // For this repro only the COUNT matters for the crash, order only matters for the navigation-target assertion.
     routeState.Initialize(seed);
 
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
 
-    var nav = new RecordingNavigationManager();
-    var handler = new RouteState.GoBackActionSet.Handler(store, nav);
-    return (handler, nav, routeState);
+    var recordingNavigationManager = new RecordingNavigationManager();
+    var handler = new RouteState.GoBackActionSet.Handler(store, recordingNavigationManager);
+    return (handler, recordingNavigationManager, routeState);
   }
 
   public async Task Not_Throw_When_Amount_Equals_Stack_Depth_1()
   {
-    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager nav, _) =
+    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager recordingNavigationManager, _) =
       CreateHandler(new RouteState.RouteInfo("url1", "Title1"));
 
-    // Stack depth 1 (only the current page, no history): GoBack is a no-op, not a crash.
     await handler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
 
-    nav.Navigations.ShouldBeEmpty();
+    recordingNavigationManager.Navigations.ShouldBeEmpty();
   }
 
   public async Task Not_Throw_When_Amount_Equals_Stack_Depth_2()
   {
-    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager nav, _) =
+    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager recordingNavigationManager, _) =
       CreateHandler(new RouteState.RouteInfo("url1", "Title1"), new RouteState.RouteInfo("url2", "Title2"));
 
     await handler.Handle(new RouteState.GoBackActionSet.Action(amount: 2), CancellationToken.None);
 
-    nav.Navigations.ShouldNotBeEmpty();
+    recordingNavigationManager.Navigations.ShouldNotBeEmpty();
   }
 
   public async Task Navigate_Back_One_When_Stack_Has_Two()
   {
-    // Sanity check that the normal case works: depth 2, go back 1.
-    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager nav, _) =
+    (RouteState.GoBackActionSet.Handler handler, RecordingNavigationManager recordingNavigationManager, _) =
       CreateHandler(new RouteState.RouteInfo("url1", "Title1"), new RouteState.RouteInfo("url2", "Title2"));
 
     await handler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
 
-    nav.Navigations.Count.ShouldBe(1);
+    recordingNavigationManager.Navigations.Count.ShouldBe(1);
   }
 }

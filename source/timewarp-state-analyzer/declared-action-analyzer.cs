@@ -34,7 +34,7 @@ public sealed class DeclaredActionAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWS0015";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -46,7 +46,7 @@ public sealed class DeclaredActionAnalyzer : DiagnosticAnalyzer
       description: "A GeneratedRequestPattern declares an action another source generator emits. TimeWarp.State generates the dispatch method, catalog entry and manifest row from the declaration, so the action must exist after every generator has run."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -54,35 +54,35 @@ public sealed class DeclaredActionAnalyzer : DiagnosticAnalyzer
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static compilationStartContext =>
     {
-      INamedTypeSymbol? patternAttribute = DeclaredActionFacts.GetPatternAttribute(compilationStartContext.Compilation);
-      if (patternAttribute is null)
+      INamedTypeSymbol? namedTypeSymbol = DeclaredActionFacts.GetPatternAttribute(compilationStartContext.Compilation);
+      if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, patternAttribute), SymbolKind.NamedType);
+      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol), SymbolKind.NamedType);
     });
   }
 
-  private static void AnalyzeNamedType(SymbolAnalysisContext context, INamedTypeSymbol patternAttribute)
+  private static void AnalyzeNamedType(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol)
   {
-    INamedTypeSymbol host = (INamedTypeSymbol)context.Symbol;
-    foreach (DeclaredAction declared in DeclaredActionFacts.Read(host, context.Compilation, patternAttribute, context.CancellationToken))
+    INamedTypeSymbol hostNamedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    foreach (DeclaredAction declaredAction in DeclaredActionFacts.Read(hostNamedTypeSymbol, symbolAnalysisContext.Compilation, namedTypeSymbol, symbolAnalysisContext.CancellationToken))
     {
-      if (DeclaredActionFacts.ResolveDotted(context.Compilation, declared.RequestName) is not null)
+      if (DeclaredActionFacts.ResolveDotted(symbolAnalysisContext.Compilation, declaredAction.RequestName) is not null)
         continue;
 
-      Location location = declared.Attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-        ?? host.Locations.FirstOrDefault()
+      Location location = declaredAction.AttributeAttributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+        ?? hostNamedTypeSymbol.Locations.FirstOrDefault()
         ?? Location.None;
 
-      context.ReportDiagnostic
+      symbolAnalysisContext.ReportDiagnostic
       (
         Diagnostic.Create
         (
-          Rule,
+          RuleDiagnosticDescriptor,
           location,
-          host.ToDisplayString(),
-          declared.RequestName,
-          declared.State.ToDisplayString()
+          hostNamedTypeSymbol.ToDisplayString(),
+          declaredAction.RequestName,
+          declaredAction.StateNamedTypeSymbol.ToDisplayString()
         )
       );
     }

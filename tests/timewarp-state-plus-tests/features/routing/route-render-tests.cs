@@ -13,40 +13,40 @@ public class RouteRender_Should
 {
   public async Task TwPageTitle_Pushes_Route_Info_On_The_First_Render_Only()
   {
-    RecordingSender sender = new();
-    RouteState routeState = new(sender);
+    RecordingSender recordingSender = new();
+    RouteState routeState = new(recordingSender);
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
 
-    TwPageTitle pageTitle = new();
-    SetNonPublic(pageTitle, "Store", store);
+    TwPageTitle twPageTitle = new();
+    SetNonPublic(twPageTitle, "Store", store);
 
-    await InvokeAfterRender(pageTitle, firstRender: true);
-    await InvokeAfterRender(pageTitle, firstRender: false);
+    await InvokeAfterRender(twPageTitle, firstRender: true);
+    await InvokeAfterRender(twPageTitle, firstRender: false);
 
-    sender.Sent.Count.ShouldBe(1);
-    sender.Sent[0].ShouldBeOfType<RouteState.PushRouteInfoActionSet.Action>();
+    recordingSender.Sent.Count.ShouldBe(1);
+    recordingSender.Sent[0].ShouldBeOfType<RouteState.PushRouteInfoActionSet.Action>();
   }
 
   public async Task TimeWarpPageRenderNotifier_Pushes_Route_Info_On_Every_Render()
   {
-    RecordingSender sender = new();
-    TimeWarpPageRenderNotifier notifier = new();
-    SetNonPublic(notifier, "Sender", sender);
+    RecordingSender recordingSender = new();
+    TimeWarpPageRenderNotifier timeWarpPageRenderNotifier = new();
+    SetNonPublic(timeWarpPageRenderNotifier, "Sender", recordingSender);
 
-    await InvokeAfterRender(notifier, firstRender: true);
-    await InvokeAfterRender(notifier, firstRender: false);
+    await InvokeAfterRender(timeWarpPageRenderNotifier, firstRender: true);
+    await InvokeAfterRender(timeWarpPageRenderNotifier, firstRender: false);
 
-    sender.Sent.Count.ShouldBe(2);
-    sender.Sent.ShouldAllBe(sent => sent is RouteState.PushRouteInfoActionSet.Action);
+    recordingSender.Sent.Count.ShouldBe(2);
+    recordingSender.Sent.ShouldAllBe(sent => sent is RouteState.PushRouteInfoActionSet.Action);
   }
 
   private static async Task InvokeAfterRender(object component, bool firstRender)
   {
-    MethodInfo? method = null;
-    for (Type? type = component.GetType(); type != null && method is null; type = type.BaseType)
+    MethodInfo? methodInfo = null;
+    for (Type? type = component.GetType(); type != null && methodInfo is null; type = type.BaseType)
     {
-      method = type.GetMethod
+      methodInfo = type.GetMethod
       (
         "OnAfterRenderAsync",
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly,
@@ -56,7 +56,7 @@ public class RouteRender_Should
       );
     }
 
-    Task task = (Task)method!.Invoke(component, [firstRender])!;
+    Task task = (Task)methodInfo!.Invoke(component, [firstRender])!;
     await task;
   }
 
@@ -64,17 +64,17 @@ public class RouteRender_Should
   {
     for (Type? type = target.GetType(); type != null; type = type.BaseType)
     {
-      PropertyInfo? property = type.GetProperty
+      PropertyInfo? propertyInfo = type.GetProperty
       (
         propertyName,
         BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly
       );
-      if (property is null)
+      if (propertyInfo is null)
       {
         continue;
       }
 
-      property.SetValue(target, value);
+      propertyInfo.SetValue(target, value);
       return;
     }
 

@@ -14,22 +14,24 @@
 // integration, architecture) builds the project and runs dotnet fixie. RunStep names the failing
 // suite and exits 1, whether Amuru throws or returns a non-zero code. Root nuget.config does
 // not list artifacts/packages, so this runfile does not create that folder.
+
+// Amuru throws CommandExecutionException on a non-zero child exit, so name the failing suite on both paths.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .Map("")
     .WithHandler(App.RunTests)
     .AsCommand()
     .Done()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);
 
 static class App
 {
   public static async Task RunTests()
   {
-  using var context = ScriptContext.FromRelativePath("..");
+  using var scriptContext = ScriptContext.FromRelativePath("..");
   DevCli.NuGetPackageIsolation.Isolation isolation =
     DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
   WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
@@ -120,7 +122,6 @@ static class App
       .RunAsync());
   }
 
-  // Amuru throws CommandExecutionException on a non-zero child exit, so name the failing suite on both paths.
   static async Task RunStep(string name, Func<Task<int>> step)
   {
     WriteLine($"==> {name}");
@@ -130,9 +131,9 @@ static class App
     {
       exitCode = await step();
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      await Error.WriteLineAsync($"{name} failed: {ex.Message.Split('\n')[0]}");
+      await Error.WriteLineAsync($"{name} failed: {exception.Message.Split('\n')[0]}");
       Environment.Exit(1);
       return;
     }

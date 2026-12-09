@@ -6,6 +6,8 @@
 // GETs ThrowServerSideExceptionRequest's route through the scoped HttpClient and sends action.Message as
 // SampleProperty. The test server maps that route and throws InvalidOperationException with the message, so the
 // HTTP call fails and StateTransactionBehavior rolls the counter state back.
+
+// Intentionally throw so we can test exception handling.
 #endregion
 
 namespace Test.App.Client.Features.Counter;
@@ -36,9 +38,6 @@ public partial class CounterState
         HttpClient = httpClient;
       }
 
-      /// <summary>
-      /// Intentionally throw so we can test exception handling.
-      /// </summary>
       public override async ValueTask Handle
       (
         Action action,

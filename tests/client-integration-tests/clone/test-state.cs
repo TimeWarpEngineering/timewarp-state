@@ -4,6 +4,8 @@
 
 #region Design
 // [NotTest] keeps Fixie from treating it as a test class; it is not a TimeWarp.State state.
+
+// Create an array of strings to sort.
 #endregion
 
 namespace TestApp.Client.Integration.Tests.Clone;
@@ -13,7 +15,6 @@ namespace TestApp.Client.Integration.Tests.Clone;
 [NotTest]
 public class TestState
 {
-  // Create an array of strings to sort.
   public string[] Fruits { get; set; } = ["apricot", "orange", "banana", "mango", "apple", "grape", "strawberry"];
-  public IOrderedEnumerable<string> SortedFruits => Fruits.OrderBy(fruit => fruit.Length).ThenBy(fruit => fruit);
+  public IOrderedEnumerable<string> OrderedEnumerable => Fruits.OrderBy(fruit => fruit.Length).ThenBy(fruit => fruit);
 }

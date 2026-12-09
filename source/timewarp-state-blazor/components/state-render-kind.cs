@@ -9,15 +9,10 @@
 
 namespace TimeWarp.State;
 
-/// <summary>
-/// <see cref="IStateRenderKind"/> for a Blazor scope.
-/// </summary>
 public sealed class StateRenderKind : IStateRenderKind
 {
-  /// <inheritdoc />
   public string? Name { get; private set; }
 
-  /// <inheritdoc />
   public void Observe(bool isInteractive)
   {
     Name ??= isInteractive ? StateRenderKinds.Interactive : StateRenderKinds.Prerender;

@@ -15,21 +15,19 @@
 // StateSnapshotRecorder, shared with the initialization handler so both use one cache key.
 // Type names from typeof and DeclaringType; no AssemblyQualifiedName or Type.GetType.
 // Per-closed-generic Type/Name are static readonly (finding 19). Snapshot failures never fail the action.
+
+// Pipeline behavior that records one OpenTelemetry Activity per TimeWarp.State action.
+// Woven at compile time by [assembly: MediatorBehavior] into ClientPipeline.
+// Order 350 sits inside StateTransactionBehavior so handler failures are Error before
+// the transaction swallows them. Default spans carry nested type names, duration, and status only.
+// State JSON is a span event, and only when the host opts in and supplies JsonTypeInfo.
+// The action type.
+// The handler response type.
+// Creates the behavior. Snapshot services are optional; metadata spans need only IStore for the type weave.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
 
-/// <summary>
-/// Pipeline behavior that records one OpenTelemetry <see cref="Activity"/> per TimeWarp.State action.
-/// </summary>
-/// <remarks>
-/// Woven at compile time by <c>[assembly: MediatorBehavior]</c> into <see cref="ClientPipeline"/>.
-/// Order 350 sits inside <c>StateTransactionBehavior</c> so handler failures are <c>Error</c> before
-/// the transaction swallows them. Default spans carry nested type names, duration, and status only.
-/// State JSON is a span event, and only when the host opts in and supplies <see cref="JsonTypeInfo"/>.
-/// </remarks>
-/// <typeparam name="TRequest">The action type.</typeparam>
-/// <typeparam name="TResponse">The handler response type.</typeparam>
 public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
@@ -61,9 +59,6 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
     ActionTypeName = NestedTypeName(ActionType, stopAtType: EnclosingStateType);
   }
 
-  /// <summary>
-  /// Creates the behavior. Snapshot services are optional; metadata spans need only <see cref="IStore"/> for the type weave.
-  /// </summary>
   public TelemetryBehavior
   (
     ILogger<TelemetryBehavior<TRequest, TResponse>> logger,
@@ -83,7 +78,7 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
 
     Logger.LogDebug
     (
-      EventIds.TelemetryBehavior_Constructing,
+      EventIds.TelemetryBehavior_ConstructingEventId,
       "constructing {ClassName}<{RequestType},{ResponseType}>",
       nameof(TelemetryBehavior<TRequest, TResponse>),
       ActivityName,
@@ -91,7 +86,6 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
     );
   }
 
-  /// <inheritdoc />
   public async ValueTask<TResponse> Handle
   (
     TRequest request,

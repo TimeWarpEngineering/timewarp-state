@@ -6,6 +6,14 @@
 // [TrackAction] makes it visible in ActionTrackingState while it runs. Callers send the action directly; the
 // convenience TwoSecondTask method is left commented out. Start/complete go to ILogger because Console is
 // banned (RS0030).
+
+// public async Task TwoSecondTask(CancellationToken? externalCancellationToken = null)
+// using CancellationTokenSource? linkedCts = externalCancellationToken.HasValue
+// ? CancellationTokenSource.CreateLinkedTokenSource(externalCancellationToken.Value, CancellationToken)
+// : null;
+// await Sender.Send
+// new TwoSecondTaskActionSet.Action(),
+// linkedCts?.Token ?? CancellationToken
 #endregion
 
 namespace Test.App.Client.Features.Application;
@@ -35,16 +43,4 @@ public partial class ApplicationState
     }
   }
   
-  // public async Task TwoSecondTask(CancellationToken? externalCancellationToken = null)
-  // {
-  //   using CancellationTokenSource? linkedCts = externalCancellationToken.HasValue
-  //     ? CancellationTokenSource.CreateLinkedTokenSource(externalCancellationToken.Value, CancellationToken)
-  //     : null;
-  //
-  //   await Sender.Send
-  //   (
-  //     new TwoSecondTaskActionSet.Action(),
-  //     linkedCts?.Token ?? CancellationToken
-  //   );
-  // }
 }

@@ -3,14 +3,14 @@
 #endregion
 
 #region Design
-// Internal static class using the 2000+ range so ids do not collide with core (100-801) or Plus (1000+).
+// Internal static class using the 2000+ range so ids do not collide with core ids 100 through 801 or Plus ids 1000 and above.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
 
 internal static class EventIds
 {
-  public static readonly EventId TelemetryBehavior_Constructing = new(2000, nameof(TelemetryBehavior_Constructing));
-  public static readonly EventId TelemetryBehavior_SnapshotSkipped = new(2001, nameof(TelemetryBehavior_SnapshotSkipped));
-  public static readonly EventId TelemetryBehavior_SnapshotFailed = new(2002, nameof(TelemetryBehavior_SnapshotFailed));
+  public static readonly EventId TelemetryBehavior_ConstructingEventId = new(2000, "TelemetryBehavior_Constructing");
+  public static readonly EventId TelemetryBehavior_SnapshotSkippedEventId = new(2001, "TelemetryBehavior_SnapshotSkipped");
+  public static readonly EventId TelemetryBehavior_SnapshotFailedEventId = new(2002, "TelemetryBehavior_SnapshotFailed");
 }

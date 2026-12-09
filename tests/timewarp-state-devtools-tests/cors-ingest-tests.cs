@@ -20,9 +20,9 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin + "/counter", null, async factory =>
     {
-      HttpResponseMessage response = await PostAsync(factory, AllowedOrigin);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Headers.GetValues("Access-Control-Allow-Origin").ShouldContain(AllowedOrigin);
+      HttpResponseMessage httpResponseMessage = await PostAsync(factory, AllowedOrigin);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Headers.GetValues("Access-Control-Allow-Origin").ShouldContain(AllowedOrigin);
     });
   }
 
@@ -30,9 +30,9 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin, null, async factory =>
     {
-      HttpResponseMessage response = await PostAsync(factory, "https://evil.example");
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      Allows(response, "https://evil.example").ShouldBeFalse();
+      HttpResponseMessage httpResponseMessage = await PostAsync(factory, "https://evil.example");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      Allows(httpResponseMessage, "https://evil.example").ShouldBeFalse();
     });
   }
 
@@ -40,9 +40,9 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(null, null, async factory =>
     {
-      HttpResponseMessage response = await PostAsync(factory, AllowedOrigin);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      Allows(response, AllowedOrigin).ShouldBeFalse();
+      HttpResponseMessage httpResponseMessage = await PostAsync(factory, AllowedOrigin);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      Allows(httpResponseMessage, AllowedOrigin).ShouldBeFalse();
     });
   }
 
@@ -50,9 +50,9 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin, Environments.Production, async factory =>
     {
-      HttpResponseMessage response = await PostAsync(factory, AllowedOrigin);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      Allows(response, AllowedOrigin).ShouldBeFalse();
+      HttpResponseMessage httpResponseMessage = await PostAsync(factory, AllowedOrigin);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      Allows(httpResponseMessage, AllowedOrigin).ShouldBeFalse();
     });
   }
 
@@ -60,15 +60,15 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin, null, async factory =>
     {
-      using HttpRequestMessage request = new(HttpMethod.Options, "/ingest/spans");
-      request.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
-      request.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
-      request.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
-      request.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
-      HttpResponseMessage response = await factory.CreateClient().SendAsync(request);
-      response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-      response.Headers.GetValues("Access-Control-Allow-Origin").ShouldContain(AllowedOrigin);
-      response.Headers.GetValues("Access-Control-Allow-Private-Network").ShouldContain("true");
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Options, "/ingest/spans");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+      httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
+      HttpResponseMessage httpResponseMessage = await factory.CreateClient().SendAsync(httpRequestMessage);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+      httpResponseMessage.Headers.GetValues("Access-Control-Allow-Origin").ShouldContain(AllowedOrigin);
+      httpResponseMessage.Headers.GetValues("Access-Control-Allow-Private-Network").ShouldContain("true");
     });
   }
 
@@ -76,13 +76,13 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(null, null, async factory =>
     {
-      using HttpRequestMessage request = new(HttpMethod.Options, "/ingest/spans");
-      request.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
-      request.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
-      request.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
-      HttpResponseMessage response = await factory.CreateClient().SendAsync(request);
-      response.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
-      Allows(response, AllowedOrigin).ShouldBeFalse();
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Options, "/ingest/spans");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+      httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
+      HttpResponseMessage httpResponseMessage = await factory.CreateClient().SendAsync(httpRequestMessage);
+      httpResponseMessage.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
+      Allows(httpResponseMessage, AllowedOrigin).ShouldBeFalse();
     });
   }
 
@@ -90,20 +90,20 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin, null, async factory =>
     {
-      using HttpRequestMessage page = new(HttpMethod.Get, "/");
-      page.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
-      HttpResponseMessage pageResponse = await factory.CreateClient().SendAsync(page);
-      pageResponse.Headers.Contains("Access-Control-Allow-Origin").ShouldBeFalse();
-      pageResponse.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/");
+      httpRequestMessage.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+      HttpResponseMessage httpResponseMessage = await factory.CreateClient().SendAsync(httpRequestMessage);
+      httpResponseMessage.Headers.Contains("Access-Control-Allow-Origin").ShouldBeFalse();
+      httpResponseMessage.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
 
-      using HttpRequestMessage negotiate = new(HttpMethod.Options, "/_blazor/negotiate");
-      negotiate.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
-      negotiate.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
-      negotiate.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
-      negotiate.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
-      HttpResponseMessage negotiateResponse = await factory.CreateClient().SendAsync(negotiate);
-      negotiateResponse.Headers.Contains("Access-Control-Allow-Origin").ShouldBeFalse();
-      negotiateResponse.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
+      using HttpRequestMessage negotiateHttpRequestMessage = new(HttpMethod.Options, "/_blazor/negotiate");
+      negotiateHttpRequestMessage.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+      negotiateHttpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
+      negotiateHttpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
+      negotiateHttpRequestMessage.Headers.TryAddWithoutValidation("Access-Control-Request-Private-Network", "true");
+      HttpResponseMessage negotiateResponseHttpResponseMessage = await factory.CreateClient().SendAsync(negotiateHttpRequestMessage);
+      negotiateResponseHttpResponseMessage.Headers.Contains("Access-Control-Allow-Origin").ShouldBeFalse();
+      negotiateResponseHttpResponseMessage.Headers.Contains("Access-Control-Allow-Private-Network").ShouldBeFalse();
     });
   }
 
@@ -111,26 +111,26 @@ public class DevToolsIngestCors_Should
   {
     await WithOrigins(AllowedOrigin, null, async factory =>
     {
-      using StringContent content = new("""{"Spans":[]}""", Encoding.UTF8, "application/json");
-      HttpResponseMessage response = await factory.CreateClient().PostAsync("/ingest/spans", content);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
+      using StringContent stringContent = new("""{"Spans":[]}""", Encoding.UTF8, "application/json");
+      HttpResponseMessage httpResponseMessage = await factory.CreateClient().PostAsync("/ingest/spans", stringContent);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     });
   }
 
-  private static bool Allows(HttpResponseMessage response, string origin)
+  private static bool Allows(HttpResponseMessage httpResponseMessage, string origin)
   {
-    return response.Headers.TryGetValues("Access-Control-Allow-Origin", out IEnumerable<string>? values)
+    return httpResponseMessage.Headers.TryGetValues("Access-Control-Allow-Origin", out IEnumerable<string>? values)
       && values.Contains(origin, StringComparer.Ordinal);
   }
 
-  private static async Task<HttpResponseMessage> PostAsync(WebApplicationFactory<Program> factory, string origin)
+  private static async Task<HttpResponseMessage> PostAsync(WebApplicationFactory<Program> webApplicationFactory, string origin)
   {
-    using HttpRequestMessage request = new(HttpMethod.Post, "/ingest/spans")
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "/ingest/spans")
     {
       Content = new StringContent("""{"Spans":[]}""", Encoding.UTF8, "application/json")
     };
-    request.Headers.TryAddWithoutValidation("Origin", origin);
-    return await factory.CreateClient().SendAsync(request);
+    httpRequestMessage.Headers.TryAddWithoutValidation("Origin", origin);
+    return await webApplicationFactory.CreateClient().SendAsync(httpRequestMessage);
   }
 
   private static async Task WithOrigins
@@ -144,8 +144,8 @@ public class DevToolsIngestCors_Should
     Environment.SetEnvironmentVariable(DevToolsIngestCors.OriginsEnvironmentVariable, null);
     try
     {
-      await using WebApplicationFactory<Program> factory = new();
-      WebApplicationFactory<Program> configured = factory.WithWebHostBuilder(builder =>
+      await using WebApplicationFactory<Program> webApplicationFactory = new();
+      WebApplicationFactory<Program> configuredWebApplicationFactory = webApplicationFactory.WithWebHostBuilder(builder =>
       {
         if (environment is not null)
         {
@@ -157,9 +157,9 @@ public class DevToolsIngestCors_Should
           builder.UseSetting(DevToolsIngestCors.OriginsConfigurationKey, origins);
         }
       });
-      await using (configured)
+      await using (configuredWebApplicationFactory)
       {
-        await action(configured);
+        await action(configuredWebApplicationFactory);
       }
     }
     finally

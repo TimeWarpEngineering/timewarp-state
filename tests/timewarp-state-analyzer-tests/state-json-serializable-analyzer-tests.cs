@@ -8,6 +8,10 @@
 // CompilerDiagnostics.None keeps those compiler errors out of the assertions; only TWS0013 is compared.
 // Telemetry is detected by type name, so the tests declare a stand-in TimeWarpStateTelemetryOptions instead of
 // referencing TimeWarp.State.Telemetry.dll.
+
+// The code action's formatter reads indentation from .editorconfig, as it does in a real project.
+// Persistence falls back to the reflection resolver when the project has no context.
+// actions are sorted by context name: AContext, BContext
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -26,27 +30,26 @@ internal static class Tws0013
 
   internal static CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> Analyzer(string testCode)
   {
-    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTest =
+    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest =
       AnalyzerTestFactory.Create<StateJsonSerializableAnalyzer>(testCode);
-    analyzerTest.CompilerDiagnostics = CompilerDiagnostics.None;
-    return analyzerTest;
+    analyzerTestCSharpAnalyzerTest.CompilerDiagnostics = CompilerDiagnostics.None;
+    return analyzerTestCSharpAnalyzerTest;
   }
 
   internal static CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> CodeFix()
   {
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = new()
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = new()
     {
-      ReferenceAssemblies = AnalyzerTestFactory.Net110,
+      ReferenceAssemblies = AnalyzerTestFactory.Net110ReferenceAssemblies,
       CompilerDiagnostics = CompilerDiagnostics.None
     };
 
-    // The code action's formatter reads indentation from .editorconfig, as it does in a real project.
-    codeFixTest.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", "root = true\n\n[*.cs]\nindent_style = space\nindent_size = 2\n"));
-    codeFixTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.State.dll"));
-    codeFixTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.Mediator.dll"));
-    codeFixTest.FixedState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.State.dll"));
-    codeFixTest.FixedState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.Mediator.dll"));
-    return codeFixTest;
+    codeFixTestCSharpCodeFixTest.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", "root = true\n\n[*.cs]\nindent_style = space\nindent_size = 2\n"));
+    codeFixTestCSharpCodeFixTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.State.dll"));
+    codeFixTestCSharpCodeFixTest.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.Mediator.dll"));
+    codeFixTestCSharpCodeFixTest.FixedState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.State.dll"));
+    codeFixTestCSharpCodeFixTest.FixedState.AdditionalReferences.Add(MetadataReference.CreateFromFile("TimeWarp.Mediator.dll"));
+    return codeFixTestCSharpCodeFixTest;
   }
 
   internal static DiagnosticResult Expected(int line, int column, string stateName, string reason, string path = "") =>
@@ -77,9 +80,9 @@ public class Should_Trigger_TWS0013
       internal sealed partial class AppJsonContext : JsonSerializerContext;
       """;
 
-    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTest = Tws0013.Analyzer(TestCode);
-    analyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(6, 29, "CartState", "persistence"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = Tws0013.Analyzer(TestCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(6, 29, "CartState", "persistence"));
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Telemetry_Referenced_And_No_Context()
@@ -94,9 +97,9 @@ public class Should_Trigger_TWS0013
       }
       """ + Tws0013.TelemetryStandIn;
 
-    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTest = Tws0013.Analyzer(TestCode);
-    analyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(3, 29, "CounterState", "telemetry snapshots"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = Tws0013.Analyzer(TestCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(3, 29, "CounterState", "telemetry snapshots"));
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_PersistentState_And_Telemetry_Not_Listed()
@@ -116,9 +119,9 @@ public class Should_Trigger_TWS0013
       internal sealed partial class AppJsonContext : JsonSerializerContext;
       """ + Tws0013.TelemetryStandIn;
 
-    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTest = Tws0013.Analyzer(TestCode);
-    analyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(6, 29, "CartState", "persistence and telemetry snapshots"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = Tws0013.Analyzer(TestCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(6, 29, "CartState", "persistence and telemetry snapshots"));
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_State_Derived_From_Intermediate_Base()
@@ -135,9 +138,9 @@ public class Should_Trigger_TWS0013
       }
       """ + Tws0013.TelemetryStandIn;
 
-    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTest = Tws0013.Analyzer(TestCode);
-    analyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 21, "ProfileState", "telemetry snapshots"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<StateJsonSerializableAnalyzer, FixieVerifier> analyzerTestCSharpAnalyzerTest = Tws0013.Analyzer(TestCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 21, "ProfileState", "telemetry snapshots"));
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -175,7 +178,6 @@ public class Should_Not_Trigger_TWS0013
 
   public static async Task Given_PersistentState_And_No_Context()
   {
-    // Persistence falls back to the reflection resolver when the project has no context.
     const string TestCode =
       """
       using TimeWarp.Features.Persistence;
@@ -280,11 +282,11 @@ public class Should_Fix_TWS0013
       internal sealed partial class AppJsonContext : JsonSerializerContext;
       """;
 
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = Tws0013.CodeFix();
-    codeFixTest.TestCode = Source;
-    codeFixTest.FixedCode = Fixed;
-    codeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(8, 29, "CartState", "persistence"));
-    await codeFixTest.RunAsync();
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = Tws0013.CodeFix();
+    codeFixTestCSharpCodeFixTest.TestCode = Source;
+    codeFixTestCSharpCodeFixTest.FixedCode = Fixed;
+    codeFixTestCSharpCodeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(8, 29, "CartState", "persistence"));
+    await codeFixTestCSharpCodeFixTest.RunAsync();
   }
 
   public static async Task Given_Context_In_Another_File_And_Namespace_Without_Attributes()
@@ -331,13 +333,13 @@ public class Should_Fix_TWS0013
       }
       """;
 
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = Tws0013.CodeFix();
-    codeFixTest.TestState.Sources.Add(("/0/cart-state.cs", StateSource));
-    codeFixTest.TestState.Sources.Add(("/0/app-json-context.cs", ContextSource));
-    codeFixTest.FixedState.Sources.Add(("/0/cart-state.cs", StateSource));
-    codeFixTest.FixedState.Sources.Add(("/0/app-json-context.cs", FixedContextSource));
-    codeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(7, 31, "CartState", "persistence", "/0/cart-state.cs"));
-    await codeFixTest.RunAsync();
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = Tws0013.CodeFix();
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/cart-state.cs", StateSource));
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/app-json-context.cs", ContextSource));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/cart-state.cs", StateSource));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/app-json-context.cs", FixedContextSource));
+    codeFixTestCSharpCodeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(7, 31, "CartState", "persistence", "/0/cart-state.cs"));
+    await codeFixTestCSharpCodeFixTest.RunAsync();
   }
 
   public static async Task Given_Two_Contexts_Offers_One_Action_Per_Context()
@@ -373,13 +375,13 @@ public class Should_Fix_TWS0013
       internal sealed partial class AContext : JsonSerializerContext;
       """ + Tws0013.TelemetryStandIn;
 
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = Tws0013.CodeFix();
-    codeFixTest.TestCode = Source;
-    codeFixTest.FixedCode = Fixed;
-    codeFixTest.CodeActionIndex = 1; // actions are sorted by context name: AContext, BContext
-    codeFixTest.CodeActionEquivalenceKey = "AddAttributeAsyncBContext";
-    codeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(4, 29, "CounterState", "telemetry snapshots"));
-    await codeFixTest.RunAsync();
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = Tws0013.CodeFix();
+    codeFixTestCSharpCodeFixTest.TestCode = Source;
+    codeFixTestCSharpCodeFixTest.FixedCode = Fixed;
+    codeFixTestCSharpCodeFixTest.CodeActionIndex = 1;
+    codeFixTestCSharpCodeFixTest.CodeActionEquivalenceKey = "AddAttributeAsyncBContext";
+    codeFixTestCSharpCodeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(4, 29, "CounterState", "telemetry snapshots"));
+    await codeFixTestCSharpCodeFixTest.RunAsync();
   }
 
   public static async Task Given_No_Context_Creates_One()
@@ -413,14 +415,14 @@ public class Should_Fix_TWS0013
 
       """;
 
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = Tws0013.CodeFix();
-    codeFixTest.TestState.Sources.Add(("/0/counter-state.cs", Source));
-    codeFixTest.TestState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
-    codeFixTest.FixedState.Sources.Add(("/0/counter-state.cs", Source));
-    codeFixTest.FixedState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
-    codeFixTest.FixedState.Sources.Add(("/0/state-json-context.cs", NewContext));
-    codeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 29, "CounterState", "telemetry snapshots", "/0/counter-state.cs"));
-    await codeFixTest.RunAsync();
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = Tws0013.CodeFix();
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/counter-state.cs", Source));
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/counter-state.cs", Source));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/state-json-context.cs", NewContext));
+    codeFixTestCSharpCodeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 29, "CounterState", "telemetry snapshots", "/0/counter-state.cs"));
+    await codeFixTestCSharpCodeFixTest.RunAsync();
   }
 
   public static async Task Given_No_Context_And_Internal_State_Creates_Internal_One()
@@ -454,13 +456,13 @@ public class Should_Fix_TWS0013
 
       """;
 
-    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTest = Tws0013.CodeFix();
-    codeFixTest.TestState.Sources.Add(("/0/counter-state.cs", Source));
-    codeFixTest.TestState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
-    codeFixTest.FixedState.Sources.Add(("/0/counter-state.cs", Source));
-    codeFixTest.FixedState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
-    codeFixTest.FixedState.Sources.Add(("/0/state-json-context.cs", NewContext));
-    codeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 31, "CounterState", "telemetry snapshots", "/0/counter-state.cs"));
-    await codeFixTest.RunAsync();
+    CSharpCodeFixTest<StateJsonSerializableAnalyzer, StateJsonSerializableCodeFixProvider, FixieVerifier> codeFixTestCSharpCodeFixTest = Tws0013.CodeFix();
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/counter-state.cs", Source));
+    codeFixTestCSharpCodeFixTest.TestState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/counter-state.cs", Source));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/telemetry.cs", Tws0013.TelemetryStandIn));
+    codeFixTestCSharpCodeFixTest.FixedState.Sources.Add(("/0/state-json-context.cs", NewContext));
+    codeFixTestCSharpCodeFixTest.ExpectedDiagnostics.Add(Tws0013.Expected(5, 31, "CounterState", "telemetry snapshots", "/0/counter-state.cs"));
+    await codeFixTestCSharpCodeFixTest.RunAsync();
   }
 }

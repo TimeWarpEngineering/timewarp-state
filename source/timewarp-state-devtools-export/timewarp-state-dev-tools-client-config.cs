@@ -8,50 +8,35 @@
 // origin. Outside Development the route is not mapped. An unset variable is 204, not an empty
 // origin, so the client stays idle. The body is camelCase JSON, separate from the span ingest
 // document. A bad or missing value does not throw: the client treats that as opt-out.
+// MapTimeWarpStateDevToolsClientConfig maps Path for the WASM exporter only when webApplication runs in
+// Development, does nothing in every other environment, and returns the same webApplication. A null
+// webApplication throws ArgumentNullException.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
 
-/// <summary>
-/// JSON body of <see cref="TimeWarpStateDevToolsClientConfigEndpoint.Path"/>.
-/// </summary>
 public sealed class TimeWarpStateDevToolsClientConfig
 {
-  /// <summary>DevTools origin, for example <c>http://localhost:5288</c>.</summary>
   public string Endpoint { get; set; } = "";
 }
 
-/// <summary>
-/// Source-generated JSON contract for <see cref="TimeWarpStateDevToolsClientConfig"/>.
-/// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TimeWarpStateDevToolsClientConfig))]
 public sealed partial class TimeWarpStateDevToolsClientConfigJsonContext : JsonSerializerContext;
 
-/// <summary>
-/// Maps the Development-only discovery route for the WASM exporter.
-/// </summary>
 public static class TimeWarpStateDevToolsClientConfigEndpoint
 {
-  /// <summary>Relative path of the discovery route. Same-origin with the app that hosts WASM.</summary>
   public const string Path = "/_timewarp/state-devtools";
 
-  /// <summary>
-  /// Maps <see cref="Path"/> when <paramref name="app"/> is running in Development.
-  /// Does nothing in every other environment.
-  /// </summary>
-  /// <param name="app">The inspected app.</param>
-  /// <returns>The same application.</returns>
-  /// <exception cref="ArgumentNullException"><paramref name="app"/> is null.</exception>
-  public static WebApplication MapTimeWarpStateDevToolsClientConfig(this WebApplication app)
+  public static WebApplication MapTimeWarpStateDevToolsClientConfig(this WebApplication webApplication)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    if (!app.Environment.IsDevelopment())
+    ArgumentNullException.ThrowIfNull(webApplication);
+    if (!webApplication.Environment.IsDevelopment())
     {
-      return app;
+      return webApplication;
     }
 
-    app.MapGet(Path, () =>
+    webApplication.MapGet(Path, () =>
     {
       string? endpoint = Environment.GetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
       if (string.IsNullOrWhiteSpace(endpoint))
@@ -59,13 +44,13 @@ public static class TimeWarpStateDevToolsClientConfigEndpoint
         return Results.NoContent();
       }
 
-      TimeWarpStateDevToolsClientConfig body = new()
+      TimeWarpStateDevToolsClientConfig timeWarpStateDevToolsClientConfig = new()
       {
         Endpoint = endpoint.Trim()
       };
-      return Results.Json(body, TimeWarpStateDevToolsClientConfigJsonContext.Default.TimeWarpStateDevToolsClientConfig);
+      return Results.Json(timeWarpStateDevToolsClientConfig, TimeWarpStateDevToolsClientConfigJsonContext.Default.TimeWarpStateDevToolsClientConfig);
     });
 
-    return app;
+    return webApplication;
   }
 }

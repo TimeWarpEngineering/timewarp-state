@@ -12,6 +12,18 @@
 // Value types and string compare with Equals. Other non-collection reference types compare by reference.
 // Collections compare with SequenceEqual on a materialized snapshot, so order is significant.
 // IQueryable is never enumerated; a different instance counts as changed.
+// Logger is property injected, so it is not available in the constructor.
+// When a derived class overrides none of the comparison methods, SetParametersAsync returns the base result at
+// once. ShouldRender then sees no SetParametersAsyncWasCalled flag and keeps the base Blazor behaviour.
+// Two null values are no change. One null value and one non-null value are a change.
+// CheckCollectionParameterChanged compares the collection on the component before this parameter set with the
+// collection supplied by the parent. It copies the elements before it compares them, so a live collection
+// cannot change mid-comparison. Different counts are a change without copying either collection. An
+// IQueryable is not enumerated, because enumerating a query executes it; a different instance is a change.
+// CheckComplexParameterChanged compares the current value with the new value by reference. Value types, enums,
+// string, and collections are compared elsewhere and do not reach it. A derived class overrides it for custom
+// comparison of complex types, and should keep that comparison cheap for large or deeply nested objects.
+// HandleUnregisteredParameter is the default for parameters with no registered comparer.
 #endregion
 
 namespace TimeWarp.State;
@@ -41,15 +53,12 @@ public abstract partial class TimeWarpStateComponent
     StateRenderKindObserver.Observe(ServiceProvider, () => RendererInfo.IsInteractive);
     if (Constructed)
     {
-      // Logger is property injected so not available in constructor.
-      Logger.LogDebug(EventIds.TimeWarpStateComponent_Constructed, "{ComponentId}: created", Id);
+      Logger.LogDebug(EventIds.TimeWarpStateComponent_ConstructedEventId, "{ComponentId}: created", Id);
       Constructed = false;
     }
     
     if (!CheckForOverriddenMethods())
     {
-      // If no methods are overridden, we can return the base result immediately
-      // In Should render this won't have set the SetParametersAsyncWasCalled and thus will look like the base behaviour.
       return base.SetParametersAsync(parameters);
     }
     SetParametersAsyncWasCalled = true;
@@ -57,9 +66,9 @@ public abstract partial class TimeWarpStateComponent
     {
       SetParametersAsyncWasCalledBy = FormatRenderCaller(new StackTrace().GetFrame(1));
     }
-    foreach (ParameterValue parameter in parameters)
+    foreach (ParameterValue parameterValue in parameters)
     {
-      if (CheckParameterChanged(parameter))
+      if (CheckParameterChanged(parameterValue))
       {
         ParameterTriggered = true;
         break;
@@ -86,82 +95,77 @@ public abstract partial class TimeWarpStateComponent
 
       foreach (var methodName in virtualMethods)
       {
-        var method = type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-        if (method != null && method.DeclaringType != baseType)
+        var methodInfo = type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        if (methodInfo != null && methodInfo.DeclaringType != baseType)
         {
-          return true; // Found an overridden method
+          return true;
         }
       }
-      return false; // No overridden methods found
+      return false;
     });
   }
   
-  /// <summary>
-  /// Checks if a parameter has changed.
-  /// </summary>
-  /// <param name="parameter">The parameter to check.</param>
-  /// <returns>True if the parameter has changed, false otherwise.</returns>
-  private bool CheckParameterChanged(ParameterValue parameter)
+  private bool CheckParameterChanged(ParameterValue parameterValue)
   {
-    if (!ParameterProperties.TryGetValue(parameter.Name, out PropertyInfo? property))
+    if (!ParameterProperties.TryGetValue(parameterValue.Name, out PropertyInfo? propertyInfo))
     {
       Logger.LogDebug
       (
-        EventIds.TimeWarpStateComponent_ParameterChanged
+        EventIds.TimeWarpStateComponent_ParameterChangedEventId
         ,"{ComponentId}: Unregistered parameter detected: {ParameterName}"
         ,Id
-        ,parameter.Name
+        ,parameterValue.Name
       );
       
-      bool unregisteredParameterChanged = HandleUnregisteredParameter(parameter);
+      bool unregisteredParameterChanged = HandleUnregisteredParameter(parameterValue);
       if (unregisteredParameterChanged)
       {
-        SetRenderReasonForParameterChange(parameter.Name, "Unregistered parameter");
+        SetRenderReasonForParameterChange(parameterValue.Name, "Unregistered parameter");
       }
 
       return unregisteredParameterChanged;
     }
 
-    object? currentValue = property.GetValue(this);
-    object? incomingValue = parameter.Value;
+    object? currentValue = propertyInfo.GetValue(this);
+    object? incomingValue = parameterValue.Value;
     
     // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
     if (currentValue == null && incomingValue == null)
     {
-      return false; // No change if both are null
+      return false;
     }
 
     // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
     if (currentValue == null || incomingValue == null)
     {
-      SetRenderReasonForParameterChange(parameter.Name, "Null value change");
-      return true; // Consider it changed if one is null and the other isn't
+      SetRenderReasonForParameterChange(parameterValue.Name, "Null value change");
+      return true;
     }
     
     bool changed;
     
-    if (ComparesByValue(property.PropertyType))
+    if (ComparesByValue(propertyInfo.PropertyType))
     {
       changed = CheckPrimitiveParameterChanged(currentValue, incomingValue);
     }
-    else if (typeof(IEnumerable).IsAssignableFrom(property.PropertyType))
+    else if (typeof(IEnumerable).IsAssignableFrom(propertyInfo.PropertyType))
     {
       changed = CheckCollectionParameterChanged(currentValue as IEnumerable, incomingValue as IEnumerable);
     }
     else
     {
-      changed = CheckComplexParameterChanged(parameter.Name, currentValue, incomingValue);
+      changed = CheckComplexParameterChanged(parameterValue.Name, currentValue, incomingValue);
     }
     
     if (changed)
     {
-      SetRenderReasonForParameterChange(parameter.Name);
+      SetRenderReasonForParameterChange(parameterValue.Name);
       Logger.LogDebug
       (
-        EventIds.TimeWarpStateComponent_ParameterChanged
+        EventIds.TimeWarpStateComponent_ParameterChangedEventId
         ,"{ComponentId}: Parameter changed: {ParameterName}"
         ,Id
-        ,parameter.Name
+        ,parameterValue.Name
       );
     }
 
@@ -177,7 +181,7 @@ public abstract partial class TimeWarpStateComponent
 
     Logger.LogDebug
     (
-      EventIds.TimeWarpStateComponent_ParameterChanged
+      EventIds.TimeWarpStateComponent_ParameterChangedEventId
       ,"{ComponentId}: Parameter changed: {ParameterDetails}"
       ,Id
       ,new
@@ -193,19 +197,6 @@ public abstract partial class TimeWarpStateComponent
     return !Equals(currentValue, newValue);
   }
 
-  /// <summary>
-  /// Reports whether a collection parameter changed.
-  /// </summary>
-  /// <param name="currentValue">The collection on the component before this parameter set.</param>
-  /// <param name="newValue">The collection supplied by the parent.</param>
-  /// <returns>
-  /// True when the element snapshots differ, or when either value is an <see cref="IQueryable"/>
-  /// that is not the same instance.
-  /// </returns>
-  /// <remarks>
-  /// Elements are copied before they are compared, so a live collection cannot change mid-comparison.
-  /// An <see cref="IQueryable"/> is not enumerated.
-  /// </remarks>
   protected virtual bool CheckCollectionParameterChanged(IEnumerable? currentValue, IEnumerable? newValue)
   {
     if (ReferenceEquals(currentValue, newValue))
@@ -218,13 +209,11 @@ public abstract partial class TimeWarpStateComponent
       return true;
     }
 
-    // Enumerating a query executes it. A different instance is a change.
     if (currentValue is IQueryable || newValue is IQueryable)
     {
       return true;
     }
 
-    // Different counts are a change without copying either collection.
     if (currentValue is ICollection currentCollection && newValue is ICollection newCollection
       && currentCollection.Count != newCollection.Count)
     {
@@ -236,28 +225,11 @@ public abstract partial class TimeWarpStateComponent
     return !currentItems.SequenceEqual(incomingItems);
   }
 
-  /// <summary>
-  /// Checks if a complex parameter has changed.
-  /// </summary>
-  /// <param name="parameterName"></param>
-  /// <param name="currentValue">The current value of the parameter.</param>
-  /// <param name="incomingValue">The new value of the parameter.</param>
-  /// <returns>
-  /// True if the parameter has changed, false otherwise.
-  /// </returns>
-  /// <remarks>
-  /// This method performs a basic reference comparison by default.
-  /// Value types, enums, and string are compared with Equals and do not reach this method.
-  /// Collections are compared element-wise and do not reach this method.
-  /// Override this method in derived classes to implement custom comparison logic for complex types.
-  /// Note: When overriding, be mindful of the performance implications of your custom comparison logic,
-  /// especially for large or deeply nested objects.
-  /// </remarks>
   protected virtual bool CheckComplexParameterChanged(string parameterName, object currentValue, object incomingValue)
   {
     Logger.LogDebug
     (
-      EventIds.TimeWarpStateComponent_CheckComplexParameter
+      EventIds.TimeWarpStateComponent_CheckComplexParameterEventId
       ,"{ComponentId}: Checking complex parameter: {ValueTypes}"
       ,Id
       ,new
@@ -274,7 +246,7 @@ public abstract partial class TimeWarpStateComponent
     {
       Logger.LogDebug
       (
-        EventIds.TimeWarpStateComponent_ComplexParameterChanged
+        EventIds.TimeWarpStateComponent_ComplexParameterChangedEventId
         ,"{ComponentId}: Complex parameter changed: {Values}"
         ,Id
         ,new
@@ -288,9 +260,8 @@ public abstract partial class TimeWarpStateComponent
     return changed;
   }
 
-  protected virtual bool HandleUnregisteredParameter(ParameterValue parameter)
+  protected virtual bool HandleUnregisteredParameter(ParameterValue parameterValue)
   {
-    // Default implementation for unregistered parameters
     return false;
   }
 

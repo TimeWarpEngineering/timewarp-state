@@ -15,7 +15,7 @@ namespace DevCli.Commands;
 
 internal sealed record PipelineResult(bool Succeeded, string? FailureReason)
 {
-  public static PipelineResult Success { get; } = new(true, null);
+  public static PipelineResult SuccessPipelineResult { get; } = new(true, null);
 
   public static PipelineResult Failed(string reason) => new(false, reason);
 }
@@ -53,13 +53,13 @@ internal sealed class PipelineConsole
     return PipelineResult.Failed(reason);
   }
 
-  public PipelineResult AbortUnhandled(string checkName, Enum status)
+  public PipelineResult AbortUnhandled(string checkName, Enum statusEnum)
   {
-    Terminal.WriteErrorLine($"Release gate failed: unhandled {checkName} status '{status}'.");
+    Terminal.WriteErrorLine($"Release gate failed: unhandled {checkName} status '{statusEnum}'.");
     return Abort($"unhandled {checkName} status");
   }
 
-  public async Task<StepOutcome> RunStepAsync(string stepName, Func<Task> step, CancellationToken ct)
+  public async Task<StepOutcome> RunStepAsync(string stepName, Func<Task> step, CancellationToken cancellationToken)
   {
     Environment.ExitCode = 0;
 
@@ -67,7 +67,7 @@ internal sealed class PipelineConsole
     {
       await step();
     }
-    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
       Terminal.WriteErrorLine($"\nPipeline FAILED — {stepName} cancelled".Red());
       return StepOutcome.Cancelled;

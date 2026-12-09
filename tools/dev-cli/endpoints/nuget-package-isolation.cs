@@ -19,13 +19,15 @@
 // "Run dotnet tool restore" for that tool. The first Apply prunes entries whose executable is gone;
 // the next dotnet tool restore writes them again for the current folder. Pruning is best effort:
 // a file it cannot read or write is left as it was.
+
+// Best effort: a cache folder that cannot be listed is left for dotnet tool restore.
 #endregion
 
 namespace DevCli;
 
 internal static class NuGetPackageIsolation
 {
-  private static Isolation? Applied;
+  private static Isolation? AppliedIsolation;
 
   internal readonly record struct Isolation(string IsolatedPackagesFolder, string? PreviousNuGetPackages);
 
@@ -39,9 +41,9 @@ internal static class NuGetPackageIsolation
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
     string isolated = IsolatedPackagesFolder(repoRoot);
-    if (Applied is Isolation existing && PathsEqual(existing.IsolatedPackagesFolder, isolated))
+    if (AppliedIsolation is Isolation existingIsolation && PathsEqual(existingIsolation.IsolatedPackagesFolder, isolated))
     {
-      return existing;
+      return existingIsolation;
     }
 
     string? previous = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
@@ -49,7 +51,7 @@ internal static class NuGetPackageIsolation
     Environment.SetEnvironmentVariable("NUGET_PACKAGES", isolated);
     PruneStaleToolResolverEntries(ToolResolverCacheFolder());
     Isolation isolation = new(isolated, previous);
-    Applied = isolation;
+    AppliedIsolation = isolation;
     return isolation;
   }
 
@@ -82,7 +84,6 @@ internal static class NuGetPackageIsolation
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      // Best effort: a cache folder that cannot be listed is left for dotnet tool restore.
     }
 
     return pruned;
@@ -189,24 +190,24 @@ internal static class NuGetPackageIsolation
       return null;
     }
 
-    System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Load(propsPath);
-    string? value = document.Descendants("Version").FirstOrDefault()?.Value.Trim();
+    System.Xml.Linq.XDocument documentXDocument = System.Xml.Linq.XDocument.Load(propsPath);
+    string? value = documentXDocument.Descendants("Version").FirstOrDefault()?.Value.Trim();
     return string.IsNullOrWhiteSpace(value) ? null : value;
   }
 
   internal static string? ReadPackageId(string projectPath)
   {
-    System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Load(projectPath);
-    string? packageId = document.Descendants("PackageId").FirstOrDefault()?.Value.Trim();
+    System.Xml.Linq.XDocument documentXDocument = System.Xml.Linq.XDocument.Load(projectPath);
+    string? packageId = documentXDocument.Descendants("PackageId").FirstOrDefault()?.Value.Trim();
     return string.IsNullOrWhiteSpace(packageId) ? null : packageId;
   }
 
-  internal static string FormatFailure(PoisonedCacheEntry entry)
+  internal static string FormatFailure(PoisonedCacheEntry poisonedCacheEntry)
   {
     return
-      $"Global NuGet cache entry for {entry.PackageId} {entry.Version} came from a local source."
-      + $"{Environment.NewLine}  {entry.MetadataPath}"
-      + $"{Environment.NewLine}  source: {entry.Source}"
+      $"Global NuGet cache entry for {poisonedCacheEntry.PackageId} {poisonedCacheEntry.Version} came from a local source."
+      + $"{Environment.NewLine}  {poisonedCacheEntry.MetadataPath}"
+      + $"{Environment.NewLine}  source: {poisonedCacheEntry.Source}"
       + $"{Environment.NewLine}  Delete that version folder so other repos do not restore the local pack.";
   }
 
@@ -254,9 +255,9 @@ internal static class NuGetPackageIsolation
       return 0;
     }
 
-    foreach (PoisonedCacheEntry entry in entries)
+    foreach (PoisonedCacheEntry poisonedCacheEntry in entries)
     {
-      writeError(FormatFailure(entry));
+      writeError(FormatFailure(poisonedCacheEntry));
     }
 
     return 1;
@@ -309,15 +310,15 @@ internal static class NuGetPackageIsolation
     try
     {
       byte[] content = File.ReadAllBytes(entryFile);
-      using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(content);
-      if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(content);
+      if (jsonDocument.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
       {
         return false;
       }
 
       List<System.Text.Json.JsonElement> kept = [];
       int total = 0;
-      foreach (System.Text.Json.JsonElement entry in document.RootElement.EnumerateArray())
+      foreach (System.Text.Json.JsonElement entry in jsonDocument.RootElement.EnumerateArray())
       {
         total++;
         if (!IsStaleToolResolverEntry(entry))
@@ -338,16 +339,16 @@ internal static class NuGetPackageIsolation
       }
 
       string temporary = entryFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
-      using (FileStream stream = File.Create(temporary))
-      using (System.Text.Json.Utf8JsonWriter writer = new(stream))
+      using (FileStream fileStream = File.Create(temporary))
+      using (System.Text.Json.Utf8JsonWriter utf8JsonWriter = new(fileStream))
       {
-        writer.WriteStartArray();
+        utf8JsonWriter.WriteStartArray();
         foreach (System.Text.Json.JsonElement entry in kept)
         {
-          entry.WriteTo(writer);
+          entry.WriteTo(utf8JsonWriter);
         }
 
-        writer.WriteEndArray();
+        utf8JsonWriter.WriteEndArray();
       }
 
       File.Move(temporary, entryFile, overwrite: true);
@@ -376,9 +377,9 @@ internal static class NuGetPackageIsolation
   {
     try
     {
-      using FileStream stream = File.OpenRead(metadataPath);
-      using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(stream);
-      if (!document.RootElement.TryGetProperty("source", out System.Text.Json.JsonElement sourceProperty)
+      using FileStream fileStream = File.OpenRead(metadataPath);
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(fileStream);
+      if (!jsonDocument.RootElement.TryGetProperty("source", out System.Text.Json.JsonElement sourceProperty)
         || sourceProperty.ValueKind != System.Text.Json.JsonValueKind.String)
       {
         source = "(metadata has no string source)";
@@ -397,10 +398,10 @@ internal static class NuGetPackageIsolation
 
   private static bool PathsEqual(string left, string right)
   {
-    StringComparison comparison = OperatingSystem.IsWindows()
+    StringComparison stringComparison = OperatingSystem.IsWindows()
       ? StringComparison.OrdinalIgnoreCase
       : StringComparison.Ordinal;
-    return string.Equals(TrimPath(left), TrimPath(right), comparison);
+    return string.Equals(TrimPath(left), TrimPath(right), stringComparison);
   }
 
   private static string TrimPath(string path)

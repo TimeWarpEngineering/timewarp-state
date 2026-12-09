@@ -8,24 +8,15 @@
 
 namespace InspectedApp;
 
-/// <summary>
-/// Entry point for the inspected-app fixture.
-/// </summary>
 public static class Program
 {
-  /// <summary>
-  /// Registers the store pipeline.
-  /// </summary>
   public static void Main()
   {
-    ServiceCollection services = new();
-    services.AddGeneratedMediator<ClientPipeline>();
-    services.AddTimeWarpState();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddGeneratedMediator<ClientPipeline>();
+    serviceCollection.AddTimeWarpState();
   }
 
-  /// <summary>
-  /// Assembly name of the DevTools exporter this host is wired to.
-  /// </summary>
   public static string ExporterAssembly =>
     typeof(TimeWarp.State.DevTools.Export.AssemblyMarker).Assembly.GetName().Name ?? string.Empty;
 }

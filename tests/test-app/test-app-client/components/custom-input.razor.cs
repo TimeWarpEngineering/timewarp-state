@@ -12,7 +12,7 @@ namespace Test.App.Client.Components;
 public partial class CustomInput<T> : BaseInputComponent<T>
 {
   [Parameter] [EditorRequired] public required string Label { get; set; }
-  [Parameter] [EditorRequired] public required Expression<Func<T>> ValidationFor { get; set; }
+  [Parameter] [EditorRequired] public required Expression<Func<T>> ValidationForExpression { get; set; }
 
   protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out T result, [NotNullWhen(false)] out string? validationErrorMessage)
   {

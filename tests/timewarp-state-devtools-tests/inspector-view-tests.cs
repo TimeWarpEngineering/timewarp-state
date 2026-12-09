@@ -15,46 +15,46 @@ public class InspectorView_Should
 
   public static async Task FilterRowsAndPairTheSelectionWithItsDiff()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    log.Add(Entry("Increment", """{"Count":1}"""));
-    log.Add(Entry("Increment", """{"Count":2}"""));
-    log.Add(Entry("Reset", """{"Count":0}"""));
-    long second = log.Snapshot()[1].Sequence;
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    inspectorLog.Add(Entry("Increment", """{"Count":1}"""));
+    inspectorLog.Add(Entry("Increment", """{"Count":2}"""));
+    inspectorLog.Add(Entry("Reset", """{"Count":0}"""));
+    long second = inspectorLog.Snapshot()[1].Sequence;
 
-    using IServiceScope scope = factory.Services.CreateScope();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
 
-    InspectorView view = InspectorView.Create(log, store.GetState<InspectorState>());
-    view.Entries.Count.ShouldBe(3);
-    view.Selected.ShouldBeNull();
-    view.SelectedDiff.ShouldBeNull();
-    view.StateAfterAction.ShouldBeFalse();
-    view.StoreId.ShouldBe(StoreA);
-    view.Folded.Single().Json.ShouldBe("""{"Count":0}""");
+    InspectorView inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
+    inspectorView.Entries.Count.ShouldBe(3);
+    inspectorView.SelectedActionLogEntry.ShouldBeNull();
+    inspectorView.SelectedDiff.ShouldBeNull();
+    inspectorView.StateAfterAction.ShouldBeFalse();
+    inspectorView.StoreId.ShouldBe(StoreA);
+    inspectorView.Folded.Single().Json.ShouldBe("""{"Count":0}""");
 
     await sender.Send(new InspectorState.SetFilterActionSet.Action("  incr  "));
     await sender.Send(new InspectorState.SelectEntryActionSet.Action(second));
-    view = InspectorView.Create(log, store.GetState<InspectorState>());
-    view.Entries.Select(entry => entry.ActionName).ShouldBe(["Increment", "Increment"]);
-    view.Selected.ShouldNotBeNull().Sequence.ShouldBe(second);
-    InspectorView.ActionDiff diff = view.SelectedDiff.ShouldNotBeNull();
-    diff.Entry.ShouldBeSameAs(view.Selected);
-    diff.Result.Status.ShouldBe(StateDiff.Status.Changes);
-    view.StateAfterAction.ShouldBeTrue();
-    view.Folded.Single().Json.ShouldBe("""{"Count":2}""");
-    view.States.ShouldBeEmpty();
+    inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
+    inspectorView.Entries.Select(entry => entry.ActionName).ShouldBe(["Increment", "Increment"]);
+    inspectorView.SelectedActionLogEntry.ShouldNotBeNull().Sequence.ShouldBe(second);
+    InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiff.ShouldNotBeNull();
+    actionDiff.ActionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);
+    actionDiff.Result.Status.ShouldBe(StateDiff.Status.Changes);
+    inspectorView.StateAfterAction.ShouldBeTrue();
+    inspectorView.Folded.Single().Json.ShouldBe("""{"Count":2}""");
+    inspectorView.States.ShouldBeEmpty();
   }
 
   public static void KeepEveryStateWhenTheFilterMatchesTheStoreOrIsEmpty()
   {
-    FoldedState counter = new() { StateTypeName = "CounterState", Sequence = 1, Json = "{}", Truncated = false };
-    FoldedState weather = new() { StateTypeName = "WeatherState", Sequence = 2, Json = "{}", Truncated = false };
-    IReadOnlyList<FoldedState> folded = [counter, weather];
+    FoldedState foldedState = new() { StateTypeName = "CounterState", Sequence = 1, Json = "{}", Truncated = false };
+    FoldedState weatherFoldedState = new() { StateTypeName = "WeatherState", Sequence = 2, Json = "{}", Truncated = false };
+    IReadOnlyList<FoldedState> folded = [foldedState, weatherFoldedState];
 
     InspectorView.FilterStates(folded, [], StoreA, "").ShouldBeSameAs(folded);
-    InspectorView.FilterStates(folded, [], StoreA, "weather").ShouldBe([weather]);
+    InspectorView.FilterStates(folded, [], StoreA, "weather").ShouldBe([weatherFoldedState]);
     InspectorView.FilterStates(folded, [], StoreA, "nothing").ShouldBeEmpty();
   }
 

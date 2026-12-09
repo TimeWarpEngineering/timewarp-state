@@ -49,13 +49,13 @@ public class StateDiff_Should
 
     result.Status.ShouldBe(StateDiff.Status.Changes);
     result.Initial.ShouldBeTrue();
-    StateDiff.Node root = result.Nodes.ShouldHaveSingleItem();
-    root.Kind.ShouldBe(StateDiff.ChangeKind.Added);
-    StateDiff.Node count = root.Children.ShouldHaveSingleItem();
-    count.Name.ShouldBe("count");
-    count.Kind.ShouldBe(StateDiff.ChangeKind.Added);
-    count.AfterText.ShouldBe("1");
-    count.Path.ShouldBe("CounterState.count");
+    StateDiff.Node node = result.Nodes.ShouldHaveSingleItem();
+    node.Kind.ShouldBe(StateDiff.ChangeKind.Added);
+    StateDiff.Node countNode = node.Children.ShouldHaveSingleItem();
+    countNode.Name.ShouldBe("count");
+    countNode.Kind.ShouldBe(StateDiff.ChangeKind.Added);
+    countNode.AfterText.ShouldBe("1");
+    countNode.Path.ShouldBe("CounterState.count");
   }
 
   public static void ReportNoChangeWhenObjectsAreEqualIncludingKeyOrder()
@@ -80,33 +80,33 @@ public class StateDiff_Should
 
     result.Status.ShouldBe(StateDiff.Status.Changes);
     result.Initial.ShouldBeFalse();
-    StateDiff.Node root = result.Nodes.ShouldHaveSingleItem();
-    root.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
-    root.Children.Select(child => child.Name).ShouldBe(["added", "gone", "list", "nested"]);
+    StateDiff.Node node = result.Nodes.ShouldHaveSingleItem();
+    node.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
+    node.Children.Select(child => child.Name).ShouldBe(["added", "gone", "list", "nested"]);
 
-    root.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Added);
-    root.Children[0].AfterText.ShouldBe("3");
-    root.Children[1].Kind.ShouldBe(StateDiff.ChangeKind.Removed);
-    root.Children[1].BeforeText.ShouldBe("2");
+    node.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Added);
+    node.Children[0].AfterText.ShouldBe("3");
+    node.Children[1].Kind.ShouldBe(StateDiff.ChangeKind.Removed);
+    node.Children[1].BeforeText.ShouldBe("2");
 
-    StateDiff.Node list = root.Children[2];
-    list.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
-    list.Children.Select(child => child.Name).ShouldBe(["1", "2"]);
-    list.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Changed);
-    list.Children[0].BeforeText.ShouldBe("2");
-    list.Children[0].AfterText.ShouldBe("4");
-    list.Children[0].Path.ShouldBe("CounterState.list[1]");
-    list.Children[1].Kind.ShouldBe(StateDiff.ChangeKind.Added);
-    list.Children[1].AfterText.ShouldBe("5");
-    list.Children[1].Path.ShouldBe("CounterState.list[2]");
+    StateDiff.Node listNode = node.Children[2];
+    listNode.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
+    listNode.Children.Select(child => child.Name).ShouldBe(["1", "2"]);
+    listNode.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Changed);
+    listNode.Children[0].BeforeText.ShouldBe("2");
+    listNode.Children[0].AfterText.ShouldBe("4");
+    listNode.Children[0].Path.ShouldBe("CounterState.list[1]");
+    listNode.Children[1].Kind.ShouldBe(StateDiff.ChangeKind.Added);
+    listNode.Children[1].AfterText.ShouldBe("5");
+    listNode.Children[1].Path.ShouldBe("CounterState.list[2]");
 
-    StateDiff.Node nested = root.Children[3];
-    nested.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
-    StateDiff.Node changed = nested.Children.ShouldHaveSingleItem();
-    changed.Name.ShouldBe("x");
-    changed.Kind.ShouldBe(StateDiff.ChangeKind.Changed);
-    changed.BeforeText.ShouldBe("1");
-    changed.AfterText.ShouldBe("9");
-    changed.Path.ShouldBe("CounterState.nested.x");
+    StateDiff.Node nestedNode = node.Children[3];
+    nestedNode.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
+    StateDiff.Node changedNode = nestedNode.Children.ShouldHaveSingleItem();
+    changedNode.Name.ShouldBe("x");
+    changedNode.Kind.ShouldBe(StateDiff.ChangeKind.Changed);
+    changedNode.BeforeText.ShouldBe("1");
+    changedNode.AfterText.ShouldBe("9");
+    changedNode.Path.ShouldBe("CounterState.nested.x");
   }
 }

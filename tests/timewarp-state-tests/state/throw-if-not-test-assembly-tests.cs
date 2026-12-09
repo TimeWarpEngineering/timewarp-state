@@ -20,12 +20,12 @@ public class Should_
       StateTestOptions.Reset();
       try
       {
-        ProbeState probe = new();
+        ProbeState probeState = new();
         Assembly assembly = NamedAssembly("something-tests");
 
-        FieldAccessException exception = Should.Throw<FieldAccessException>(() => probe.Guard(assembly));
-        exception.Message.ShouldContain("Call StateTestOptions.Enable()");
-        exception.Message.ShouldContain("something-tests");
+        FieldAccessException fieldAccessException = Should.Throw<FieldAccessException>(() => probeState.Guard(assembly));
+        fieldAccessException.Message.ShouldContain("Call StateTestOptions.Enable()");
+        fieldAccessException.Message.ShouldContain("something-tests");
       }
       finally
       {
@@ -41,11 +41,11 @@ public class Should_
       StateTestOptions.Reset();
       try
       {
-        ProbeState probe = new();
+        ProbeState probeState = new();
         Assembly assembly = NamedAssembly("Contoso.Latest");
 
-        FieldAccessException exception = Should.Throw<FieldAccessException>(() => probe.Guard(assembly));
-        exception.Message.ShouldContain("Contoso.Latest");
+        FieldAccessException fieldAccessException = Should.Throw<FieldAccessException>(() => probeState.Guard(assembly));
+        fieldAccessException.Message.ShouldContain("Contoso.Latest");
       }
       finally
       {
@@ -62,10 +62,10 @@ public class Should_
       try
       {
         StateTestOptions.Enable();
-        ProbeState probe = new();
+        ProbeState probeState = new();
         Assembly assembly = NamedAssembly("Contoso.Latest");
 
-        Should.NotThrow(() => probe.Guard(assembly));
+        Should.NotThrow(() => probeState.Guard(assembly));
       }
       finally
       {

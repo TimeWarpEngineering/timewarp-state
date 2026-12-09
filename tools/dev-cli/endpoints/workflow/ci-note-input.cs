@@ -14,32 +14,26 @@
 // The Chromium revision is the one Playwright's browsers.json (copied into the e2e test output) asks for;
 // scripts/e2e-build.cs installs that revision before the tests run, so it is the revision that ran.
 // why: task 150, no-signing override (Steven 2026-11-17), unsigned note from timewarp-ganda 660
+
+// The chromium revision in Playwright's browsers.json text, or null when absent or unreadable.
 #endregion
 
 namespace DevCli.Commands;
 
-/// <summary>One packed nupkg the note lists: file name and lowercase sha256 hex.</summary>
 internal sealed record CiNotePackage(string Name, string Sha256);
 
-/// <summary>Builds the <c>ganda repo ci-note write --from</c> input for a passing <c>dev ci</c> run.</summary>
 internal static class CiNoteInput
 {
-  /// <summary>Stage ids a passing run records and the workflow gate requires. Order is pipeline order.</summary>
   internal static readonly string[] StageIds = ["assert-version-ssot", "build", "test", "e2e", "verify-samples"];
 
-  /// <summary>Tool key for <c>dotnet --version</c>.</summary>
   internal const string SdkTool = "sdk";
 
-  /// <summary>Tool key for the runtime identifier of the machine that ran.</summary>
   internal const string RidTool = "rid";
 
-  /// <summary>Tool key for the Microsoft.Playwright.MSTest.v4 package version.</summary>
   internal const string PlaywrightTool = "playwright";
 
-  /// <summary>Tool key for the Chromium revision Playwright ran.</summary>
   internal const string ChromiumTool = "chromium";
 
-  /// <summary>"&lt;os&gt;-&lt;arch&gt;" for this process, for example <c>linux-x64</c>.</summary>
   internal static string CurrentRid()
   {
     string os =
@@ -51,63 +45,60 @@ internal static class CiNoteInput
     return $"{os}-{arch}";
   }
 
-  /// <summary>The <c>--from</c> JSON: every stage in <see cref="StageIds"/> as pass, the tools, and the packages.</summary>
   internal static string BuildJson(IReadOnlyDictionary<string, string> tools, IReadOnlyList<CiNotePackage> packages)
   {
     ArgumentNullException.ThrowIfNull(tools);
     ArgumentNullException.ThrowIfNull(packages);
 
-    using MemoryStream stream = new();
-    using (System.Text.Json.Utf8JsonWriter writer = new(stream))
+    using MemoryStream memoryStream = new();
+    using (System.Text.Json.Utf8JsonWriter utf8JsonWriter = new(memoryStream))
     {
-      writer.WriteStartObject();
+      utf8JsonWriter.WriteStartObject();
 
-      writer.WriteStartObject("stages");
+      utf8JsonWriter.WriteStartObject("stages");
       foreach (string stage in StageIds.Order(StringComparer.Ordinal))
       {
-        writer.WriteString(stage, "pass");
+        utf8JsonWriter.WriteString(stage, "pass");
       }
 
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
 
-      writer.WriteStartObject("tools");
-      foreach (KeyValuePair<string, string> tool in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+      utf8JsonWriter.WriteStartObject("tools");
+      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
       {
-        writer.WriteString(tool.Key, tool.Value);
+        utf8JsonWriter.WriteString(keyValuePair.Key, keyValuePair.Value);
       }
 
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
 
-      writer.WriteStartArray("packages");
-      foreach (CiNotePackage package in packages.OrderBy(package => package.Name, StringComparer.Ordinal))
+      utf8JsonWriter.WriteStartArray("packages");
+      foreach (CiNotePackage ciNotePackage in packages.OrderBy(package => package.Name, StringComparer.Ordinal))
       {
-        writer.WriteStartObject();
-        writer.WriteString("name", package.Name);
-        writer.WriteString("sha256", package.Sha256);
-        writer.WriteEndObject();
+        utf8JsonWriter.WriteStartObject();
+        utf8JsonWriter.WriteString("name", ciNotePackage.Name);
+        utf8JsonWriter.WriteString("sha256", ciNotePackage.Sha256);
+        utf8JsonWriter.WriteEndObject();
       }
 
-      writer.WriteEndArray();
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndArray();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    return System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
-  /// <summary>Lowercase sha256 hex of <paramref name="path"/>.</summary>
   internal static string Sha256Hex(string path)
   {
-    using FileStream file = File.OpenRead(path);
-    return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(file));
+    using FileStream fileStream = File.OpenRead(path);
+    return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(fileStream));
   }
 
-  /// <summary>The <c>chromium</c> revision in Playwright's browsers.json text, or null when absent or unreadable.</summary>
   internal static string? ReadChromiumRevision(string browsersJson)
   {
     try
     {
-      using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(browsersJson);
-      if (!document.RootElement.TryGetProperty("browsers", out System.Text.Json.JsonElement browsers)
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(browsersJson);
+      if (!jsonDocument.RootElement.TryGetProperty("browsers", out System.Text.Json.JsonElement browsers)
           || browsers.ValueKind != System.Text.Json.JsonValueKind.Array)
       {
         return null;

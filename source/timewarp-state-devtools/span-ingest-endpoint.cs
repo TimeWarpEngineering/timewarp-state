@@ -5,74 +5,67 @@
 #region Design
 // Does not dispatch. The circuit hears InspectorLog.Changed and dispatches NoteDataChanged on its
 // own store. InspectorCapture drops InspectorState here as well as in the exporter. The body is
-// untrusted: JSON content type only (415), 1 MiB cap including chunked bodies (413), null-safe
+// untrusted: JSON content type only, status 415, 1 MiB cap including chunked bodies, status 413, null-safe
 // mapping, and snapshots capped at MaxSnapshotLength.
+
+// Route that accepts span batches. CORS is required on this route only.
+// Maps POST /ingest/spans. When requireCors is true, the route
+// requires DevToolsIngestCors.PolicyName.
+// The inspector application.
+// True when DevToolsIngestCors.Add registered the policy.
 #endregion
 
 namespace TimeWarp.State.DevTools;
 
-/// <summary>
-/// HTTP ingest for the DevTools observation channel.
-/// </summary>
 public static class SpanIngestEndpoint
 {
-  /// <summary>Route that accepts span batches. CORS is required on this route only.</summary>
   public const string Route = "/ingest/spans";
 
-  /// <summary>Maximum spans accepted from one body.</summary>
   public const int MaxSpansPerRequest = 512;
 
-  /// <summary>Maximum request body in bytes, enforced for chunked bodies too.</summary>
   public const int MaxBodyBytes = 1_048_576;
 
-  /// <summary>Maximum stored snapshot length in characters. Longer snapshots are cut and marked truncated.</summary>
   public const int MaxSnapshotLength = 65_536;
 
-  /// <summary>
-  /// Maps <c>POST /ingest/spans</c>. When <paramref name="requireCors"/> is true, the route
-  /// requires <see cref="DevToolsIngestCors.PolicyName"/>.
-  /// </summary>
-  /// <param name="app">The inspector application.</param>
-  /// <param name="requireCors">True when <see cref="DevToolsIngestCors.Add"/> registered the policy.</param>
-  public static void Map(WebApplication app, bool requireCors = false)
+  public static void Map(WebApplication webApplication, bool requireCors = false)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    RouteHandlerBuilder route = app.MapPost(Route, IngestAsync).DisableAntiforgery();
+    ArgumentNullException.ThrowIfNull(webApplication);
+    RouteHandlerBuilder routeHandlerBuilder = webApplication.MapPost(Route, IngestAsync).DisableAntiforgery();
     if (requireCors)
     {
-      route.RequireCors(DevToolsIngestCors.PolicyName);
+      routeHandlerBuilder.RequireCors(DevToolsIngestCors.PolicyName);
     }
   }
 
   internal static async Task<IResult> IngestAsync
   (
-    HttpRequest request,
+    HttpRequest httpRequest,
     InspectorLog inspectorLog,
     CancellationToken cancellationToken
   )
   {
-    if (!request.HasJsonContentType())
+    if (!httpRequest.HasJsonContentType())
     {
       return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
     }
 
-    if (request.ContentLength is > MaxBodyBytes)
+    if (httpRequest.ContentLength is > MaxBodyBytes)
     {
       return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
     }
 
-    IHttpMaxRequestBodySizeFeature? sizeFeature = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
-    if (sizeFeature is { IsReadOnly: false })
+    IHttpMaxRequestBodySizeFeature? httpMaxRequestBodySizeFeature = httpRequest.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+    if (httpMaxRequestBodySizeFeature is { IsReadOnly: false })
     {
-      sizeFeature.MaxRequestBodySize = MaxBodyBytes;
+      httpMaxRequestBodySizeFeature.MaxRequestBodySize = MaxBodyBytes;
     }
 
-    SpanIngestDocument? document;
+    SpanIngestDocument? spanIngestDocument;
     try
     {
-      document = await JsonSerializer.DeserializeAsync
+      spanIngestDocument = await JsonSerializer.DeserializeAsync
       (
-        request.Body,
+        httpRequest.Body,
         SpanIngestJsonContext.Default.SpanIngestDocument,
         cancellationToken
       );
@@ -81,12 +74,12 @@ public static class SpanIngestEndpoint
     {
       return Results.BadRequest();
     }
-    catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
+    catch (BadHttpRequestException badHttpRequestException) when (badHttpRequestException.StatusCode == StatusCodes.Status413PayloadTooLarge)
     {
       return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
     }
 
-    IReadOnlyList<SpanIngestItem?>? spans = document?.Spans;
+    IReadOnlyList<SpanIngestItem?>? spans = spanIngestDocument?.Spans;
     if (spans is null)
     {
       return Results.BadRequest();
@@ -96,95 +89,95 @@ public static class SpanIngestEndpoint
     int limit = Math.Min(spans.Count, MaxSpansPerRequest);
     for (int index = 0; index < limit; index++)
     {
-      SpanIngestItem? item = spans[index];
-      if (item is null || !TryMap(item, out ActionLogEntry? entry))
+      SpanIngestItem? spanIngestItem = spans[index];
+      if (spanIngestItem is null || !TryMap(spanIngestItem, out ActionLogEntry? actionLogEntry))
       {
         continue;
       }
 
-      inspectorLog.Add(entry);
+      inspectorLog.Add(actionLogEntry);
       accepted++;
     }
 
     return Results.Ok(accepted);
   }
 
-  internal static bool TryMap(SpanIngestItem item, out ActionLogEntry entry)
+  internal static bool TryMap(SpanIngestItem spanIngestItem, out ActionLogEntry actionLogEntry)
   {
-    ArgumentNullException.ThrowIfNull(item);
-    string stateTypeName = Attribute(item, InspectorCapture.StateTypeTagName);
-    string inspectorTag = Attribute(item, InspectorCapture.InspectorTagName);
+    ArgumentNullException.ThrowIfNull(spanIngestItem);
+    string stateTypeName = Attribute(spanIngestItem, InspectorCapture.StateTypeTagName);
+    string inspectorTag = Attribute(spanIngestItem, InspectorCapture.InspectorTagName);
     if (!InspectorCapture.ShouldCapture(stateTypeName, inspectorTag))
     {
-      entry = null!;
+      actionLogEntry = null!;
       return false;
     }
 
-    string actionName = Attribute(item, InspectorCapture.ActionTagName);
+    string actionName = Attribute(spanIngestItem, InspectorCapture.ActionTagName);
     if (actionName.Length == 0)
     {
-      actionName = item.Name ?? "";
+      actionName = spanIngestItem.Name ?? "";
     }
 
-    IReadOnlyDictionary<string, string> attributes = CopyAttributes(item);
-    string kind = Attribute(item, InspectorCapture.KindTagName);
+    IReadOnlyDictionary<string, string> attributes = CopyAttributes(spanIngestItem);
+    string kind = Attribute(spanIngestItem, InspectorCapture.KindTagName);
     if (kind.Length == 0 && string.Equals(actionName, InspectorCapture.InitKind, StringComparison.Ordinal))
     {
       kind = InspectorCapture.InitKind;
     }
 
-    (string? snapshotJson, string? snapshotKind, bool snapshotTruncated) = LatestSnapshot(item);
-    DateTime startTimeUtc = item.StartTimeUnixMilliseconds <= 0
+    (string? snapshotJson, string? snapshotKind, bool snapshotTruncated) = LatestSnapshot(spanIngestItem);
+    DateTime startTimeUtc = spanIngestItem.StartTimeUnixMilliseconds <= 0
       ? DateTime.UnixEpoch
-      : DateTimeOffset.FromUnixTimeMilliseconds(item.StartTimeUnixMilliseconds).UtcDateTime;
+      : DateTimeOffset.FromUnixTimeMilliseconds(spanIngestItem.StartTimeUnixMilliseconds).UtcDateTime;
 
-    entry = new ActionLogEntry
+    actionLogEntry = new ActionLogEntry
     {
       Sequence = 0,
-      Name = item.Name ?? "",
+      Name = spanIngestItem.Name ?? "",
       ActionName = actionName,
       StateTypeName = stateTypeName,
-      Status = item.Status ?? "",
-      DurationMilliseconds = item.DurationMilliseconds,
+      Status = spanIngestItem.Status ?? "",
+      DurationMilliseconds = spanIngestItem.DurationMilliseconds,
       StartTimeUtc = startTimeUtc,
-      SpanId = item.SpanId ?? "",
+      SpanId = spanIngestItem.SpanId ?? "",
       SnapshotJson = snapshotJson,
       SnapshotKind = snapshotKind,
       SnapshotTruncated = snapshotTruncated,
       Kind = kind,
-      StoreId = Attribute(item, InspectorCapture.StoreTagName),
-      Render = Attribute(item, InspectorCapture.RenderTagName),
-      Runtime = Attribute(item, InspectorCapture.RuntimeTagName),
+      StoreId = Attribute(spanIngestItem, InspectorCapture.StoreTagName),
+      Render = Attribute(spanIngestItem, InspectorCapture.RenderTagName),
+      Runtime = Attribute(spanIngestItem, InspectorCapture.RuntimeTagName),
       Attributes = attributes
     };
     return true;
   }
 
-  private static IReadOnlyDictionary<string, string> CopyAttributes(SpanIngestItem item)
+  private static IReadOnlyDictionary<string, string> CopyAttributes(SpanIngestItem spanIngestItem)
   {
-    if (item.Attributes is null || item.Attributes.Count == 0)
+    if (spanIngestItem.Attributes is null || spanIngestItem.Attributes.Count == 0)
     {
       return ImmutableDictionary<string, string>.Empty;
     }
 
     ImmutableDictionary<string, string>.Builder builder =
       ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
-    foreach (KeyValuePair<string, string> pair in item.Attributes)
+    foreach (KeyValuePair<string, string> keyValuePair in spanIngestItem.Attributes)
     {
-      if (pair.Value is null)
+      if (keyValuePair.Value is null)
       {
         continue;
       }
 
-      builder[pair.Key] = pair.Value;
+      builder[keyValuePair.Key] = keyValuePair.Value;
     }
 
     return builder.ToImmutable();
   }
 
-  private static string Attribute(SpanIngestItem item, string name)
+  private static string Attribute(SpanIngestItem spanIngestItem, string name)
   {
-    if (item.Attributes is not null && item.Attributes.TryGetValue(name, out string? value) && value is not null)
+    if (spanIngestItem.Attributes is not null && spanIngestItem.Attributes.TryGetValue(name, out string? value) && value is not null)
     {
       return value;
     }
@@ -192,35 +185,35 @@ public static class SpanIngestEndpoint
     return "";
   }
 
-  private static (string? Json, string? Kind, bool Truncated) LatestSnapshot(SpanIngestItem item)
+  private static (string? Json, string? Kind, bool Truncated) LatestSnapshot(SpanIngestItem spanIngestItem)
   {
     string? json = null;
     string? kind = null;
     bool truncated = false;
-    foreach (SpanIngestEvent? spanEvent in item.Events ?? [])
+    foreach (SpanIngestEvent? spanIngestEvent in spanIngestItem.Events ?? [])
     {
-      if (spanEvent is null || spanEvent.Attributes is null)
+      if (spanIngestEvent is null || spanIngestEvent.Attributes is null)
       {
         continue;
       }
 
       if
       (
-        !string.Equals(spanEvent.Name, InspectorCapture.SnapshotEventName, StringComparison.Ordinal)
-        && !string.Equals(spanEvent.Name, InspectorCapture.DiffEventName, StringComparison.Ordinal)
+        !string.Equals(spanIngestEvent.Name, InspectorCapture.SnapshotEventName, StringComparison.Ordinal)
+        && !string.Equals(spanIngestEvent.Name, InspectorCapture.DiffEventName, StringComparison.Ordinal)
       )
       {
         continue;
       }
 
-      if (!spanEvent.Attributes.TryGetValue(InspectorCapture.SnapshotJsonTagName, out string? eventJson))
+      if (!spanIngestEvent.Attributes.TryGetValue(InspectorCapture.SnapshotJsonTagName, out string? eventJson))
       {
         continue;
       }
 
       json = eventJson ?? "";
-      kind = spanEvent.Name;
-      truncated = spanEvent.Attributes.TryGetValue(InspectorCapture.SnapshotTruncatedTagName, out string? truncatedText)
+      kind = spanIngestEvent.Name;
+      truncated = spanIngestEvent.Attributes.TryGetValue(InspectorCapture.SnapshotTruncatedTagName, out string? truncatedText)
         && string.Equals(truncatedText, "true", StringComparison.OrdinalIgnoreCase);
       if (json.Length > MaxSnapshotLength)
       {

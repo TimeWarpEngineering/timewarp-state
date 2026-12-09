@@ -15,11 +15,12 @@ partial class DisplayPreferencesState
   public static partial class SetAccentActionSet
   {
     [Reducer]
-    public sealed class Action(AccentKind accent) : IAction
+    public sealed class Action([TypeStemIdentifier("Matches the persisted Accent property name.")] AccentKind accent) : IAction
     {
+      [TypeStemIdentifier("Matches the persisted Accent property name.")]
       public AccentKind Accent { get; } = accent;
     }
 
-    private static void Reduce(DisplayPreferencesState state, Action action) => state.Accent = action.Accent;
+    private static void Reduce(DisplayPreferencesState displayPreferencesState, Action action) => displayPreferencesState.Accent = action.Accent;
   }
 }

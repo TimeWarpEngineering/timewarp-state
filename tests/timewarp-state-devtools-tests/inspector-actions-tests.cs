@@ -6,6 +6,8 @@
 // The page only dispatches, so each decision the page used to make is checked here through the
 // store. A real DevTools host supplies the singleton InspectorLog and the scoped store. Theme
 // actions run without a circuit; ApplyThemeAsync swallows the missing JS runtime, as in prerender.
+
+// Roots start open, nested paths start closed, diff paths start open, and the two never share a choice.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -17,16 +19,16 @@ public class InspectorActions_Should
 
   public static async Task PinTheSelectedRowsStoreInOneAction()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    log.Add(Entry("Increment", StoreA));
-    log.Add(Entry("Untagged", ""));
-    long first = log.Snapshot()[0].Sequence;
-    long second = log.Snapshot()[1].Sequence;
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    inspectorLog.Add(Entry("Increment", StoreA));
+    inspectorLog.Add(Entry("Untagged", ""));
+    long first = inspectorLog.Snapshot()[0].Sequence;
+    long second = inspectorLog.Snapshot()[1].Sequence;
 
-    using IServiceScope scope = factory.Services.CreateScope();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
 
     await sender.Send(new InspectorState.SelectEntryActionSet.Action(first));
     store.GetState<InspectorState>().SelectedSequence.ShouldBe(first);
@@ -47,14 +49,14 @@ public class InspectorActions_Should
 
   public static async Task DecodeTheStorePickerAndClearTheSelection()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    InspectorLog log = factory.Services.GetRequiredService<InspectorLog>();
-    log.Add(Entry("Increment", StoreA));
-    long sequence = log.Snapshot()[0].Sequence;
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
+    inspectorLog.Add(Entry("Increment", StoreA));
+    long sequence = inspectorLog.Snapshot()[0].Sequence;
 
-    using IServiceScope scope = factory.Services.CreateScope();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
 
     await sender.Send(new InspectorState.SelectEntryActionSet.Action(sequence));
     await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreB));
@@ -76,10 +78,10 @@ public class InspectorActions_Should
 
   public static async Task CycleTheThemeAndToggleNodes()
   {
-    await using WebApplicationFactory<Program> factory = new();
-    using IServiceScope scope = factory.Services.CreateScope();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
+    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    using IServiceScope serviceScope = webApplicationFactory.Services.CreateScope();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
 
     store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeSystem);
     await sender.Send(new InspectorState.CycleThemeActionSet.Action());
@@ -89,24 +91,23 @@ public class InspectorActions_Should
     await sender.Send(new InspectorState.CycleThemeActionSet.Action());
     store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeSystem);
 
-    // Roots start open, nested paths start closed, diff paths start open, and the two never share a choice.
     await sender.Send(new InspectorState.ToggleNodeActionSet.Action("CounterState"));
     await sender.Send(new InspectorState.ToggleNodeActionSet.Action("CounterState.Items"));
-    InspectorState state = store.GetState<InspectorState>();
-    state.IsNodeExpanded("CounterState").ShouldBeFalse();
-    state.IsNodeExpanded("CounterState.Items").ShouldBeTrue();
-    state.IsDiffNodeExpanded("CounterState").ShouldBeTrue();
+    InspectorState inspectorState = store.GetState<InspectorState>();
+    inspectorState.IsNodeExpanded("CounterState").ShouldBeFalse();
+    inspectorState.IsNodeExpanded("CounterState.Items").ShouldBeTrue();
+    inspectorState.IsDiffNodeExpanded("CounterState").ShouldBeTrue();
 
     await sender.Send(new InspectorState.ToggleDiffNodeActionSet.Action("CounterState"));
-    state = store.GetState<InspectorState>();
-    state.IsDiffNodeExpanded("CounterState").ShouldBeFalse();
-    state.IsNodeExpanded("CounterState").ShouldBeFalse();
+    inspectorState = store.GetState<InspectorState>();
+    inspectorState.IsDiffNodeExpanded("CounterState").ShouldBeFalse();
+    inspectorState.IsNodeExpanded("CounterState").ShouldBeFalse();
 
     await sender.Send(new InspectorState.ToggleDiffNodeActionSet.Action("CounterState"));
     await sender.Send(new InspectorState.ToggleNodeActionSet.Action(""));
-    state = store.GetState<InspectorState>();
-    state.IsDiffNodeExpanded("CounterState").ShouldBeTrue();
-    state.ExpandedNodes.ContainsKey("").ShouldBeFalse();
+    inspectorState = store.GetState<InspectorState>();
+    inspectorState.IsDiffNodeExpanded("CounterState").ShouldBeTrue();
+    inspectorState.ExpandedNodes.ContainsKey("").ShouldBeFalse();
   }
 
   private static ActionLogEntry Entry(string actionName, string storeId) =>

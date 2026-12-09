@@ -16,8 +16,8 @@ public class InspectedApp_Should
 {
   public static void NotReferenceTheDevToolsApp()
   {
-    Assembly inspectedApp = typeof(Program).Assembly;
-    string[] referenced = inspectedApp.GetReferencedAssemblies().Select(name => name.Name!).ToArray();
+    Assembly inspectedAppAssembly = typeof(Program).Assembly;
+    string[] referenced = inspectedAppAssembly.GetReferencedAssemblies().Select(name => name.Name!).ToArray();
     referenced.ShouldContain("TimeWarp.State.DevTools.Export");
     referenced.ShouldNotContain("TimeWarp.State.DevTools");
     referenced.ShouldContain("TimeWarp.State");
@@ -48,14 +48,14 @@ public class InspectedApp_Should
     methods.ShouldContain(name => name.Contains("Clone_InspectedApp_Features_Counter_CounterState", StringComparison.Ordinal));
     methods.ShouldNotContain(name => name.Contains("Inspector", StringComparison.Ordinal));
 
-    using FileStream stream = File.OpenRead(typeof(Program).Assembly.Location);
-    using PEReader pe = new(stream);
-    MetadataReader reader = pe.GetMetadataReader();
+    using FileStream fileStream = File.OpenRead(typeof(Program).Assembly.Location);
+    using PEReader pePEReader = new(fileStream);
+    MetadataReader metadataReader = pePEReader.GetMetadataReader();
     bool transaction = false;
-    foreach (TypeReferenceHandle handle in reader.TypeReferences)
+    foreach (TypeReferenceHandle typeReferenceHandle in metadataReader.TypeReferences)
     {
-      TypeReference type = reader.GetTypeReference(handle);
-      if (reader.GetString(type.Name).Contains("StateTransactionBehavior", StringComparison.Ordinal))
+      TypeReference typeReference = metadataReader.GetTypeReference(typeReferenceHandle);
+      if (metadataReader.GetString(typeReference.Name).Contains("StateTransactionBehavior", StringComparison.Ordinal))
       {
         transaction = true;
       }
@@ -66,26 +66,26 @@ public class InspectedApp_Should
 
   private static ImmutableDictionary<Type, Func<IState, IState>> Cloners()
   {
-    FieldInfo field = typeof(StateCloneRegistry).GetField
+    FieldInfo fieldInfo = typeof(StateCloneRegistry).GetField
     (
       "Cloners",
       BindingFlags.NonPublic | BindingFlags.Static
     )!;
-    field.ShouldNotBeNull();
-    return (ImmutableDictionary<Type, Func<IState, IState>>)field.GetValue(null)!;
+    fieldInfo.ShouldNotBeNull();
+    return (ImmutableDictionary<Type, Func<IState, IState>>)fieldInfo.GetValue(null)!;
   }
 
   private static IReadOnlyList<string> MethodNames(string assemblyPath)
   {
-    using FileStream stream = File.OpenRead(assemblyPath);
-    using PEReader pe = new(stream);
-    MetadataReader reader = pe.GetMetadataReader();
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    using PEReader pePEReader = new(fileStream);
+    MetadataReader metadataReader = pePEReader.GetMetadataReader();
     List<string> names = [];
-    foreach (TypeDefinitionHandle handle in reader.TypeDefinitions)
+    foreach (TypeDefinitionHandle typeDefinitionHandle in metadataReader.TypeDefinitions)
     {
-      foreach (MethodDefinitionHandle methodHandle in reader.GetTypeDefinition(handle).GetMethods())
+      foreach (MethodDefinitionHandle methodDefinitionHandle in metadataReader.GetTypeDefinition(typeDefinitionHandle).GetMethods())
       {
-        names.Add(reader.GetString(reader.GetMethodDefinition(methodHandle).Name));
+        names.Add(metadataReader.GetString(metadataReader.GetMethodDefinition(methodDefinitionHandle).Name));
       }
     }
 

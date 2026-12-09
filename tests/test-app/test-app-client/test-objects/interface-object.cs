@@ -21,14 +21,14 @@ public class InterfaceObject : ITestInterface, IEquatable<InterfaceObject>
   public override int GetHashCode() => base.GetHashCode();
   public override bool Equals(object aObject)
   {
-    var basicObject = (InterfaceObject)aObject;
-    return Equals(basicObject);
+    var interfaceObject = (InterfaceObject)aObject;
+    return Equals(interfaceObject);
   }
 
   public bool Equals(InterfaceObject other)
   {
-    var collectionComparer = new DictionaryComparer<int, BasicObject>();
-    bool dictionaryIsEqual = collectionComparer.Equals(DictionaryValue, other.DictionaryValue);
+    var dictionaryComparer = new DictionaryComparer<int, BasicObject>();
+    bool dictionaryIsEqual = dictionaryComparer.Equals(DictionaryValue, other.DictionaryValue);
 
     return dictionaryIsEqual && BoolValue == other.BoolValue && IntValue == other.IntValue;
   }

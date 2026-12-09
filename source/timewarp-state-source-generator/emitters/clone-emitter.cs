@@ -34,27 +34,27 @@ internal static class CloneEmitter
   {
     if (StateSymbolFacts.GetTimeWarpStateType(compilation) is null)
     {
-      return ClonePlanResult.Empty;
+      return ClonePlanResult.EmptyClonePlanResult;
     }
 
     List<Diagnostic> diagnostics = [];
-    StateClonePlanner planner = new(compilation);
-    string? source = planner.Plan(diagnostics, cancellationToken);
+    StateClonePlanner stateClonePlanner = new(compilation);
+    string? source = stateClonePlanner.Plan(diagnostics, cancellationToken);
     return new ClonePlanResult(source is { Length: > 0 } ? source : null, new EquatableArray<Diagnostic>(diagnostics));
   }
 
-  public static void Emit(ClonePlanResult result, SourceProductionContext sourceContext)
+  public static void Emit(ClonePlanResult clonePlanResult, SourceProductionContext sourceProductionContext)
   {
-    foreach (Diagnostic diagnostic in result.Diagnostics)
+    foreach (Diagnostic diagnostic in clonePlanResult.DiagnosticsEquatableArray)
     {
-      sourceContext.ReportDiagnostic(diagnostic);
+      sourceProductionContext.ReportDiagnostic(diagnostic);
     }
 
-    if (result.Source is null)
+    if (clonePlanResult.Source is null)
     {
       return;
     }
 
-    sourceContext.AddSource(HintName, SourceText.From(result.Source, Encoding.UTF8));
+    sourceProductionContext.AddSource(HintName, SourceText.From(clonePlanResult.Source, Encoding.UTF8));
   }
 }

@@ -9,16 +9,20 @@
 // bounded time for the pump and closes the writers only once the pump has finished. It never throws, so callers can
 // dispose from a finally block, and it is idempotent. HasExited is the pump being complete, so WaitUntilReadyAsync
 // stops early when the server dies before it answers.
+
+// A pump that is still running would write into a closed writer; leave the writers to the process exit then.
+// Yield first so the constructor returns before the server starts streaming.
+// The stop request: CliWrap has killed the process tree.
 #endregion
 
 sealed class SutHost : IAsyncDisposable
 {
   static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(15);
 
-  readonly CancellationTokenSource Stopping = new();
-  readonly StreamWriter OutputWriter;
-  readonly StreamWriter ErrorWriter;
-  readonly CommandResult Server;
+  readonly CancellationTokenSource StoppingCancellationTokenSource = new();
+  readonly StreamWriter OutputWriterStreamWriter;
+  readonly StreamWriter ErrorWriterStreamWriter;
+  readonly CommandResult ServerCommandResult;
   readonly Task Pump;
   bool Disposed;
 
@@ -27,15 +31,15 @@ sealed class SutHost : IAsyncDisposable
     Url = url;
     OutputLogPath = Path.Combine(workingDirectory, "sut_output.log");
     ErrorLogPath = Path.Combine(workingDirectory, "sut_error.log");
-    OutputWriter = new StreamWriter(OutputLogPath) { AutoFlush = true };
-    ErrorWriter = new StreamWriter(ErrorLogPath) { AutoFlush = true };
-    Server = Shell.Builder(executablePath)
+    OutputWriterStreamWriter = new StreamWriter(OutputLogPath) { AutoFlush = true };
+    ErrorWriterStreamWriter = new StreamWriter(ErrorLogPath) { AutoFlush = true };
+    ServerCommandResult = Shell.Builder(executablePath)
       .WithArguments("--urls", url)
       .WithWorkingDirectory(workingDirectory)
       .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
       .WithEnvironmentVariable("UseHttp", useHttp ? "true" : "false")
       .Build();
-    Pump = PumpAsync(Stopping.Token);
+    Pump = PumpAsync(StoppingCancellationTokenSource.Token);
   }
 
   public string Url { get; }
@@ -57,15 +61,15 @@ sealed class SutHost : IAsyncDisposable
     }
 
     WriteLine($"Starting SUT: {executablePath} --urls {url}");
-    SutHost host = new(executablePath, workingDirectory, url, useHttp);
-    WriteLine($"Output log: {host.OutputLogPath}");
-    WriteLine($"Error log: {host.ErrorLogPath}");
-    return host;
+    SutHost sutHost = new(executablePath, workingDirectory, url, useHttp);
+    WriteLine($"Output log: {sutHost.OutputLogPath}");
+    WriteLine($"Error log: {sutHost.ErrorLogPath}");
+    return sutHost;
   }
 
   public async Task WaitUntilReadyAsync(int maxAttempts, TimeSpan retryInterval)
   {
-    using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(5) };
+    using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
 
     for (int attempt = 1; attempt <= maxAttempts; attempt++)
     {
@@ -76,22 +80,22 @@ sealed class SutHost : IAsyncDisposable
 
       try
       {
-        using HttpResponseMessage response = await client.GetAsync(Url);
-        if (response.IsSuccessStatusCode)
+        using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Url);
+        if (httpResponseMessage.IsSuccessStatusCode)
         {
           WriteLine($"SUT is ready at {Url} (attempt {attempt}).");
           return;
         }
 
-        WriteLine($"Attempt {attempt}/{maxAttempts}: {Url} returned {(int)response.StatusCode} {response.ReasonPhrase}.");
+        WriteLine($"Attempt {attempt}/{maxAttempts}: {Url} returned {(int)httpResponseMessage.StatusCode} {httpResponseMessage.ReasonPhrase}.");
       }
-      catch (HttpRequestException ex)
+      catch (HttpRequestException httpRequestException)
       {
-        WriteLine($"Attempt {attempt}/{maxAttempts}: {ex.Message}");
+        WriteLine($"Attempt {attempt}/{maxAttempts}: {httpRequestException.Message}");
       }
       catch (TaskCanceledException)
       {
-        WriteLine($"Attempt {attempt}/{maxAttempts}: no response within {client.Timeout.TotalSeconds:0}s.");
+        WriteLine($"Attempt {attempt}/{maxAttempts}: no response within {httpClient.Timeout.TotalSeconds:0}s.");
       }
 
       await Task.Delay(retryInterval);
@@ -100,7 +104,6 @@ sealed class SutHost : IAsyncDisposable
     throw new E2eStepFailedException($"SUT did not become ready at {Url} after {maxAttempts} attempts.");
   }
 
-  /// <summary>Prints both SUT logs. Call after DisposeAsync so the logs are complete and no writer holds them.</summary>
   public async Task DisplayLogsAsync()
   {
     WriteLine("Displaying SUT logs:");
@@ -119,7 +122,7 @@ sealed class SutHost : IAsyncDisposable
     if (!Pump.IsCompleted)
     {
       WriteLine("Stopping SUT...");
-      await Stopping.CancelAsync();
+      await StoppingCancellationTokenSource.CancelAsync();
     }
 
     try
@@ -131,40 +134,37 @@ sealed class SutHost : IAsyncDisposable
     {
       WriteLine($"Warning: SUT output did not close within {StopTimeout.TotalSeconds:0}s of the stop request.");
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      WriteLine($"Warning: SUT run failed: {ex.Message}");
+      WriteLine($"Warning: SUT run failed: {exception.Message}");
     }
 
-    // A pump that is still running would write into a closed writer; leave the writers to the process exit then.
     if (Pump.IsCompleted)
     {
-      await OutputWriter.DisposeAsync();
-      await ErrorWriter.DisposeAsync();
-      Stopping.Dispose();
+      await OutputWriterStreamWriter.DisposeAsync();
+      await ErrorWriterStreamWriter.DisposeAsync();
+      StoppingCancellationTokenSource.Dispose();
     }
   }
 
   async Task PumpAsync(CancellationToken cancellationToken)
   {
-    // Yield first so the constructor returns before the server starts streaming.
     await Task.Yield();
     try
     {
-      await foreach (OutputLine line in Server.StreamCombinedAsync(cancellationToken))
+      await foreach (OutputLine outputLine in ServerCommandResult.StreamCombinedAsync(cancellationToken))
       {
-        (line.IsError ? ErrorWriter : OutputWriter).WriteLine(line.Text);
+        (outputLine.IsError ? ErrorWriterStreamWriter : OutputWriterStreamWriter).WriteLine(outputLine.Text);
       }
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
-      // The stop request: CliWrap has killed the process tree.
     }
   }
 
   string DescribeExit() =>
-    Stopping.IsCancellationRequested ? "stopped by the e2e run"
-    : Server.LastOutput is { } output ? $"exit code {output.ExitCode}"
+    StoppingCancellationTokenSource.IsCancellationRequested ? "stopped by the e2e run"
+    : ServerCommandResult.LastOutput is { } commandOutput ? $"exit code {commandOutput.ExitCode}"
     : "exit code unknown";
 
   static async Task DisplayLogAsync(string title, string path)

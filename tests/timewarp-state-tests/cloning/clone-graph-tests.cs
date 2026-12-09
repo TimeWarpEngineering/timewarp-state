@@ -14,117 +14,117 @@ public class Should_
 {
   public void Copy_Public_And_Private_Fields()
   {
-    var original = new Sample(privateValue: 7) { Name = "a", Numbers = [1, 2, 3] };
+    var sample = new Sample(privateValue: 7) { Name = "a", Numbers = [1, 2, 3] };
 
-    Sample? clone = original.Clone();
+    Sample? cloneSample = sample.Clone();
 
-    clone.ShouldNotBeNull();
+    cloneSample.ShouldNotBeNull();
 
-    clone.ShouldNotBeSameAs(original);
-    clone.Name.ShouldBe("a");
-    clone.PrivateValue.ShouldBe(7);
-    clone.Numbers.ShouldNotBeSameAs(original.Numbers);
-    clone.Numbers.ShouldBe([1, 2, 3]);
+    cloneSample.ShouldNotBeSameAs(sample);
+    cloneSample.Name.ShouldBe("a");
+    cloneSample.PrivateValue.ShouldBe(7);
+    cloneSample.Numbers.ShouldNotBeSameAs(sample.Numbers);
+    cloneSample.Numbers.ShouldBe([1, 2, 3]);
   }
 
   public void Skip_Ignored_Members_And_Keep_Constructor_Values()
   {
-    var original = new Sample(privateValue: 1) { Ignored = "original", JsonIgnored = "original" };
+    var sample = new Sample(privateValue: 1) { Ignored = "original", JsonIgnored = "original" };
 
-    Sample? clone = original.Clone();
+    Sample? cloneSample = sample.Clone();
 
-    clone.ShouldNotBeNull();
+    cloneSample.ShouldNotBeNull();
 
-    clone.Id.ShouldNotBe(original.Id);
-    clone.Id.ShouldNotBe(Guid.Empty);
-    clone.Ignored.ShouldBe("default");
-    clone.JsonIgnored.ShouldBe("default");
+    cloneSample.Id.ShouldNotBe(sample.Id);
+    cloneSample.Id.ShouldNotBe(Guid.Empty);
+    cloneSample.Ignored.ShouldBe("default");
+    cloneSample.JsonIgnored.ShouldBe("default");
   }
 
   public void Produce_Independent_Nested_Collections()
   {
-    var original = new Sample(privateValue: 0)
+    var sample = new Sample(privateValue: 0)
     {
       Children = [new Child { Value = 1 }, new Child { Value = 2 }],
       Lookup = new Dictionary<string, Child> { ["x"] = new() { Value = 10 } }
     };
 
-    Sample? clone = original.Clone();
+    Sample? cloneSample = sample.Clone();
 
-    clone.ShouldNotBeNull();
-    clone.Children[0].Value = 99;
-    clone.Lookup["x"].Value = 99;
-    clone.Lookup["y"] = new Child { Value = 3 };
+    cloneSample.ShouldNotBeNull();
+    cloneSample.Children[0].Value = 99;
+    cloneSample.Lookup["x"].Value = 99;
+    cloneSample.Lookup["y"] = new Child { Value = 3 };
 
-    original.Children[0].Value.ShouldBe(1);
-    original.Lookup["x"].Value.ShouldBe(10);
-    original.Lookup.ContainsKey("y").ShouldBeFalse();
-    clone.Lookup["x"].Value.ShouldBe(99);
+    sample.Children[0].Value.ShouldBe(1);
+    sample.Lookup["x"].Value.ShouldBe(10);
+    sample.Lookup.ContainsKey("y").ShouldBeFalse();
+    cloneSample.Lookup["x"].Value.ShouldBe(99);
   }
 
   public void Preserve_Shared_References_And_Cycles()
   {
-    var shared = new Child { Value = 5 };
-    var original = new Sample(privateValue: 0) { Children = [shared, shared] };
-    original.Self = original;
+    var child = new Child { Value = 5 };
+    var sample = new Sample(privateValue: 0) { Children = [child, child] };
+    sample.SelfSample = sample;
 
-    Sample? clone = original.Clone();
+    Sample? cloneSample = sample.Clone();
 
-    clone.ShouldNotBeNull();
+    cloneSample.ShouldNotBeNull();
 
-    clone.Self.ShouldBeSameAs(clone);
-    clone.Children[0].ShouldBeSameAs(clone.Children[1]);
-    clone.Children[0].ShouldNotBeSameAs(shared);
+    cloneSample.SelfSample.ShouldBeSameAs(cloneSample);
+    cloneSample.Children[0].ShouldBeSameAs(cloneSample.Children[1]);
+    cloneSample.Children[0].ShouldNotBeSameAs(child);
   }
 
   public void Copy_Multi_Dimensional_Arrays()
   {
-    ArrayHolder original = new()
+    ArrayHolder arrayHolder = new()
     {
       Numbers = new[,] { { 1, 2 }, { 3, 4 } },
       Children = new[,] { { new Child { Value = 1 } }, { new Child { Value = 2 } } }
     };
 
-    ArrayHolder? clone = original.Clone();
+    ArrayHolder? cloneArrayHolder = arrayHolder.Clone();
 
-    clone.ShouldNotBeNull();
+    cloneArrayHolder.ShouldNotBeNull();
 
-    clone.Numbers.ShouldNotBeSameAs(original.Numbers);
-    clone.Numbers[1, 1].ShouldBe(4);
-    clone.Children[1, 0].ShouldNotBeSameAs(original.Children[1, 0]);
-    clone.Children[1, 0].Value.ShouldBe(2);
+    cloneArrayHolder.Numbers.ShouldNotBeSameAs(arrayHolder.Numbers);
+    cloneArrayHolder.Numbers[1, 1].ShouldBe(4);
+    cloneArrayHolder.Children[1, 0].ShouldNotBeSameAs(arrayHolder.Children[1, 0]);
+    cloneArrayHolder.Children[1, 0].Value.ShouldBe(2);
   }
 
   public void Deep_Copy_Reference_Fields_Inside_Structs()
   {
-    var original = new Holder { Pair = new Pair { Child = new Child { Value = 1 }, Count = 2 } };
+    var holder = new Holder { Pair = new Pair { Child = new Child { Value = 1 }, Count = 2 } };
 
-    Holder? clone = original.Clone();
+    Holder? cloneHolder = holder.Clone();
 
-    clone.ShouldNotBeNull();
-    clone.Pair.Child.Value = 50;
+    cloneHolder.ShouldNotBeNull();
+    cloneHolder.Pair.Child.Value = 50;
 
-    original.Pair.Child.Value.ShouldBe(1);
-    clone.Pair.Count.ShouldBe(2);
+    holder.Pair.Child.Value.ShouldBe(1);
+    cloneHolder.Pair.Count.ShouldBe(2);
   }
 
   public void Share_Delegates_And_Types()
   {
     Action action = () => { };
-    var original = new Sample(privateValue: 0) { Callback = action, Kind = typeof(string) };
+    var sample = new Sample(privateValue: 0) { Callback = action, KindType = typeof(string) };
 
-    Sample? clone = original.Clone();
+    Sample? cloneSample = sample.Clone();
 
-    clone.ShouldNotBeNull();
+    cloneSample.ShouldNotBeNull();
 
-    clone.Callback.ShouldBeSameAs(action);
-    clone.Kind.ShouldBeSameAs(typeof(string));
+    cloneSample.Callback.ShouldBeSameAs(action);
+    cloneSample.KindType.ShouldBeSameAs(typeof(string));
   }
 
   public void Return_Null_For_Null()
   {
-    Sample? original = null;
-    original.Clone().ShouldBeNull();
+    Sample? sample = null;
+    sample.Clone().ShouldBeNull();
   }
 
   [GenerateClone]
@@ -145,9 +145,9 @@ public class Should_
     public int[] Numbers { get; set; } = [];
     public List<Child> Children { get; set; } = [];
     public Dictionary<string, Child> Lookup { get; set; } = new();
-    public Sample? Self { get; set; }
+    public Sample? SelfSample { get; set; }
     public Action? Callback { get; set; }
-    public Type? Kind { get; set; }
+    public Type? KindType { get; set; }
 
     [System.Runtime.Serialization.IgnoreDataMember]
     public Guid Id { get; } = Guid.NewGuid();

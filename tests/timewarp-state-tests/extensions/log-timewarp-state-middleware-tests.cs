@@ -46,14 +46,14 @@ public class Should_
       }
       """;
 
-    ServiceCollection services = new();
-    services.AddTransient<Dictionary<string, int>>();
-    services.AddScoped(typeof(IPipelineBehavior<,>), typeof(StateTransactionBehavior<,>));
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddTransient<Dictionary<string, int>>();
+    serviceCollection.AddScoped(typeof(IPipelineBehavior<,>), typeof(StateTransactionBehavior<,>));
 
-    CaptureLogger logger = new();
-    services.LogTimeWarpStateMiddleware(logger, ManifestJson);
-    services.GetComponentOrder(typeof(ILogger)).ShouldBeEmpty();
-    List<string> order = services.GetComponentOrder(typeof(IPipelineBehavior<,>));
+    CaptureLogger captureLogger = new();
+    serviceCollection.LogTimeWarpStateMiddleware(captureLogger, ManifestJson);
+    serviceCollection.GetComponentOrder(typeof(ILogger)).ShouldBeEmpty();
+    List<string> order = serviceCollection.GetComponentOrder(typeof(IPipelineBehavior<,>));
     order.ShouldBe
     (
       [
@@ -63,7 +63,7 @@ public class Should_
       ]
     );
 
-    string message = logger.Message.ShouldNotBeNull();
+    string message = captureLogger.Message.ShouldNotBeNull();
     message.ShouldContain("TimeWarp State (TimeWarp.Mediator) Pipeline Behavior Registrations:");
     message.ShouldContain("MediatorManifest version 2");
     message.ShouldContain("Requests:");
