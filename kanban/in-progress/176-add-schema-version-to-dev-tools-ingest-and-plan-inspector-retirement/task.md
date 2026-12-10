@@ -73,6 +73,8 @@ Acceptance, in my words:
 - Created: 2389794 (2026-12-10), from timewarp-dev-tools task 005.
 - 2026-12-11: implement pass (Claude Opus 5.5) — IngestSchema, SchemaVersion on both envelopes, telemetry tag constants folded onto InspectorCapture, retirement plan in readmes.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session df1b238e-c655-4ac5-b13f-d23b1437d687, max-turns 500, Done — 2026-12-10T22:31:35Z
+- Reviewer: Grok session 01a26215-6377-7500-875b-9ba24c075c99 (2026-12-11). Round 1, effort 2, roster general.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26215-6377-7500-875b-9ba24c075c99, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T22:37:34Z
 
 ## Results
 
@@ -106,6 +108,18 @@ Expect:
 - The server exporter, Wasm exporter, and manifest publisher bodies deserialize with `SchemaVersion == IngestSchema.CurrentVersion`, and the serialized envelope reads `{"SchemaVersion":1,"Spans":[]}` / `{"SchemaVersion":1,"Manifests":[]}`.
 - `grep -rn '"timewarp\.state\.' source/timewarp-state-telemetry source/timewarp-state-devtools*` finds only `inspector-capture.cs`.
 - `source/timewarp-state-devtools-app/readme.md` and `source/timewarp-state-devtools-hosting/readme.md` have a `## Retirement plan` section.
+
+### Review
+
+Round 1, effort 2, roster general. Disposition: **clean**. No open findings. No misread between `## Goal (implementer restatement)` and the original task. No wontfix and no escalation.
+
+Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
