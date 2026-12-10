@@ -6,6 +6,8 @@
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
 // the truncation rule, and the JsonTypeInfo lookup. Callers decide whether a missing type info
 // skips the activity. This type never constructs JsonSerializerOptions and never reflects properties.
+// Tag and event names come from InspectorCapture, the wire contract the DevTools viewer reads. This assembly compiles
+// that file as an internal type, so the production package takes no reference on the dev-only Export package.
 
 // Serializes stateType and, when the JSON changed, adds a snapshot or diff event.
 // Returns false when no event was added. Does not throw.
@@ -15,17 +17,6 @@ namespace TimeWarp.State.Telemetry;
 
 internal static class StateSnapshotRecorder
 {
-  internal const string ActionTagName = "timewarp.state.action";
-  internal const string StateTypeTagName = "timewarp.state.state_type";
-  internal const string KindTagName = "timewarp.state.kind";
-  internal const string InitKind = "init";
-  internal const string StoreTagName = "timewarp.state.store";
-  internal const string RenderTagName = "timewarp.state.render";
-  internal const string SnapshotJsonTagName = "snapshot.json";
-  internal const string SnapshotTruncatedTagName = "snapshot.truncated";
-  internal const string SnapshotEventName = "state.snapshot";
-  internal const string DiffEventName = "state.diff";
-
   internal static JsonSerializerOptions? ResolveOptions
   (
     TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
@@ -72,7 +63,7 @@ internal static class StateSnapshotRecorder
         return false;
       }
 
-      string eventName = snapshotChange == SnapshotChange.Initial ? SnapshotEventName : DiffEventName;
+      string eventName = snapshotChange == SnapshotChange.Initial ? InspectorCapture.SnapshotEventName : InspectorCapture.DiffEventName;
       AddEvent(activity, eventName, json, timeWarpStateTelemetryOptions.MaxSnapshotChars);
       return true;
     }
@@ -147,11 +138,11 @@ internal static class StateSnapshotRecorder
 
   internal static void TagOrigin(Activity activity, IStore store, IStateRenderKind? stateRenderKind)
   {
-    activity.SetTag(StoreTagName, store.Guid.ToString("D"));
+    activity.SetTag(InspectorCapture.StoreTagName, store.Guid.ToString("D"));
     string? render = stateRenderKind?.Name;
     if (!string.IsNullOrEmpty(render))
     {
-      activity.SetTag(RenderTagName, render);
+      activity.SetTag(InspectorCapture.RenderTagName, render);
     }
   }
 
@@ -165,8 +156,8 @@ internal static class StateSnapshotRecorder
         eventName,
         tags: new ActivityTagsCollection
         {
-          { SnapshotJsonTagName, Truncate(json, maxSnapshotChars) },
-          { SnapshotTruncatedTagName, snapshotTruncated }
+          { InspectorCapture.SnapshotJsonTagName, Truncate(json, maxSnapshotChars) },
+          { InspectorCapture.SnapshotTruncatedTagName, snapshotTruncated }
         }
       )
     );

@@ -168,6 +168,7 @@ public sealed class DevToolsWasmExporter : IDisposable
     {
       SpanIngestDocument spanIngestDocument = new()
       {
+        SchemaVersion = IngestSchema.CurrentVersion,
         Spans = spans
       };
       string json = JsonSerializer.Serialize(spanIngestDocument, SpanIngestJsonContext.Default.SpanIngestDocument);

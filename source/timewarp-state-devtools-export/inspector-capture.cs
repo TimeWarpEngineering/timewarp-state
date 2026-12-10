@@ -8,6 +8,14 @@
 // miswired exporter from feeding the inspector's own actions back into the log it displays.
 // timewarp.state.runtime is stamped by the exporter (server or wasm), not by telemetry, so a store
 // that exists on both sides of one page stays distinguishable. The store Guid remains the instance id.
+// The constants on this type are the span wire contract between the State emitters in this repository and the
+// DevTools viewer (TimeWarp.DevTools.State in timewarp-dev-tools): ActivitySourceName, ActionTagName,
+// StateTypeTagName, InspectorTagName, SnapshotJsonTagName, SnapshotTruncatedTagName, SnapshotEventName,
+// DiffEventName, KindTagName, InitKind, StoreTagName, RenderTagName, PrerenderRender, InteractiveRender,
+// RuntimeTagName, ServerRuntime, WasmRuntime. Callers use the constants and do not copy the strings. Renaming one
+// is a wire break and bumps IngestSchema.CurrentVersion. The public contract is the TimeWarp.State.DevTools.Export
+// package. TimeWarp.State.DevTools.Wasm (DEVTOOLS_WASM) and TimeWarp.State.Telemetry (INSPECTOR_CAPTURE_INTERNAL)
+// compile this same file as an internal type; there is no second set of constants.
 
 // Span tag: when true, the span is the inspector's own action and is dropped.
 // Value of KindTagName for a snapshot emitted when a state is initialized.
@@ -19,7 +27,7 @@
 
 namespace TimeWarp.State.DevTools.Export;
 
-#if DEVTOOLS_WASM
+#if DEVTOOLS_WASM || INSPECTOR_CAPTURE_INTERNAL
 internal static class InspectorCapture
 #else
 public static class InspectorCapture

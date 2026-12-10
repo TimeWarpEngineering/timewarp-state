@@ -37,8 +37,8 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
   private static readonly string? EnclosingStateTypeName;
   private static readonly string ActivityName;
 
-  private const string ActionTagName = StateSnapshotRecorder.ActionTagName;
-  private const string StateTypeTagName = StateSnapshotRecorder.StateTypeTagName;
+  private const string ActionTagName = InspectorCapture.ActionTagName;
+  private const string StateTypeTagName = InspectorCapture.StateTypeTagName;
 
   private readonly ILogger Logger;
   private readonly IStore Store;

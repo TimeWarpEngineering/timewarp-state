@@ -102,6 +102,7 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
 
     SpanIngestDocument spanIngestDocument = new()
     {
+      SchemaVersion = IngestSchema.CurrentVersion,
       Spans = spans
     };
 

@@ -66,6 +66,7 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
 
       ManifestIngestDocument manifestIngestDocument = new()
       {
+        SchemaVersion = IngestSchema.CurrentVersion,
         Manifests = manifests
       };
       string json = JsonSerializer.Serialize(manifestIngestDocument, ManifestIngestJsonContext.Default.ManifestIngestDocument);

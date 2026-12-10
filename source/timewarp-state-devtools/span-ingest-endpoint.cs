@@ -6,7 +6,9 @@
 // Does not dispatch. The circuit hears InspectorLog.Changed and dispatches NoteDataChanged on its
 // own store. InspectorCapture drops InspectorState here as well as in the exporter. The body is
 // untrusted: JSON content type only, status 415, 1 MiB cap including chunked bodies, status 413, null-safe
-// mapping, and snapshots capped at MaxSnapshotLength.
+// mapping, and snapshots capped at MaxSnapshotLength. A SchemaVersion that IngestSchema.IsAccepted refuses is
+// status 400, the same answer as JSON the endpoint will not read; a missing SchemaVersion reads as version 1.
+// Unknown JSON fields are ignored.
 
 // Route that accepts span batches. CORS is required on this route only.
 // Maps POST /ingest/spans. When requireCors is true, the route
@@ -80,7 +82,7 @@ public static class SpanIngestEndpoint
     }
 
     IReadOnlyList<SpanIngestItem?>? spans = spanIngestDocument?.Spans;
-    if (spans is null)
+    if (spans is null || !IngestSchema.IsAccepted(spanIngestDocument!.SchemaVersion))
     {
       return Results.BadRequest();
     }

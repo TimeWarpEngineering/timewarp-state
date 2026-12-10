@@ -4,7 +4,8 @@
 
 #region Design
 // Mirrors SpanIngestEndpoint. The body is untrusted: JSON content type only, status 415, 1 MiB cap including chunked
-// bodies, status 413, malformed JSON or a missing list is status 400. Each entry is manifest JSON text parsed with
+// bodies, status 413, malformed JSON, a missing list, or a SchemaVersion that IngestSchema.IsAccepted refuses is
+// status 400. A missing SchemaVersion reads as version 1, and unknown JSON fields are ignored. Each entry is manifest JSON text parsed with
 // StateManifest.Parse; an entry that is null, too long, or not a manifest is skipped, not an error, so one bad
 // assembly does not hide the others. The response body is the number of manifests stored. CORS uses the same
 // policy as the span route.
@@ -83,7 +84,7 @@ public static class ManifestIngestEndpoint
     }
 
     IReadOnlyList<string?>? manifests = manifestIngestDocument?.Manifests;
-    if (manifests is null)
+    if (manifests is null || !IngestSchema.IsAccepted(manifestIngestDocument!.SchemaVersion))
     {
       return Results.BadRequest();
     }
