@@ -121,6 +121,8 @@ public class DevToolsSpanExporter_Should
       serve.Wait(TimeSpan.FromSeconds(5)).ShouldBeTrue();
       body.ShouldContain("CounterState");
       body.ShouldNotContain(InspectorCapture.InspectorStateTypeName);
+      JsonSerializer.Deserialize(body, SpanIngestJsonContext.Default.SpanIngestDocument)!.SchemaVersion
+        .ShouldBe(IngestSchema.CurrentVersion);
     }
     finally
     {

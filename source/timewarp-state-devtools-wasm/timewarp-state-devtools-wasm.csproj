@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Compile Include="..\timewarp-state-devtools-export\inspector-capture.cs" Link="shared\inspector-capture.cs" />
+    <Compile Include="..\timewarp-state-devtools-export\ingest-schema.cs" Link="shared\ingest-schema.cs" />
     <Compile Include="..\timewarp-state-devtools-export\span-ingest-document.cs" Link="shared\span-ingest-document.cs" />
     <Compile Include="..\timewarp-state-devtools-export\span-ingest-mapping.cs" Link="shared\span-ingest-mapping.cs" />
   </ItemGroup>

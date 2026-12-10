@@ -122,9 +122,9 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
       return;
     }
 
-    activity.SetTag(StateSnapshotRecorder.ActionTagName, StateSnapshotRecorder.InitKind);
-    activity.SetTag(StateSnapshotRecorder.StateTypeTagName, stateTypeName);
-    activity.SetTag(StateSnapshotRecorder.KindTagName, StateSnapshotRecorder.InitKind);
+    activity.SetTag(InspectorCapture.ActionTagName, InspectorCapture.InitKind);
+    activity.SetTag(InspectorCapture.StateTypeTagName, stateTypeName);
+    activity.SetTag(InspectorCapture.KindTagName, InspectorCapture.InitKind);
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);
 
     if
@@ -150,7 +150,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     StateSnapshotRecorder.AddEvent
     (
       activity,
-      StateSnapshotRecorder.SnapshotEventName,
+      InspectorCapture.SnapshotEventName,
       json,
       TimeWarpStateTelemetryOptions.MaxSnapshotChars
     );

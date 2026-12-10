@@ -5,7 +5,8 @@
 #region Design
 // A narrow document, not OTLP. The 1.19 exporter has no HTTP/JSON protocol, and a protobuf decoder
 // is a dependency this dev-only channel does not need. Source-generated JsonTypeInfo keeps the
-// serializer off reflection.
+// serializer off reflection. SchemaVersion is the envelope version from IngestSchema; writers set
+// IngestSchema.CurrentVersion, and a document without it reads as version 1. Property names stay PascalCase.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
@@ -16,6 +17,8 @@ internal sealed class SpanIngestDocument
 public sealed class SpanIngestDocument
 #endif
 {
+  public int SchemaVersion { get; set; }
+
   public List<SpanIngestItem> Spans { get; set; } = [];
 }
 

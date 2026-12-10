@@ -26,6 +26,14 @@ The resource declares an HTTP endpoint named `http`. Aspire injects the target p
 
 The same call adds the inspected app's `https` and `http` endpoints to `TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS` on the inspector. A later `WithTimeWarpStateDevTools` on another app adds that app's origins to the same list. The inspector allows browser posts only from those origins, and only in Development, and only on `POST /ingest/spans`. Publish mode adds neither variable. The browser reads the origin from `GET {base}/_timewarp/state-devtools` on the inspected app (`MapTimeWarpStateDevToolsClientConfig`), including a path base, and posts with `TimeWarp.State.DevTools.Wasm`.
 
+## Retirement plan
+
+The inspector UI is moving to `TimeWarp.DevTools.State` in timewarp-dev-tools (that repository's task 007). The State emitters stay here, and both sides share the JSON posted to `POST /ingest/spans` and `POST /ingest/manifest`. That JSON carries `SchemaVersion` from `IngestSchema.CurrentVersion`, and the span tag names are the constants on `InspectorCapture`, both in `TimeWarp.State.DevTools.Export`.
+
+- `TimeWarp.State.DevTools.App` and `TimeWarp.State.DevTools.Hosting` stay supported until `TimeWarp.DevTools.State` is published from timewarp-dev-tools and the timewarp-architecture template host (task 595) composes that plugin.
+- This repository does not take a package reference or a project reference on `TimeWarp.DevTools.*`.
+- Deleting these two packages is a later task, filed after both successors are in use. Until then they keep building, packing, and shipping with each release.
+
 ## Inner loop on the inspector
 
 `AddTimeWarpStateDevToolsProject(projectPath)` adds that csproj with `AddDotnetProject` and returns `IResourceBuilder<DotnetProjectResource>`. The path is an argument. The sample AppHost does not call it. Use it only while changing the inspector project itself.

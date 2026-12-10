@@ -6,6 +6,7 @@
     <AssemblyName>TimeWarp.State.Telemetry</AssemblyName>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
+    <DefineConstants>$(DefineConstants);INSPECTOR_CAPTURE_INTERNAL</DefineConstants>
     <PackageTags>TimeWarp.State; TimeWarp-State; Telemetry; OpenTelemetry; OTel; Blazor; Aspire; Observability</PackageTags>
   </PropertyGroup>
 
@@ -16,6 +17,11 @@
   <ItemGroup>
     <ProjectReference Include="..\timewarp-state\timewarp-state.csproj" />
     <ProjectReference Include="..\timewarp-state-source-generator\timewarp-state-source-generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- One definition of the span tag names. Compiled internal here, so this package takes no reference on the dev-only Export package. -->
+    <Compile Include="..\timewarp-state-devtools-export\inspector-capture.cs" Link="shared\inspector-capture.cs" />
   </ItemGroup>
 
   <ItemGroup>
