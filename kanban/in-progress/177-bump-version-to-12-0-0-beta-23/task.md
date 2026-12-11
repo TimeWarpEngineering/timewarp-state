@@ -19,16 +19,50 @@ version so the next release can be cut.
 - Cutting the release (`dev release`) is not part of this task. The launcher
   does that from master after this merges and CI is green.
 
+## Goal (implementer restatement)
+
+Make master releasable as 12.0.0-beta.23, since 12.0.0-beta.22 is already tagged and `dev release` refuses it.
+
+Acceptance criteria:
+
+- `source/Directory.Build.props` `<Version>` reads `12.0.0-beta.23`; no other file carries the version.
+- `documentation/release-notes/release12.0.0-beta.23.md` exists in the beta.22 shape (uid front matter, title,
+  sections per change) and summarizes `v12.0.0-beta.22..origin/master`: task 176 (`SchemaVersion` on the DevTools
+  ingest envelopes, `InspectorCapture` as the wire contract, the inspector retirement plan) and the audit pin moves.
+- `toc.yml` lists Release 12.0.0-beta.23 first.
+- No other product change; `./bin/dev build` and `./bin/dev check-version` pass. No release is cut here.
+
 ## Checklist
 
-- [ ] Bump `<Version>` to `12.0.0-beta.23`
-- [ ] Release notes and `toc.yml` for 12.0.0-beta.23
-- [ ] `./bin/dev build` passes
-- [ ] `./bin/dev check-version` passes
+- [x] Bump `<Version>` to `12.0.0-beta.23`
+- [x] Release notes and `toc.yml` for 12.0.0-beta.23
+- [x] `./bin/dev build` passes
+- [x] `./bin/dev check-version` passes
 
 ## Session
 
 - Created: 646e1578-7333-4db1-9c6f-86bcdd7290bf (2026-12-11)
+
+## Results
+
+Bump the TimeWarp.State package version to 12.0.0-beta.23 in `source/Directory.Build.props`, the only place it
+lives, so the next release can be cut after `v12.0.0-beta.22`. Add `release12.0.0-beta.23.md` with a `toc.yml`
+entry. It covers what merged since `v12.0.0-beta.22`: task 176 (`SchemaVersion` on the DevTools ingest envelopes
+with `IngestSchema`, `InspectorCapture` as the span wire contract, and the inspector retirement plan) and the audit
+moves of the build-only Amuru and Nuru pins. Task 176 had added no release notes. There is no other product change.
+
+### How to validate
+
+- Smoke: `./bin/dev check-version`
+- Expect: `Version in source: 12.0.0-beta.23`, latest NuGet `12.0.0-beta.22`, `✓ Version in source is new — safe to release.`
+- Smoke: open `documentation/release-notes/release12.0.0-beta.23.md` and `toc.yml`.
+- Expect: the beta.23 notes follow the beta.22 shape, and toc lists Release 12.0.0-beta.23 first.
+
+### Gates
+
+- `./bin/dev build`: passed (0 warnings, 0 errors).
+- `./bin/dev check-version`: passed (source 12.0.0-beta.23, one prerelease ahead of v12.0.0-beta.22 on NuGet).
+- Tests: none run. No code or test file changed (version property and docs only).
 
 ## Notes
 
