@@ -38,6 +38,19 @@ Gates:
 - Test files: none added or edited, and no production code edited. `./bin/dev test` has no `files` parameter, and the tests that compile TimeWarp.Nuru.DevCli content (tests/timewarp-state-tests, release-pipeline/*) are Fixie project tests, not standalone runfiles (no `#if !JARIBU_MULTI` guard); `./bin/dev build` compiled them against 4.0.0-beta.26. CI runs them.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 0 warnings (fixed released-version: Version 12.0.0-beta.23 -> 12.0.0-beta.24 plus release-notes stub).
 
+### Review disposition
+
+Round 1 (general, effort 1) was clean. There were 0 bugs, 0 suggestions and 0 nits, with 0 open, fixed or wontfix findings. The goal restatement matches the task. The Nuru package manifest confirms the Amuru minimum, and the recorded released-version audit fix accounts for the version and release notes. The recorded build and CLI smoke test cover the requested bump. Test execution remains with CI.
+
+Review records are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
+- Round 1 general reviewer, Codex session 01a2942d-29c6-7833-892d-2a7c32473971, effort 1, uncapped. The inventory helper checked package references read-only.
+
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session efb11dc8-54df-441b-a15d-da4af163221e, max-turns 500, Done — 2026-12-20T15:57:36Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T15:59:24Z
+
+## Review
+
+- Round 1: Done
