@@ -10,6 +10,10 @@ Goal: stop a remotely hosted Blazor WebAssembly app from sending the browser to 
 - Preserve loopback collectors on loopback app origins, legitimate remote collector URLs, and existing behavior when no endpoint is configured.
 - Checklist: server guard + remote origin gets 204; browser guard + remote origin with loopback advertisement initializes no exporter; regression coverage for localhost, IPv4, IPv6, local development, remote collectors, and unset configuration.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Loopback is `Uri.IsLoopback` (localhost, 127.0.0.0/8, `::1`) in both assemblies. The two packages share no code project, so each has a two-line private helper.
@@ -19,7 +23,7 @@ Goal: stop a remotely hosted Blazor WebAssembly app from sending the browser to 
 
 ## Results
 
-`GET /_timewarp/state-devtools` now returns 204 when the configured collector is loopback (`localhost`, `127.0.0.0/8`, `::1`) and the app origin the browser sees is not loopback. The origin comes from the request scheme and host, so `UseForwardedHeaders` behind Caddy or another proxy supplies the public host. `TimeWarpStateDevToolsWasm.ResolveEndpointAsync` also resolves to null for a loopback collector when the WebAssembly base address is non-loopback, from any source. That also covers a browser loading the advertisement from an older server, so no exporter is registered and no `POST /ingest/spans` reaches the visitor's loopback interface. Loopback collectors on loopback origins, remote collectors, and unset configuration behave as before. Both package readmes describe the new case.
+`GET /_timewarp/state-devtools` now returns 204 when the configured collector is loopback (`localhost`, `127.0.0.0/8`, `::1`) and the app origin the browser sees is not loopback. The origin comes from the request scheme and host, so `UseForwardedHeaders` behind Caddy or another proxy supplies the public host. `TimeWarpStateDevToolsWasm.ResolveEndpointAsync` also resolves to null for a loopback collector when the WebAssembly base address is non-loopback, from any source. That also covers a browser loading the advertisement from an older server, so no exporter is registered and no `POST /ingest/spans` reaches the visitor's loopback interface. Loopback collectors on loopback origins, remote collectors, and unset configuration behave as before. Both package readmes describe the new case. The E2E runner (`scripts/e2e-tests.cs`) now pins `BROWSER=chromium` on the `dotnet test` child, so a desktop shell's `BROWSER` launcher value no longer fails every Playwright test in setup.
 
 ### How to validate
 
@@ -36,6 +40,26 @@ Manual: with the sample-04 app served at a non-loopback host in Development and 
 - `tests/timewarp-state-devtools-tests/global-usings.cs` — adds `Microsoft.AspNetCore.HttpOverrides`; covered by the build.
 - `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
 
+### Fix pass 2 (local CI E2E failure)
+
+- Finding: local CI `dev ci` failed at E2E. All 12 Playwright tests failed in `PlaywrightSetup` with `Invalid browser name from 'BROWSER' environment variable ... Actual browser: 'omarchy-launch-browser'`. The host shell sets `BROWSER` to a desktop launcher; the Playwright MSTest adapter reads it ahead of the runsettings `BrowserName`. Not caused by the task 181 product change.
+- Fix: `scripts/e2e-tests.cs` sets `BROWSER=chromium` on the `dotnet test` child (the browser `chrome.runsettings` names and the browser step installs) and prints it in the `Executing:` line.
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+- `./bin/dev e2e` before the fix, `BROWSER=omarchy-launch-browser` — 12 failed, 0 passed (reproduced).
+- `env -u BROWSER ./bin/dev e2e --skip-setup` before the fix — 12 passed (confirms the cause).
+- `./bin/dev e2e --skip-setup` after the fix, `BROWSER=omarchy-launch-browser` still set — 12 passed, 0 failed.
+- `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
+
+Smoke (E2E): run `./bin/dev e2e` in a shell where `BROWSER` is set to a non-Playwright value.
+Expect: the `Executing:` line shows `BROWSER=chromium`, and 12 of 12 E2E tests pass.
+
+### Review
+
+Round 1 (general, effort 2) concluded clean with zero bugs, suggestions or nits and zero open, fixed or wontfix findings. The original task and restatement agree. Reviewed the forwarded host path, sample 04 registration, older server discovery, regression tests and recorded gates. The host records the review in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ddb9f0b-1afd-44b4-b0c0-fd14343b9358, max-turns 500, Done — 2026-12-21T12:03:34Z
+- Review oracle round 1, Codex general reviewer, effort 2, session 01a2987c-c424-7561-b876-68b5cc463f2b, uncapped. Read-only consumer search assisted by consumers.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-21T12:04:56Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 489e0aa2-51c2-4ecf-8108-1f1c51ff8df1, max-turns 500, Done — 2026-12-21T12:19:25Z

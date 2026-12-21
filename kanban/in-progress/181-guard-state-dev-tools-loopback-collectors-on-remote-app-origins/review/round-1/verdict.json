@@ -1,0 +1,8 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-codex",
+    "model": "gpt-6.3-astra"
+  },
+  "result": {"summary":"Round 1 review concluded clean. The server and WASM guards meet task 181’s requirements, including forwarded hosts and older server advertisements. Reviewed the recorded successful build, 24 passing targeted tests and 45 passing audit checks. No gates were rerun. Recorded the review disposition in work.md and left it unstaged for the host.","oracleResult":"Done","detail":"","headCommit":"d6bdcdde17e22311aec7e7137ea6a45925993012","findings":[],"axes":[{"axis":"general","prose":"The implementation matches the original task and implementer restatement. The server suppresses loopback advertisements on remote request origins, including hosts rewritten by forwarded headers middleware. WASM resolution rejects loopback collectors on remote app origins before exporter registration. Regression coverage preserves local development, remote collectors and unset configuration. The sample consumer, documentation and recorded validation agree with the implementation. No findings."}],"evidence":[]}
+}
