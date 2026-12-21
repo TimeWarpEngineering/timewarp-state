@@ -12,9 +12,9 @@ A remotely hosted Blazor WebAssembly app can advertise an Aspire collector that 
 
 ## Checklist
 
-- [ ] Add the server advertisement guard and prove the remote origin receives HTTP 204 for local collectors.
-- [ ] Add the browser resolution guard and prove a remote origin receiving a loopback advertisement initializes no exporter.
-- [ ] Add regression coverage for localhost, IPv4 loopback, IPv6 loopback, local development, remote collectors, and unset configuration.
+- [x] Add the server advertisement guard and prove the remote origin receives HTTP 204 for local collectors.
+- [x] Add the browser resolution guard and prove a remote origin receiving a loopback advertisement initializes no exporter.
+- [x] Add regression coverage for localhost, IPv4 loopback, IPv6 loopback, local development, remote collectors, and unset configuration.
 
 ## Session
 
