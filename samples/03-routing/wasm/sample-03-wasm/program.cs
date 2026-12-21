@@ -22,7 +22,7 @@ public class Program
 
     webAssemblyHostBuilder.Services.AddScoped
     (
-      sp => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
+      serviceProvider => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
     );
     
     webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();

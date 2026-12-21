@@ -16,7 +16,7 @@ public static partial class Policies
      .For(Types.InAssemblies(assemblies))
      .Add
       (
-        t => t
+        types => types
          .That()
          .HaveNameEndingWith("ActionSet")
          .Should()
@@ -26,7 +26,7 @@ public static partial class Policies
       )
       .Add
       (
-        t => t
+        types => types
           .That()
           .HaveNameEndingWith("ActionSet")
           .Should()

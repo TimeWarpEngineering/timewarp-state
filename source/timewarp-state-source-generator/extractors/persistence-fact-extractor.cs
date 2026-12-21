@@ -36,8 +36,8 @@ internal static class PersistenceFactExtractor
       return false;
 
     return classDeclarationSyntax.AttributeLists
-      .SelectMany(attributeList => attributeList.Attributes)
-      .Any(attribute => IsPersistentStateName(attribute.Name.ToString()));
+      .SelectMany(attributeListSyntax => attributeListSyntax.Attributes)
+      .Any(attributeSyntax => IsPersistentStateName(attributeSyntax.Name.ToString()));
   }
 
   internal static bool IsPersistentStateName(string name) =>
@@ -70,7 +70,7 @@ internal static class PersistenceFactExtractor
     }
 
     string? failure = null;
-    if (!classDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)))
+    if (!classDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)))
       failure = $"'{namedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated Load can join it";
 
     INamedTypeSymbol? stateBaseNamedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(generatorSyntaxContext.SemanticModel.Compilation);
@@ -98,7 +98,7 @@ internal static class PersistenceFactExtractor
       : null;
     string typeParameters = namedTypeSymbol.TypeParameters.Length == 0
       ? string.Empty
-      : $"<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(parameter => parameter.Name))}>";
+      : $"<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(typeParameterSymbol => typeParameterSymbol.Name))}>";
     string hintName = $"{namespaceName ?? "Global"}.{namedTypeSymbol.MetadataName}_Persistence.g.cs";
 
     return new PersistenceFact(new PersistenceModel(namespaceName, className + typeParameters, hintName), GeneratorDiagnosticInfo: null, stateKey, method);
@@ -116,7 +116,7 @@ internal static class PersistenceFactExtractor
 
       return enumTypeNamedTypeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
-        .FirstOrDefault(field => field.HasConstantValue && Equals(field.ConstantValue, typedConstant.Value))
+        .FirstOrDefault(fieldSymbol => fieldSymbol.HasConstantValue && Equals(fieldSymbol.ConstantValue, typedConstant.Value))
         ?.Name;
     }
 

@@ -28,10 +28,10 @@ public partial class GoBackNavigationCommit_Should
     string[] titlesBefore = Titles(world.RouteState);
     string[] during = [];
 
-    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
       during = Urls(world.RouteState);
-      context.PreventNavigation();
+      locationChangingContext.PreventNavigation();
       return ValueTask.CompletedTask;
     });
 
@@ -50,7 +50,7 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
       during = Urls(world.RouteState);
       return ValueTask.CompletedTask;
@@ -81,9 +81,9 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
-      context.PreventNavigation();
+      locationChangingContext.PreventNavigation();
       return ValueTask.CompletedTask;
     }))
     {
@@ -105,9 +105,9 @@ public partial class GoBackNavigationCommit_Should
     World world = CreateWorld(UrlC);
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
 
-    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using (IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
-      context.PreventNavigation();
+      locationChangingContext.PreventNavigation();
       return ValueTask.CompletedTask;
     }))
     {
@@ -150,10 +150,10 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
       during = Urls(world.RouteState);
-      context.PreventNavigation();
+      locationChangingContext.PreventNavigation();
       return ValueTask.CompletedTask;
     });
 
@@ -172,7 +172,7 @@ public partial class GoBackNavigationCommit_Should
     Seed(world.RouteState, Info(UrlA, "A"), Info(UrlB, "B"), Info(UrlC, "C"));
     string[] during = [];
 
-    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(context =>
+    using IDisposable disposable = world.NavigationGuardingNavigationManager.RegisterLocationChangingHandler(locationChangingContext =>
     {
       during = Urls(world.RouteState);
       return ValueTask.CompletedTask;

@@ -106,7 +106,7 @@ internal sealed class CiCommand : ICommand<Unit>
 
       List<CiNotePackage> packages = [.. nupkgs.Select(path => new CiNotePackage(Path.GetFileName(path), CiNoteInput.Sha256Hex(path)))];
       Dictionary<string, string> tools = await ReadToolsAsync(repoRoot, cancellationToken);
-      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(keyValuePair => keyValuePair.Key, StringComparer.Ordinal))
       {
         Terminal.WriteLine($"  {keyValuePair.Key}: {keyValuePair.Value}");
       }
@@ -146,9 +146,9 @@ internal sealed class CiCommand : ICommand<Unit>
 
       return XDocument.Load(propsPath)
         .Descendants()
-        .Where(element => element.Name.LocalName == "PackageVersion"
-          && (string?)element.Attribute("Include") == PlaywrightPackageId)
-        .Select(element => (string?)element.Attribute("Version"))
+        .Where(xElement => xElement.Name.LocalName == "PackageVersion"
+          && (string?)xElement.Attribute("Include") == PlaywrightPackageId)
+        .Select(xElement => (string?)xElement.Attribute("Version"))
         .FirstOrDefault();
     }
 

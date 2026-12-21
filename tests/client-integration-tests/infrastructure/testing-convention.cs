@@ -55,7 +55,7 @@ public class TestingConvention() : TimeWarp.Fixie.TestingConvention(ConfigureAdd
 
     serviceCollection.AddTimeWarpState
     (
-      options => options.Assemblies =
+      timeWarpStateOptions => timeWarpStateOptions.Assemblies =
         new[]
         {
           typeof(Test.App.Client.Program).GetTypeInfo().Assembly,

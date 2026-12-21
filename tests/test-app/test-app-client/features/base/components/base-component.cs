@@ -17,13 +17,13 @@ public abstract class BaseComponent : TimeWarpStateComponent
 
   protected BaseComponent()
   {
-    RenderModeDisplayRenderFragment = builder =>
+    RenderModeDisplayRenderFragment = renderTreeBuilder =>
     {
-      builder.OpenComponent<TimeWarp.Features.Developer.RenderModeDisplay>(0);
-      builder.AddComponentParameter(1, nameof(TimeWarp.Features.Developer.RenderModeDisplay.RendererInfoName), RendererInfo.Name);
-      builder.AddComponentParameter(2, nameof(TimeWarp.Features.Developer.RenderModeDisplay.AssignedRenderModeName), AssignedRenderMode?.GetType().Name ?? "None");
-      builder.AddComponentParameter(3, nameof(TimeWarp.Features.Developer.RenderModeDisplay.RendererInfoIsInteractive), RendererInfo.IsInteractive);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<TimeWarp.Features.Developer.RenderModeDisplay>(0);
+      renderTreeBuilder.AddComponentParameter(1, nameof(TimeWarp.Features.Developer.RenderModeDisplay.RendererInfoName), RendererInfo.Name);
+      renderTreeBuilder.AddComponentParameter(2, nameof(TimeWarp.Features.Developer.RenderModeDisplay.AssignedRenderModeName), AssignedRenderMode?.GetType().Name ?? "None");
+      renderTreeBuilder.AddComponentParameter(3, nameof(TimeWarp.Features.Developer.RenderModeDisplay.RendererInfoIsInteractive), RendererInfo.IsInteractive);
+      renderTreeBuilder.CloseComponent();
     };
   }
 

@@ -17,7 +17,7 @@ public class InspectedApp_Should
   public static void NotReferenceTheDevToolsApp()
   {
     Assembly inspectedAppAssembly = typeof(Program).Assembly;
-    string[] referenced = inspectedAppAssembly.GetReferencedAssemblies().Select(name => name.Name!).ToArray();
+    string[] referenced = inspectedAppAssembly.GetReferencedAssemblies().Select(assemblyName => assemblyName.Name!).ToArray();
     referenced.ShouldContain("TimeWarp.State.DevTools.Export");
     referenced.ShouldNotContain("TimeWarp.State.DevTools");
     referenced.ShouldContain("TimeWarp.State");

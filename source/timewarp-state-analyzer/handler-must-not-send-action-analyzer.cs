@@ -88,9 +88,9 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      Compilation compilation = compilationStartContext.Compilation;
+      Compilation compilation = compilationStartAnalysisContext.Compilation;
       INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(IStateMetadataName);
       if (namedTypeSymbol is null)
         return;
@@ -112,14 +112,14 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
         compilation.GetTypeByMetadataName(AllowActionSendMetadataName)
       );
 
-      compilationStartContext.RegisterSymbolAction(
-        symbolContext => AnalyzeNamedType(symbolContext, handlerSymbols),
+      compilationStartAnalysisContext.RegisterSymbolAction(
+        symbolAnalysisContext => AnalyzeNamedType(symbolAnalysisContext, handlerSymbols),
         SymbolKind.NamedType);
-      compilationStartContext.RegisterSymbolAction(
-        symbolContext => AnalyzeMethod(symbolContext, handlerSymbols),
+      compilationStartAnalysisContext.RegisterSymbolAction(
+        symbolAnalysisContext => AnalyzeMethod(symbolAnalysisContext, handlerSymbols),
         SymbolKind.Method);
-      compilationStartContext.RegisterOperationAction(
-        operationContext => AnalyzeInvocation(operationContext, handlerSymbols),
+      compilationStartAnalysisContext.RegisterOperationAction(
+        operationAnalysisContext => AnalyzeInvocation(operationAnalysisContext, handlerSymbols),
         OperationKind.Invocation);
     });
   }

@@ -32,7 +32,7 @@ internal sealed class NuGetPushService
     CancellationToken cancellationToken)
   {
     string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
-    HashSet<string> expectedNupkgFileNames = [.. projects.Select(project => $"{project.PackageId}.{version}.nupkg")];
+    HashSet<string> expectedNupkgFileNames = [.. projects.Select(packableProject => $"{packableProject.PackageId}.{version}.nupkg")];
 
     string[] actualNupkgFiles = Directory.Exists(artifactsDir)
       ? Directory.GetFiles(artifactsDir, $"*.{version}.nupkg")

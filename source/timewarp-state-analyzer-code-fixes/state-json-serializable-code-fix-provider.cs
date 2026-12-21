@@ -202,7 +202,7 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
     SyntaxNode annotatedRootSyntaxNode = newRootSyntaxNode.ReplaceNodes
     (
       newRootSyntaxNode.DescendantNodes().OfType<TypeOfExpressionSyntax>(),
-      (_, typeOf) => typeOf.WithType(typeOf.Type.WithAdditionalAnnotations(Simplifier.Annotation))
+      (_, typeOfExpressionSyntax) => typeOfExpressionSyntax.WithType(typeOfExpressionSyntax.Type.WithAdditionalAnnotations(Simplifier.Annotation))
     );
     return newDocument.WithSyntaxRoot(annotatedRootSyntaxNode).Project.Solution;
   }
@@ -265,7 +265,7 @@ public sealed class StateJsonSerializableCodeFixProvider : CodeFixProvider
 
   private static SyntaxTrivia FindEndOfLine(SyntaxNode syntaxNode)
   {
-    SyntaxTrivia syntaxTrivia = syntaxNode.DescendantTrivia().FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+    SyntaxTrivia syntaxTrivia = syntaxNode.DescendantTrivia().FirstOrDefault(syntaxTrivia => syntaxTrivia.IsKind(SyntaxKind.EndOfLineTrivia));
     return syntaxTrivia.IsKind(SyntaxKind.EndOfLineTrivia) ? syntaxTrivia : SyntaxFactory.EndOfLine("\n");
   }
 

@@ -30,14 +30,14 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
 
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilationStartContext.Compilation);
+      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilationStartAnalysisContext.Compilation);
       if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSymbolAction(
-        symbolContext => AnalyzeSymbol(symbolContext, namedTypeSymbol),
+      compilationStartAnalysisContext.RegisterSymbolAction(
+        symbolAnalysisContext => AnalyzeSymbol(symbolAnalysisContext, namedTypeSymbol),
         SymbolKind.NamedType);
     });
   }
@@ -61,14 +61,14 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
 
   private static bool ImplementsICloneable(INamedTypeSymbol namedTypeSymbol)
   {
-    return namedTypeSymbol.AllInterfaces.Any(i => i.Name == "ICloneable");
+    return namedTypeSymbol.AllInterfaces.Any(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.Name == "ICloneable");
   }
 
   private static bool HasAccessibleConstructor(INamedTypeSymbol namedTypeSymbol)
   {
     foreach (IMethodSymbol methodSymbol in namedTypeSymbol.InstanceConstructors)
     {
-      if (methodSymbol.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
+      if (methodSymbol.Parameters.Any(parameterSymbol => parameterSymbol.RefKind != RefKind.None))
       {
         continue;
       }

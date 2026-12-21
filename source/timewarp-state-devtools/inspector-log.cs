@@ -336,13 +336,13 @@ public sealed class InspectorLog
 
   private static StoreSummary[] OrderStores(Dictionary<string, StoreWork> stores) =>
     stores.Values
-      .OrderByDescending(store => store.FirstSequence)
-      .ThenBy(store => store.StoreId, StringComparer.Ordinal)
-      .Select(store => new StoreSummary
+      .OrderByDescending(storeWork => storeWork.FirstSequence)
+      .ThenBy(storeWork => storeWork.StoreId, StringComparer.Ordinal)
+      .Select(storeWork => new StoreSummary
       {
-        StoreId = store.StoreId,
-        Render = store.Render,
-        LatestSequence = store.LatestSequence
+        StoreId = storeWork.StoreId,
+        Render = storeWork.Render,
+        LatestSequence = storeWork.LatestSequence
       })
       .ToArray();
 
@@ -387,7 +387,7 @@ public sealed class InspectorLog
     };
 
   private static FoldedState[] Order(IEnumerable<FoldedState> folded) =>
-    folded.OrderBy(state => state.StateTypeName, StringComparer.Ordinal).ToArray();
+    folded.OrderBy(foldedState => foldedState.StateTypeName, StringComparer.Ordinal).ToArray();
 
   private sealed class StoreWork(string storeId, string render, long sequence)
   {

@@ -153,19 +153,19 @@ internal static class DeclaredActionExtractor
     INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(DescriptionAttributeMetadataName);
 
     string? description = attributes
-      .Where(attribute => namedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, namedTypeSymbol))
-      .Select(attribute => attribute.ConstructorArguments.FirstOrDefault().Value as string)
+      .Where(attributeData => namedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, namedTypeSymbol))
+      .Select(attributeData => attributeData.ConstructorArguments.FirstOrDefault().Value as string)
       .FirstOrDefault(value => value is not null);
     description ??= attributes
-      .SelectMany(attribute => attribute.NamedArguments)
-      .Where(argument => argument.Key == "Description" && argument.Value.Value is string)
-      .Select(argument => (string)argument.Value.Value!)
+      .SelectMany(attributeData => attributeData.NamedArguments)
+      .Where(argumentKeyValuePair => argumentKeyValuePair.Key == "Description" && argumentKeyValuePair.Value.Value is string)
+      .Select(argumentKeyValuePair => (string)argumentKeyValuePair.Value.Value!)
       .FirstOrDefault();
 
     List<string> permissions = attributes
-      .SelectMany(attribute => attribute.NamedArguments)
-      .Where(argument => argument.Key == "Permissions" && argument.Value.Kind == TypedConstantKind.Array && !argument.Value.IsNull)
-      .Select(argument => argument.Value.Values.Select(value => value.Value as string ?? string.Empty).ToList())
+      .SelectMany(attributeData => attributeData.NamedArguments)
+      .Where(argumentKeyValuePair => argumentKeyValuePair.Key == "Permissions" && argumentKeyValuePair.Value.Kind == TypedConstantKind.Array && !argumentKeyValuePair.Value.IsNull)
+      .Select(argumentKeyValuePair => argumentKeyValuePair.Value.Values.Select(typedConstant => typedConstant.Value as string ?? string.Empty).ToList())
       .FirstOrDefault() ?? [];
 
     return new CatalogEntryModel

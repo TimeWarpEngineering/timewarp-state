@@ -16,9 +16,9 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
 {
   public static async Task ReturnTheTrimmedOriginInDevelopment()
   {
-    await WithEndpoint("  http://localhost:5288  ", Environments.Development, async client =>
+    await WithEndpoint("  http://localhost:5288  ", Environments.Development, async httpClient =>
     {
-      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("\"endpoint\":\"http://localhost:5288\"");
@@ -27,18 +27,18 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
 
   public static async Task ReturnNoContentWhenTheEndpointIsUnset()
   {
-    await WithEndpoint(null, Environments.Development, async client =>
+    await WithEndpoint(null, Environments.Development, async httpClient =>
     {
-      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     });
   }
 
   public static async Task LeaveTheRouteUnmappedOutsideDevelopment()
   {
-    await WithEndpoint("http://localhost:5288", Environments.Production, async client =>
+    await WithEndpoint("http://localhost:5288", Environments.Production, async httpClient =>
     {
-      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     });
   }
@@ -48,10 +48,10 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     string[] loopbackCollectors = ["http://localhost:46617", "http://127.0.0.1:46617", "http://[::1]:46617"];
     foreach (string loopbackCollector in loopbackCollectors)
     {
-      await WithEndpoint(loopbackCollector, Environments.Development, async client =>
+      await WithEndpoint(loopbackCollector, Environments.Development, async httpClient =>
       {
-        client.BaseAddress = new Uri("https://arch.timewarp.work");
-        HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+        httpClient.BaseAddress = new Uri("https://arch.timewarp.work");
+        HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
         httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent, loopbackCollector);
       });
     }
@@ -63,12 +63,12 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     (
       "http://localhost:46617",
       Environments.Development,
-      async client =>
+      async httpClient =>
       {
         using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, TimeWarpStateDevToolsClientConfigEndpoint.Path);
         httpRequestMessage.Headers.Add("X-Forwarded-Host", "arch.timewarp.work");
         httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
-        HttpResponseMessage httpResponseMessage = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
         httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
       },
       useForwardedHeaders: true
@@ -80,10 +80,10 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     string[] loopbackOrigins = ["http://localhost:5086", "http://127.0.0.1:5086", "http://[::1]:5086"];
     foreach (string loopbackOrigin in loopbackOrigins)
     {
-      await WithEndpoint("http://[::1]:46617", Environments.Development, async client =>
+      await WithEndpoint("http://[::1]:46617", Environments.Development, async httpClient =>
       {
-        client.BaseAddress = new Uri(loopbackOrigin);
-        HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+        httpClient.BaseAddress = new Uri(loopbackOrigin);
+        HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
         httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, loopbackOrigin);
         string body = await httpResponseMessage.Content.ReadAsStringAsync();
         body.ShouldContain("\"endpoint\":\"http://[::1]:46617\"");
@@ -93,10 +93,10 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
 
   public static async Task AdvertiseARemoteCollectorToARemoteOrigin()
   {
-    await WithEndpoint("https://collector.timewarp.work", Environments.Development, async client =>
+    await WithEndpoint("https://collector.timewarp.work", Environments.Development, async httpClient =>
     {
-      client.BaseAddress = new Uri("https://arch.timewarp.work");
-      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpClient.BaseAddress = new Uri("https://arch.timewarp.work");
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("\"endpoint\":\"https://collector.timewarp.work\"");
@@ -105,10 +105,10 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
 
   public static async Task ReturnNoContentWhenTheEndpointIsUnsetOnARemoteOrigin()
   {
-    await WithEndpoint(null, Environments.Development, async client =>
+    await WithEndpoint(null, Environments.Development, async httpClient =>
     {
-      client.BaseAddress = new Uri("https://arch.timewarp.work");
-      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpClient.BaseAddress = new Uri("https://arch.timewarp.work");
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     });
   }

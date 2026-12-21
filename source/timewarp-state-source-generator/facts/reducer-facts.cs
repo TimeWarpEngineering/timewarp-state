@@ -151,7 +151,7 @@ internal static class ReducerFacts
 
     int reducers = actionSetNamedTypeSymbol.GetMembers(ReduceMethodName)
       .OfType<IMethodSymbol>()
-      .Count(method => IsReducer(method, stateNamedTypeSymbol, namedTypeSymbol));
+      .Count(methodSymbol => IsReducer(methodSymbol, stateNamedTypeSymbol, namedTypeSymbol));
     if (reducers != 1)
     {
       failure = $"the action set does not declare 'static void {ReduceMethodName}({stateNamedTypeSymbol.Name} state, Action action)'";
@@ -180,21 +180,21 @@ internal static class ReducerFacts
     && methodSymbol.ReturnsVoid
     && !methodSymbol.IsGenericMethod
     && methodSymbol.Parameters.Length == 2
-    && methodSymbol.Parameters.All(parameter => parameter.RefKind == RefKind.None)
+    && methodSymbol.Parameters.All(parameterSymbol => parameterSymbol.RefKind == RefKind.None)
     && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[0].Type, namedTypeSymbol)
     && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[1].Type, actionNamedTypeSymbol);
 
   private static bool IsEmittedByThisGenerator(ISymbol symbol, INamedTypeSymbol? namedTypeSymbol) =>
     namedTypeSymbol is not null
     && symbol is INamedTypeSymbol
-    && symbol.GetAttributes().Any(attribute =>
-      SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, namedTypeSymbol)
-      && attribute.ConstructorArguments.Length > 0
-      && attribute.ConstructorArguments[0].Value as string == GeneratorToolName);
+    && symbol.GetAttributes().Any(attributeData =>
+      SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, namedTypeSymbol)
+      && attributeData.ConstructorArguments.Length > 0
+      && attributeData.ConstructorArguments[0].Value as string == GeneratorToolName);
 
   private static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
-    && namedTypeSymbol.DeclaringSyntaxReferences.All(reference =>
-      reference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
-      && typeDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+    && namedTypeSymbol.DeclaringSyntaxReferences.All(syntaxReference =>
+      syntaxReference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
+      && typeDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)));
 }

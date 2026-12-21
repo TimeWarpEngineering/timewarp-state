@@ -27,7 +27,7 @@ public sealed class ActionCatalog : IActionCatalog
     List<ActionCatalogEntry> entries = [];
     EntriesByName = new Dictionary<string, ActionCatalogEntry>(StringComparer.Ordinal);
 
-    foreach (ActionCatalogEntry actionCatalogEntry in sources.SelectMany(source => source.Entries))
+    foreach (ActionCatalogEntry actionCatalogEntry in sources.SelectMany(actionCatalogSource => actionCatalogSource.Entries))
     {
       if (!EntriesByName.TryAdd(actionCatalogEntry.Name, actionCatalogEntry))
       {

@@ -91,9 +91,9 @@ internal static class ManifestSources
 
   public static string? ManifestSource(GeneratorDriver generatorDriver) =>
     generatorDriver.GetRunResult().Results
-      .SelectMany(result => result.GeneratedSources)
-      .Where(source => source.HintName == ManifestEmitter.HintName)
-      .Select(source => source.SourceText.ToString())
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .Where(generatedSourceResult => generatedSourceResult.HintName == ManifestEmitter.HintName)
+      .Select(generatedSourceResult => generatedSourceResult.SourceText.ToString())
       .SingleOrDefault();
 
   public static byte[] Emit(Compilation compilation)
@@ -165,7 +165,7 @@ public class Should_Read_Manifest
 
     stateManifest.Version.ShouldBe(StateManifest.CurrentVersion);
     stateManifest.AssemblyName.ShouldBe("Manifest.Tests");
-    stateManifest.States.Select(state => state.Name).ShouldBe(["CounterState", "EmptyState"]);
+    stateManifest.States.Select(stateManifestState => stateManifestState.Name).ShouldBe(["CounterState", "EmptyState"]);
 
     StateManifestState stateManifestState = stateManifest.States[0];
     stateManifestState.Type.ShouldBe("App.Counter.CounterState");
@@ -236,7 +236,7 @@ public class Should_Read_Manifest
       Assembly loadedAssembly = assemblyLoadContext.LoadFromStream(new MemoryStream(image));
       StateManifest stateManifest = StateManifest.FromAssembly(loadedAssembly).ShouldNotBeNull();
       stateManifest.Json.ShouldBe(ManifestSources.ExpectedJson);
-      stateManifest.States.Select(state => state.Type).ShouldBe(["App.Counter.CounterState", "App.Counter.EmptyState"]);
+      stateManifest.States.Select(stateManifestState => stateManifestState.Type).ShouldBe(["App.Counter.CounterState", "App.Counter.EmptyState"]);
       loadedAssembly.GetType(stateManifest.States[0].Type).ShouldNotBeNull();
       loadedAssembly.GetType(stateManifest.States[0].Actions[0].Type).ShouldNotBeNull();
     }
@@ -259,9 +259,9 @@ public class Should_Read_Manifest
     IAssemblySymbol assemblySymbol = (IAssemblySymbol)consumerCSharpCompilation.GetAssemblyOrModuleSymbol(metadataReference).ShouldNotBeNull();
 
     AttributeData attributeData = assemblySymbol.GetAttributes()
-      .Single(data => data.AttributeClass?.ToDisplayString() == ManifestEmitter.AttributeMetadataName);
+      .Single(attributeData => attributeData.AttributeClass?.ToDisplayString() == ManifestEmitter.AttributeMetadataName);
     attributeData.ConstructorArguments[0].Value.ShouldBe(StateManifest.CurrentVersion);
     string json = (string)attributeData.ConstructorArguments[1].Value!;
-    StateManifest.Parse(json).States.Select(state => state.Name).ShouldBe(["CounterState", "EmptyState"]);
+    StateManifest.Parse(json).States.Select(stateManifestState => stateManifestState.Name).ShouldBe(["CounterState", "EmptyState"]);
   }
 }

@@ -56,7 +56,7 @@ public class Should_Emit_For_Declared_Actions
 
     StateManifestState stateManifestState = DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem();
     stateManifestState.Type.ShouldBe("App.RoleState");
-    stateManifestState.Actions.Select(action => action.Name).ShouldBe(["CreateRoleActionSet.Action", "DeleteRoleActionSet.Action"]);
+    stateManifestState.Actions.Select(stateManifestAction => stateManifestAction.Name).ShouldBe(["CreateRoleActionSet.Action", "DeleteRoleActionSet.Action"]);
 
     StateManifestAction stateManifestAction = stateManifestState.Actions[0];
     stateManifestAction.Type.ShouldBe("App.RoleState+CreateRoleActionSet+Action");
@@ -165,7 +165,7 @@ public class Should_Not_Emit_For_Declared_Actions
 
     (GeneratorDriver generatorDriver, Compilation compilation) = DeclaredSources.Run(Source, sibling: null);
 
-    GeneratorTestHost.Sources(generatorDriver).ShouldNotContain(source => source.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal));
+    GeneratorTestHost.Sources(generatorDriver).ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal));
     DeclaredSources.Manifest(compilation).States.ShouldHaveSingleItem().Actions.ShouldBeEmpty();
   }
 
@@ -268,8 +268,8 @@ public class Should_Keep_Declared_Step_Cached
     generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse("namespace App; public sealed class Unrelated { }", "Unrelated.cs")));
 
     GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Declared).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Declared).ShouldAllBe(incrementalStepRunReason => GeneratorTestHost.IsCachedOrUnchanged(incrementalStepRunReason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(incrementalStepRunReason => incrementalStepRunReason == IncrementalStepRunReason.Cached);
     GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 }

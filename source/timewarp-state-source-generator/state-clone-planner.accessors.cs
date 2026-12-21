@@ -51,7 +51,7 @@ internal sealed partial class StateClonePlanner
     }
 
     IMethodSymbol definitionMethodSymbol = methodSymbol.OriginalDefinition;
-    string parameters = string.Join(", ", definitionMethodSymbol.Parameters.Select((parameter, index) => $"{TypeText(parameter.Type, holder.Map)} p{index}"));
+    string parameters = string.Join(", ", definitionMethodSymbol.Parameters.Select((parameterSymbol, index) => $"{TypeText(parameterSymbol.Type, holder.Map)} p{index}"));
     string key = "ctor:" + parameters;
     if (!holder.Methods.TryGetValue(key, out string? method))
     {
@@ -84,7 +84,7 @@ internal sealed partial class StateClonePlanner
       NamedTypeSymbol = namedTypeSymbol,
       Map = map,
       Name = UniqueName("Access_" + Sanitize(namedTypeSymbol.ToDisplayString()), "holder:" + namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)),
-      TypeParameters = parameters.Count == 0 ? string.Empty : "<" + string.Join(", ", parameters.Select(parameter => map[parameter])) + ">",
+      TypeParameters = parameters.Count == 0 ? string.Empty : "<" + string.Join(", ", parameters.Select(typeParameterSymbol => map[typeParameterSymbol])) + ">",
       Self = TypeText(namedTypeSymbol, map)
     };
 
@@ -95,7 +95,7 @@ internal sealed partial class StateClonePlanner
 
     foreach (ITypeParameterSymbol typeParameterSymbol in parameters)
     {
-      if (typeParameterSymbol.ConstraintTypes.Any(constraint => !CanNameDeep(constraint)))
+      if (typeParameterSymbol.ConstraintTypes.Any(constraintTypeSymbol => !CanNameDeep(constraintTypeSymbol)))
       {
         holder.Problem = $"a constraint on '{namedTypeSymbol.ToDisplayString()}' is not accessible to generated code";
       }
@@ -132,7 +132,7 @@ internal sealed partial class StateClonePlanner
       parts.Add("notnull");
     }
 
-    parts.AddRange(typeParameterSymbol.ConstraintTypes.Select(constraint => TypeText(constraint, map)));
+    parts.AddRange(typeParameterSymbol.ConstraintTypes.Select(constraintTypeSymbol => TypeText(constraintTypeSymbol, map)));
     if (typeParameterSymbol.HasConstructorConstraint && !typeParameterSymbol.HasValueTypeConstraint)
     {
       parts.Add("new()");
@@ -163,7 +163,7 @@ internal sealed partial class StateClonePlanner
   private static string HolderArguments(INamedTypeSymbol namedTypeSymbol)
   {
     List<ITypeSymbol> arguments = AllTypeArguments(namedTypeSymbol);
-    return arguments.Count == 0 ? string.Empty : "<" + string.Join(", ", arguments.Select(argument => argument.ToDisplayString(FormatSymbolDisplayFormat))) + ">";
+    return arguments.Count == 0 ? string.Empty : "<" + string.Join(", ", arguments.Select(argumentTypeSymbol => argumentTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat))) + ">";
   }
 
   private static string TypeText(ITypeSymbol typeSymbol, Dictionary<ITypeParameterSymbol, string> map)
@@ -198,7 +198,7 @@ internal sealed partial class StateClonePlanner
         string identifier = SyntaxFacts.GetKeywordKind(namedTypeSymbol.Name) == SyntaxKind.None ? namedTypeSymbol.Name : "@" + namedTypeSymbol.Name;
         string arguments = namedTypeSymbol.TypeArguments.Length == 0
           ? string.Empty
-          : "<" + string.Join(", ", namedTypeSymbol.TypeArguments.Select(argument => TypeText(argument, map))) + ">";
+          : "<" + string.Join(", ", namedTypeSymbol.TypeArguments.Select(argumentTypeSymbol => TypeText(argumentTypeSymbol, map))) + ">";
         return prefix + identifier + arguments;
       default:
         return typeSymbol.ToDisplayString(FormatSymbolDisplayFormat);

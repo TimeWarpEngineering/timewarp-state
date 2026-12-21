@@ -17,7 +17,7 @@ namespace DeclaredAction_;
 internal sealed class SiblingGenerator(string source) : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context) =>
-    context.RegisterSourceOutput(context.CompilationProvider, (sourceContext, _) => sourceContext.AddSource("Sibling.g.cs", source));
+    context.RegisterSourceOutput(context.CompilationProvider, (sourceProductionContext, _) => sourceProductionContext.AddSource("Sibling.g.cs", source));
 }
 
 internal static class DeclaredSources
@@ -94,8 +94,8 @@ internal static class DeclaredSources
 
   public static string? Source(GeneratorDriver generatorDriver, string hintName) =>
     GeneratorTestHost.Sources(generatorDriver)
-      .Where(source => source.HintName == hintName)
-      .Select(source => source.SourceText.ToString())
+      .Where(generatedSourceResult => generatedSourceResult.HintName == hintName)
+      .Select(generatedSourceResult => generatedSourceResult.SourceText.ToString())
       .SingleOrDefault();
 
   public static StateManifest Manifest(Compilation compilation)

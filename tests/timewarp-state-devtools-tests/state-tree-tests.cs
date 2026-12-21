@@ -24,7 +24,7 @@ public class StateTree_Should
     StateTree.Branch branch = document.RootNode.ShouldBeOfType<StateTree.Branch>();
     branch.Path.ShouldBe("CounterState");
     branch.Array.ShouldBeFalse();
-    branch.Children.Select(child => child.Name).ShouldBe(["a", "b", "c", "items", "z"]);
+    branch.Children.Select(node => node.Name).ShouldBe(["a", "b", "c", "items", "z"]);
 
     StateTree.Scalar scalar = branch.Children[0].ShouldBeOfType<StateTree.Scalar>();
     scalar.Text.ShouldBe("hi");

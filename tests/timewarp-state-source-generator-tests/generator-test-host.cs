@@ -40,7 +40,7 @@ internal static class GeneratorTestHost
   public static GeneratorDriver CreateDriver(params IIncrementalGenerator[] generators) =>
     CSharpGeneratorDriver.Create
     (
-      generators.Select(generator => generator.AsSourceGenerator()),
+      generators.Select(incrementalGenerator => incrementalGenerator.AsSourceGenerator()),
       additionalTexts: null,
       parseOptions: ParseOptionsCSharpParseOptions,
       optionsProvider: null,
@@ -60,7 +60,7 @@ internal static class GeneratorTestHost
 
   public static IncrementalStepRunReason[] Reasons(GeneratorRunResult generatorRunResult, string stepName) =>
     generatorRunResult.TrackedSteps.TryGetValue(stepName, out ImmutableArray<IncrementalGeneratorRunStep> steps)
-      ? steps.SelectMany(step => step.Outputs).Select(output => output.Reason).ToArray()
+      ? steps.SelectMany(incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs).Select(output => output.Reason).ToArray()
       : [];
 
   public static IncrementalStepRunReason[] TrackedReasons(GeneratorRunResult generatorRunResult, string stepName)
@@ -73,8 +73,8 @@ internal static class GeneratorTestHost
   public static IncrementalStepRunReason[] OutputReasons(GeneratorRunResult generatorRunResult)
   {
     IncrementalStepRunReason[] reasons = generatorRunResult.TrackedOutputSteps
-      .SelectMany(pair => pair.Value)
-      .SelectMany(step => step.Outputs)
+      .SelectMany(keyValuePair => keyValuePair.Value)
+      .SelectMany(incrementalGeneratorRunStep => incrementalGeneratorRunStep.Outputs)
       .Select(output => output.Reason)
       .ToArray();
     reasons.ShouldNotBeEmpty("no output step was tracked");
@@ -83,13 +83,13 @@ internal static class GeneratorTestHost
 
   public static string[] GeneratedTexts(GeneratorDriver generatorDriver) =>
     generatorDriver.GetRunResult().Results
-      .SelectMany(result => result.GeneratedSources)
-      .OrderBy(source => source.HintName, StringComparer.Ordinal)
-      .Select(source => source.HintName + "\n" + source.SourceText)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .OrderBy(generatedSourceResult => generatedSourceResult.HintName, StringComparer.Ordinal)
+      .Select(generatedSourceResult => generatedSourceResult.HintName + "\n" + generatedSourceResult.SourceText)
       .ToArray();
 
   public static GeneratedSourceResult[] Sources(GeneratorDriver generatorDriver) =>
-    generatorDriver.GetRunResult().Results.SelectMany(result => result.GeneratedSources).ToArray();
+    generatorDriver.GetRunResult().Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).ToArray();
 
   public static void ShouldCompile(Compilation compilation) =>
     compilation.GetDiagnostics()

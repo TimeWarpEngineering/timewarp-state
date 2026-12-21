@@ -39,13 +39,13 @@ public sealed class ReducerAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? namedTypeSymbol = compilationStartContext.Compilation.GetTypeByMetadataName(ReducerFacts.AttributeMetadataName);
+      INamedTypeSymbol? namedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(ReducerFacts.AttributeMetadataName);
       if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol), SymbolKind.NamedType);
+      compilationStartAnalysisContext.RegisterSymbolAction(symbolAnalysisContext => AnalyzeNamedType(symbolAnalysisContext, namedTypeSymbol), SymbolKind.NamedType);
     });
   }
 

@@ -43,9 +43,9 @@ public abstract partial class TimeWarpStateComponent
   private Dictionary<string, PropertyInfo> ParameterProperties => 
     TypeParameterProperties.GetOrAdd(GetType(), type => 
       type.GetProperties()
-        .Where(p => p.GetCustomAttribute<ParameterAttribute>() != null || 
-          p.GetCustomAttribute<CascadingParameterAttribute>() != null)
-        .ToDictionary(p => p.Name)
+        .Where(propertyInfo => propertyInfo.GetCustomAttribute<ParameterAttribute>() != null || 
+          propertyInfo.GetCustomAttribute<CascadingParameterAttribute>() != null)
+        .ToDictionary(propertyInfo => propertyInfo.Name)
     );
 
   public override Task SetParametersAsync(ParameterView parameters)

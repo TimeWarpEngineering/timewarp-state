@@ -24,21 +24,21 @@ internal static class DispatchMethodEmitter
     string parameterList = string.Join
     (
       separator: ", ",
-      actionSetMethodModel.ParametersEquatableArray.Select(parameter =>
-        $"{parameter.Type} {parameter.Name}{(parameter.DefaultExpression is null ? "" : $" = {parameter.DefaultExpression}")}")
+      actionSetMethodModel.ParametersEquatableArray.Select(actionParameterModel =>
+        $"{actionParameterModel.Type} {actionParameterModel.Name}{(actionParameterModel.DefaultExpression is null ? "" : $" = {actionParameterModel.DefaultExpression}")}")
     );
 
     string argumentList = string.Join
     (
       separator: ", ",
-      actionSetMethodModel.ParametersEquatableArray.Where(parameter => parameter.InitializerMember is null).Select(parameter => parameter.Name)
+      actionSetMethodModel.ParametersEquatableArray.Where(actionParameterModel => actionParameterModel.InitializerMember is null).Select(actionParameterModel => actionParameterModel.Name)
     );
 
     string initializer = string.Join
     (
       separator: ", ",
-      actionSetMethodModel.ParametersEquatableArray.Where(parameter => parameter.InitializerMember is not null)
-        .Select(parameter => $"{parameter.InitializerMember} = {parameter.Name}")
+      actionSetMethodModel.ParametersEquatableArray.Where(actionParameterModel => actionParameterModel.InitializerMember is not null)
+        .Select(actionParameterModel => $"{actionParameterModel.InitializerMember} = {actionParameterModel.Name}")
     );
 
     string construction = actionSetMethodModel.SendsActionParameter

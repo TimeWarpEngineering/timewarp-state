@@ -183,7 +183,7 @@ internal static class ActionFactExtractor
     bool hasMethod = actionSetAnalysis.MethodName.Length > 0 && (actionSetAnalysis.MethodDeclaredByUser || actionSetAnalysis.Failure is null);
     INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(TrackActionAttributeMetadataName);
     bool tracked = namedTypeSymbol is not null
-      && actionSetAnalysis.ActionNamedTypeSymbol.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, namedTypeSymbol));
+      && actionSetAnalysis.ActionNamedTypeSymbol.GetAttributes().Any(attributeData => SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, namedTypeSymbol));
 
     return new ManifestActionModel
     (
@@ -192,12 +192,12 @@ internal static class ActionFactExtractor
       Method: hasMethod ? actionSetAnalysis.MethodName : null,
       ParametersEquatableArray: new EquatableArray<ManifestParameterModel>
       (
-        actionSetAnalysis.ActionConstruction.Parameters.Select(parameter => new ManifestParameterModel
+        actionSetAnalysis.ActionConstruction.Parameters.Select(actionParameterModel => new ManifestParameterModel
         (
-          parameter.CatalogName,
-          parameter.TypeOfName.Replace("global::", ""),
-          parameter.DefaultValue,
-          Required: parameter.DefaultValue is null
+          actionParameterModel.CatalogName,
+          actionParameterModel.TypeOfName.Replace("global::", ""),
+          actionParameterModel.DefaultValue,
+          Required: actionParameterModel.DefaultValue is null
         ))
       ),
       Catalog: catalogEntryModel?.Name,
@@ -217,5 +217,5 @@ internal static class ActionFactExtractor
   internal static string Declaration(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol.TypeParameters.Length == 0
       ? ActionSetConstructorParser.Escape(namedTypeSymbol.Name)
-      : $"{ActionSetConstructorParser.Escape(namedTypeSymbol.Name)}<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(parameter => parameter.Name))}>";
+      : $"{ActionSetConstructorParser.Escape(namedTypeSymbol.Name)}<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(typeParameterSymbol => typeParameterSymbol.Name))}>";
 }

@@ -106,9 +106,9 @@ internal static class StateCloneGeneratorTestDriver
 
   public static string? CloneSource(GeneratorDriverRunResult generatorDriverRunResult) =>
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .Where(generated => generated.HintName == CloneEmitter.HintName)
-      .Select(generated => generated.SourceText.ToString())
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .Where(generatedSourceResult => generatedSourceResult.HintName == CloneEmitter.HintName)
+      .Select(generatedSourceResult => generatedSourceResult.SourceText.ToString())
       .SingleOrDefault();
 
   public static (GeneratorDriverRunResult RunResult, Compilation OutputCompilation) RunWithMetadataBase(

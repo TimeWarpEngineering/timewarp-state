@@ -60,9 +60,9 @@ internal sealed partial class StateClonePlanner
     }
 
     HashSet<string> visibleFields = new(
-      namedTypeSymbol.GetMembers().OfType<IFieldSymbol>().Select(field => field.Name),
+      namedTypeSymbol.GetMembers().OfType<IFieldSymbol>().Select(fieldSymbol => fieldSymbol.Name),
       StringComparer.Ordinal);
-    HashSet<string> events = new(fullNamedTypeSymbol.GetMembers().OfType<IEventSymbol>().Select(item => item.Name), StringComparer.Ordinal);
+    HashSet<string> events = new(fullNamedTypeSymbol.GetMembers().OfType<IEventSymbol>().Select(eventSymbol => eventSymbol.Name), StringComparer.Ordinal);
     foreach (IFieldSymbol fieldSymbol in fullNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>())
     {
       if (fieldSymbol.IsStatic || fieldSymbol.IsConst || visibleFields.Contains(fieldSymbol.Name) || events.Contains(fieldSymbol.Name))

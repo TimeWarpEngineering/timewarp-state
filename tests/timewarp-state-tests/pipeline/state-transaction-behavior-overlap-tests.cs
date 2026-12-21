@@ -67,11 +67,11 @@ public partial class Should_
     harness.PublisherRecordingPublisher.Publications[0].CancellationToken.ShouldBe(CancellationToken.None);
     harness.LoggerRecordingLogger.Entries.ShouldContain
     (
-      entry => entry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId
+      logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId
     );
     harness.LoggerRecordingLogger.Entries.ShouldNotContain
     (
-      entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
+      logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
     );
   }
 
@@ -139,11 +139,11 @@ public partial class Should_
     transactionTestState.Value.ShouldBe(5);
     harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(1);
     harness.LoggerRecordingLogger.Entries
-      .Count(entry => entry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId)
+      .Count(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId)
       .ShouldBe(1);
     harness.LoggerRecordingLogger.Entries.ShouldNotContain
     (
-      entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
+      logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
     );
   }
 
@@ -200,11 +200,11 @@ public partial class Should_
     earlierCloneTransactionTestState.Value.ShouldBe(3);
     harness.LoggerRecordingLogger.Entries.ShouldContain
     (
-      entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
+      logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId
     );
     harness.LoggerRecordingLogger.Entries.ShouldNotContain
     (
-      entry => entry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId
+      logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_ConcurrentAdvanceEventId
     );
 
     releaseEarlierTaskCompletionSource.SetResult(Unit.Value);

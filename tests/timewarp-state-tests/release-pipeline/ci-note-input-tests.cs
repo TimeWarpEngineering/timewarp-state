@@ -20,9 +20,9 @@ public class Should_
 
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
     JsonElement stages = jsonDocument.RootElement.GetProperty("stages");
-    stages.EnumerateObject().Select(stage => stage.Name)
+    stages.EnumerateObject().Select(jsonProperty => jsonProperty.Name)
       .ShouldBe(["assert-version-ssot", "build", "e2e", "test", "verify-samples"]);
-    stages.EnumerateObject().ShouldAllBe(stage => stage.Value.GetString() == "pass");
+    stages.EnumerateObject().ShouldAllBe(jsonProperty => jsonProperty.Value.GetString() == "pass");
   }
 
   public static void Write_Tools_And_Packages_In_Ordinal_Order()
@@ -42,7 +42,7 @@ public class Should_
 
     using JsonDocument jsonDocument = JsonDocument.Parse(CiNoteInput.BuildJson(tools, packages));
 
-    jsonDocument.RootElement.GetProperty("tools").EnumerateObject().Select(tool => tool.Name)
+    jsonDocument.RootElement.GetProperty("tools").EnumerateObject().Select(jsonProperty => jsonProperty.Name)
       .ShouldBe(["chromium", "playwright", "rid", "sdk"]);
     jsonDocument.RootElement.GetProperty("tools").GetProperty("sdk").GetString().ShouldBe("11.0.100");
     jsonDocument.RootElement.GetProperty("packages").EnumerateArray()

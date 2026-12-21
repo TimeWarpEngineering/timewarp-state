@@ -17,13 +17,13 @@ public class Registry_Should : BaseTest
   public void Contain_Only_Opted_In_Actions()
   {
     Test.App.Client.GeneratedActionCatalog.All
-      .Select(entry => entry.Name)
+      .Select(actionCatalogEntry => actionCatalogEntry.Name)
       .ShouldBe(["Counter.AddToCount", "EventStream.AddEvent"]);
   }
 
   public void Describe_Entry_Metadata()
   {
-    ActionCatalogEntry actionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(e => e.Name == "Counter.AddToCount");
+    ActionCatalogEntry actionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(actionCatalogEntry => actionCatalogEntry.Name == "Counter.AddToCount");
 
     actionCatalogEntry.DisplayName.ShouldBe("Add to Count");
     actionCatalogEntry.Description.ShouldBe("Add an amount to the counter.");
@@ -42,14 +42,14 @@ public class Registry_Should : BaseTest
 
   public void Leave_DisplayName_Null_When_Not_Set()
   {
-    Test.App.Client.GeneratedActionCatalog.All.Single(e => e.Name == "EventStream.AddEvent").DisplayName.ShouldBeNull();
+    Test.App.Client.GeneratedActionCatalog.All.Single(actionCatalogEntry => actionCatalogEntry.Name == "EventStream.AddEvent").DisplayName.ShouldBeNull();
   }
 
   public void Resolve_Through_Di_Across_Assemblies()
   {
     IActionCatalog actionCatalog = ServiceProvider.GetRequiredService<IActionCatalog>();
 
-    actionCatalog.Entries.Select(entry => entry.Name).ShouldBe(["Counter.AddToCount", "EventStream.AddEvent"]);
+    actionCatalog.Entries.Select(actionCatalogEntry => actionCatalogEntry.Name).ShouldBe(["Counter.AddToCount", "EventStream.AddEvent"]);
     actionCatalog.Find("EventStream.AddEvent").ShouldNotBeNull().Visibility.ShouldBe(ActionVisibility.Human);
     actionCatalog.Find("Missing.Action").ShouldBeNull();
   }
@@ -78,8 +78,8 @@ public class Catalog_Should
 
   public void Throw_On_Duplicate_Names_Across_Sources()
   {
-    ActionCatalogEntry actionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(e => e.Name == "Counter.AddToCount");
-    ActionCatalogEntry secondActionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(e => e.Name == "EventStream.AddEvent");
+    ActionCatalogEntry actionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(actionCatalogEntry => actionCatalogEntry.Name == "Counter.AddToCount");
+    ActionCatalogEntry secondActionCatalogEntry = Test.App.Client.GeneratedActionCatalog.All.Single(actionCatalogEntry => actionCatalogEntry.Name == "EventStream.AddEvent");
     ActionCatalogEntry duplicateActionCatalogEntry = new
     (
       actionCatalogEntry.Name, "dup", [], ActionVisibility.Both, secondActionCatalogEntry.StateType, secondActionCatalogEntry.ActionType, [], "{}",

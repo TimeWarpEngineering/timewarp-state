@@ -15,6 +15,6 @@ public class HaveJsonConstructor : ICustomRule
     var type = typeDefinition.ToType();
     ConstructorInfo[] constructors = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
     
-    return constructors.Any(c => c.GetCustomAttributes(typeof(JsonConstructorAttribute), false).Length != 0);
+    return constructors.Any(constructorInfo => constructorInfo.GetCustomAttributes(typeof(JsonConstructorAttribute), false).Length != 0);
   }
 }

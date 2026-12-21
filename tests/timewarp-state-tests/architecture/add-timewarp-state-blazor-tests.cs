@@ -23,7 +23,7 @@ public class Should_
   {
     ServiceCollection serviceCollection = new();
 
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(Should_).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
 
     AssertBlazorServicesRegisteredOnce(serviceCollection);
@@ -34,7 +34,7 @@ public class Should_
     ServiceCollection serviceCollection = new();
 
     serviceCollection.AddTimeWarpStateBlazor();
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(Should_).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
 
     AssertBlazorServicesRegisteredOnce(serviceCollection);
@@ -73,7 +73,7 @@ public class Should_
     ServiceCollection serviceCollection = new();
     serviceCollection.AddSingleton<IJSRuntime, NullJsRuntime>();
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(TimeWarpStateOptions).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(TimeWarpStateOptions).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
 
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider

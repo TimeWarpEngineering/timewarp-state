@@ -39,11 +39,11 @@ internal sealed partial class StateClonePlanner
   }
 
   private void CollectClosedGenerateCloneTypes() =>
-    CollectClosedGenericNames(GenericCloneNames, static (planner, symbol) =>
+    CollectClosedGenericNames(GenericCloneNames, static (stateClonePlanner, namedTypeSymbol) =>
     {
-      if (HasGenerateClone(symbol.OriginalDefinition))
+      if (HasGenerateClone(namedTypeSymbol.OriginalDefinition))
       {
-        planner.Consider(symbol);
+        stateClonePlanner.Consider(namedTypeSymbol);
       }
     });
 
@@ -69,14 +69,14 @@ internal sealed partial class StateClonePlanner
       names.Add(namedTypeSymbol.Name);
     }
 
-    CollectClosedGenericNames(names, static (planner, symbol) =>
+    CollectClosedGenericNames(names, static (stateClonePlanner, namedTypeSymbol) =>
     {
-      if (!planner.IsOpenGenericICloneableState(symbol.OriginalDefinition) || !planner.ImplementsICloneable(symbol))
+      if (!stateClonePlanner.IsOpenGenericICloneableState(namedTypeSymbol.OriginalDefinition) || !stateClonePlanner.ImplementsICloneable(namedTypeSymbol))
       {
         return;
       }
 
-      planner.RememberICloneableState(symbol);
+      stateClonePlanner.RememberICloneableState(namedTypeSymbol);
     });
   }
 

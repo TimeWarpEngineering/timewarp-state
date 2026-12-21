@@ -41,41 +41,41 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
     IncrementalValuesProvider<ActionFact> incrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, _) => ActionFactExtractor.IsCandidateSyntax(node),
-        transform: static (syntaxContext, cancellationToken) => ActionFactExtractor.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, _) => ActionFactExtractor.IsCandidateSyntax(syntaxNode),
+        transform: static (generatorSyntaxContext, cancellationToken) => ActionFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static fact => fact is not null)
-      .Select(static (fact, _) => fact!)
+      .Where(static actionFact => actionFact is not null)
+      .Select(static (actionFact, _) => actionFact!)
       .WithTrackingName(TrackingNames.Actions);
 
     IncrementalValuesProvider<ActionFact> declaredIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, _) => DeclaredActionExtractor.IsCandidateSyntax(node),
-        transform: static (syntaxContext, cancellationToken) => DeclaredActionExtractor.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, _) => DeclaredActionExtractor.IsCandidateSyntax(syntaxNode),
+        transform: static (generatorSyntaxContext, cancellationToken) => DeclaredActionExtractor.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static facts => facts is not null)
-      .SelectMany(static (facts, _) => facts!.Value)
+      .Where(static factEquatableArray => factEquatableArray is not null)
+      .SelectMany(static (factEquatableArray, _) => factEquatableArray!.Value)
       .WithTrackingName(TrackingNames.Declared);
 
     IncrementalValuesProvider<PersistenceFact> persistenceIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, _) => PersistenceFactExtractor.IsCandidateSyntax(node),
-        transform: static (syntaxContext, cancellationToken) => PersistenceFactExtractor.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, _) => PersistenceFactExtractor.IsCandidateSyntax(syntaxNode),
+        transform: static (generatorSyntaxContext, cancellationToken) => PersistenceFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static fact => fact is not null)
-      .Select(static (fact, _) => fact!)
+      .Where(static persistenceFact => persistenceFact is not null)
+      .Select(static (persistenceFact, _) => persistenceFact!)
       .WithTrackingName(TrackingNames.Persistence);
 
     IncrementalValuesProvider<StateFact> statesIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
-        predicate: static (node, _) => StateFactExtractor.IsCandidateSyntax(node),
-        transform: static (syntaxContext, cancellationToken) => StateFactExtractor.Extract(syntaxContext, cancellationToken)
+        predicate: static (syntaxNode, _) => StateFactExtractor.IsCandidateSyntax(syntaxNode),
+        transform: static (generatorSyntaxContext, cancellationToken) => StateFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
       )
-      .Where(static fact => fact is not null)
-      .Select(static (fact, _) => fact!)
+      .Where(static stateFact => stateFact is not null)
+      .Select(static (stateFact, _) => stateFact!)
       .WithTrackingName(TrackingNames.States);
 
     IncrementalValueProvider<AssemblyFact> incrementalValueProvider = context.CompilationProvider
@@ -108,43 +108,43 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
       .WithTrackingName(TrackingNames.Graph);
 
     IncrementalValuesProvider<ActionSetMethodModel> dispatchIncrementalValuesProvider = graphIncrementalValueProvider
-      .SelectMany(static (value, _) => value.DispatchMethodsEquatableArray)
+      .SelectMany(static (stateGraph, _) => stateGraph.DispatchMethodsEquatableArray)
       .WithTrackingName(TrackingNames.EmitDispatch);
 
     IncrementalValuesProvider<ReducerHandlerModel> reducersIncrementalValuesProvider = graphIncrementalValueProvider
-      .SelectMany(static (value, _) => value.ReducerHandlersEquatableArray)
+      .SelectMany(static (stateGraph, _) => stateGraph.ReducerHandlersEquatableArray)
       .WithTrackingName(TrackingNames.EmitReducer);
 
     IncrementalValuesProvider<PersistenceModel> loadsIncrementalValuesProvider = graphIncrementalValueProvider
-      .SelectMany(static (value, _) => value.PersistenceLoadsEquatableArray)
+      .SelectMany(static (stateGraph, _) => stateGraph.PersistenceLoadsEquatableArray)
       .WithTrackingName(TrackingNames.EmitPersistence);
 
     IncrementalValueProvider<CatalogModel> catalogIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.CatalogModel)
+      .Select(static (stateGraph, _) => stateGraph.CatalogModel)
       .WithTrackingName(TrackingNames.EmitCatalog);
 
     IncrementalValueProvider<ManifestModel?> manifestIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.ManifestModel)
+      .Select(static (stateGraph, _) => stateGraph.ManifestModel)
       .WithTrackingName(TrackingNames.EmitManifest);
 
     IncrementalValueProvider<ClonePlanResult> cloneIncrementalValueProvider = graphIncrementalValueProvider
-      .Select(static (value, _) => value.ClonePlanResult)
+      .Select(static (stateGraph, _) => stateGraph.ClonePlanResult)
       .WithTrackingName(TrackingNames.EmitClone);
 
     IncrementalValuesProvider<GeneratorDiagnosticInfo> diagnosticsIncrementalValuesProvider = graphIncrementalValueProvider
-      .SelectMany(static (value, _) => value.DiagnosticsEquatableArray)
+      .SelectMany(static (stateGraph, _) => stateGraph.DiagnosticsEquatableArray)
       .WithTrackingName(TrackingNames.EmitDiagnostics);
 
-    context.RegisterSourceOutput(dispatchIncrementalValuesProvider, static (sourceContext, model) => DispatchMethodEmitter.Emit(model, sourceContext));
-    context.RegisterSourceOutput(reducersIncrementalValuesProvider, static (sourceContext, model) => ReducerHandlerEmitter.Emit(model, sourceContext));
-    context.RegisterSourceOutput(loadsIncrementalValuesProvider, static (sourceContext, model) => PersistenceEmitter.Emit(model, sourceContext));
-    context.RegisterSourceOutput(catalogIncrementalValueProvider, static (sourceContext, model) => CatalogEmitter.Emit(model, sourceContext));
-    context.RegisterSourceOutput(manifestIncrementalValueProvider, static (sourceContext, model) => ManifestEmitter.Emit(model, sourceContext));
-    context.RegisterSourceOutput(cloneIncrementalValueProvider, static (sourceContext, result) => CloneEmitter.Emit(result, sourceContext));
+    context.RegisterSourceOutput(dispatchIncrementalValuesProvider, static (sourceProductionContext, actionSetMethodModel) => DispatchMethodEmitter.Emit(actionSetMethodModel, sourceProductionContext));
+    context.RegisterSourceOutput(reducersIncrementalValuesProvider, static (sourceProductionContext, reducerHandlerModel) => ReducerHandlerEmitter.Emit(reducerHandlerModel, sourceProductionContext));
+    context.RegisterSourceOutput(loadsIncrementalValuesProvider, static (sourceProductionContext, persistenceModel) => PersistenceEmitter.Emit(persistenceModel, sourceProductionContext));
+    context.RegisterSourceOutput(catalogIncrementalValueProvider, static (sourceProductionContext, catalogModel) => CatalogEmitter.Emit(catalogModel, sourceProductionContext));
+    context.RegisterSourceOutput(manifestIncrementalValueProvider, static (sourceProductionContext, manifestModel) => ManifestEmitter.Emit(manifestModel, sourceProductionContext));
+    context.RegisterSourceOutput(cloneIncrementalValueProvider, static (sourceProductionContext, clonePlanResult) => CloneEmitter.Emit(clonePlanResult, sourceProductionContext));
     context.RegisterSourceOutput
     (
       diagnosticsIncrementalValuesProvider.Combine(context.CompilationProvider),
-      static (sourceContext, pair) => sourceContext.ReportDiagnostic(pair.Left.ToDiagnostic(pair.Right))
+      static (sourceProductionContext, pair) => sourceProductionContext.ReportDiagnostic(pair.Left.ToDiagnostic(pair.Right))
     );
   }
 }

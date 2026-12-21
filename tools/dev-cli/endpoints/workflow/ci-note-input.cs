@@ -64,7 +64,7 @@ internal static class CiNoteInput
       utf8JsonWriter.WriteEndObject();
 
       utf8JsonWriter.WriteStartObject("tools");
-      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+      foreach (KeyValuePair<string, string> keyValuePair in tools.OrderBy(keyValuePair => keyValuePair.Key, StringComparer.Ordinal))
       {
         utf8JsonWriter.WriteString(keyValuePair.Key, keyValuePair.Value);
       }
@@ -72,7 +72,7 @@ internal static class CiNoteInput
       utf8JsonWriter.WriteEndObject();
 
       utf8JsonWriter.WriteStartArray("packages");
-      foreach (CiNotePackage ciNotePackage in packages.OrderBy(package => package.Name, StringComparer.Ordinal))
+      foreach (CiNotePackage ciNotePackage in packages.OrderBy(ciNotePackage => ciNotePackage.Name, StringComparer.Ordinal))
       {
         utf8JsonWriter.WriteStartObject();
         utf8JsonWriter.WriteString("name", ciNotePackage.Name);

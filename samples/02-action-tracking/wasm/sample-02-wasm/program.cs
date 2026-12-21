@@ -24,16 +24,16 @@ public class Program
 
     webAssemblyHostBuilder.Services.AddScoped
     (
-      sp => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
+      serviceProvider => new HttpClient { BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress) }
     );
     
     webAssemblyHostBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     webAssemblyHostBuilder.Services.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.Assemblies = new[]
+        timeWarpStateOptions.Assemblies = new[]
         {
           typeof(Program).Assembly,
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly

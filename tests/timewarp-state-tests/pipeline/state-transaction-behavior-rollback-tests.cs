@@ -42,7 +42,7 @@ public partial class Should_
     committedTransactionTestState.Guid.ShouldNotBe(transactionTestState.Guid);
     transactionTestState.Value.ShouldBe(5);
     harness.PublisherRecordingPublisher.Publications.ShouldBeEmpty();
-    harness.LoggerRecordingLogger.Entries.ShouldNotContain(entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
+    harness.LoggerRecordingLogger.Entries.ShouldNotContain(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
   }
 
   public async Task Rollback_And_Publish_Notification_When_Handler_Throws_On_Cancelled_Token()
@@ -87,7 +87,7 @@ public partial class Should_
     ExceptionNotification exceptionNotification =
       harness.PublisherRecordingPublisher.Publications[0].Notification.ShouldBeOfType<ExceptionNotification>();
     exceptionNotification.Exception.Message.ShouldBe("handler failed");
-    harness.LoggerRecordingLogger.Entries.ShouldContain(entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
+    harness.LoggerRecordingLogger.Entries.ShouldContain(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
   }
 
   public async Task Rollback_Without_Notification_When_Handler_Throws_OperationCanceledException()
@@ -139,7 +139,7 @@ public partial class Should_
     Harness<TransactionTestState.ThrowAction> harness = CreateHarness
     (
       transactionTestState,
-      options => options.RethrowHandlerExceptions = true
+      timeWarpStateOptions => timeWarpStateOptions.RethrowHandlerExceptions = true
     );
 
     InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
@@ -165,7 +165,7 @@ public partial class Should_
     Harness<TransactionTestState.ThrowAction> harness = CreateHarness
     (
       transactionTestState,
-      options => options.RethrowHandlerExceptions = true
+      timeWarpStateOptions => timeWarpStateOptions.RethrowHandlerExceptions = true
     );
 
     await Should.ThrowAsync<OperationCanceledException>
@@ -181,6 +181,6 @@ public partial class Should_
     harness.StoreRecordingStore.CurrentState.ShouldBeSameAs(transactionTestState);
     transactionTestState.Value.ShouldBe(5);
     harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(0);
-    harness.LoggerRecordingLogger.Entries.ShouldContain(entry => entry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
+    harness.LoggerRecordingLogger.Entries.ShouldContain(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
   }
 }

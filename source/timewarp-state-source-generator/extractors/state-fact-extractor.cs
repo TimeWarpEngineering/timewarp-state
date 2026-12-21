@@ -29,10 +29,10 @@ internal static class StateFactExtractor
     if (stateInterfaceNamedTypeSymbol is null || !StateSymbolFacts.ImplementsState(namedTypeSymbol, stateInterfaceNamedTypeSymbol)) return null;
 
     SyntaxReference? syntaxReference = namedTypeSymbol.DeclaringSyntaxReferences
-      .FirstOrDefault(reference => reference.GetSyntax(cancellationToken) is TypeDeclarationSyntax { BaseList: not null });
+      .FirstOrDefault(syntaxReference => syntaxReference.GetSyntax(cancellationToken) is TypeDeclarationSyntax { BaseList: not null });
     if (syntaxReference is null || syntaxReference.SyntaxTree != generatorSyntaxContext.Node.SyntaxTree || syntaxReference.Span != generatorSyntaxContext.Node.Span) return null;
 
-    bool cloneable = namedTypeSymbol.AllInterfaces.Any(candidate => candidate.ToDisplayString() == "System.ICloneable");
+    bool cloneable = namedTypeSymbol.AllInterfaces.Any(candidateNamedTypeSymbol => candidateNamedTypeSymbol.ToDisplayString() == "System.ICloneable");
     return new StateFact(StateSymbolFacts.FullMetadataName(namedTypeSymbol), namedTypeSymbol.MetadataName, cloneable ? "cloneable" : "generated");
   }
 }

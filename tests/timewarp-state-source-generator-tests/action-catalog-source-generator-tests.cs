@@ -122,8 +122,8 @@ public class Should_Emit_Nothing
     (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = ActionCatalogGeneratorTestDriver.Run(Source);
 
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .ShouldNotContain(generated => generated.HintName == CatalogEmitter.HintName);
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName == CatalogEmitter.HintName);
     ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
   }
 
@@ -142,8 +142,8 @@ public class Should_Emit_Nothing
     (GeneratorDriverRunResult generatorDriverRunResult, _) = ActionCatalogGeneratorTestDriver.Run(Source);
 
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .ShouldNotContain(generated => generated.HintName == CatalogEmitter.HintName);
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName == CatalogEmitter.HintName);
   }
 }
 
@@ -176,8 +176,8 @@ public class Should_Respect_A_Hand_Written_Method
     (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = ActionCatalogGeneratorTestDriver.Run(Source);
 
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .ShouldNotContain(generated => generated.HintName == CatalogEmitter.HintName);
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName == CatalogEmitter.HintName);
     ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
   }
 
@@ -211,8 +211,8 @@ public class Should_Respect_A_Hand_Written_Method
     generated.ShouldContain("return state.Wait(global::TimeWarp.State.ActionCatalogArguments.Get<int>(");
     generated.ShouldContain("if (arguments.Length == 0) return state.Wait(externalCancellationToken: cancellationToken);");
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .ShouldNotContain(source => source.HintName.EndsWith("WaitActionSet_Method.g.cs", StringComparison.Ordinal));
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName.EndsWith("WaitActionSet_Method.g.cs", StringComparison.Ordinal));
     ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
   }
 }

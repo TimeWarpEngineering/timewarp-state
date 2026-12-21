@@ -31,13 +31,13 @@ public class NuspecDependencyAllowList_Should_
       System.Xml.Linq.XDocument projectXDocument = System.Xml.Linq.XDocument.Load(projectPath);
       string? packageId = projectXDocument
         .Descendants()
-        .Where(element => element.Name.LocalName == "PackageId")
-        .Select(element => element.Value.Trim())
+        .Where(xElement => xElement.Name.LocalName == "PackageId")
+        .Select(xElement => xElement.Value.Trim())
         .FirstOrDefault();
       bool isPackable = projectXDocument
         .Descendants()
-        .Any(element => element.Name.LocalName == "IsPackable"
-          && string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
+        .Any(xElement => xElement.Name.LocalName == "IsPackable"
+          && string.Equals(xElement.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
       if (packageId is null || !isPackable)
       {
         continue;
@@ -47,8 +47,8 @@ public class NuspecDependencyAllowList_Should_
       [
         .. projectXDocument
           .Descendants()
-          .Where(element => element.Name.LocalName == "PackageReference" && !IsPrivate(element))
-          .Select(element => (string?)element.Attribute("Include"))
+          .Where(xElement => xElement.Name.LocalName == "PackageReference" && !IsPrivate(xElement))
+          .Select(xElement => (string?)xElement.Attribute("Include"))
           .Where(id => !string.IsNullOrWhiteSpace(id))
           .Select(id => id!),
       ];
@@ -111,15 +111,15 @@ public class NuspecDependencyAllowList_Should_
     string buildProps = ReadRepoFile("Directory.Build.props");
     System.Xml.Linq.XDocument.Parse(buildProps)
       .Descendants()
-      .Where(element => element.Name.LocalName == "PackageReference")
-      .Select(element => (string?)element.Attribute("Include"))
+      .Where(xElement => xElement.Name.LocalName == "PackageReference")
+      .Select(xElement => (string?)xElement.Attribute("Include"))
       .ShouldNotContain("Microsoft.CodeAnalysis.CSharp");
   }
 
   private static bool IsPrivate(System.Xml.Linq.XElement packageReferenceXElement)
   {
     string? privateAssets = (string?)packageReferenceXElement.Attribute("PrivateAssets")
-      ?? packageReferenceXElement.Elements().FirstOrDefault(element => element.Name.LocalName == "PrivateAssets")?.Value;
+      ?? packageReferenceXElement.Elements().FirstOrDefault(xElement => xElement.Name.LocalName == "PrivateAssets")?.Value;
     return string.Equals(privateAssets?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
   }
 

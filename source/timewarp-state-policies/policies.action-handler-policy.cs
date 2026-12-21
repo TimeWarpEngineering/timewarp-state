@@ -28,7 +28,7 @@ public static partial class Policies
       .For(Types.InAssemblies(assemblies))
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(TimeWarp.Mediator.ActionHandler<>))
           .And()
@@ -43,7 +43,7 @@ public static partial class Policies
     {
       policyDefinition = policyDefinition.Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(TimeWarp.Mediator.ActionHandler<>))
           .And()
@@ -58,7 +58,7 @@ public static partial class Policies
     {
       policyDefinition = policyDefinition.Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(TimeWarp.Mediator.ActionHandler<>))
           .And()

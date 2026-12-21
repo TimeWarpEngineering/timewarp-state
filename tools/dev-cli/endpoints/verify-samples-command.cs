@@ -243,7 +243,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         deleted = NuGetPackageIsolation.DeleteVersionFolders(
           packagesFolder,
           version,
-          packableProjects.Select(project => project.PackageId));
+          packableProjects.Select(packableProject => packableProject.PackageId));
       }
       catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
       {

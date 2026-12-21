@@ -22,7 +22,7 @@ public static partial class Policies
       .For(Types.InAssemblies(assemblies))
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(State<>))
           .And()
@@ -34,7 +34,7 @@ public static partial class Policies
       )
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(State<>))
           .And()
@@ -46,7 +46,7 @@ public static partial class Policies
       )
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(State<>))
           .And()
@@ -58,7 +58,7 @@ public static partial class Policies
       )
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(State<>))
           .And()
@@ -72,7 +72,7 @@ public static partial class Policies
       )
       .Add
       (
-        t => t
+        types => types
           .That()
           .Inherit(typeof(State<>))
           .And()

@@ -46,10 +46,10 @@ public class Program
 
     serviceCollection.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.CaptureRenderCaller = true;
-        options.Assemblies =
+        timeWarpStateOptions.CaptureRenderCaller = true;
+        timeWarpStateOptions.Assemblies =
           new[]
           {
                 typeof(Test.App.Client.AssemblyMarker).GetTypeInfo().Assembly,
@@ -59,7 +59,7 @@ public class Program
     );
     serviceCollection.AddTimeWarpStateBlazor();
     serviceCollection.AddActionCatalog(typeof(Test.App.Client.AssemblyMarker).Assembly);
-    serviceCollection.AddJavaScriptDispatch(b => b.Allow<Test.App.Client.Features.Counter.CounterState.IncrementCountActionSet.Action>());
+    serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<Test.App.Client.Features.Counter.CounterState.IncrementCountActionSet.Action>());
     serviceCollection.AddTimeWarpStatePersistence();
     serviceCollection.AddSingleton(serviceCollection);
     serviceCollection.AddTimeWarpStateRouting();
@@ -68,7 +68,7 @@ public class Program
     string protocol = useHttp ? "http" : "https";
     string baseUrl = $"{protocol}://localhost:7011";
 
-    serviceCollection.AddScoped(sp =>
+    serviceCollection.AddScoped(serviceProvider =>
       new HttpClient
       {
         BaseAddress = new Uri(baseUrl)

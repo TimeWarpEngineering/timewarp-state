@@ -23,11 +23,11 @@ public sealed class ContractActionSetGenerator : IIncrementalGenerator
     IncrementalValuesProvider<(string HintName, string Source)> incrementalValuesProvider = context.SyntaxProvider.ForAttributeWithMetadataName
     (
       AttributeName,
-      static (node, _) => node is ClassDeclarationSyntax,
-      static (attributeContext, _) => Render(attributeContext)
+      static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax,
+      static (generatorAttributeSyntaxContext, _) => Render(generatorAttributeSyntaxContext)
     );
 
-    context.RegisterSourceOutput(incrementalValuesProvider, static (production, state) => production.AddSource(state.HintName, state.Source));
+    context.RegisterSourceOutput(incrementalValuesProvider, static (sourceProductionContext, state) => sourceProductionContext.AddSource(state.HintName, state.Source));
   }
 
   private static (string HintName, string Source) Render(GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext)
@@ -39,7 +39,7 @@ public sealed class ContractActionSetGenerator : IIncrementalGenerator
       foreach (TypedConstant typedConstant in attributeData.ConstructorArguments)
       {
         if (typedConstant.Kind != TypedConstantKind.Array) continue;
-        contracts.AddRange(typedConstant.Values.Select(value => value.Value).OfType<INamedTypeSymbol>());
+        contracts.AddRange(typedConstant.Values.Select(typedConstant => typedConstant.Value).OfType<INamedTypeSymbol>());
       }
     }
 

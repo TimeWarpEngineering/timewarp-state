@@ -74,11 +74,11 @@ public sealed class InspectorView
     }
 
     return entries
-      .Where(entry =>
-        entry.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
-        || entry.ActionName.Contains(filter, StringComparison.OrdinalIgnoreCase)
-        || entry.StateTypeName.Contains(filter, StringComparison.OrdinalIgnoreCase)
-        || StoreBadge.Matches(entry.StoreId, entry.Render, filter, entry.Runtime))
+      .Where(actionLogEntry =>
+        actionLogEntry.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || actionLogEntry.ActionName.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || actionLogEntry.StateTypeName.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || StoreBadge.Matches(actionLogEntry.StoreId, actionLogEntry.Render, filter, actionLogEntry.Runtime))
       .ToArray();
   }
 
@@ -97,7 +97,7 @@ public sealed class InspectorView
     }
 
     return folded
-      .Where(state => state.StateTypeName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+      .Where(foldedState => foldedState.StateTypeName.Contains(filter, StringComparison.OrdinalIgnoreCase))
       .ToArray();
   }
 

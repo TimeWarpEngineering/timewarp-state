@@ -30,15 +30,15 @@ public class Program
     webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
     webAssemblyHostBuilder.Services.AddTimeWarpStateTelemetry
     (
-      options =>
+      timeWarpStateTelemetryOptions =>
       {
         if (string.IsNullOrWhiteSpace(endpoint))
         {
           return;
         }
 
-        options.IncludeSnapshots = true;
-        options.JsonSerializerOptions = Sample04WasmJsonContext.Default.Options;
+        timeWarpStateTelemetryOptions.IncludeSnapshots = true;
+        timeWarpStateTelemetryOptions.JsonSerializerOptions = Sample04WasmJsonContext.Default.Options;
       }
     );
     webAssemblyHostBuilder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);

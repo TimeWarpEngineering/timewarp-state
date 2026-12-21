@@ -48,7 +48,7 @@ public class Should_
     TestState state2TestState = new() { StringProperty = "Changed", AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.StringProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.StringProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -72,7 +72,7 @@ public class Should_
     TestState state2TestState = new() { NullableStringProperty = "Changed", AnotherProperty = "Changed some other property" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.NullableStringProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.NullableStringProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -96,7 +96,7 @@ public class Should_
     TestState state2TestState = new() { IntProperty = 1, AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.IntProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.IntProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -120,7 +120,7 @@ public class Should_
     TestState state2TestState = new() { NullableIntProperty = 1, AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.NullableIntProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.NullableIntProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -144,7 +144,7 @@ public class Should_
     TestState state2TestState = new() { IntProperty = 1 };
     TestState state3TestState = new() { IntProperty = 1 };
     
-    Expression<Func<TestState, object?>> expression = t => t.DerivedBoolProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.DerivedBoolProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -170,7 +170,7 @@ public class Should_
     TestState state2TestState = new() { NullableReferencePropertyTestThing = state1TestState.NullableReferencePropertyTestThing, AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.NullableReferencePropertyTestThing;
+    Expression<Func<TestState, object?>> expression = testState => testState.NullableReferencePropertyTestThing;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -194,7 +194,7 @@ public class Should_
     TestState state2TestState = new() { ReferencePropertyTestThing = state1TestState.ReferencePropertyTestThing, AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.ReferencePropertyTestThing;
+    Expression<Func<TestState, object?>> expression = testState => testState.ReferencePropertyTestThing;
 
     testComponent.RegisterRenderTrigger(expression);
 
@@ -218,7 +218,7 @@ public class Should_
     TestState state2TestState = new() { NullableReferencePropertyTestThing = state1TestState.NullableReferencePropertyTestThing, AnotherProperty = "Changed" };
     
     testStore.SetState(testState);
-    Expression<Func<TestState, object?>> expression = t => t.NullableReferencePropertyTestThing!.NullableStringProperty;
+    Expression<Func<TestState, object?>> expression = testState => testState.NullableReferencePropertyTestThing!.NullableStringProperty;
 
     testComponent.RegisterRenderTrigger(expression);
 

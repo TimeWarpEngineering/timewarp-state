@@ -99,21 +99,21 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? namedTypeSymbol = compilationStartContext.Compilation.GetTypeByMetadataName(CatalogActionFacts.AttributeMetadataName);
+      INamedTypeSymbol? namedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName(CatalogActionFacts.AttributeMetadataName);
       if (namedTypeSymbol is null)
         return;
 
       ConcurrentBag<(string Name, Location Location)> names = [];
 
-      compilationStartContext.RegisterSymbolAction
+      compilationStartAnalysisContext.RegisterSymbolAction
       (
-        symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol, names),
+        symbolAnalysisContext => AnalyzeNamedType(symbolAnalysisContext, namedTypeSymbol, names),
         SymbolKind.NamedType
       );
 
-      compilationStartContext.RegisterCompilationEndAction(endContext =>
+      compilationStartAnalysisContext.RegisterCompilationEndAction(compilationAnalysisContext =>
       {
         foreach (IGrouping<string, (string Name, Location Location)> grouping in names.GroupBy(entry => entry.Name))
         {
@@ -121,7 +121,7 @@ public class CatalogActionAnalyzer : DiagnosticAnalyzer
             continue;
 
           foreach ((string name, Location location) in grouping.OrderBy(entry => entry.Location.SourceTree?.FilePath).ThenBy(entry => entry.Location.SourceSpan.Start))
-            endContext.ReportDiagnostic(Diagnostic.Create(DuplicateNameRuleDiagnosticDescriptor, location, name));
+            compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(DuplicateNameRuleDiagnosticDescriptor, location, name));
         }
       });
     });

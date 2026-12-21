@@ -47,7 +47,7 @@ public class NupkgContent_Should_
       using ZipArchive zipArchive = ZipFile.OpenRead(nupkgPath);
       string packageId = ReadPackageId(zipArchive);
       string[] entries = zipArchive.Entries
-        .Select(entry => Normalize(entry.FullName))
+        .Select(zipArchiveEntry => Normalize(zipArchiveEntry.FullName))
         .Where(path => path.Length > 0 && !path.EndsWith('/'))
         .ToArray();
 
@@ -101,7 +101,7 @@ public class NupkgContent_Should_
         }
         """));
     string[] entries = zipArchive.Entries
-      .Select(entry => Normalize(entry.FullName))
+      .Select(zipArchiveEntry => Normalize(zipArchiveEntry.FullName))
       .Where(path => path.Length > 0 && !path.EndsWith('/'))
       .ToArray();
 
@@ -355,13 +355,13 @@ public class NupkgContent_Should_
 
   private static string? ChildOrAttribute(XElement elementXElement, string localName)
   {
-    string? attribute = elementXElement.Attributes().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
+    string? attribute = elementXElement.Attributes().FirstOrDefault(candidateXAttribute => candidateXAttribute.Name.LocalName == localName)?.Value;
     if (!string.IsNullOrWhiteSpace(attribute))
     {
       return attribute;
     }
 
-    return elementXElement.Elements().FirstOrDefault(candidate => candidate.Name.LocalName == localName)?.Value;
+    return elementXElement.Elements().FirstOrDefault(candidateXElement => candidateXElement.Name.LocalName == localName)?.Value;
   }
 
   private static IEnumerable<string> ReadBasePaths(ZipArchive zipArchive)
@@ -387,12 +387,12 @@ public class NupkgContent_Should_
 
   private static string ReadPackageId(ZipArchive zipArchive)
   {
-    ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(entry =>
-      entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
+    ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(zipArchiveEntry =>
+      zipArchiveEntry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
     zipArchiveEntry.ShouldNotBeNull();
     using Stream stream = zipArchiveEntry.Open();
     XDocument documentXDocument = XDocument.Load(stream);
-    string? packageId = documentXDocument.Descendants().FirstOrDefault(element => element.Name.LocalName == "id")?.Value.Trim();
+    string? packageId = documentXDocument.Descendants().FirstOrDefault(xElement => xElement.Name.LocalName == "id")?.Value.Trim();
     packageId.ShouldNotBeNullOrWhiteSpace();
     return packageId;
   }
