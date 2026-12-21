@@ -17,3 +17,79 @@
 
 ## Notes
 
+- Branch base `b49b4806`; origin/HEAD `54899527` adds only the task 180 kanban landing, so P3 and Q2 read origin/HEAD.
+- Pre-migration commit `df16b809` (work.md only). Apply-only probe commit `f576ac34` (dangling, `git commit-tree` of the `ttp apply` index; never on the branch). Migration commit `46f018bb`.
+- Procedure script saved outside the checkout at `/tmp/ttp-timewarp-state.sh` (blob `0e503cd4`); spec at `/tmp/ttp-spec-180.md` (blob `cfcfe8af`).
+- Classification probes ran in scratch detached linked worktrees under `/tmp`, removed afterwards; probe commits were made there only.
+- `vscode-window-icon` warning in P6/Q6 was fixed by the `ganda repo audit --fix` gate in the ignored, untracked `.vscode/settings.json`; nothing tracked changed.
+
+## Results
+
+This moves timewarp-state's TimeWarp tool config and Ganda audit baselines from `.timewarp/` to the vendor-qualified `.tools/timewarp/` paths (tools-timewarp-paths revision 2). Three tracked files move with unchanged bytes and mode: `.timewarp/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, and `.timewarp/suppression-baseline.json` and `.timewarp/region-annotations-baseline.json` to `.tools/timewarp/ganda/audit/`. The repository tracks no `ganda.jsonc`, `line-cap-baseline.json` or `source-comments-baseline.json`, so those rows are `missing` and nothing is created. Two comments that named `.timewarp/dev.jsonc` (`documentation/dev-ops/local-ci.md`, the Design region of `tools/dev-cli/endpoints/workflow-command.cs`) now name the canonical path. No key, value or baseline entry changed, no workflow filter changed, no package bump.
+
+### How to validate
+
+Smoke:
+
+- `git diff -M --stat origin/master...HEAD` shows three renames at 100% plus the two one-line comment edits and kanban files.
+- `ls .timewarp` shows no mapped file (the directory is gone; `.gitignore` keeps `/.timewarp/signals/`).
+- `ganda repo audit --verbose` from the worktree root.
+
+Expect:
+
+- `analyzer-suppressions` reports 158 suppressions, none above the baseline; `region-annotations` and `source-file-line-cap` pass; `source-comments` skips (off), same as before the move.
+- A probe `#pragma warning disable CA1822` in a tracked `.cs` file fails `analyzer-suppressions` and names `.tools/timewarp/ganda/audit/suppression-baseline.json`.
+- `dev workflow` on a pull request touching only `readme.md` or `assets/logo.png` still decides `Full build` (dev.jsonc `buildPaths` is read from the canonical path).
+
+Gates:
+
+- `./bin/dev build`: pass (0 warnings, 0 errors).
+- Test files: none added or edited. The only code-file change is a comment in `tools/dev-cli/endpoints/workflow-command.cs` (dev CLI, no test file covers it); behavior covered by the Q4/Q7 `dev workflow` classification runs below.
+- `ganda repo audit --fix`: pass (45 passed, 0 failed, 0 warnings); no tracked file changed.
+
+### Migration evidence
+
+```text
+Spec: tools-timewarp-paths revision 2, sha256 1f9d7f453f3db99d3a0913feef6f1dd1ca35f7bbe73192802b8f5ae5082f5161
+Plan:
+plan .timewarp/dev.jsonc -> .tools/timewarp/dev-cli/dev.jsonc: legacy-only => move
+plan .timewarp/ganda.jsonc -> .tools/timewarp/ganda/ganda.jsonc: missing => none
+plan .timewarp/suppression-baseline.json -> .tools/timewarp/ganda/audit/suppression-baseline.json: legacy-only => move
+plan .timewarp/line-cap-baseline.json -> .tools/timewarp/ganda/audit/line-cap-baseline.json: missing => none
+plan .timewarp/source-comments-baseline.json -> .tools/timewarp/ganda/audit/source-comments-baseline.json: missing => none
+plan .timewarp/region-annotations-baseline.json -> .tools/timewarp/ganda/audit/region-annotations-baseline.json: legacy-only => move
+Apply: result: moved 3, removed 0 identical legacy copies
+Checks:
+- P1 ran: ganda 1.0.0-beta.40+22ec1a3cceac32d267826486346bf9ffc28bad68; merge-base --is-ancestor 23859d8d exit 0
+- P2 ran: Directory.Packages.props:16 TimeWarp.Nuru.DevCli Version="4.0.0-beta.26" (tools/dev-cli uses CPM, no other pin)
+- P3 ran: origin/HEAD tracks .timewarp/dev.jsonc 100644 76aa57d7, .timewarp/region-annotations-baseline.json 100644 c65a2364, .timewarp/suppression-baseline.json 100644 5af94eda; nothing under .tools
+- P4 n/a: ganda.jsonc is not tracked
+- P5 ran: probes from root and source/: readme.md pr build, assets/logo.png pr build ("Build path changed", proves buildPaths read), kanban/overview.md pr skip, kanban/overview.md push build, documentation/index.md pr skip; no conflict warning, no "could not be read"
+- P6 ran: ganda repo audit --verbose pass (43 passed, 0 failed, 1 advisory warning vscode-window-icon); analyzer-suppressions 158 none above baseline; source-file-line-cap pass; source-comments skip (off); region-annotations pass
+- P7 ran: ttp refs: documentation/dev-ops/local-ci.md:15 and tools/dev-cli/endpoints/workflow-command.cs:12 name .timewarp/dev.jsonc; nothing names .tools/
+- P8 ran: ttp triggers exit 0; workflow.yml pull_request runs for every legacy path (no-filter); workflow.yml push skips every legacy path (paths filter), no => needs, no => stop
+- P9 source review: local-ci.md:15 prose (replace); workflow-command.cs:12 code comment in a Design region, no read of the path (replace); no workflow filter to widen (push skipped the legacy paths); dev.jsonc entries name neither namespace; no ganda.jsonc, so no worktree.onCreate
+- Q1 ran: ttp check: pass (three canonical files keep mode 100644 and blob from origin/HEAD)
+- Q2 ran: git diff -M --stat origin/HEAD...HEAD: three renames at 100%, local-ci.md 1 line, workflow-command.cs 1 line, kanban task.md/work.md; no deletions
+- Q3 n/a: ganda.jsonc is not tracked
+- Q4 ran: the P5 probes at 46f018bb from root and source/: identical decisions (build, build, skip, push build, skip); no conflict warning
+- Q5 ran: Q4 ran in a linked (detached scratch) worktree from root and source/ with the same results; Q3 part n/a (no ganda.jsonc), so no scratch clone
+- Q6 ran: ganda repo audit --verbose pass; analyzer-suppressions 158 none above baseline, source-file-line-cap pass, source-comments skip, region-annotations pass (equal to P6); probe #pragma warning disable CA1822 in tools/dev-cli/global-usings.cs failed analyzer-suppressions naming .tools/timewarp/ganda/audit/suppression-baseline.json; reverted, git status clean. No line-cap baseline, so no line-cap probe
+- Q7 ran: ttp classify df16b809..f576ac34 (apply result only) pull_request "Build path changed: .timewarp/dev.jsonc" decision: build, push decision: build; 46f018bb..probe of each canonical file pull_request "Build path changed: .tools/timewarp/..." decision: build (dev.jsonc, suppression-baseline.json, region-annotations-baseline.json)
+- Q8 ran: ttp triggers exit 0; workflow.yml pull_request runs for every canonical path; push decisions equal P8 (skips both namespaces)
+- Q9 n/a: worktree.onCreate is not declared (no ganda.jsonc)
+- Q10 host: see the walk's audit and the pull request checks
+- Q11 after merge: Flow 273 (push filter skips both namespaces, so a push run of the merge commit starts only for the tools/ comment edit)
+```
+
+## Checklist additions
+
+None.
+
+## Refactor proposal
+
+None.
+
+## Spec corrections
+
+None.
