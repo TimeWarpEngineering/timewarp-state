@@ -9,7 +9,7 @@
 // workflow.yml has no paths filter on pull_request, so every pull request reports CI.
 // On a skip, requires_build=false goes to GITHUB_OUTPUT so the workflow's coverage and
 // Packages-* uploads skip too. Packed root files (readme.md, assets/logo.png) are
-// declared in .timewarp/dev.jsonc under pullRequestBuild.buildPaths, not here.
+// declared in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild.buildPaths, not here.
 // verify-samples packs, then restores sample 00 auto from artifacts/packages.
 // The other samples ProjectReference source and are part of the build filter.
 // Release: ReleasePipeline (workflow/release-pipeline.cs) promotes the CI Packages-* artifact — no rebuild.
