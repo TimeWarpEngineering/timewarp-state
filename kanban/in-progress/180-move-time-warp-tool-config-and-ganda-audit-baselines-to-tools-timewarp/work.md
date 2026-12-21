@@ -19,7 +19,7 @@
 
 - Round 1: Blocked — open M1
 - Fix pass 2: M1 fixed — Q5 classification probes rerun from the claimed worktree root and source/; recorded under Q5
-
+- Round 2: Done
 ## Notes
 
 - Branch base `b49b4806`; origin/HEAD `54899527` adds only the task 180 kanban landing, so P3 and Q2 read origin/HEAD.
@@ -94,6 +94,8 @@ Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with ze
 
 Fix pass (implement-fix-2): M1 fixed. The Q4 probes ran in the claimed worktree from the root and from `source/`. Each probe commit was built with `git commit-tree` on HEAD `15f2c13c` and kept off the task branch. All five decisions match Q4 from both directories, with no conflict or read warning. The Q5 line under Migration evidence holds the probe ids and results.
 
+Round 2 (general, effort 1) closes M1. The four probe commits each change only the recorded path. Q5 records all five decisions from both required directories, matching Q4 without warnings. Final disposition after two rounds is clean, with one fixed bug, zero open findings, zero suggestions or nits and no exceptions. See `review/review-framework.md`, `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 ## Checklist additions
 
 None.
@@ -112,3 +114,4 @@ None.
 - Round 1 general review by Codex (effort 1, turn budget 80), with a read-only reference search by gpt-6-luna.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:24:51Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 13e05c79-f288-46c3-a150-34e976e0c94a, max-turns 500, Done — 2026-12-21T09:26:25Z
+- Round 2 general review by Codex (effort 1, budget 80), with a read-only search by gpt-6-luna.
