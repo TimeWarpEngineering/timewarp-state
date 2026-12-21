@@ -1,0 +1,8 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-codex",
+    "model": "gpt-6.3-astra"
+  },
+  "result": {"summary":"Reviewed the migration against the pinned revision 2 specification and the implementer's validation record. All three moves preserve bytes and modes, and no stale active references remain. One required validation gap remains in Q5. Recorded the review disposition in work.md and left it unstaged. The recorded build and audit passed. No gates were rerun.","oracleResult":"Blocked","detail":"fix pass needed for open findings M1","headCommit":"05eaebf5cee31b5daced171303bf96c5e73b63d1","findings":[{"id":"M1","severity":"bug","status":"open","location":"kanban/in-progress/180-move-time-warp-tool-config-and-ganda-audit-baselines-to-tools-timewarp/work.md:76","axis":"general","text":"Q5 explicitly requires DevCli discovery checks from the claimed worktree root and a nested directory. The recorded result repeats Q4's detached scratch worktree checks, leaving discovery in the claimed worktree unverified. Run the classification probes from the claimed root and source/ using the scratch probe commit IDs, keep probe commits off the task branch, and record the decisions and warning checks under Q5."}],"axes":[{"axis":"general","prose":"The implementer restatement matches the original task. Verified both pinned blob identities, the three 100% renames with unchanged modes, the two permitted reference edits, workflow filters, and the recorded migration checks. The product diff is consistent with the specification. Q5 lacks the required claimed-worktree validation evidence."}],"evidence":[]}
+}

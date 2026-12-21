@@ -15,6 +15,10 @@
 - Done when on the merged default branch: `.timewarp/dev.jsonc`, `.timewarp/ganda.jsonc`, `.timewarp/suppression-baseline.json`, `.timewarp/line-cap-baseline.json`, `.timewarp/source-comments-baseline.json`, `.timewarp/region-annotations-baseline.json` are all missing.
 - Recheck first: test those conditions again before changing anything.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - Branch base `b49b4806`; origin/HEAD `54899527` adds only the task 180 kanban landing, so P3 and Q2 read origin/HEAD.
@@ -82,6 +86,10 @@ Checks:
 - Q11 after merge: Flow 273 (push filter skips both namespaces, so a push run of the merge commit starts only for the tools/ comment edit)
 ```
 
+### Review disposition
+
+Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with zero suggestions, nits, fixes or exceptions. The Q5 record repeats the detached worktree results from Q4. Record the classification results from the claimed worktree root and `source/` as well, keeping probe commits off the task branch. See `review/review-framework.md` and the host-generated `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Checklist additions
 
 None.
@@ -97,3 +105,5 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 492b29da-ba18-41b5-b7f6-794747c3a391, max-turns 500, Done — 2026-12-21T09:23:26Z
+- Round 1 general review by Codex (effort 1, turn budget 80), with a read-only reference search by gpt-6-luna.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T09:24:51Z
