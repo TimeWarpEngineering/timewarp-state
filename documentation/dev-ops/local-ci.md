@@ -12,7 +12,7 @@ dev ci              # or: dotnet run --file tools/dev-cli/dev.cs -- ci
 git push
 ```
 
-`ganda task work` runs it for you before the push CI sees, from the `localCi` key in `.timewarp/dev.jsonc`.
+`ganda task work` runs it for you before the push CI sees, from the `localCi` key in `.tools/timewarp/dev-cli/dev.jsonc`.
 
 ## What `dev ci` does
 
