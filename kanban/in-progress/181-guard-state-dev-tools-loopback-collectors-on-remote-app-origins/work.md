@@ -23,7 +23,7 @@ Goal: stop a remotely hosted Blazor WebAssembly app from sending the browser to 
 
 ## Results
 
-`GET /_timewarp/state-devtools` now returns 204 when the configured collector is loopback (`localhost`, `127.0.0.0/8`, `::1`) and the app origin the browser sees is not loopback. The origin comes from the request scheme and host, so `UseForwardedHeaders` behind Caddy or another proxy supplies the public host. `TimeWarpStateDevToolsWasm.ResolveEndpointAsync` also resolves to null for a loopback collector when the WebAssembly base address is non-loopback, from any source. That also covers a browser loading the advertisement from an older server, so no exporter is registered and no `POST /ingest/spans` reaches the visitor's loopback interface. Loopback collectors on loopback origins, remote collectors, and unset configuration behave as before. Both package readmes describe the new case.
+`GET /_timewarp/state-devtools` now returns 204 when the configured collector is loopback (`localhost`, `127.0.0.0/8`, `::1`) and the app origin the browser sees is not loopback. The origin comes from the request scheme and host, so `UseForwardedHeaders` behind Caddy or another proxy supplies the public host. `TimeWarpStateDevToolsWasm.ResolveEndpointAsync` also resolves to null for a loopback collector when the WebAssembly base address is non-loopback, from any source. That also covers a browser loading the advertisement from an older server, so no exporter is registered and no `POST /ingest/spans` reaches the visitor's loopback interface. Loopback collectors on loopback origins, remote collectors, and unset configuration behave as before. Both package readmes describe the new case. The E2E runner (`scripts/e2e-tests.cs`) now pins `BROWSER=chromium` on the `dotnet test` child, so a desktop shell's `BROWSER` launcher value no longer fails every Playwright test in setup.
 
 ### How to validate
 
@@ -39,6 +39,19 @@ Manual: with the sample-04 app served at a non-loopback host in Development and 
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` — not a standalone runfile. Ran `--tests "*DevToolsWasmExporter_Should*"`: 16 passed. CI runs the full project.
 - `tests/timewarp-state-devtools-tests/global-usings.cs` — adds `Microsoft.AspNetCore.HttpOverrides`; covered by the build.
 - `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
+
+### Fix pass 2 (local CI E2E failure)
+
+- Finding: local CI `dev ci` failed at E2E. All 12 Playwright tests failed in `PlaywrightSetup` with `Invalid browser name from 'BROWSER' environment variable ... Actual browser: 'omarchy-launch-browser'`. The host shell sets `BROWSER` to a desktop launcher; the Playwright MSTest adapter reads it ahead of the runsettings `BrowserName`. Not caused by the task 181 product change.
+- Fix: `scripts/e2e-tests.cs` sets `BROWSER=chromium` on the `dotnet test` child (the browser `chrome.runsettings` names and the browser step installs) and prints it in the `Executing:` line.
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+- `./bin/dev e2e` before the fix, `BROWSER=omarchy-launch-browser` — 12 failed, 0 passed (reproduced).
+- `env -u BROWSER ./bin/dev e2e --skip-setup` before the fix — 12 passed (confirms the cause).
+- `./bin/dev e2e --skip-setup` after the fix, `BROWSER=omarchy-launch-browser` still set — 12 passed, 0 failed.
+- `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
+
+Smoke (E2E): run `./bin/dev e2e` in a shell where `BROWSER` is set to a non-Playwright value.
+Expect: the `Executing:` line shows `BROWSER=chromium`, and 12 of 12 E2E tests pass.
 
 ### Review
 

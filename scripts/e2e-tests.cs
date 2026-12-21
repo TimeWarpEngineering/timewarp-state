@@ -10,6 +10,9 @@
 // (the SUT is a separate process), so the report would otherwise contain no lines. The results directory is
 // absolute and reset before the run: the child's working directory is the test project, and a relative path
 // would miss the artifacts/coverage tree the workflow uploads. The reset refuses any other directory.
+// BROWSER is pinned to chromium on the child. The Playwright test adapter reads BROWSER before the runsettings
+// BrowserName, and a desktop shell often sets it to a launcher command (omarchy-launch-browser), which fails every
+// test in setup. chromium is the browser chrome.runsettings names and the one the browser step installs.
 #endregion
 
 static partial class App
@@ -20,10 +23,11 @@ static partial class App
     const string projectFile = "./test-app-end-to-end-tests.csproj";
     const string settingsFile = "playwright-settings/chrome.runsettings";
     const string collector = "XPlat Code Coverage;IncludeTestAssembly=true";
+    const string browserName = "chromium";
     string useHttpValue = useHttp ? "true" : "false";
 
     WriteLine(
-      $"Executing: UseHttp={useHttpValue} dotnet test {projectFile} --results-directory {preparedCoverageDirectory} " +
+      $"Executing: UseHttp={useHttpValue} BROWSER={browserName} dotnet test {projectFile} --results-directory {preparedCoverageDirectory} " +
       $"--settings {settingsFile} --no-build --collect \"{collector}\"");
     int exitCode = await DotNet.Test()
       .WithProject(projectFile)
@@ -33,6 +37,7 @@ static partial class App
       .WithResultsDirectory(preparedCoverageDirectory)
       .WithWorkingDirectory(testProjectDir)
       .WithEnvironmentVariable("UseHttp", useHttpValue)
+      .WithEnvironmentVariable("BROWSER", browserName)
       .RunAsync();
 
     if (exitCode != 0)
