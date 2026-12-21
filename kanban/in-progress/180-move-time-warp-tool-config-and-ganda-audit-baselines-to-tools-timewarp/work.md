@@ -18,6 +18,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
+- Fix pass 2: M1 fixed — Q5 classification probes rerun from the claimed worktree root and source/; recorded under Q5
 
 ## Notes
 
@@ -50,6 +51,7 @@ Gates:
 - `./bin/dev build`: pass (0 warnings, 0 errors).
 - Test files: none added or edited. The only code-file change is a comment in `tools/dev-cli/endpoints/workflow-command.cs` (dev CLI, no test file covers it); behavior covered by the Q4/Q7 `dev workflow` classification runs below.
 - `ganda repo audit --fix`: pass (45 passed, 0 failed, 0 warnings); no tracked file changed.
+- Fix pass 2 (work.md only, no code change): no build or test file rerun; `ganda repo audit --fix`: pass (45 passed, 0 failed, 0 warnings); nothing changed.
 
 ### Migration evidence
 
@@ -77,7 +79,7 @@ Checks:
 - Q2 ran: git diff -M --stat origin/HEAD...HEAD: three renames at 100%, local-ci.md 1 line, workflow-command.cs 1 line, kanban task.md/work.md; no deletions
 - Q3 n/a: ganda.jsonc is not tracked
 - Q4 ran: the P5 probes at 46f018bb from root and source/: identical decisions (build, build, skip, push build, skip); no conflict warning
-- Q5 ran: Q4 ran in a linked (detached scratch) worktree from root and source/ with the same results; Q3 part n/a (no ganda.jsonc), so no scratch clone
+- Q5 ran: Q4 in the claimed worktree (a linked worktree) at HEAD 15f2c13c, from the root and from source/, DEV a copy of ./bin/dev outside the checkout; probe commits made off-branch with git commit-tree on HEAD (readme.md c8f2c650, assets/logo.png 5ed79657, kanban/overview.md 2c2b6aca, documentation/index.md f41a0ffa), never on the task branch: readme.md pr build ("Build path changed: readme.md"), assets/logo.png pr build ("Build path changed: assets/logo.png"), kanban/overview.md pr skip, kanban/overview.md push build, documentation/index.md pr skip, identical from root and source/ and equal to Q4; no conflict warning (`exist and differ`), no "could not be read"; branch HEAD and working tree unchanged afterwards. Q3 part n/a (no ganda.jsonc), so no scratch clone
 - Q6 ran: ganda repo audit --verbose pass; analyzer-suppressions 158 none above baseline, source-file-line-cap pass, source-comments skip, region-annotations pass (equal to P6); probe #pragma warning disable CA1822 in tools/dev-cli/global-usings.cs failed analyzer-suppressions naming .tools/timewarp/ganda/audit/suppression-baseline.json; reverted, git status clean. No line-cap baseline, so no line-cap probe
 - Q7 ran: ttp classify df16b809..f576ac34 (apply result only) pull_request "Build path changed: .timewarp/dev.jsonc" decision: build, push decision: build; 46f018bb..probe of each canonical file pull_request "Build path changed: .tools/timewarp/..." decision: build (dev.jsonc, suppression-baseline.json, region-annotations-baseline.json)
 - Q8 ran: ttp triggers exit 0; workflow.yml pull_request runs for every canonical path; push decisions equal P8 (skips both namespaces)
@@ -89,6 +91,8 @@ Checks:
 ### Review disposition
 
 Round 1 (general, effort 1) requests a fix pass for M1. One bug is open, with zero suggestions, nits, fixes or exceptions. The Q5 record repeats the detached worktree results from Q4. Record the classification results from the claimed worktree root and `source/` as well, keeping probe commits off the task branch. See `review/review-framework.md` and the host-generated `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
+Fix pass (implement-fix-2): M1 fixed. The Q4 probes ran in the claimed worktree from the root and from `source/`. Each probe commit was built with `git commit-tree` on HEAD `15f2c13c` and kept off the task branch. All five decisions match Q4 from both directories, with no conflict or read warning. The Q5 line under Migration evidence holds the probe ids and results.
 
 ## Checklist additions
 
