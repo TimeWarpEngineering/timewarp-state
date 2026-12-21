@@ -34,7 +34,7 @@ The browser does not see `TIMEWARP_STATE_DEVTOOLS_ENDPOINT`. On the server that 
 app.MapTimeWarpStateDevToolsClientConfig();
 ```
 
-In Development that maps `GET /_timewarp/state-devtools`. A set variable returns `{ "endpoint": "<origin>" }`. An unset variable returns 204. Other environments do not map the route. `TimeWarp.State.DevTools.Wasm` calls it. This package references the shared ASP.NET Core framework for that one route. It does not add a package dependency.
+In Development that maps `GET /_timewarp/state-devtools`. A set variable returns `{ "endpoint": "<origin>" }`. An unset variable returns 204. A loopback collector (`localhost`, `127.0.0.1`, `::1`) also returns 204 when the app origin the browser sees is not loopback. Behind a reverse proxy, call `UseForwardedHeaders` first so the request host is the public one. Other environments do not map the route. `TimeWarp.State.DevTools.Wasm` calls it. This package references the shared ASP.NET Core framework for that one route. It does not add a package dependency.
 
 ## Manifest
 
