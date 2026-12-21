@@ -10,6 +10,10 @@ Goal: stop a remotely hosted Blazor WebAssembly app from sending the browser to 
 - Preserve loopback collectors on loopback app origins, legitimate remote collector URLs, and existing behavior when no endpoint is configured.
 - Checklist: server guard + remote origin gets 204; browser guard + remote origin with loopback advertisement initializes no exporter; regression coverage for localhost, IPv4, IPv6, local development, remote collectors, and unset configuration.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Loopback is `Uri.IsLoopback` (localhost, 127.0.0.0/8, `::1`) in both assemblies. The two packages share no code project, so each has a two-line private helper.
@@ -36,6 +40,12 @@ Manual: with the sample-04 app served at a non-loopback host in Development and 
 - `tests/timewarp-state-devtools-tests/global-usings.cs` — adds `Microsoft.AspNetCore.HttpOverrides`; covered by the build.
 - `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
 
+### Review
+
+Round 1 (general, effort 2) concluded clean with zero bugs, suggestions or nits and zero open, fixed or wontfix findings. The original task and restatement agree. Reviewed the forwarded host path, sample 04 registration, older server discovery, regression tests and recorded gates. The host records the review in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ddb9f0b-1afd-44b4-b0c0-fd14343b9358, max-turns 500, Done — 2026-12-21T12:03:34Z
+- Review oracle round 1, Codex general reviewer, effort 2, session 01a2987c-c424-7561-b876-68b5cc463f2b, uncapped. Read-only consumer search assisted by consumers.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-21T12:04:56Z
