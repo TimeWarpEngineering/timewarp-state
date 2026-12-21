@@ -44,3 +44,7 @@ Expect:
 - `ganda repo fix TWA0023 --dry-run`: no code fix shipped; 0 remain after the hand fix.
 - Test files: the edited test files (tests/timewarp-state-tests, timewarp-state-source-generator-tests, timewarp-state-devtools-tests, timewarp-state-telemetry-tests, timewarp-state-plus-tests, timewarp-state-packaging-tests, client-integration-tests, timewarp-state-devtools-isolation-tests, test-app) are project tests, not standalone runfiles (no `#if !JARIBU_MULTI` guard), and `./bin/dev test` takes no files parameter, so CI runs them.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 0 warnings; --fix changed no files.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b5f82a17-0a98-4337-87ab-36ec2af1653c, max-turns 500, Done — 2026-12-21T18:48:32Z
