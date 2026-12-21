@@ -26,9 +26,9 @@ public class Program
 
     webAssemblyHostBuilder.Services.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.CaptureRenderCaller = true;
+        timeWarpStateOptions.CaptureRenderCaller = true;
       }
     );
     webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();

@@ -207,7 +207,7 @@ internal static partial class DeclaredActionFacts
     if (requestInterfaceNamedTypeSymbol is null || requestOfTNamedTypeSymbol is null) return null;
 
     INamedTypeSymbol? responseNamedTypeSymbol = requestInterfaceNamedTypeSymbol.AllInterfaces
-      .FirstOrDefault(candidate => SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, requestOfTNamedTypeSymbol));
+      .FirstOrDefault(candidateNamedTypeSymbol => SymbolEqualityComparer.Default.Equals(candidateNamedTypeSymbol.OriginalDefinition, requestOfTNamedTypeSymbol));
     return responseNamedTypeSymbol?.TypeArguments[0].ToDisplayString();
   }
 }

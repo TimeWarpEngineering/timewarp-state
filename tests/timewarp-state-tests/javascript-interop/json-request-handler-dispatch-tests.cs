@@ -18,7 +18,7 @@ public class Should_
   public async Task Dispatch_An_Allowed_Action_By_Assembly_Qualified_Name()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()));
 
     await jsonRequestHandler.Handle(IncrementWireName, """{"amount":7}""");
 
@@ -28,7 +28,7 @@ public class Should_
   public async Task Dispatch_An_Allowed_Action_By_Full_Name_And_Alias()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>("Counter.Increment")));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>("Counter.Increment")));
 
     await jsonRequestHandler.Handle(typeof(IncrementAction).FullName!, """{"amount":1}""");
     await jsonRequestHandler.Handle("Counter.Increment", null);
@@ -40,7 +40,7 @@ public class Should_
   public static void Reject_An_Unknown_Name()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()));
 
     Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(typeof(OtherAction).AssemblyQualifiedName!, "{}"));
     recordingSender.Sent.ShouldBeEmpty();
@@ -58,7 +58,7 @@ public class Should_
   public static void Reject_A_Non_Action_Type()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()));
 
     Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(typeof(NotAnAction).AssemblyQualifiedName!, null));
     Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle("System.Diagnostics.Process, System.Diagnostics.Process", null));
@@ -69,13 +69,13 @@ public class Should_
   {
     ServiceCollection serviceCollection = new();
 
-    Should.Throw<ArgumentException>(() => serviceCollection.AddJavaScriptDispatch(b => b.Allow(typeof(NotAnAction))));
+    Should.Throw<ArgumentException>(() => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow(typeof(NotAnAction))));
   }
 
   public static void Reject_Bad_Json()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()));
 
     InvalidRequestTypeException invalidRequestTypeException =
       Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(IncrementWireName, """{"amount":"seven"}"""));
@@ -88,7 +88,7 @@ public class Should_
   public static void Reject_Empty_Json_For_A_Type_Without_A_Parameterless_Constructor()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<NoDefaultConstructorAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<NoDefaultConstructorAction>()));
 
     Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(typeof(NoDefaultConstructorAction).FullName!, null));
     recordingSender.Sent.ShouldBeEmpty();
@@ -97,7 +97,7 @@ public class Should_
   public static void Reject_An_Empty_Name()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<IncrementAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()));
 
     Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle("  ", "{}"));
     recordingSender.Sent.ShouldBeEmpty();
@@ -106,7 +106,7 @@ public class Should_
   public static void Reject_A_Payload_Whose_Setter_Throws()
   {
     RecordingSender recordingSender = new();
-    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, services => services.AddJavaScriptDispatch(b => b.Allow<ThrowingSetterAction>()));
+    JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<ThrowingSetterAction>()));
 
     InvalidRequestTypeException invalidRequestTypeException =
       Should.Throw<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(typeof(ThrowingSetterAction).FullName!, """{"amount":1}"""));
@@ -117,9 +117,9 @@ public class Should_
   public static void Refuse_An_Alias_That_Collides_And_Leave_The_Registry_Unchanged()
   {
     ServiceCollection serviceCollection = new();
-    serviceCollection.AddJavaScriptDispatch(b => b.Allow<IncrementAction>());
+    serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>());
 
-    Should.Throw<ArgumentException>(() => serviceCollection.AddJavaScriptDispatch(b => b.Allow<OtherAction>(typeof(IncrementAction).FullName)));
+    Should.Throw<ArgumentException>(() => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<OtherAction>(typeof(IncrementAction).FullName)));
 
     JavaScriptDispatchRegistry javaScriptDispatchRegistry = serviceCollection.BuildServiceProvider().GetRequiredService<JavaScriptDispatchRegistry>();
     javaScriptDispatchRegistry.AllowedTypes.ShouldBe([typeof(IncrementAction)]);
@@ -130,7 +130,7 @@ public class Should_
   {
     ServiceCollection serviceCollection = new();
     configure(serviceCollection);
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Should_).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(Should_).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
     ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
 

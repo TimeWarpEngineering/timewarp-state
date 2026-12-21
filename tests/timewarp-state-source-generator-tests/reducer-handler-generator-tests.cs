@@ -51,7 +51,7 @@ internal static class ReducerSources
     (GeneratorDriver generatorDriver, Compilation compilation, _) =
       GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source), new TimeWarpStateGenerator());
     GeneratedSourceResult[] handlers = GeneratorTestHost.Sources(generatorDriver)
-      .Where(generated => generated.HintName.EndsWith("_Reducer.g.cs", StringComparison.Ordinal))
+      .Where(generatedSourceResult => generatedSourceResult.HintName.EndsWith("_Reducer.g.cs", StringComparison.Ordinal))
       .ToArray();
     return (handlers, compilation, generatorDriver);
   }
@@ -75,7 +75,7 @@ public class Should_Emit_Handler
 
     INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName("App.CounterState+DecrementActionSet+Handler");
     namedTypeSymbol.ShouldNotBeNull();
-    namedTypeSymbol.AllInterfaces.ShouldContain(type => type.OriginalDefinition.ToDisplayString() == "TimeWarp.Mediator.IRequestHandler<TRequest>");
+    namedTypeSymbol.AllInterfaces.ShouldContain(namedTypeSymbol => namedTypeSymbol.OriginalDefinition.ToDisplayString() == "TimeWarp.Mediator.IRequestHandler<TRequest>");
   }
 
   public static void Given_Internal_Action_And_Custom_Name()
@@ -206,9 +206,9 @@ public class Should_Stay_Cached
     generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.AddSyntaxTrees(GeneratorTestHost.Parse(Unrelated, "Unrelated.cs")));
 
     GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
-    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldAllBe(reason => reason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Graph).ShouldAllBe(incrementalStepRunReason => incrementalStepRunReason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(incrementalStepRunReason => incrementalStepRunReason == IncrementalStepRunReason.Cached);
+    GeneratorTestHost.OutputReasons(generatorRunResult).ShouldAllBe(incrementalStepRunReason => incrementalStepRunReason == IncrementalStepRunReason.Cached);
     GeneratorTestHost.GeneratedTexts(generatorDriver).ShouldBe(first);
   }
 
@@ -222,7 +222,7 @@ public class Should_Stay_Cached
     generatorDriver = generatorDriver.RunGenerators(compilationCSharpCompilation.ReplaceSyntaxTree(syntaxTree, GeneratorTestHost.Parse(edited, syntaxTree.FilePath)));
 
     GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results.ShouldHaveSingleItem();
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Actions).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
-    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(reason => GeneratorTestHost.IsCachedOrUnchanged(reason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.Actions).ShouldAllBe(incrementalStepRunReason => GeneratorTestHost.IsCachedOrUnchanged(incrementalStepRunReason));
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.EmitReducer).ShouldAllBe(incrementalStepRunReason => GeneratorTestHost.IsCachedOrUnchanged(incrementalStepRunReason));
   }
 }

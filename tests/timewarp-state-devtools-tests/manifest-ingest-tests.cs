@@ -80,7 +80,7 @@ public class ManifestIngestEndpoint_Should
     HttpResponseMessage httpResponseMessage = await Post(httpClient, manifestIngestDocument);
     httpResponseMessage.EnsureSuccessStatusCode();
     (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
-    webApplicationFactory.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["Good"]);
+    webApplicationFactory.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(stateManifest => stateManifest.AssemblyName).ShouldBe(["Good"]);
   }
 
   public static async Task ReadAtMostTheManifestsPerRequestLimit()
@@ -143,7 +143,7 @@ public class InspectorManifest_Should
     ).ShouldBe(3);
 
     changes.ShouldBe(1);
-    inspectorManifest.Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["A", "B"]);
+    inspectorManifest.Snapshot().Select(stateManifest => stateManifest.AssemblyName).ShouldBe(["A", "B"]);
     inspectorManifest.SetAll([]).ShouldBe(0);
     changes.ShouldBe(1);
   }
@@ -188,7 +188,7 @@ public class DevToolsManifestPublisher_Should
     {
       ServiceCollection serviceCollection = new();
       serviceCollection.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
-      serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IHostedService)).ShouldBe(1);
+      serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IHostedService)).ShouldBe(1);
     });
   }
 

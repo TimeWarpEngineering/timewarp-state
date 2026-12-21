@@ -58,7 +58,7 @@ public class Should_Clone_Reference_Assembly_Record
     MethodInfo methodInfo = loadedAssembly.GetType("TimeWarp.Features.Cloning.GeneratedCloneExtensions")
       .ShouldNotBeNull()
       .GetMethods()
-      .Single(method => method.Name == "Clone");
+      .Single(methodInfo => methodInfo.Name == "Clone");
     object cloned = Invoke(methodInfo, holder).ShouldNotBeNull();
     object clonedDto = propertyInfo.GetValue(cloned).ShouldNotBeNull();
     clonedDto.ShouldNotBeSameAs(dto);

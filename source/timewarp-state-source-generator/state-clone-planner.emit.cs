@@ -79,8 +79,8 @@ internal sealed partial class StateClonePlanner
       }
 
       foreach (CaseRequest caseRequest in ordered
-        .OrderByDescending(item => item.Depth)
-        .ThenBy(item => item.Variable, StringComparer.Ordinal))
+        .OrderByDescending(caseRequest => caseRequest.Depth)
+        .ThenBy(caseRequest => caseRequest.Variable, StringComparer.Ordinal))
       {
         Slot target2Slot = Slots[Normalize(caseRequest.TypeSymbol)];
         string display = caseRequest.TypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
@@ -406,7 +406,7 @@ internal sealed partial class StateClonePlanner
 
   private List<INamedTypeSymbol> NamedICloneableStates() =>
     ICloneableStates
-      .OrderBy(type => type.ToDisplayString(FormatSymbolDisplayFormat), StringComparer.Ordinal)
+      .OrderBy(namedTypeSymbol => namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat), StringComparer.Ordinal)
       .ToList();
 
   private bool CanNameFromGeneratedCode(ITypeSymbol typeSymbol) => CanNameDeep(typeSymbol);

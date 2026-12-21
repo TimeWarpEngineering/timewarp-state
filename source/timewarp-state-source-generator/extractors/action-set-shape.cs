@@ -89,7 +89,7 @@ internal static class ActionSetShape
     List<IMethodSymbol> sameSignature = methodName.Length == 0 ? [] : FindSameSignature(stateNamedTypeSymbol, methodName, actionConstruction, compilation);
     bool declaredByUser = methodName.Length > 0
       && (sameSignature.Count > 0 || (!servedBefore && stateNamedTypeSymbol.GetMembers(methodName).OfType<IMethodSymbol>().Any()));
-    bool userMethodCallable = declaredByUser && sameSignature.Any(method => IsCallableByCatalog(method, actionConstruction, compilation));
+    bool userMethodCallable = declaredByUser && sameSignature.Any(methodSymbol => IsCallableByCatalog(methodSymbol, actionConstruction, compilation));
     string accessibility = "public";
     string? failure = declaredByUser ? null : FindFailure(stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, actionConstruction, ref accessibility);
     return new ActionSetAnalysis
@@ -110,8 +110,8 @@ internal static class ActionSetShape
     List<ITypeSymbol> generated = [.. actionConstruction.ParameterTypes, nullableNamedTypeSymbol.Construct(tokenNamedTypeSymbol)];
     return namedTypeSymbol.GetMembers(methodName)
       .OfType<IMethodSymbol>()
-      .Where(method => method.Parameters.Length == generated.Count
-        && method.Parameters.Select(parameter => parameter.Type).SequenceEqual(generated, SymbolEqualityComparer.Default))
+      .Where(methodSymbol => methodSymbol.Parameters.Length == generated.Count
+        && methodSymbol.Parameters.Select(parameterSymbol => parameterSymbol.Type).SequenceEqual(generated, SymbolEqualityComparer.Default))
       .ToList();
   }
 
@@ -174,12 +174,12 @@ internal static class ActionSetShape
         return $"two parameters would both be named '{actionParameterModel.CatalogName}' (a required member and a constructor parameter)";
     }
 
-    ISymbol? symbol = namedTypeSymbol.GetMembers(methodName).FirstOrDefault(member => member.Kind != SymbolKind.Method);
+    ISymbol? symbol = namedTypeSymbol.GetMembers(methodName).FirstOrDefault(memberSymbol => memberSymbol.Kind != SymbolKind.Method);
     if (symbol is not null)
       return $"'{namedTypeSymbol.ToDisplayString()}' already has a {symbol.Kind.ToString().ToLowerInvariant()} named '{methodName}'";
 
     int stateRank = EffectiveRank(namedTypeSymbol);
-    int parameterRank = actionConstruction.ConstructorMethodSymbol?.Parameters.Select(parameter => EffectiveRank(parameter.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
+    int parameterRank = actionConstruction.ConstructorMethodSymbol?.Parameters.Select(parameterSymbol => EffectiveRank(parameterSymbol.Type)).DefaultIfEmpty(PublicRank).Min() ?? PublicRank;
     parameterRank = Math.Min(parameterRank, RequiredMemberRank(actionNamedTypeSymbol));
     if (parameterRank < InternalRank)
       return "a parameter type is private or protected, so a method on the state cannot expose it";
@@ -220,9 +220,9 @@ internal static class ActionSetShape
 
   internal static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
-    && namedTypeSymbol.DeclaringSyntaxReferences.All(reference =>
-      reference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
-      && typeDeclarationSyntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PartialKeyword)));
+    && namedTypeSymbol.DeclaringSyntaxReferences.All(syntaxReference =>
+      syntaxReference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
+      && typeDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)));
 
   private static int Rank(Accessibility accessibility) => accessibility switch
   {

@@ -52,13 +52,13 @@ public sealed class DeclaredActionAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? namedTypeSymbol = DeclaredActionFacts.GetPatternAttribute(compilationStartContext.Compilation);
+      INamedTypeSymbol? namedTypeSymbol = DeclaredActionFacts.GetPatternAttribute(compilationStartAnalysisContext.Compilation);
       if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSymbolAction(symbolContext => AnalyzeNamedType(symbolContext, namedTypeSymbol), SymbolKind.NamedType);
+      compilationStartAnalysisContext.RegisterSymbolAction(symbolAnalysisContext => AnalyzeNamedType(symbolAnalysisContext, namedTypeSymbol), SymbolKind.NamedType);
     });
   }
 

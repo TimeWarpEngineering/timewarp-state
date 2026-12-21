@@ -93,7 +93,7 @@ internal sealed partial class StateClonePlanner
     && (propertySymbol.IsImplicitlyDeclared || HasCompilerGenerated(propertySymbol.GetMethod));
 
   private static bool HasCompilerGenerated(IMethodSymbol? methodSymbol) =>
-    methodSymbol?.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute") == true;
+    methodSymbol?.GetAttributes().Any(attributeData => attributeData.AttributeClass?.Name == "CompilerGeneratedAttribute") == true;
 
   private static IEnumerable<INamedTypeSymbol> EnumerateHierarchy(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol? stopBeforeNamedTypeSymbol)
   {
@@ -356,7 +356,7 @@ internal sealed partial class StateClonePlanner
   private bool ImplementsICloneable(ITypeSymbol typeSymbol) => CatalogStateCloneTypeCatalog.ImplementsICloneable(typeSymbol);
 
   private static bool HasGenerateClone(ITypeSymbol typeSymbol) =>
-    typeSymbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "GenerateClone" or "GenerateCloneAttribute");
+    typeSymbol.GetAttributes().Any(attributeData => attributeData.AttributeClass?.Name is "GenerateClone" or "GenerateCloneAttribute");
 
   private static string CopyExpression(Slot slot, string sourceExpression)
   {

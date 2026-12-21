@@ -296,9 +296,9 @@ public static class TimeWarpStateDevToolsHostingExtensions
   {
     CorsOriginsAnnotation corsOriginsAnnotation = new();
     resourceBuilder.WithAnnotation(corsOriginsAnnotation);
-    resourceBuilder.WithEnvironment(context =>
+    resourceBuilder.WithEnvironment(environmentCallbackContext =>
     {
-      CorsOriginsAnnotation collectedCorsOriginsAnnotation = context.Resource.Annotations
+      CorsOriginsAnnotation collectedCorsOriginsAnnotation = environmentCallbackContext.Resource.Annotations
         .OfType<CorsOriginsAnnotation>()
         .Single();
       if (collectedCorsOriginsAnnotation.Endpoints.Count == 0)
@@ -317,7 +317,7 @@ public static class TimeWarpStateDevToolsHostingExtensions
         referenceExpressionBuilder.AppendValueProvider(collectedCorsOriginsAnnotation.Endpoints[index]);
       }
 
-      context.EnvironmentVariables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable] = referenceExpressionBuilder.Build();
+      environmentCallbackContext.EnvironmentVariables[TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable] = referenceExpressionBuilder.Build();
     });
     return corsOriginsAnnotation;
   }
@@ -334,7 +334,7 @@ public static class TimeWarpStateDevToolsHostingExtensions
       .WithUrlForEndpoint
       (
         TimeWarpStateDevToolsHosting.UiEndpointName,
-        url => url.DisplayText = TimeWarpStateDevToolsHosting.DashboardLinkText
+        resourceUrlAnnotation => resourceUrlAnnotation.DisplayText = TimeWarpStateDevToolsHosting.DashboardLinkText
       )
       .ExcludeFromManifest();
   }

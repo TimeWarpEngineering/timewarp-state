@@ -27,13 +27,13 @@ if (repoRoot is not null)
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-state")
-  .UseTelemetry(options => options.ServiceName = "timewarp-state-dev")
-  .ConfigureServices(services =>
+  .UseTelemetry(nuruTelemetryOptions => nuruTelemetryOptions.ServiceName = "timewarp-state-dev")
+  .ConfigureServices(serviceCollection =>
   {
-    services.AddSingleton<IRepoCleanService, RepoCleanService>();
-    services.AddSingleton<NuGetVersionService>();
-    services.AddSingleton<IRepoConfigService, RepoConfigService>();
-    services.AddSingleton<IPackableProjectService, PackableProjectService>();
+    serviceCollection.AddSingleton<IRepoCleanService, RepoCleanService>();
+    serviceCollection.AddSingleton<NuGetVersionService>();
+    serviceCollection.AddSingleton<IRepoConfigService, RepoConfigService>();
+    serviceCollection.AddSingleton<IPackableProjectService, PackableProjectService>();
   })
   .DiscoverEndpoints()
   .Build();

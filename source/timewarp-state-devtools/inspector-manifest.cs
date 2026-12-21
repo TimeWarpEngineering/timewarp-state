@@ -79,7 +79,7 @@ public sealed class InspectorManifest
   {
     lock (Sync)
     {
-      return ByAssembly.Values.OrderBy(manifest => manifest.AssemblyName, StringComparer.Ordinal).ToArray();
+      return ByAssembly.Values.OrderBy(stateManifest => stateManifest.AssemblyName, StringComparer.Ordinal).ToArray();
     }
   }
 }

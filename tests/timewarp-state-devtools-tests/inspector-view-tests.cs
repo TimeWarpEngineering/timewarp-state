@@ -37,7 +37,7 @@ public class InspectorView_Should
     await sender.Send(new InspectorState.SetFilterActionSet.Action("  incr  "));
     await sender.Send(new InspectorState.SelectEntryActionSet.Action(second));
     inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
-    inspectorView.Entries.Select(entry => entry.ActionName).ShouldBe(["Increment", "Increment"]);
+    inspectorView.Entries.Select(actionLogEntry => actionLogEntry.ActionName).ShouldBe(["Increment", "Increment"]);
     inspectorView.SelectedActionLogEntry.ShouldNotBeNull().Sequence.ShouldBe(second);
     InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiff.ShouldNotBeNull();
     actionDiff.ActionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);

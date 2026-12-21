@@ -57,8 +57,8 @@ internal static class ActionSetSources
     (
       "\n",
       generatorRunResult.GeneratedSources
-        .Where(generated => generated.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal))
-        .Select(generated => generated.SourceText.ToString())
+        .Where(generatedSourceResult => generatedSourceResult.HintName.EndsWith("_Method.g.cs", StringComparison.Ordinal))
+        .Select(generatedSourceResult => generatedSourceResult.SourceText.ToString())
     );
     return (text, [.. generatorRunResult.Diagnostics.Where(diagnostic => diagnostic.Id != StateGeneratorDiagnostics.CloneUnsupportedId)], compilation);
   }

@@ -70,8 +70,8 @@ internal static class NuspecDependencyAllowList
   {
     return documentXDocument
       .Descendants()
-      .Where(element => element.Name.LocalName == "dependency")
-      .Select(element => (string?)element.Attribute("id"))
+      .Where(xElement => xElement.Name.LocalName == "dependency")
+      .Select(xElement => (string?)xElement.Attribute("id"))
       .Where(id => !string.IsNullOrWhiteSpace(id))
       .Select(id => id!)
       .Distinct(StringComparer.Ordinal)
@@ -96,9 +96,9 @@ internal static class NuspecDependencyAllowList
   internal static IReadOnlyList<string> ReadDependencyIdsFromNupkg(string nupkgPath)
   {
     using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
-    System.IO.Compression.ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(candidate =>
-      candidate.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)
-      && !candidate.FullName.Contains('/', StringComparison.Ordinal));
+    System.IO.Compression.ZipArchiveEntry? zipArchiveEntry = zipArchive.Entries.FirstOrDefault(zipArchiveEntry =>
+      zipArchiveEntry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)
+      && !zipArchiveEntry.FullName.Contains('/', StringComparison.Ordinal));
 
     if (zipArchiveEntry is null)
     {

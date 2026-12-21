@@ -67,7 +67,7 @@ internal sealed class PackCommand : ICommand<Unit>
         NuGetPackageIsolation.FindPoisonedEntries(
           NuGetPackageIsolation.SharedCacheFolders(isolation),
           version,
-          packableProjects.Select(project => project.PackageId));
+          packableProjects.Select(packableProject => packableProject.PackageId));
       if (NuGetPackageIsolation.ReportPoisonedEntries(poisoned, message => Terminal.WriteErrorLine(message)) != 0)
       {
         Environment.ExitCode = 1;
@@ -82,7 +82,7 @@ internal sealed class PackCommand : ICommand<Unit>
 
       Directory.CreateDirectory(artifactsDir);
 
-      Terminal.WriteLine($"Packable set ({packableProjects.Count}): {string.Join(", ", packableProjects.Select(project => project.PackageId))}");
+      Terminal.WriteLine($"Packable set ({packableProjects.Count}): {string.Join(", ", packableProjects.Select(packableProject => packableProject.PackageId))}");
       Terminal.WriteLine($"Output: {artifactsDir}");
 
       foreach (PackableProject packableProject in packableProjects)

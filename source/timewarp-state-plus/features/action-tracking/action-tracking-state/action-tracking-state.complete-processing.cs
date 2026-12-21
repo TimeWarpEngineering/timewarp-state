@@ -42,7 +42,7 @@ public partial class ActionTrackingState
           (message: "Action {action} was not found in the active action list.", action.TheAction.GetType().FullName);
 
         string? activeActions = ActionTrackingState.ActiveActionList
-          .Select(a => a.GetType().FullName)
+          .Select(action => action.GetType().FullName)
           .Aggregate((current, next) => $"{current}, {next}");
 
         Logger.LogDebug(message: "Active actions: {activeActions}", activeActions);

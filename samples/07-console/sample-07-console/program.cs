@@ -18,7 +18,7 @@ public static class Program
   {
     ServiceCollection serviceCollection = new();
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Program).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(Program).Assembly]);
 
     await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     ISender<ClientPipeline> sender = serviceProvider.GetRequiredService<ISender<ClientPipeline>>();

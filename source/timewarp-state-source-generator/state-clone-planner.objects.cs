@@ -132,7 +132,7 @@ internal sealed partial class StateClonePlanner
         continue;
       }
 
-      Location? location = propertySymbol.Locations.FirstOrDefault(candidate => candidate.IsInSource);
+      Location? location = propertySymbol.Locations.FirstOrDefault(candidateLocation => candidateLocation.IsInSource);
       CloneMember memberCloneMember = new(propertySymbol.Type, propertySymbol.OriginalDefinition.Type, $"<{propertySymbol.Name}>k__BackingField", declaringTypeNamedTypeSymbol, location);
       if (!AppendMember(slot, namedTypeSymbol, lines, memberCloneMember, shared, ref copied))
       {

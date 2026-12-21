@@ -56,11 +56,11 @@ public static class DevToolsIngestCors
       return false;
     }
 
-    webApplicationBuilder.Services.AddCors(options =>
+    webApplicationBuilder.Services.AddCors(corsOptions =>
     {
-      options.AddPolicy(PolicyName, policy =>
+      corsOptions.AddPolicy(PolicyName, corsPolicyBuilder =>
       {
-        policy.WithOrigins(origins)
+        corsPolicyBuilder.WithOrigins(origins)
           .WithMethods(HttpMethods.Post)
           .WithHeaders(HeaderNames.ContentType)
           .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
@@ -72,30 +72,30 @@ public static class DevToolsIngestCors
   public static void Use(WebApplication webApplication)
   {
     ArgumentNullException.ThrowIfNull(webApplication);
-    webApplication.Use(async (context, next) =>
+    webApplication.Use(async (httpContext, requestDelegate) =>
     {
       if
       (
-        context.Request.Path.StartsWithSegments(SpanIngestEndpoint.Route)
-        || context.Request.Path.StartsWithSegments(ManifestIngestEndpoint.Route)
+        httpContext.Request.Path.StartsWithSegments(SpanIngestEndpoint.Route)
+        || httpContext.Request.Path.StartsWithSegments(ManifestIngestEndpoint.Route)
       )
       {
-        context.Response.OnStarting(() =>
+        httpContext.Response.OnStarting(() =>
         {
           if
           (
-            context.Request.Headers.ContainsKey("Access-Control-Request-Private-Network")
-            && context.Response.Headers.ContainsKey(HeaderNames.AccessControlAllowOrigin)
+            httpContext.Request.Headers.ContainsKey("Access-Control-Request-Private-Network")
+            && httpContext.Response.Headers.ContainsKey(HeaderNames.AccessControlAllowOrigin)
           )
           {
-            context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
+            httpContext.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
           }
 
           return Task.CompletedTask;
         });
       }
 
-      await next(context);
+      await requestDelegate(httpContext);
     });
     webApplication.UseCors();
   }

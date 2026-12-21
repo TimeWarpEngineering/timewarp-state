@@ -89,7 +89,7 @@ public class TimeWarpStateActionAnalyzer : DiagnosticAnalyzer
       INamedTypeSymbol? namedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(ancestorTypeDeclarationTypeDeclarationSyntax);
       if (namedTypeSymbol == null) continue;
 
-      if (namedTypeSymbol.AllInterfaces.Any(interfaceSymbol => interfaceSymbol.ToDisplayString() == IStateDefinition))
+      if (namedTypeSymbol.AllInterfaces.Any(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.ToDisplayString() == IStateDefinition))
         return true;
     }
 

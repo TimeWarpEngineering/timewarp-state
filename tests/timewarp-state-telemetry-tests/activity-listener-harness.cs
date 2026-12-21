@@ -33,7 +33,7 @@ internal sealed class ActivityListenerHarness : IDisposable
             Events = [.. activity.Events],
             HasExceptionEvent = activity.Events.Any(activityEvent =>
               activityEvent.Name is "exception" ||
-              activityEvent.Tags.Any(tag => tag.Key.StartsWith("exception.", StringComparison.Ordinal)))
+              activityEvent.Tags.Any(keyValuePair => keyValuePair.Key.StartsWith("exception.", StringComparison.Ordinal)))
           }
         );
       }

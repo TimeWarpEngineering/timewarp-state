@@ -98,7 +98,7 @@ internal static class CatalogEmitter
   {
     string nameLiteral = Literal(catalogEntryModel.Name);
     int total = catalogEntryModel.ParametersEquatableArray.Count;
-    int required = catalogEntryModel.ParametersEquatableArray.TakeWhile(parameter => parameter.DefaultValue is null).Count();
+    int required = catalogEntryModel.ParametersEquatableArray.TakeWhile(actionParameterModel => actionParameterModel.DefaultValue is null).Count();
     string permissions = catalogEntryModel.PermissionsEquatableArray.Count == 0
       ? "global::System.Array.Empty<string>()"
       : $"new string[] {{ {string.Join(", ", catalogEntryModel.PermissionsEquatableArray.Select(Literal))} }}";
@@ -132,8 +132,8 @@ internal static class CatalogEmitter
     {
       IEnumerable<string> arguments = catalogEntryModel.ParametersEquatableArray
         .Take(count)
-        .Select((parameter, index) =>
-          $"global::TimeWarp.State.ActionCatalogArguments.Get<{parameter.Type}>({nameLiteral}, arguments, {index}, {Literal(parameter.CatalogName)})")
+        .Select((actionParameterModel, index) =>
+          $"global::TimeWarp.State.ActionCatalogArguments.Get<{actionParameterModel.Type}>({nameLiteral}, arguments, {index}, {Literal(actionParameterModel.CatalogName)})")
         .Concat(["externalCancellationToken: cancellationToken"]);
       string call = $"state.{catalogEntryModel.MethodName}({string.Join(", ", arguments)})";
 
@@ -152,11 +152,11 @@ internal static class CatalogEmitter
 
   private static string GetInputSchema(CatalogEntryModel catalogEntryModel)
   {
-    IEnumerable<string> properties = catalogEntryModel.ParametersEquatableArray.Select(parameter =>
-      $"\"{parameter.CatalogName}\":{parameter.JsonSchema ?? $"{{\"x-clr-type\":\"{parameter.TypeOfName.Replace("global::", "")}\"}}"}");
+    IEnumerable<string> properties = catalogEntryModel.ParametersEquatableArray.Select(actionParameterModel =>
+      $"\"{actionParameterModel.CatalogName}\":{actionParameterModel.JsonSchema ?? $"{{\"x-clr-type\":\"{actionParameterModel.TypeOfName.Replace("global::", "")}\"}}"}");
     IEnumerable<string> required = catalogEntryModel.ParametersEquatableArray
-      .Where(parameter => parameter.DefaultValue is null)
-      .Select(parameter => $"\"{parameter.CatalogName}\"");
+      .Where(actionParameterModel => actionParameterModel.DefaultValue is null)
+      .Select(actionParameterModel => $"\"{actionParameterModel.CatalogName}\"");
 
     return $"{{\"type\":\"object\",\"properties\":{{{string.Join(",", properties)}}},\"required\":[{string.Join(",", required)}],\"additionalProperties\":false}}";
   }

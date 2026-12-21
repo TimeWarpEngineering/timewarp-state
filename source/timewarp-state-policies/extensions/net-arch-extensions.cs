@@ -15,7 +15,7 @@ public static class NetArchExtensions
   {
     testResult
       .IsSuccessful
-      .ShouldBeTrue(string.Join('\n',testResult.FailingTypes.Select(t => t.FullName)));
+      .ShouldBeTrue(string.Join('\n',testResult.FailingTypes.Select(type => type.FullName)));
   }
 
   public static void ShouldBeSuccessful(this PolicyResults policyResults)
@@ -29,7 +29,7 @@ public static class NetArchExtensions
     {
       StringBuilder stringBuilder = new();
       
-      foreach (PolicyResult? policyResult in policyResults.Results.Where(r =>!r.IsSuccessful))
+      foreach (PolicyResult? policyResult in policyResults.Results.Where(policyResult =>!policyResult.IsSuccessful))
       {
         stringBuilder.AppendLine();
         stringBuilder.Append("Policy Name:");
@@ -41,7 +41,7 @@ public static class NetArchExtensions
         stringBuilder.Append("Rule Description: ");
         stringBuilder.AppendLine(policyResult.Description);
         stringBuilder.AppendLine("Failing Types: ");
-        stringBuilder.AppendLine(string.Join('\n', policyResult.FailingTypes.Select(t => t.FullName)));
+        stringBuilder.AppendLine(string.Join('\n', policyResult.FailingTypes.Select(type => type.FullName)));
       }
       return stringBuilder.ToString();
     }

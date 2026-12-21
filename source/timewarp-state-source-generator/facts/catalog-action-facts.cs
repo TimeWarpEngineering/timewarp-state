@@ -80,7 +80,7 @@ internal static class CatalogActionFacts
   }
 
   public static AttributeData? FindAttribute(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol catalogActionNamedTypeSymbol) =>
-    namedTypeSymbol.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, catalogActionNamedTypeSymbol));
+    namedTypeSymbol.GetAttributes().FirstOrDefault(attributeData => SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, catalogActionNamedTypeSymbol));
 
   public static CatalogActionAttributeFacts ReadAttribute(AttributeData attributeData)
   {
@@ -101,7 +101,7 @@ internal static class CatalogActionFacts
           break;
         case "Permissions":
           if (!keyValuePair.Value.IsNull)
-            catalogActionAttributeFacts.Permissions.AddRange(keyValuePair.Value.Values.Select(value => value.Value as string ?? string.Empty));
+            catalogActionAttributeFacts.Permissions.AddRange(keyValuePair.Value.Values.Select(typedConstant => typedConstant.Value as string ?? string.Empty));
           break;
         case "Visibility":
           if (keyValuePair.Value.Value is int value) catalogActionAttributeFacts.Visibility = value;

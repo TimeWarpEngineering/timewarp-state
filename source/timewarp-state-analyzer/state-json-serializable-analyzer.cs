@@ -63,9 +63,9 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
 
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      Compilation compilation = compilationStartContext.Compilation;
+      Compilation compilation = compilationStartAnalysisContext.Compilation;
       INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilation);
       INamedTypeSymbol? jsonSerializerContextNamedTypeSymbol = compilation.GetTypeByMetadataName(JsonSerializerContextMetadataName);
       INamedTypeSymbol? jsonSerializableAttributeNamedTypeSymbol = compilation.GetTypeByMetadataName(JsonSerializableAttributeMetadataName);
@@ -81,9 +81,9 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
         isThreadSafe: true
       );
 
-      compilationStartContext.RegisterSymbolAction
+      compilationStartAnalysisContext.RegisterSymbolAction
       (
-        symbolContext => AnalyzeSymbol(symbolContext, namedTypeSymbol, persistentStateAttributeNamedTypeSymbol, telemetryReferenced, lazy),
+        symbolAnalysisContext => AnalyzeSymbol(symbolAnalysisContext, namedTypeSymbol, persistentStateAttributeNamedTypeSymbol, telemetryReferenced, lazy),
         SymbolKind.NamedType
       );
     });
@@ -129,7 +129,7 @@ public sealed class StateJsonSerializableAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool HasAttribute(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol attributeTypeNamedTypeSymbol) =>
-    namedTypeSymbol.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeTypeNamedTypeSymbol));
+    namedTypeSymbol.GetAttributes().Any(attributeData => SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, attributeTypeNamedTypeSymbol));
 
   private sealed class ContextIndex
   {

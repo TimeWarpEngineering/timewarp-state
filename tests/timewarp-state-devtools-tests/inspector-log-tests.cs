@@ -20,8 +20,8 @@ public class InspectorLog_Should
 
     IReadOnlyList<ActionLogEntry> snapshot = inspectorLog.Snapshot();
     snapshot.Count.ShouldBe(InspectorLog.MaxEntries);
-    snapshot.Select(entry => entry.Sequence).Distinct().Count().ShouldBe(InspectorLog.MaxEntries);
-    snapshot.Select(entry => entry.Sequence).Min().ShouldBeGreaterThan(0);
+    snapshot.Select(actionLogEntry => actionLogEntry.Sequence).Distinct().Count().ShouldBe(InspectorLog.MaxEntries);
+    snapshot.Select(actionLogEntry => actionLogEntry.Sequence).Min().ShouldBeGreaterThan(0);
   }
 
   public static void TrimTheOldestEntriesPastTheCap()
@@ -80,7 +80,7 @@ public class InspectorLog_Should
       inspectorLog.Add(Snap("BusyState", """{"n":2}""", "Tick" + index));
     }
 
-    inspectorLog.FoldCurrent().Select(state => state.StateTypeName).ShouldBe(["BusyState", "IdleState"]);
+    inspectorLog.FoldCurrent().Select(foldedState => foldedState.StateTypeName).ShouldBe(["BusyState", "IdleState"]);
   }
 
   public static void LeaveTheCurrentFoldUnchangedUntilPendingRowsFlush()
@@ -139,10 +139,10 @@ public class InspectorLog_Should
 
     IReadOnlyList<FoldedState> prerenderFold = inspectorLog.FoldStore(prerenderStoreId);
     prerenderFold.Count.ShouldBe(2);
-    prerenderFold.Single(state => state.StateTypeName == "CounterState").Json.ShouldBe("""{"count":0}""");
-    prerenderFold.Single(state => state.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
+    prerenderFold.Single(foldedState => foldedState.StateTypeName == "CounterState").Json.ShouldBe("""{"count":0}""");
+    prerenderFold.Single(foldedState => foldedState.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
 
-    long increment = inspectorLog.Snapshot().Single(entry => entry.ActionName == "Increment").Sequence;
+    long increment = inspectorLog.Snapshot().Single(actionLogEntry => actionLogEntry.ActionName == "Increment").Sequence;
     inspectorLog.TryGetPreviousSnapshot("CounterState", increment, out FoldedState? previousFoldedState).ShouldBeTrue();
     previousFoldedState.ShouldNotBeNull();
     previousFoldedState.StoreId.ShouldBe(interactiveStoreId);
@@ -187,15 +187,15 @@ public class InspectorLog_Should
     inspectorLog.Add(Snap("CounterState", """{"count":2}""", "A2", storeId: storeA));
     inspectorLog.Add(Snap("CounterState", """{"count":200}""", "B3", storeId: storeB));
 
-    long a2 = inspectorLog.Snapshot().Single(entry => entry.ActionName == "A2").Sequence;
+    long a2 = inspectorLog.Snapshot().Single(actionLogEntry => actionLogEntry.ActionName == "A2").Sequence;
     FoldedState foldedState = inspectorLog.FoldThrough(a2).ShouldHaveSingleItem();
     foldedState.StoreId.ShouldBe(storeA);
     foldedState.Json.ShouldBe("""{"count":2}""");
 
-    long b2 = inspectorLog.Snapshot().Single(entry => entry.ActionName == "B2").Sequence;
+    long b2 = inspectorLog.Snapshot().Single(actionLogEntry => actionLogEntry.ActionName == "B2").Sequence;
     IReadOnlyList<FoldedState> throughB2 = inspectorLog.FoldThrough(b2);
-    throughB2.Select(state => state.StateTypeName).ShouldBe(["CounterState", "OtherState"]);
-    throughB2.ShouldAllBe(state => state.StoreId == storeB);
+    throughB2.Select(foldedState => foldedState.StateTypeName).ShouldBe(["CounterState", "OtherState"]);
+    throughB2.ShouldAllBe(foldedState => foldedState.StoreId == storeB);
     throughB2[0].Json.ShouldBe("""{"count":100}""");
   }
 

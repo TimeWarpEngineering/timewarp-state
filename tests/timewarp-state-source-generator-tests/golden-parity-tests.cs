@@ -28,9 +28,9 @@ internal static class Golden
     GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.GetRunResult();
     StringBuilder stringBuilder = new();
     foreach (GeneratedSourceResult generatedSourceResult in generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .Where(source => source.HintName != ManifestEmitter.HintName)
-      .OrderBy(source => source.HintName, StringComparer.Ordinal))
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .Where(generatedSourceResult => generatedSourceResult.HintName != ManifestEmitter.HintName)
+      .OrderBy(generatedSourceResult => generatedSourceResult.HintName, StringComparer.Ordinal))
     {
       stringBuilder.Append("// ==== ").Append(generatedSourceResult.HintName).Append(" ====\n");
       stringBuilder.Append(generatedSourceResult.SourceText.ToString().Replace("\r\n", "\n"));

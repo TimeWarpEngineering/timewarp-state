@@ -33,14 +33,14 @@ public class StateReadOnlyPublicPropertiesAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterCompilationStartAction(static compilationStartContext =>
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilationStartContext.Compilation);
+      INamedTypeSymbol? namedTypeSymbol = StateSymbolFacts.GetTimeWarpStateType(compilationStartAnalysisContext.Compilation);
       if (namedTypeSymbol is null)
         return;
 
-      compilationStartContext.RegisterSyntaxNodeAction(
-        syntaxContext => AnalyzeNode(syntaxContext, namedTypeSymbol),
+      compilationStartAnalysisContext.RegisterSyntaxNodeAction(
+        syntaxNodeAnalysisContext => AnalyzeNode(syntaxNodeAnalysisContext, namedTypeSymbol),
         SyntaxKind.ClassDeclaration,
         SyntaxKind.RecordDeclaration);
     });
@@ -75,8 +75,8 @@ public class StateReadOnlyPublicPropertiesAnalyzer : DiagnosticAnalyzer
 
       Location? location = propertySymbol.Locations.FirstOrDefault
       (
-        candidate => candidate.SourceTree == typeDeclarationSyntax.SyntaxTree
-          && typeDeclarationSyntax.Span.Contains(candidate.SourceSpan)
+        candidateLocation => candidateLocation.SourceTree == typeDeclarationSyntax.SyntaxTree
+          && typeDeclarationSyntax.Span.Contains(candidateLocation.SourceSpan)
       );
       if (location is null)
         continue;

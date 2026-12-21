@@ -43,8 +43,8 @@ internal static class ActionCatalogGeneratorTestDriver
 
   public static string CatalogSource(GeneratorDriverRunResult generatorDriverRunResult) =>
     generatorDriverRunResult.Results
-      .SelectMany(result => result.GeneratedSources)
-      .Single(generated => generated.HintName == CatalogEmitter.HintName)
+      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+      .Single(generatedSourceResult => generatedSourceResult.HintName == CatalogEmitter.HintName)
       .SourceText
       .ToString();
 

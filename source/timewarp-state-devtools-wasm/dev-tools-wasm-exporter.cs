@@ -80,9 +80,9 @@ public sealed class DevToolsWasmExporter : IDisposable
 
     ListenerActivityListener = new ActivityListener
     {
-      ShouldListenTo = static source => string.Equals
+      ShouldListenTo = static activitySource => string.Equals
       (
-        source.Name,
+        activitySource.Name,
         InspectorCapture.ActivitySourceName,
         StringComparison.Ordinal
       ),

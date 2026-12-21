@@ -37,34 +37,34 @@ public class Program
     );
     webApplicationBuilder.Services.AddTimeWarpStateTelemetry
     (
-      options =>
+      timeWarpStateTelemetryOptions =>
       {
         if (string.IsNullOrWhiteSpace(devToolsEndpoint))
         {
           return;
         }
 
-        options.IncludeSnapshots = true;
-        options.JsonSerializerOptions = SampleJsonContext.Default.Options;
+        timeWarpStateTelemetryOptions.IncludeSnapshots = true;
+        timeWarpStateTelemetryOptions.JsonSerializerOptions = SampleJsonContext.Default.Options;
       }
     );
 
     webApplicationBuilder.Services.AddOpenTelemetry()
       .WithTracing
       (
-        tracing =>
+        tracerProviderBuilder =>
         {
-          tracing.AddSource(TimeWarpStateTelemetry.ActivitySourceName);
-          tracing.AddSource(NativeTraceSources.AspNetCore);
-          tracing.AddSource(NativeTraceSources.Components);
-          tracing.AddSource(NativeTraceSources.Circuits);
-          tracing.AddSource(NativeTraceSources.SignalRServer);
+          tracerProviderBuilder.AddSource(TimeWarpStateTelemetry.ActivitySourceName);
+          tracerProviderBuilder.AddSource(NativeTraceSources.AspNetCore);
+          tracerProviderBuilder.AddSource(NativeTraceSources.Components);
+          tracerProviderBuilder.AddSource(NativeTraceSources.Circuits);
+          tracerProviderBuilder.AddSource(NativeTraceSources.SignalRServer);
           if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")))
           {
-            tracing.AddOtlpExporter();
+            tracerProviderBuilder.AddOtlpExporter();
           }
 
-          tracing.AddTimeWarpStateDevToolsExporter();
+          tracerProviderBuilder.AddTimeWarpStateDevToolsExporter();
         }
       );
 

@@ -65,10 +65,10 @@ internal static class ActionSetConstructorParser
     IMethodSymbol? methodSymbol = SelectConstructor(namedTypeSymbol, cancellationToken);
     List<(ActionParameterModel Model, ITypeSymbol Type)> constructorParameters = methodSymbol is null
       ? []
-      : methodSymbol.Parameters.Select(parameter => (FromParameter(parameter, cancellationToken), parameter.Type)).ToList();
+      : methodSymbol.Parameters.Select(parameterSymbol => (FromParameter(parameterSymbol, cancellationToken), parameterSymbol.Type)).ToList();
 
     bool setsRequiredMembers = methodSymbol?.GetAttributes()
-      .Any(attribute => attribute.AttributeClass?.ToDisplayString() == SetsRequiredMembersAttribute) == true;
+      .Any(attributeData => attributeData.AttributeClass?.ToDisplayString() == SetsRequiredMembersAttribute) == true;
     List<(ActionParameterModel Model, ITypeSymbol Type)> requiredMembers = setsRequiredMembers ? [] : GetRequiredMembers(namedTypeSymbol);
 
     int firstOptional = constructorParameters.FindIndex(parameter => parameter.Model.DefaultValue is not null);
@@ -92,7 +92,7 @@ internal static class ActionSetConstructorParser
   private static IMethodSymbol? SelectConstructor(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
     IMethodSymbol? methodSymbol = namedTypeSymbol.InstanceConstructors
-      .FirstOrDefault(constructor => IsPrimaryConstructor(constructor, cancellationToken));
+      .FirstOrDefault(constructorMethodSymbol => IsPrimaryConstructor(constructorMethodSymbol, cancellationToken));
     bool explicitFirst = namedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false };
     if (methodSymbol is not null && !explicitFirst)
       return methodSymbol;
@@ -103,8 +103,8 @@ internal static class ActionSetConstructorParser
   private static IMethodSymbol? FirstExplicitConstructor(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
     return namedTypeSymbol.InstanceConstructors
-      .Where(constructor => !constructor.IsImplicitlyDeclared)
-      .Select(constructor => (Constructor: constructor, Syntax: constructor.DeclaringSyntaxReferences.FirstOrDefault()))
+      .Where(constructorMethodSymbol => !constructorMethodSymbol.IsImplicitlyDeclared)
+      .Select(constructorMethodSymbol => (Constructor: constructorMethodSymbol, Syntax: constructorMethodSymbol.DeclaringSyntaxReferences.FirstOrDefault()))
       .Where(candidate => candidate.Syntax?.GetSyntax(cancellationToken) is ConstructorDeclarationSyntax)
       .OrderBy(candidate => candidate.Syntax!.SyntaxTree.FilePath, StringComparer.Ordinal)
       .ThenBy(candidate => candidate.Syntax!.Span.Start)
@@ -135,7 +135,7 @@ internal static class ActionSetConstructorParser
   private static ActionParameterModel FromParameter(IParameterSymbol parameterSymbol, CancellationToken cancellationToken)
   {
     ParameterSyntax? parameterSyntax = parameterSymbol.DeclaringSyntaxReferences
-      .Select(reference => reference.GetSyntax(cancellationToken))
+      .Select(syntaxReference => syntaxReference.GetSyntax(cancellationToken))
       .OfType<ParameterSyntax>()
       .FirstOrDefault();
 
@@ -267,8 +267,8 @@ internal static class ActionSetConstructorParser
     {
       IEnumerable<string> members = typeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
-        .Where(field => field.HasConstantValue)
-        .Select(field => $"\"{field.Name}\"");
+        .Where(fieldSymbol => fieldSymbol.HasConstantValue)
+        .Select(fieldSymbol => $"\"{fieldSymbol.Name}\"");
       return $"{{\"type\":\"string\",\"enum\":[{string.Join(",", members)}]}}";
     }
 

@@ -81,7 +81,7 @@ internal sealed class RepoVersionService
 
     XElement? elementXElement = documentXDocument
       .Descendants()
-      .FirstOrDefault(candidate => string.Equals(candidate.Name.LocalName, propertyName, StringComparison.Ordinal));
+      .FirstOrDefault(candidateXElement => string.Equals(candidateXElement.Name.LocalName, propertyName, StringComparison.Ordinal));
     string? value = elementXElement?.Value.Trim();
     return string.IsNullOrWhiteSpace(value) ? null : value;
   }

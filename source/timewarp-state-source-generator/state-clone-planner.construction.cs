@@ -87,7 +87,7 @@ internal sealed partial class StateClonePlanner
   private bool IsComparerConstructor(IMethodSymbol methodSymbol, ITypeSymbol typeSymbol, CollectionKind collectionKind)
   {
     if (methodSymbol.Parameters.Length == 0
-        || methodSymbol.Parameters.Any(parameter => parameter.RefKind != RefKind.None))
+        || methodSymbol.Parameters.Any(parameterSymbol => parameterSymbol.RefKind != RefKind.None))
     {
       return false;
     }
@@ -204,13 +204,13 @@ internal sealed partial class StateClonePlanner
   {
     string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     List<IMethodSymbol> candidates = namedTypeSymbol.InstanceConstructors
-      .Where(constructor => constructor.Parameters.All(parameter => parameter.RefKind == RefKind.None && CanNameDeep(parameter.Type)))
+      .Where(constructorMethodSymbol => constructorMethodSymbol.Parameters.All(parameterSymbol => parameterSymbol.RefKind == RefKind.None && CanNameDeep(parameterSymbol.Type)))
       .ToList();
-    IMethodSymbol? methodSymbol = candidates.FirstOrDefault(constructor => constructor.Parameters.Length == 0);
+    IMethodSymbol? methodSymbol = candidates.FirstOrDefault(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length == 0);
     IMethodSymbol? accessibleMethodSymbol = methodSymbol is not null && IsAccessible(methodSymbol)
       ? methodSymbol
       : methodSymbol is null
-        ? candidates.Where(IsAccessible).OrderBy(constructor => constructor.Parameters.Length).FirstOrDefault()
+        ? candidates.Where(IsAccessible).OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault()
         : null;
 
     if (accessibleMethodSymbol is not null)
@@ -240,7 +240,7 @@ internal sealed partial class StateClonePlanner
       }
     }
 
-    IMethodSymbol? anyMethodSymbol = methodSymbol ?? accessibleMethodSymbol ?? candidates.OrderBy(constructor => constructor.Parameters.Length).FirstOrDefault();
+    IMethodSymbol? anyMethodSymbol = methodSymbol ?? accessibleMethodSymbol ?? candidates.OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault();
     if (anyMethodSymbol is null)
     {
       problem = "it has no constructor the generated clone can call";
@@ -281,7 +281,7 @@ internal sealed partial class StateClonePlanner
 
   private List<string>? RequiredInitializer(INamedTypeSymbol namedTypeSymbol, IMethodSymbol methodSymbol)
   {
-    if (methodSymbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "SetsRequiredMembersAttribute"))
+    if (methodSymbol.GetAttributes().Any(attributeData => attributeData.AttributeClass?.Name == "SetsRequiredMembersAttribute"))
     {
       return [];
     }

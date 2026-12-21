@@ -21,6 +21,6 @@ public class HaveInjectableConstructor : ICustomRule
   private static bool IsInjectableConstructor(ConstructorInfo constructorInfo)
   {
     ParameterInfo[] parameters = constructorInfo.GetParameters();
-    return parameters.Length == 0 || parameters.All(p => !p.ParameterType.IsPrimitive && p.ParameterType != typeof(string));
+    return parameters.Length == 0 || parameters.All(parameterInfo => !parameterInfo.ParameterType.IsPrimitive && parameterInfo.ParameterType != typeof(string));
   }
 }

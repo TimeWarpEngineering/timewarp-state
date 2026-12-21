@@ -54,7 +54,7 @@ public class Should_
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("IncrementAction");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
     TagValue(recordedActivity, "timewarp.state.store").ShouldBe(harness.StoreRecordingStore.Guid.ToString("D"));
-    recordedActivity.Tags.Any(tag => tag.Key == "timewarp.state.render").ShouldBeFalse();
+    recordedActivity.Tags.Any(keyValuePair => keyValuePair.Key == "timewarp.state.render").ShouldBeFalse();
     recordedActivity.Events.ShouldBeEmpty();
     harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
   }
@@ -384,13 +384,13 @@ public class Should_
   }
 
   private static object? TagValue(RecordedActivity recordedActivity, string key) =>
-    recordedActivity.Tags.Single(tag => tag.Key == key).Value;
+    recordedActivity.Tags.Single(keyValuePair => keyValuePair.Key == key).Value;
 
   private static string EventJson(ActivityEvent activityEvent) =>
-    activityEvent.Tags.Single(tag => tag.Key == "snapshot.json").Value.ShouldBeOfType<string>();
+    activityEvent.Tags.Single(keyValuePair => keyValuePair.Key == "snapshot.json").Value.ShouldBeOfType<string>();
 
   private static object? EventTag(ActivityEvent activityEvent, string key) =>
-    activityEvent.Tags.Single(tag => tag.Key == key).Value;
+    activityEvent.Tags.Single(keyValuePair => keyValuePair.Key == key).Value;
 
   private sealed class Harness
   {

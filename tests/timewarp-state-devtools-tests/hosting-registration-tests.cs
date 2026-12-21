@@ -262,7 +262,7 @@ public class AddTimeWarpStateDevTools_Should
       .WithTimeWarpStateDevTools(resourceBuilder);
 
     serverResourceBuilder.Resource.Annotations.OfType<WaitAnnotation>()
-      .ShouldContain(annotation => annotation.Resource == resourceBuilder.Resource);
+      .ShouldContain(waitAnnotation => waitAnnotation.Resource == resourceBuilder.Resource);
 
     (await DashboardLabel(resourceBuilder.Resource)).ShouldBe(TimeWarpStateDevToolsHosting.DashboardLinkText);
 
@@ -271,9 +271,9 @@ public class AddTimeWarpStateDevTools_Should
 
     bool clientPublishesAnOrigin = serverResourceBuilder.Resource.Annotations
       .OfType<EndpointAnnotation>()
-      .Any(endpoint =>
-        string.Equals(endpoint.Name, "http", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(endpoint.Name, "https", StringComparison.OrdinalIgnoreCase));
+      .Any(endpointAnnotation =>
+        string.Equals(endpointAnnotation.Name, "http", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(endpointAnnotation.Name, "https", StringComparison.OrdinalIgnoreCase));
     Dictionary<string, object> devtoolsVariables = await ApplyEnvironmentCallbacks(resourceBuilder.Resource);
     devtoolsVariables
       .ContainsKey(TimeWarpStateDevToolsHosting.CorsOriginsEnvironmentVariable)
@@ -316,7 +316,7 @@ public class AddTimeWarpStateDevTools_Should
       .WithTimeWarpStateDevTools(resourceBuilder);
 
     serverResourceBuilder.Resource.Annotations.OfType<WaitAnnotation>()
-      .ShouldNotContain(annotation => annotation.Resource == resourceBuilder.Resource);
+      .ShouldNotContain(waitAnnotation => waitAnnotation.Resource == resourceBuilder.Resource);
 
     Dictionary<string, object> variables = await ApplyEnvironmentCallbacks(serverResourceBuilder.Resource);
     variables.ContainsKey(TimeWarpStateDevToolsHosting.EndpointEnvironmentVariable).ShouldBeFalse();
@@ -349,7 +349,7 @@ public class AddTimeWarpStateDevTools_Should
   {
     string? path = typeof(AddTimeWarpStateDevTools_Should).Assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .FirstOrDefault(attribute => attribute.Key == TimeWarpStateDevToolsHosting.AppPathMetadataKey)
+      .FirstOrDefault(assemblyMetadataAttribute => assemblyMetadataAttribute.Key == TimeWarpStateDevToolsHosting.AppPathMetadataKey)
       ?.Value;
     path.ShouldNotBeNullOrWhiteSpace();
     return path;
@@ -377,9 +377,9 @@ public class AddTimeWarpStateDevTools_Should
       .OfType<EndpointAnnotation>()
       .Where
       (
-        endpoint => string.Equals
+        endpointAnnotation => string.Equals
         (
-          endpoint.Name,
+          endpointAnnotation.Name,
           TimeWarpStateDevToolsHosting.UiEndpointName,
           StringComparison.OrdinalIgnoreCase
         )
@@ -405,8 +405,8 @@ public class AddTimeWarpStateDevTools_Should
         Logger = NullLogger.Instance
       };
       await resourceUrlsCallbackAnnotation.Callback(resourceUrlsCallbackContext);
-      ResourceUrlAnnotation? labeledResourceUrlAnnotation = resourceUrlsCallbackContext.Urls.FirstOrDefault(candidate =>
-        candidate.DisplayText == TimeWarpStateDevToolsHosting.DashboardLinkText);
+      ResourceUrlAnnotation? labeledResourceUrlAnnotation = resourceUrlsCallbackContext.Urls.FirstOrDefault(resourceUrlAnnotation =>
+        resourceUrlAnnotation.DisplayText == TimeWarpStateDevToolsHosting.DashboardLinkText);
       if (labeledResourceUrlAnnotation is not null)
       {
         label = labeledResourceUrlAnnotation.DisplayText;

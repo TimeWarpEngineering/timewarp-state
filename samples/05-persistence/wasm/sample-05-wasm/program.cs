@@ -34,9 +34,9 @@ public class Program
 
     webAssemblyHostBuilder.Services.AddTimeWarpState
     (
-      options =>
+      timeWarpStateOptions =>
       {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        timeWarpStateOptions.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
       }
     );
     webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();

@@ -38,7 +38,7 @@ public class AssemblyInfo
     Assembly = assembly;
     Metadata = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .ToDictionary(keySelector: attr => attr.Key, elementSelector: attr => attr.Value);
+      .ToDictionary(keySelector: assemblyMetadataAttribute => assemblyMetadataAttribute.Key, elementSelector: assemblyMetadataAttribute => assemblyMetadataAttribute.Value);
   }
 
   private string? GetMetadata(string key) => Metadata.GetValueOrDefault(key);
@@ -61,7 +61,7 @@ public class AssemblyInfo
   public string? ClsCompliant => Assembly.GetCustomAttribute<CLSCompliantAttribute>()?.IsCompliant.ToString();
   public string InternalsVisibleTo => 
     string.Join
-      (separator: ", ", Assembly.GetCustomAttributes<InternalsVisibleToAttribute>().Select(a => a.AssemblyName));
+      (separator: ", ", Assembly.GetCustomAttributes<InternalsVisibleToAttribute>().Select(internalsVisibleToAttribute => internalsVisibleToAttribute.AssemblyName));
   public string? DelaySign => Assembly.GetCustomAttribute<AssemblyDelaySignAttribute>()?.DelaySign.ToString();
   public string? KeyFile => Assembly.GetCustomAttribute<AssemblyKeyFileAttribute>()?.KeyFile;
   public string? KeyName => Assembly.GetCustomAttribute<AssemblyKeyNameAttribute>()?.KeyName;

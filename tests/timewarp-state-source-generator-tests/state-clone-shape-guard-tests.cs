@@ -19,12 +19,12 @@ public class Should_Keep_Shape_Tables_And_Inputs_In_Sync
   {
     MethodInfo methodInfo = testClassType.GetMethod("Given_Shape") ?? throw new InvalidOperationException($"{testClassType.Name} has no Given_Shape.");
     return methodInfo.GetCustomAttributes<InputAttribute>()
-      .Select(input => (string)input.Parameters[0]!)
+      .Select(inputAttribute => (string)inputAttribute.Parameters[0]!)
       .ToList();
   }
 
   private static List<string> Duplicates(IEnumerable<string> values) =>
-    values.GroupBy(value => value, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToList();
+    values.GroupBy(value => value, StringComparer.Ordinal).Where(grouping => grouping.Count() > 1).Select(grouping => grouping.Key).ToList();
 
   private static void AssertInSync(string table, IEnumerable<string> keys, Type testClassType)
   {

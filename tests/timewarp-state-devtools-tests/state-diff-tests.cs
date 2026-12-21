@@ -82,7 +82,7 @@ public class StateDiff_Should
     result.Initial.ShouldBeFalse();
     StateDiff.Node node = result.Nodes.ShouldHaveSingleItem();
     node.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
-    node.Children.Select(child => child.Name).ShouldBe(["added", "gone", "list", "nested"]);
+    node.Children.Select(node => node.Name).ShouldBe(["added", "gone", "list", "nested"]);
 
     node.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Added);
     node.Children[0].AfterText.ShouldBe("3");
@@ -91,7 +91,7 @@ public class StateDiff_Should
 
     StateDiff.Node listNode = node.Children[2];
     listNode.Kind.ShouldBe(StateDiff.ChangeKind.Nested);
-    listNode.Children.Select(child => child.Name).ShouldBe(["1", "2"]);
+    listNode.Children.Select(node => node.Name).ShouldBe(["1", "2"]);
     listNode.Children[0].Kind.ShouldBe(StateDiff.ChangeKind.Changed);
     listNode.Children[0].BeforeText.ShouldBe("2");
     listNode.Children[0].AfterText.ShouldBe("4");

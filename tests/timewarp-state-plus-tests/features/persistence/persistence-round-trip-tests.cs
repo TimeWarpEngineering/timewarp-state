@@ -208,15 +208,15 @@ public class PersistenceRoundTrip_Should
     private void WireLocal()
     {
       A.CallTo(() => LocalStorageService.SetItemAsStringAsync(A<string>._, A<string>._, A<CancellationToken>._))
-        .ReturnsLazily(call =>
+        .ReturnsLazily(fakeObjectCall =>
         {
-          Items[call.GetArgument<string>(0)!] = call.GetArgument<string>(1)!;
+          Items[fakeObjectCall.GetArgument<string>(0)!] = fakeObjectCall.GetArgument<string>(1)!;
           return ValueTask.CompletedTask;
         });
       A.CallTo(() => LocalStorageService.GetItemAsStringAsync(A<string>._, A<CancellationToken>._))
-        .ReturnsLazily(call =>
+        .ReturnsLazily(fakeObjectCall =>
         {
-          Items.TryGetValue(call.GetArgument<string>(0)!, out string? value);
+          Items.TryGetValue(fakeObjectCall.GetArgument<string>(0)!, out string? value);
           return new ValueTask<string?>(value);
         });
     }
@@ -224,15 +224,15 @@ public class PersistenceRoundTrip_Should
     private void WireSession()
     {
       A.CallTo(() => SessionStorageService.SetItemAsStringAsync(A<string>._, A<string>._, A<CancellationToken>._))
-        .ReturnsLazily(call =>
+        .ReturnsLazily(fakeObjectCall =>
         {
-          Items[call.GetArgument<string>(0)!] = call.GetArgument<string>(1)!;
+          Items[fakeObjectCall.GetArgument<string>(0)!] = fakeObjectCall.GetArgument<string>(1)!;
           return ValueTask.CompletedTask;
         });
       A.CallTo(() => SessionStorageService.GetItemAsStringAsync(A<string>._, A<CancellationToken>._))
-        .ReturnsLazily(call =>
+        .ReturnsLazily(fakeObjectCall =>
         {
-          Items.TryGetValue(call.GetArgument<string>(0)!, out string? value);
+          Items.TryGetValue(fakeObjectCall.GetArgument<string>(0)!, out string? value);
           return new ValueTask<string?>(value);
         });
     }

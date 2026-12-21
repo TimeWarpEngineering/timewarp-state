@@ -159,9 +159,9 @@ public class SpanIngestEndpoint_Should
     entries[2].SnapshotKind.ShouldBe(InspectorCapture.DiffEventName);
     entries[2].SnapshotJson.ShouldBe("""{"count":5}""");
 
-    inspectorLog.FoldCurrent().Single(state => state.StateTypeName == "CounterState").Json.ShouldBe("""{"count":5}""");
+    inspectorLog.FoldCurrent().Single(foldedState => foldedState.StateTypeName == "CounterState").Json.ShouldBe("""{"count":5}""");
     inspectorLog.FoldThrough(entries[0].Sequence).ShouldHaveSingleItem().Json.ShouldBe("""{"count":0}""");
-    inspectorLog.FoldCurrent().Single(state => state.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
+    inspectorLog.FoldCurrent().Single(foldedState => foldedState.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
   }
 
   public static async Task RecordTwoInterleavedStoresAndFoldTheNewest()
@@ -244,8 +244,8 @@ public class SpanIngestEndpoint_Should
     foldedState.Json.ShouldBe("""{"count":5}""");
 
     IReadOnlyList<FoldedState> prerenderFold = inspectorLog.FoldStore(prerenderStoreId);
-    prerenderFold.Single(state => state.StateTypeName == "CounterState").Json.ShouldBe("""{"count":0}""");
-    prerenderFold.Single(state => state.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
+    prerenderFold.Single(foldedState => foldedState.StateTypeName == "CounterState").Json.ShouldBe("""{"count":0}""");
+    prerenderFold.Single(foldedState => foldedState.StateTypeName == "OtherState").Json.ShouldBe("""{"name":"a"}""");
   }
 
   public static async Task CapAndMarkAnOversizedSnapshot()

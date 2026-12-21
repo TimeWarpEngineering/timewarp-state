@@ -28,7 +28,7 @@ public class DictionaryComparer<TKey, TValue> : IEqualityComparer<IDictionary<TK
     // ReSharper disable once ConvertIfStatementToReturnStatement
     if (dictionary2.Keys.Except(dictionary1.Keys).Any()) return false;
 
-    return dictionary1.All(pair => ValueComparerEqualityComparer.Equals(pair.Value, dictionary2[pair.Key]));
+    return dictionary1.All(keyValuePair => ValueComparerEqualityComparer.Equals(keyValuePair.Value, dictionary2[keyValuePair.Key]));
   }
 
   public int GetHashCode(IDictionary<TKey, TValue> dictionary) => 0;

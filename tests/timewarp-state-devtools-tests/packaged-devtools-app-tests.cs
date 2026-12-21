@@ -242,7 +242,7 @@ public class PackagedDevToolsApp_Should
     using FileStream fileStream = File.OpenRead(packagePath);
     using System.IO.Compression.ZipArchive zipArchive = new(fileStream, System.IO.Compression.ZipArchiveMode.Read);
     var names = zipArchive.Entries
-      .Select(entry => entry.FullName.Replace('\\', '/'))
+      .Select(zipArchiveEntry => zipArchiveEntry.FullName.Replace('\\', '/'))
       .ToList();
     names.ShouldContain(name => name.EndsWith("tools/wwwroot/_framework/blazor.web.js", StringComparison.Ordinal));
     names.ShouldContain(name => name.EndsWith("tools/wwwroot/logo.png", StringComparison.Ordinal));
@@ -255,7 +255,7 @@ public class PackagedDevToolsApp_Should
 
     System.IO.Compression.ZipArchiveEntry zipArchiveEntry = zipArchive.Entries.Single
     (
-      entry => entry.FullName.Replace('\\', '/').EndsWith("tools/wwwroot/logo.png", StringComparison.Ordinal)
+      zipArchiveEntry => zipArchiveEntry.FullName.Replace('\\', '/').EndsWith("tools/wwwroot/logo.png", StringComparison.Ordinal)
     );
     using Stream iconStream = zipArchiveEntry.Open();
     using MemoryStream memoryStream = new();

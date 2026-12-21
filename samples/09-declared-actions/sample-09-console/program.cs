@@ -19,7 +19,7 @@ public static class Program
   {
     ServiceCollection serviceCollection = new();
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
-    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(Program).Assembly]);
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(Program).Assembly]);
     serviceCollection.AddActionCatalog(typeof(Program).Assembly);
 
     await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
@@ -35,7 +35,7 @@ public static class Program
 
     IReadOnlyList<string> roles = store.GetState<RoleState>().Roles;
     StateManifestState stateManifestState = StateManifest.FromAssembly(typeof(Program).Assembly)!.States.Single();
-    string[] declared = [.. stateManifestState.Actions.Where(action => action.IsDeclared).Select(action => action.Method ?? action.Name)];
+    string[] declared = [.. stateManifestState.Actions.Where(stateManifestAction => stateManifestAction.IsDeclared).Select(stateManifestAction => stateManifestAction.Method ?? stateManifestAction.Name)];
 
     Terminal.WriteLine($"Roles={string.Join(",", roles)}");
     Terminal.WriteLine($"Catalog={actionCatalogEntry.Name}: {actionCatalogEntry.Description}");

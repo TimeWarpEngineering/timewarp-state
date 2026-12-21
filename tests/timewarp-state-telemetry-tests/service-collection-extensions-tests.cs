@@ -15,8 +15,8 @@ public class Should_
   {
     ServiceCollection serviceCollection = new();
 
-    serviceCollection.AddTimeWarpStateTelemetry(options => options.IncludeSnapshots = true);
-    serviceCollection.AddTimeWarpStateTelemetry(options => options.IncludeSnapshots = false);
+    serviceCollection.AddTimeWarpStateTelemetry(timeWarpStateTelemetryOptions => timeWarpStateTelemetryOptions.IncludeSnapshots = true);
+    serviceCollection.AddTimeWarpStateTelemetry(timeWarpStateTelemetryOptions => timeWarpStateTelemetryOptions.IncludeSnapshots = false);
 
     serviceCollection.Count(serviceDescriptor => serviceDescriptor.ServiceType == typeof(TimeWarpStateTelemetryOptions))
       .ShouldBe(1);

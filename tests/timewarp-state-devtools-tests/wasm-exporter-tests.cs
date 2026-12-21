@@ -37,7 +37,7 @@ public class DevToolsWasmExporter_Should
     ActionLogEntry? actionLogEntry = null;
     for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
     {
-      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
+      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(actionLogEntry => actionLogEntry.StateTypeName == "WasmCounterState");
       if (actionLogEntry is null)
       {
         await Task.Delay(20);
@@ -61,9 +61,9 @@ public class DevToolsWasmExporter_Should
 
     using ActivityListener activityListener = new()
     {
-      ShouldListenTo = static source => string.Equals
+      ShouldListenTo = static activitySource => string.Equals
       (
-        source.Name,
+        activitySource.Name,
         "Microsoft.AspNetCore.Components",
         StringComparison.Ordinal
       ),
@@ -89,7 +89,7 @@ public class DevToolsWasmExporter_Should
     ActionLogEntry? actionLogEntry = null;
     for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
     {
-      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(candidate => candidate.StateTypeName == "WasmCounterState");
+      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(actionLogEntry => actionLogEntry.StateTypeName == "WasmCounterState");
       if (actionLogEntry is null)
       {
         await Task.Delay(20);
@@ -98,8 +98,8 @@ public class DevToolsWasmExporter_Should
 
     actionLogEntry.ShouldNotBeNull();
     actionLogEntry.ActionName.ShouldBe("IncrementCount");
-    inspectorLog.Snapshot().ShouldNotContain(candidate => candidate.StateTypeName == "FrameworkComponents");
-    inspectorLog.Snapshot().ShouldNotContain(candidate => candidate.ActionName == "HandleEvent");
+    inspectorLog.Snapshot().ShouldNotContain(actionLogEntry => actionLogEntry.StateTypeName == "FrameworkComponents");
+    inspectorLog.Snapshot().ShouldNotContain(actionLogEntry => actionLogEntry.ActionName == "HandleEvent");
   }
 
   public static async Task SwallowADownInspector()
@@ -136,7 +136,7 @@ public class DevToolsWasmExporter_Should
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("  ");
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("not a uri");
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("ftp://localhost");
-    serviceCollection.Any(descriptor => descriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
+    serviceCollection.Any(serviceDescriptor => serviceDescriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
   }
 
   public static void RegisterWhenTheEndpointIsAnOrigin()
@@ -258,7 +258,7 @@ public class DevToolsWasmExporter_Should
         recordingHandler.Calls.ShouldBe(1);
         ServiceCollection serviceCollection = new();
         serviceCollection.AddTimeWarpStateDevToolsWasmExporter(endpoint);
-        serviceCollection.Any(descriptor => descriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
+        serviceCollection.Any(serviceDescriptor => serviceDescriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
       });
     }
   }

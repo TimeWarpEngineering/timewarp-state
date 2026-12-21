@@ -66,7 +66,7 @@ internal sealed partial class StateClonePlanner
 
   private INamedTypeSymbol? FindHiddenSubtype(INamedTypeSymbol namedTypeSymbol, bool implementations) =>
     Subtypes(namedTypeSymbol, implementations)
-      .FirstOrDefault(type => !CanCase(type) && !ImplementsICloneable(type));
+      .FirstOrDefault(namedTypeSymbol => !CanCase(namedTypeSymbol) && !ImplementsICloneable(namedTypeSymbol));
 
   private IEnumerable<INamedTypeSymbol> Subtypes(INamedTypeSymbol namedTypeSymbol, bool implementations)
   {
@@ -272,7 +272,7 @@ internal sealed partial class StateClonePlanner
     {
       ITypeParameterSymbol typeParameterSymbol when map.TryGetValue(typeParameterSymbol, out ITypeSymbol? boundTypeSymbol) => boundTypeSymbol,
       INamedTypeSymbol { IsGenericType: true, ContainingType: null or { IsGenericType: false } } namedTypeSymbol =>
-        namedTypeSymbol.OriginalDefinition.Construct(namedTypeSymbol.TypeArguments.Select(argument => Substitute(argument, map)).ToArray()),
+        namedTypeSymbol.OriginalDefinition.Construct(namedTypeSymbol.TypeArguments.Select(argumentTypeSymbol => Substitute(argumentTypeSymbol, map)).ToArray()),
       _ => typeSymbol
     };
 
@@ -284,7 +284,7 @@ internal sealed partial class StateClonePlanner
     }
 
     return typeSymbol is INamedTypeSymbol { IsAbstract: false } namedTypeSymbol
-      && namedTypeSymbol.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility == Accessibility.Public);
+      && namedTypeSymbol.InstanceConstructors.Any(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length == 0 && constructorMethodSymbol.DeclaredAccessibility == Accessibility.Public);
   }
 
   private static string HiddenSubtypeDetail(INamedTypeSymbol namedTypeSymbol) =>
@@ -307,7 +307,7 @@ internal sealed partial class StateClonePlanner
     }
 
     return namedTypeSymbol.TypeKind is TypeKind.Class or TypeKind.Struct
-      && (namedTypeSymbol.AllInterfaces.Any(implemented => SymbolEqualityComparer.Default.Equals(implemented, targetNamedTypeSymbol)) || Inherits(namedTypeSymbol, targetNamedTypeSymbol));
+      && (namedTypeSymbol.AllInterfaces.Any(implementedNamedTypeSymbol => SymbolEqualityComparer.Default.Equals(implementedNamedTypeSymbol, targetNamedTypeSymbol)) || Inherits(namedTypeSymbol, targetNamedTypeSymbol));
   }
 
   private IEnumerable<INamedTypeSymbol> CandidateTypes(INamedTypeSymbol namedTypeSymbol)
@@ -342,7 +342,7 @@ internal sealed partial class StateClonePlanner
         continue;
       }
 
-      if (referencedAssemblySymbol.Modules.Any(module => module.ReferencedAssemblySymbols.Contains(assemblySymbol, SymbolEqualityComparer.Default)))
+      if (referencedAssemblySymbol.Modules.Any(moduleSymbol => moduleSymbol.ReferencedAssemblySymbols.Contains(assemblySymbol, SymbolEqualityComparer.Default)))
       {
         matches.Add(referencedAssemblySymbol);
       }

@@ -30,7 +30,7 @@ public class Should_
     artifactSourceWalkResult.ReleaseTargetVerdict.Ok.ShouldBeTrue();
     artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
     artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount.ShouldBe(0);
-    artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([101L]);
+    artifactSourceWalkResult.CandidateRuns.Select(ciRunSummary => ciRunSummary.DatabaseId).ShouldBe([101L]);
     fakeCommitCiLookup.RunQueries.ShouldBe([MergeSha]);
     fakeCommitCiLookup.PathQueries.ShouldBeEmpty();
   }
@@ -47,7 +47,7 @@ public class Should_
     artifactSourceWalkResult.ReleaseTargetVerdict.TargetSha.ShouldBe(MergeSha);
     artifactSourceWalkResult.ReleaseTargetVerdict.RunId.ShouldBe(201L);
     artifactSourceWalkResult.ReleaseTargetVerdict.SkippedCommitCount.ShouldBe(1);
-    artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([201L]);
+    artifactSourceWalkResult.CandidateRuns.Select(ciRunSummary => ciRunSummary.DatabaseId).ShouldBe([201L]);
     artifactSourceWalkResult.ShippingCommitSha.ShouldBeNull();
     fakeCommitCiLookup.RunQueries.ShouldBe([LandKanbanSha, MergeSha]);
   }
@@ -81,7 +81,7 @@ public class Should_
     ArtifactSourceWalkResult artifactSourceWalkResult = await ArtifactSourceWalk.RunAsync(LandKanbanSha, [LandKanbanSha, MergeSha], fakeCommitCiLookup, CancellationToken.None);
 
     artifactSourceWalkResult.ReleaseTargetVerdict.RunId.ShouldBe(403L);
-    artifactSourceWalkResult.CandidateRuns.Select(run => run.DatabaseId).ShouldBe([403L, 401L]);
+    artifactSourceWalkResult.CandidateRuns.Select(ciRunSummary => ciRunSummary.DatabaseId).ShouldBe([403L, 401L]);
   }
 
   public async Task Refuse_When_A_Commit_After_The_Green_Run_Changes_A_Shipping_Path()

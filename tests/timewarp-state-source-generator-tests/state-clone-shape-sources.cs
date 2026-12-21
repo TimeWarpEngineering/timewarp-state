@@ -20,7 +20,7 @@ internal static partial class StateCloneShapeSources
   public static IReadOnlyDictionary<string, string> All =>
     new[] { GenericShapes, CollectionShapes, ConstructorShapes, SharedShapes }
       .SelectMany(group => group)
-      .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+      .ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value, StringComparer.Ordinal);
 
   public static string Find(string shape) => All[shape];
 
