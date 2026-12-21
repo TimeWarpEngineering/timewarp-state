@@ -35,3 +35,7 @@ Manual: with the sample-04 app served at a non-loopback host in Development and 
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` — not a standalone runfile. Ran `--tests "*DevToolsWasmExporter_Should*"`: 16 passed. CI runs the full project.
 - `tests/timewarp-state-devtools-tests/global-usings.cs` — adds `Microsoft.AspNetCore.HttpOverrides`; covered by the build.
 - `ganda repo audit --fix` — 45 passed, 0 failed, 0 warnings; no fixes applied.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ddb9f0b-1afd-44b4-b0c0-fd14343b9358, max-turns 500, Done — 2026-12-21T12:03:34Z
