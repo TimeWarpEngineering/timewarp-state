@@ -11,6 +11,10 @@
 // MapTimeWarpStateDevToolsClientConfig maps Path for the WASM exporter only when webApplication runs in
 // Development, does nothing in every other environment, and returns the same webApplication. A null
 // webApplication throws ArgumentNullException.
+// A loopback collector (localhost, 127.0.0.0/8, ::1) is reachable only from the app host. When the
+// app origin the browser sees is not loopback, the route returns 204 instead of advertising it, so a
+// remote visitor's browser never posts to its own loopback interface. The origin is read from the
+// request scheme and host, which forwarded headers middleware rewrites behind a reverse proxy.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
@@ -36,10 +40,15 @@ public static class TimeWarpStateDevToolsClientConfigEndpoint
       return webApplication;
     }
 
-    webApplication.MapGet(Path, () =>
+    webApplication.MapGet(Path, (HttpContext httpContext) =>
     {
       string? endpoint = Environment.GetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
       if (string.IsNullOrWhiteSpace(endpoint))
+      {
+        return Results.NoContent();
+      }
+
+      if (IsLoopback(endpoint.Trim()) && !IsLoopbackRequestOrigin(httpContext.Request))
       {
         return Results.NoContent();
       }
@@ -53,4 +62,17 @@ public static class TimeWarpStateDevToolsClientConfigEndpoint
 
     return webApplication;
   }
+
+  private static bool IsLoopbackRequestOrigin(HttpRequest httpRequest)
+  {
+    if (!httpRequest.Host.HasValue)
+    {
+      return false;
+    }
+
+    return IsLoopback($"{httpRequest.Scheme}://{httpRequest.Host.Value}");
+  }
+
+  private static bool IsLoopback(string uriText) =>
+    Uri.TryCreate(uriText, UriKind.Absolute, out Uri? uri) && uri.IsLoopback;
 }

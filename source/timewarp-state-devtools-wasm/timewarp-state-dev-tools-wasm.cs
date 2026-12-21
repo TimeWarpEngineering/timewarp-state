@@ -12,6 +12,10 @@
 // is ignored. The server
 // exporter throws on a bad URI because only the AppHost sets it. Here a bad value must not take
 // the browser app down. The ingest URI is {origin}/ingest/spans, the same shape as the server exporter.
+// A loopback origin (localhost, 127.0.0.0/8, ::1) resolves to null when the app's base address is an
+// absolute non-loopback URI. The collector then is the visitor's own machine, and posting there makes
+// Chromium prompt for local network access. This covers every source, including an older server that
+// still advertises a loopback collector to a remote origin. A null base address skips the check.
 
 // Configuration key for the DevTools origin. Same meaning as
 // EndpointEnvironmentVariable when that variable is visible to the process.
@@ -29,7 +33,8 @@
 // The same service collection.
 // services is null.
 // Resolves a DevTools origin. Returns null when isDevelopment is false,
-// when no source has an origin, or when the value is not an absolute http(s) URI.
+// when no source has an origin, when the value is not an absolute http(s) URI, or when the
+// origin is loopback and baseAddress is not.
 // Does not throw for a missing inspector or a bad value.
 // True when the host environment is Development.
 // Value of EndpointConfigurationKey, or null.
@@ -111,6 +116,11 @@ public static class TimeWarpStateDevToolsWasm
       return null;
     }
 
+    if (IsLoopbackCollectorOnRemoteOrigin(origin, baseAddress))
+    {
+      return null;
+    }
+
     return origin;
   }
 
@@ -185,6 +195,16 @@ public static class TimeWarpStateDevToolsWasm
 
     string relative = DiscoveryPath.TrimStart('/');
     return new Uri(new Uri(rooted, UriKind.Absolute), relative);
+  }
+
+  private static bool IsLoopbackCollectorOnRemoteOrigin(string origin, string? baseAddress)
+  {
+    if (!Uri.TryCreate(baseAddress, UriKind.Absolute, out Uri? baseUri))
+    {
+      return false;
+    }
+
+    return new Uri(origin, UriKind.Absolute).IsLoopback && !baseUri.IsLoopback;
   }
 
   private static bool TryCreateIngestUri(string? endpoint, out Uri ingestUri)

@@ -5,7 +5,9 @@
 #region Design
 // The route lives on the inspected server, not on the inspector. These tests start a TestServer host
 // that only maps MapTimeWarpStateDevToolsClientConfig. Development with the env var returns camelCase
-// JSON. Development without it returns 204. Production does not map the route.
+// JSON. Development without it returns 204. Production does not map the route. A loopback collector
+// is advertised only to a loopback app origin. A remote origin, given directly or through
+// X-Forwarded-Host, gets 204. A remote collector is advertised to any origin.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -41,7 +43,83 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     });
   }
 
-  private static async Task WithEndpoint(string? value, string environmentName, Func<HttpClient, Task> action)
+  public static async Task ReturnNoContentForALoopbackCollectorOnARemoteOrigin()
+  {
+    string[] loopbackCollectors = ["http://localhost:46617", "http://127.0.0.1:46617", "http://[::1]:46617"];
+    foreach (string loopbackCollector in loopbackCollectors)
+    {
+      await WithEndpoint(loopbackCollector, Environments.Development, async client =>
+      {
+        client.BaseAddress = new Uri("https://arch.timewarp.work");
+        HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+        httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent, loopbackCollector);
+      });
+    }
+  }
+
+  public static async Task ReturnNoContentForALoopbackCollectorBehindAForwardedRemoteHost()
+  {
+    await WithEndpoint
+    (
+      "http://localhost:46617",
+      Environments.Development,
+      async client =>
+      {
+        using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, TimeWarpStateDevToolsClientConfigEndpoint.Path);
+        httpRequestMessage.Headers.Add("X-Forwarded-Host", "arch.timewarp.work");
+        httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
+        HttpResponseMessage httpResponseMessage = await client.SendAsync(httpRequestMessage);
+        httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+      },
+      useForwardedHeaders: true
+    );
+  }
+
+  public static async Task AdvertiseALoopbackCollectorToALoopbackOrigin()
+  {
+    string[] loopbackOrigins = ["http://localhost:5086", "http://127.0.0.1:5086", "http://[::1]:5086"];
+    foreach (string loopbackOrigin in loopbackOrigins)
+    {
+      await WithEndpoint("http://[::1]:46617", Environments.Development, async client =>
+      {
+        client.BaseAddress = new Uri(loopbackOrigin);
+        HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+        httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, loopbackOrigin);
+        string body = await httpResponseMessage.Content.ReadAsStringAsync();
+        body.ShouldContain("\"endpoint\":\"http://[::1]:46617\"");
+      });
+    }
+  }
+
+  public static async Task AdvertiseARemoteCollectorToARemoteOrigin()
+  {
+    await WithEndpoint("https://collector.timewarp.work", Environments.Development, async client =>
+    {
+      client.BaseAddress = new Uri("https://arch.timewarp.work");
+      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
+      body.ShouldContain("\"endpoint\":\"https://collector.timewarp.work\"");
+    });
+  }
+
+  public static async Task ReturnNoContentWhenTheEndpointIsUnsetOnARemoteOrigin()
+  {
+    await WithEndpoint(null, Environments.Development, async client =>
+    {
+      client.BaseAddress = new Uri("https://arch.timewarp.work");
+      HttpResponseMessage httpResponseMessage = await client.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    });
+  }
+
+  private static async Task WithEndpoint
+  (
+    string? value,
+    string environmentName,
+    Func<HttpClient, Task> action,
+    bool useForwardedHeaders = false
+  )
   {
     string? previous = Environment.GetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
     Environment.SetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable, value);
@@ -57,6 +135,17 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
       );
       webApplicationBuilder.WebHost.UseTestServer();
       WebApplication webApplication = webApplicationBuilder.Build();
+      if (useForwardedHeaders)
+      {
+        ForwardedHeadersOptions forwardedHeadersOptions = new()
+        {
+          ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto
+        };
+        forwardedHeadersOptions.KnownIPNetworks.Clear();
+        forwardedHeadersOptions.KnownProxies.Clear();
+        webApplication.UseForwardedHeaders(forwardedHeadersOptions);
+      }
+
       webApplication.MapTimeWarpStateDevToolsClientConfig();
       await webApplication.StartAsync();
       try

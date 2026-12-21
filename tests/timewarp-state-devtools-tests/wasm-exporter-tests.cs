@@ -7,6 +7,9 @@
 // TestServer handler so no socket is opened. A missing origin registers nothing. Outside Development,
 // resolution does not call discovery. A down inspector is swallowed, and the flush task completes.
 // A Microsoft.AspNetCore.Components activity is not posted, including one that carries State tags.
+// A loopback collector (localhost, 127.0.0.1, ::1) resolves to null on a remote base address, from
+// discovery or configuration, and no exporter is registered. Loopback on loopback and a remote
+// collector on a remote origin still resolve.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
@@ -230,6 +233,111 @@ public class DevToolsWasmExporter_Should
       endpoint.ShouldBe("http://127.0.0.1:5288");
       recordingHandler.Calls.ShouldBe(1);
       recordingHandler.RequestUri.ShouldBe(new Uri("http://localhost:5086/app/_timewarp/state-devtools"));
+    });
+  }
+
+  public static async Task RegisterNoExporterForADiscoveredLoopbackCollectorOnARemoteOrigin()
+  {
+    string[] loopbackCollectors = ["http://localhost:46617", "http://127.0.0.1:46617", "http://[::1]:46617"];
+    foreach (string loopbackCollector in loopbackCollectors)
+    {
+      RecordingHandler recordingHandler = new()
+      {
+        Body = $$"""{"endpoint":"{{loopbackCollector}}"}"""
+      };
+      await WithEndpoint(null, async () =>
+      {
+        string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
+        (
+          isDevelopment: true,
+          configuredEndpoint: null,
+          baseAddress: "https://arch.timewarp.work/",
+          httpMessageHandler: recordingHandler
+        );
+        endpoint.ShouldBeNull(loopbackCollector);
+        recordingHandler.Calls.ShouldBe(1);
+        ServiceCollection serviceCollection = new();
+        serviceCollection.AddTimeWarpStateDevToolsWasmExporter(endpoint);
+        serviceCollection.Any(descriptor => descriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
+      });
+    }
+  }
+
+  public static async Task IgnoreAConfiguredLoopbackCollectorOnARemoteOrigin()
+  {
+    string[] loopbackCollectors = ["http://localhost:46617", "http://127.0.0.1:46617", "http://[::1]:46617"];
+    foreach (string loopbackCollector in loopbackCollectors)
+    {
+      string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
+      (
+        isDevelopment: true,
+        configuredEndpoint: loopbackCollector,
+        baseAddress: "https://arch.timewarp.work/",
+        httpMessageHandler: new RecordingHandler()
+      );
+      endpoint.ShouldBeNull(loopbackCollector);
+    }
+  }
+
+  public static async Task KeepALoopbackCollectorOnALoopbackOrigin()
+  {
+    string[] loopbackOrigins = ["http://localhost:5086/", "http://127.0.0.1:5086/", "http://[::1]:5086/"];
+    foreach (string loopbackOrigin in loopbackOrigins)
+    {
+      RecordingHandler recordingHandler = new()
+      {
+        Body = """{"endpoint":"http://[::1]:46617"}"""
+      };
+      await WithEndpoint(null, async () =>
+      {
+        string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
+        (
+          isDevelopment: true,
+          configuredEndpoint: null,
+          baseAddress: loopbackOrigin,
+          httpMessageHandler: recordingHandler
+        );
+        endpoint.ShouldBe("http://[::1]:46617", loopbackOrigin);
+      });
+    }
+  }
+
+  public static async Task KeepARemoteCollectorOnARemoteOrigin()
+  {
+    RecordingHandler recordingHandler = new()
+    {
+      Body = """{"endpoint":"https://collector.timewarp.work/"}"""
+    };
+    await WithEndpoint(null, async () =>
+    {
+      string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
+      (
+        isDevelopment: true,
+        configuredEndpoint: null,
+        baseAddress: "https://arch.timewarp.work/",
+        httpMessageHandler: recordingHandler
+      );
+      endpoint.ShouldBe("https://collector.timewarp.work");
+    });
+  }
+
+  public static async Task ResolveNothingWhenNoEndpointIsAdvertisedOnARemoteOrigin()
+  {
+    RecordingHandler recordingHandler = new()
+    {
+      Body = "{}"
+    };
+    await WithEndpoint(null, async () =>
+    {
+      string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
+      (
+        isDevelopment: true,
+        configuredEndpoint: null,
+        baseAddress: "https://arch.timewarp.work/",
+        httpMessageHandler: recordingHandler
+      );
+      endpoint.ShouldBeNull();
+      recordingHandler.Calls.ShouldBe(1);
     });
   }
 
