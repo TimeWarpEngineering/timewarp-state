@@ -13,7 +13,7 @@ Goal: stop a remotely hosted Blazor WebAssembly app from sending the browser to 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Loopback is `Uri.IsLoopback` (localhost, 127.0.0.0/8, `::1`) in both assemblies. The two packages share no code project, so each has a two-line private helper.
@@ -57,9 +57,12 @@ Expect: the `Executing:` line shows `BROWSER=chromium`, and 12 of 12 E2E tests p
 
 Round 1 (general, effort 2) concluded clean with zero bugs, suggestions or nits and zero open, fixed or wontfix findings. The original task and restatement agree. Reviewed the forwarded host path, sample 04 registration, older server discovery, regression tests and recorded gates. The host records the review in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
 
+Round 2 (general, effort 1) concluded clean. Across both rounds there were zero bugs, suggestions or nits and zero open, fixed or wontfix findings. The runner sets Chromium only for the test child, matching the installer and Chrome settings. The recorded run passed all 12 tests with the original desktop launcher still set in the parent shell. The host records this round in `review/round-2/merged.md` and `review/round-2/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3ddb9f0b-1afd-44b4-b0c0-fd14343b9358, max-turns 500, Done — 2026-12-21T12:03:34Z
 - Review oracle round 1, Codex general reviewer, effort 2, session 01a2987c-c424-7561-b876-68b5cc463f2b, uncapped. Read-only consumer search assisted by consumers.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-21T12:04:56Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 489e0aa2-51c2-4ecf-8108-1f1c51ff8df1, max-turns 500, Done — 2026-12-21T12:19:25Z
+- Review oracle round 2, Codex general reviewer, effort 1, session 01a2988b-496e-73c3-a577-4490732d9ac9, uncapped. The record helper checked validation coverage.
