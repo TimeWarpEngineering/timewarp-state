@@ -13,6 +13,10 @@
 - Edit Directory.Packages.props in this repo only.
 - Set <Version> in source/Directory.Build.props from 12.0.0-beta.24 to 12.0.0-beta.25.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The bump brought one new diagnostic class: TimeWarp.SourceGenerators 1.0.0-beta.23 widens TWA0023 (type-stem identifiers) to lambda parameters, foreach variables, and method parameters. The first build failed with 168 unique TWA0023 sites; later layers (projects that depend on the first ones, plus the dev-cli runfile) surfaced more, 461 in total across 108 files.
@@ -45,6 +49,12 @@ Expect:
 - Test files: the edited test files (tests/timewarp-state-tests, timewarp-state-source-generator-tests, timewarp-state-devtools-tests, timewarp-state-telemetry-tests, timewarp-state-plus-tests, timewarp-state-packaging-tests, client-integration-tests, timewarp-state-devtools-isolation-tests, test-app) are project tests, not standalone runfiles (no `#if !JARIBU_MULTI` guard), and `./bin/dev test` takes no files parameter, so CI runs them.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 0 warnings; --fix changed no files.
 
+### Review
+
+Round 1, effort 3, roster general. No findings. Disposition: clean (0 open, 0 fixed, 0 wontfix). The implementer restatement matches the task. Framework: `review/review-framework.md`. The host renders `review/round-1/` from the review answer.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b5f82a17-0a98-4337-87ab-36ec2af1653c, max-turns 500, Done — 2026-12-21T18:48:32Z
+- Review oracle: round 1, effort 3, roster general, Grok, 2026-12-22. Disposition clean. No findings.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a299ef-8f6c-73f2-89fb-d5a4a1365638, max-turns 200, artifacts verdict.json — 2026-12-21T18:57:42Z
