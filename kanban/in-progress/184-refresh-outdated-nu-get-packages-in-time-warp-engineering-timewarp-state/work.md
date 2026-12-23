@@ -42,11 +42,11 @@ Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12
 - 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T00:35:46Z
 
-## Results
+## Previous attempt
 
 Updated all 15 requested package pins and set the source version to 12.0.0-beta.26. Added a YamlDotNet 18.1.2 reference scoped to DevTools.Hosting because Aspire 17.0.2 resolves 18.1.0 (GHSA-r5w3-c3gf-w53h). Restore now succeeds. The requested Roslyn 5.13.0 upgrade prevents the SDK 11.0.101 compiler from loading the shipped source generator. Task 157 documents the 5.12.0 consumer compiler floor. Keeping that floor for shipped tooling requires a change to the requested pins.
 
-### How to validate
+### Previous gate results
 
 - Smoke — Run `./bin/dev build` with the supported SDK and inspect the hosting, telemetry AppHost and DevTools test project assets.
 - Expect — All three resolve YamlDotNet 18.1.2 and the build loads the generator without CS9057.
@@ -59,3 +59,17 @@ Updated all 15 requested package pins and set the source version to 12.0.0-beta.
 ## Blocked
 
 2026-12-23: Allow the shipped analyzer, code fixes and source generator to retain Roslyn 5.12.0, or provide a supported SDK with Roslyn 5.13 and approve raising the consumer compiler floor.
+
+## Results
+
+Updated OpenTelemetry to 1.22.0, Aspire.Hosting and its companion packages to 17.0.2, and Microsoft.Playwright.MSTest.v4 to 1.66.1. Restored the three Roslyn pins to 5.12.0 so the SDK can load the shipped generator. The branch retains PR #715’s single YamlDotNet 18.1.2 hosting reference and nuspec allowance, the requested TimeWarp tool versions and 12.0.0-beta.26.
+
+### How to validate
+
+- Smoke — Run the scoped NuGet check and build below, then run the local PR pipeline and inspect the restored hosting, telemetry AppHost and DevTools test assets.
+- Expect — The SDK ceiling defers Roslyn 5.13.0, the generator loads without CS9057, all three assets resolve YamlDotNet 18.1.2, and the packaged samples build.
+- `ganda nuget outdated --package 'Microsoft.CodeAnalysis.*' --dry-run --no-cache` passed. All six matches were current and the three incompatible upgrades were deferred.
+- `./bin/dev build` passed with zero warnings and zero errors. All three asset files confirmed YamlDotNet 18.1.2.
+- No production types or test files changed, so no standalone file tests applied.
+- `ganda repo audit --fix` passed all 44 checks with zero warnings.
+- `./bin/dev workflow --mode pr` passed version validation, clean build, tests, all 12 browser tests and sample verification. The test summaries reported 778 passes including browser and sample checks, with four SkipExample skips.
