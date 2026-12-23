@@ -7,25 +7,35 @@
 - Run the repository audit and retain its baseline fixes. Record commands and results in work.md.
 This task removes the recurring update blocker for task 184. Keep package version decisions to the normal audit policy. No release or refresh execution in this task.
 
+- Fold the scoped direct YamlDotNet 18.1.2 central/package reference for DevTools.Hosting into 185 to clear existing NU1903 on 18.1.0.
+- Merge latest master, keep the Microsoft.CodeAnalysis.* sdk-roslyn ceiling, retain audit --fix baseline, rerun full build and tests, document why the prerequisite is here, and walk through CI and merge.
+- Leave OpenTelemetry and Aspire updates to 184. No release.
+
 ## Session
 
 - 2026-12-23 · Task 185 implementation, SDK 11.0.101.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T01:02:07Z
 
+- 2026-12-23 · Resumed after the original NU1903 restore failure. Integrated origin/master at 8b74524b. Task 184's branch contained the conditional reference but lacked the central version entry, so the resume note supplied 18.1.2. The generated Hosting nuspec declares this dependency, which requires a matching Hosting allow-list entry for dev pack.
+- The first audit removed the central version when the conditional reference lived in Directory.Packages.props. Moved the direct reference to DevTools.Hosting.csproj so the audit can identify its consumer. Retained the audit updates to Amuru, Nuru and Terminal.
+- Reinstalled the CLI with `dotnet run --file tools/dev-cli/dev.cs -- self-install` after the allow-list change. Kept the audit baseline at 12.0.0-beta.26.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T01:17:05Z
+
 ## Results
 
-The repository now caps Microsoft.CodeAnalysis.* updates at the pinned SDK's Roslyn version. SDK 11.0.101 selects 5.12.0 and defers 5.13.0 for Analyzers, CSharp and CSharp.Workspaces. Both focused suites resolved Microsoft.CodeAnalysis.CSharp/5.12.0 in project.assets.json and passed. The full build remains blocked during restore by a separate YamlDotNet advisory.
+Cap Microsoft.CodeAnalysis.* updates at the SDK compiler version. SDK 11.0.101 holds Analyzers, CSharp and CSharp.Workspaces at 5.12.0 and defers 5.13.0. A direct YamlDotNet 18.1.2 reference scoped to DevTools.Hosting clears NU1903 in Hosting, DevTools tests and the telemetry apphost. The Hosting package allow-list includes that dependency. Aspire and OpenTelemetry remain unchanged.
 
 ### How to validate
 
-- Smoke — Run the scoped dry run, build and two Fixie suites below with SDK 11.0.101. Run the audit last.
-- Expect — The three compiler pins stay at 5.12.0, the generator loads without CS9057, both suites pass and the audit is clean.
-- `ganda nuget outdated --package 'Microsoft.CodeAnalysis.*' --dry-run --no-cache` passed. All six matches were current under the ceiling, including BannedApiAnalyzers 5.6.0 and both testing packages at 1.1.4.
-- `./bin/dev build` failed on NU1903 for transitive YamlDotNet 18.1.0 in DevTools.Hosting, DevTools tests and the telemetry apphost ([advisory](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)). Task 184 documents the scoped 18.1.2 fix. This task excludes the refresh and the audit did not change that dependency.
-- `dotnet tool restore` succeeded after both initial Fixie invocations reported the missing local tool. These are Fixie projects with no individual Jaribu runfiles.
+- Smoke — With SDK 11.0.101, run the scoped dry run, build and Fixie projects below, then audit.
+- Expect — The compiler stays at 5.12.0 without CS9057. Hosting, DevTools tests and the telemetry apphost resolve YamlDotNet 18.1.2 without NU1903. Confirmed in project.assets.json.
+- `ganda nuget outdated --package 'Microsoft.CodeAnalysis.*' --dry-run --no-cache` passed. All six matches were current under the ceiling.
+- `./bin/dev build` passed with zero warnings and errors, including after the CLI update.
 - `dotnet tool run fixie timewarp-state-analyzer-tests` passed 93 tests including code fixes.
 - `dotnet tool run fixie timewarp-state-source-generator-tests` passed 188 tests.
-- `ganda repo audit --fix` passed 44 checks with no warnings or failures. Retained the source version baseline of 12.0.0-beta.26.
+- `dotnet tool run fixie timewarp-state-devtools-tests` passed 155 tests including the out-of-tree AppHost.
+- `dotnet tool run fixie timewarp-state-tests` passed 173 with one intentional skip, including coverage of PinRoslynAtTheConsumerCompilerFloor in packaging/nuspec-dependency-allow-list-tests.cs. These are Fixie projects without standalone Jaribu runfiles.
+- `ganda repo audit --fix` passed all 44 checks with zero warnings. Verified Directory.Packages.props stayed byte-identical on the final pass.
 
 ## Blocked
 
