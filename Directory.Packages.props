@@ -6,19 +6,19 @@
   <ItemGroup>
     <!-- TimeWarp Packages -->
     <!-- TimeWarp pins below were brought current by the ganda repo audit fix. why: task 156, 2026-11-16 -->
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.15" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.15" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.17" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.17" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.4" />
     <PackageVersion Include="TimeWarp.Fixie" Version="3.1.0" />
     <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.13" />
     <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.13" />
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.26" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.26" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.28" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.28" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.23" />
     <!-- TimeWarpStateVersion is read from source/Directory.Build.props <Version> by msbuild/repository.props. why: task 165 -->
     <PackageVersion Include="TimeWarp.State" Version="$(TimeWarpStateVersion)" />
     <PackageVersion Include="TimeWarp.State.Blazor" Version="$(TimeWarpStateVersion)" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.9" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.10" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
 
     <!-- Microsoft ASP.NET Core -->
@@ -30,7 +30,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
 
     <!-- Microsoft Code Analysis -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0">
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageVersion>
@@ -43,11 +43,11 @@
          Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll; SDK 10.0.404 bundles 5.9). The packages target net11.0, so a
          .NET 11 SDK is already required. .NET 11 preview / RC SDKs with an older Roslyn are not supported (task 157).
          Those projects mark the reference PrivateAssets so it is not a package dependency. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.4" />
     <!-- Code fixes compile against the same Roslyn floor as the analyzer. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" />
 
     <!-- Microsoft Extensions -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
@@ -59,7 +59,7 @@
     <!-- Microsoft Testing & Build Tools -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- v4 is the MSTest 4 build of Playwright. Microsoft.Playwright.MSTest 1.63.0 still binds the MSTest 3 assembly. -->
-    <PackageVersion Include="Microsoft.Playwright.MSTest.v4" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright.MSTest.v4" Version="1.66.1" />
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="7.0.1" />
 
     <!-- Testing Frameworks -->
@@ -78,13 +78,16 @@
     <PackageVersion Include="Blazored.SessionStorage" Version="2.4.0" />
 
     <!-- OpenTelemetry / Aspire (telemetry sample) -->
-    <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <!-- Aspire 17.0.2 pulls YamlDotNet 18.1.0 (NU1903, GHSA-r5w3-c3gf-w53h). Remove when Aspire raises its minimum. -->
+    
+    <PackageReference Include="YamlDotNet" Condition="'$(MSBuildProjectName)' == 'timewarp-state-devtools-hosting'" />
+    <PackageVersion Include="Aspire.Hosting" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <!-- Aspire 17 moved AddProject(name, path) to AddDotnetProject in this package. why: task 164 2026-11-19 -->
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
 
     <!-- System & Utilities -->
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
