@@ -32,3 +32,4 @@
 ## Failures
 - 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
+- 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
