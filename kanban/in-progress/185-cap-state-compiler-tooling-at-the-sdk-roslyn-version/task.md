@@ -8,7 +8,7 @@ Task 184 reproduced CS9057 after upgrading Microsoft.CodeAnalysis.Analyzers, Mic
 
 - [x] Configure `Microsoft.CodeAnalysis.*=sdk-roslyn` in the repository NuGet update ceiling configuration. Keep the requested scope focused.
 - [x] Run a fresh scoped NuGet outdated dry run and document the held version.
-- [ ] Run the State build and analyzer, code-fix, and source-generator tests using the pinned SDK. Verify the 5.12 consumer floor remains covered.
+- [x] Run the State build and analyzer, code-fix, and source-generator tests using the pinned SDK. Verify the 5.12 consumer floor remains covered.
 - [x] Run the repository audit and retain its baseline fixes. Record commands and results in work.md.
 
 ## Session
