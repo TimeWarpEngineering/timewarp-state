@@ -84,10 +84,13 @@ Updated OpenTelemetry to 1.22.0, Aspire.Hosting and its companion packages to 17
 
 - Fix pass 2 addressed M1 by removing the duplicate version literal. The local PR pipeline result above predates this fix.
 
-- Round 1, effort 1, roster `general`, commit fd057c99: 1 open suggestion (M1), 0 bugs, 0 nits. Disposition is pending a fix pass.
-- M1: `packaged-devtools-app-tests.cs:100` still pins Aspire.Hosting.AppHost 17.0.1.
-- Records: `review/review-framework.md` and `review/round-1/`.
+- Round 1, effort 1, roster `general`, commit fd057c99: 1 open suggestion (M1), 0 bugs, 0 nits. M1: `packaged-devtools-app-tests.cs:100` still pinned Aspire.Hosting.AppHost 17.0.1.
+- Round 2, effort 1, roster `general`, commit ab81e45a: M1 fixed, no new findings. Final counts: 0 open, 1 fixed, 0 wontfix.
+- Disposition: `clean`.
+- The packaged DevTools consumer test has no recorded run since the fix. GitHub CI is its first full run.
+- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
