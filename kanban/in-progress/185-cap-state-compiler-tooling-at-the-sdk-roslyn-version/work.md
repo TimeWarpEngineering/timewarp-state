@@ -19,6 +19,7 @@ This task removes the recurring update blocker for task 184. Keep package versio
 - 2026-12-23 · Resumed after the original NU1903 restore failure. Integrated origin/master at 8b74524b. Task 184's branch contained the conditional reference but lacked the central version entry, so the resume note supplied 18.1.2. The generated Hosting nuspec declares this dependency, which requires a matching Hosting allow-list entry for dev pack.
 - The first audit removed the central version when the conditional reference lived in Directory.Packages.props. Moved the direct reference to DevTools.Hosting.csproj so the audit can identify its consumer. Retained the audit updates to Amuru, Nuru and Terminal.
 - Reinstalled the CLI with `dotnet run --file tools/dev-cli/dev.cs -- self-install` after the allow-list change. Kept the audit baseline at 12.0.0-beta.26.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T01:17:05Z
 
 ## Results
 
