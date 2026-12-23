@@ -15,7 +15,8 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Tests owned by `generator` | `generator` | sampled | Most generator and analyzer tests read in full. Manifest, registration, reducer-shape, JSON, inheritance and read-only-property tests listed or read in part. Not run |
 | `source/timewarp-state-blazor/` | `blazor` | examined | All 45 files read. Only the start of each `.js.map` file was viewed |
 | Tests owned by `blazor` | `blazor` | examined | All seven interop and component test files read in full. Not run |
-| `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | skipped | Boundary review not started |
+| `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | examined | All 61 files read (50 and 11) |
+| Tests owned by `plus` | `plus` | examined | `timewarp-state-plus-tests/`, `test-app-architecture-tests/` and `client-integration-tests/caching/` read. Not run |
 | Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | skipped | Boundary review not started |
 | `source/timewarp-state-devtools/` | `inspector` | skipped | Boundary review not started |
 | `tools/`, `scripts/`, CI, hooks, root files | `delivery` | skipped | Boundary review not started |
