@@ -30,3 +30,11 @@ Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12
 
 - Minted by ganda task wave run 20261223T000515Z-1aec6b
 - Wave plan: release 12.0.0-beta.26
+
+## Resume note
+
+2026-12-23
+
+```text
+Resume existing parked task 184 after ceiling task 185 merged in PR 715. Merge latest origin/master into the same claimed task branch without rebasing. Resolve overlap with the already-landed YamlDotNet 18.1.2 DevTools.Hosting pin and nuspec allow-list, keeping that working prerequisite once. Explicitly restore Microsoft.CodeAnalysis.Analyzers, Microsoft.CodeAnalysis.CSharp, and Microsoft.CodeAnalysis.CSharp.Workspaces to 5.12.0, as the new sdk-roslyn ceiling prevents future 5.13 offers but does not revert staged stale pins. Retain compatible runtime updates, including OpenTelemetry 1.22.0 and Aspire.Hosting and Aspire.Hosting.Dotnet 17.0.2, plus audit fixes and beta.26 as dictated by audit. No discretionary bump or release. Verify fresh scoped dry run, full local CI, build/tests/audit, then review, GitHub CI and merge. Do not launch a duplicate walk.
+```
