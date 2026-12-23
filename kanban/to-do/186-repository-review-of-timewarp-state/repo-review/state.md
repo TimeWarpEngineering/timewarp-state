@@ -1,10 +1,10 @@
 # Repository review state
 
-- Phase: synthesis
+- Phase: challenge
 - Status: active
-- Next action: write `synthesis.md` (not started): merge duplicates, follow cross-boundary edges into `RR-x-NN`, and rank. Start from findings.md and the `For synthesis` notes in boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md. Then the phase moves to `challenge`
+- Next action: challenge round 1 (not started): give every `open` row in findings.md one verdict in `challenge/round-1/<challenger>.md`. Take them in the order of synthesis.md, Ranking, and read synthesis.md, Corrections, before judging a fix. All findings were raised by claude-opus-5-6, so prefer a challenger on another model. RR-x-01 to RR-x-08 and the corrections cannot be challenged by session 346195c3-27b9-49da-86c5-254ad8a1accc, and no session may challenge a finding it raised
 - Snapshot: 3f8af2846 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd
+- Updated: 2026-12-23 by claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc
 
 ## Budgets
 | Budget | Limit | Used |
@@ -27,6 +27,7 @@
 - 2026-12-23 boundary inspector done, claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729 -> boundaries/inspector/opus-07acfb7d-e974-49dd-976f-be793c206729.md
 - 2026-12-23 boundary delivery done, claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265 -> boundaries/delivery/opus-6876e26e-714d-4214-b819-b898decfd265.md
 - 2026-12-23 boundary consumers done, claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd -> boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md
+- 2026-12-23 synthesis done, claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc -> synthesis.md, findings.md (9 merged, RR-x-01 to RR-x-08 added)
 
 ## Failures
 - 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)

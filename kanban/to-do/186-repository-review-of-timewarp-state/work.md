@@ -2,7 +2,7 @@
 
 ## Notes
 
-- Review state: `repo-review/state.md`. Inventory: `repo-review/inventory.md`. Diagrams: `repo-review/architecture.md`.
+- Review state: `repo-review/state.md`. Synthesis: `repo-review/synthesis.md`. Inventory: `repo-review/inventory.md`. Diagrams: `repo-review/architecture.md`.
 
 ## Session
 
@@ -16,3 +16,4 @@
 - 2026-12-23 boundary `inspector` unit: claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729
 - 2026-12-23 boundary `delivery` unit: claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265
 - 2026-12-23 boundary `consumers` unit: claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd
+- 2026-12-23 synthesis unit: claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc
