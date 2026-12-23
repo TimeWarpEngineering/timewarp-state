@@ -11,7 +11,8 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Tests owned by `core` | `core` | sampled | Store, state, transaction, initialization, registration and subscription tests read, some in part. The rest are listed under Coverage in the boundary file |
 | Clone planner and clone emitter | `clone` | examined | All 22 files read in full |
 | Tests owned by `clone` | `clone` | examined | Generator clone tests, the clone golden file, runtime cloning tests and `client-integration-tests/clone/` read. Not run |
-| Rest of the generator, analyzers, code fixes | `generator` | skipped | Boundary review not started |
+| Rest of the generator, analyzers, code fixes | `generator` | examined | All files read in full, except `is-external-init.cs` (12 lines), listed only |
+| Tests owned by `generator` | `generator` | sampled | Most generator and analyzer tests read in full. Manifest, registration, reducer-shape, JSON, inheritance and read-only-property tests listed or read in part. Not run |
 | `source/timewarp-state-blazor/` | `blazor` | skipped | Boundary review not started |
 | `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | skipped | Boundary review not started |
 | Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | skipped | Boundary review not started |
