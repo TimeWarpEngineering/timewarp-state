@@ -21,7 +21,9 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Tests owned by `channel` | `channel` | sampled | Telemetry, exporter, client-config, wasm, hosting and capture tests read, some in part. Ingest-schema, manifest and packaged-app tests read in part. Not run |
 | `source/timewarp-state-devtools/` | `inspector` | examined | All 75 files read in full, stylesheets included |
 | Tests owned by `inspector` | `inspector` | examined | Inspector, ingest and CORS tests and both isolation projects read. Some long lines were cut. Not run |
-| `tools/`, `scripts/`, CI, hooks, root files | `delivery` | skipped | Boundary review not started |
+| `tools/`, `scripts/`, `msbuild/`, `.github/`, `.githooks/`, `.config/`, `source/Directory.Build.props` | `delivery` | examined | All files read. Not run |
+| Root files and `.tools/` | `delivery` | sampled | Build, package and tool settings read in full. `.gitignore`, `.aider.conf.yml`, `code-review-2026-06-11.md` and the suppression baseline read in part. `readme.md`, `ai-context.md` and `unlicense.txt` not read |
+| Tests owned by `delivery` | `delivery` | examined | Packaging, package rule and release pipeline tests read, except two small support files. Not run |
 | `samples/`, `tests/test-app/`, documentation and assets | `consumers` | skipped | Boundary review not started |
 | Test projects not listed in another row | the boundary that owns them in `scope.md` | skipped | Named and counted only |
 | Recorded build and test results (`kanban/done/184-…/work.md`) | inventory | unverified | Taken from the record, not rerun |

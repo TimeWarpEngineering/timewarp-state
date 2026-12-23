@@ -14,3 +14,4 @@
 - 2026-12-23 boundary `plus` unit: claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c
 - 2026-12-23 boundary `channel` unit: claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8
 - 2026-12-23 boundary `inspector` unit: claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729
+- 2026-12-23 boundary `delivery` unit: claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265
