@@ -24,7 +24,20 @@ Edit Directory.Packages.props in this repo only.
 
 Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12.0.0-beta.26 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
+### Resume instructions
+
+- Resume existing parked task 184 after ceiling task 185 merged in PR 715.
+- Merge latest origin/master into the same claimed task branch without rebasing.
+- Resolve overlap with the already-landed YamlDotNet 18.1.2 DevTools.Hosting pin and nuspec allow-list, keeping that working prerequisite once.
+- Explicitly restore Microsoft.CodeAnalysis.Analyzers, Microsoft.CodeAnalysis.CSharp, and Microsoft.CodeAnalysis.CSharp.Workspaces to 5.12.0, as the new sdk-roslyn ceiling prevents future 5.13 offers but does not revert staged stale pins.
+- Retain compatible runtime updates, including OpenTelemetry 1.22.0 and Aspire.Hosting and Aspire.Hosting.Dotnet 17.0.2, plus audit fixes and beta.26 as dictated by audit.
+- No discretionary bump or release.
+- Verify fresh scoped dry run, full local CI, build/tests/audit, then review, GitHub CI and merge.
+- Do not launch a duplicate walk.
+
 ## Session
+
+- 2026-12-23 — Resume task 184 after PR #715. The host owns review, GitHub CI and PR merge.
 
 - 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T00:35:46Z
