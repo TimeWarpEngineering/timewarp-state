@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `channel` (not started); paths in scope.md, Boundaries row 6. Then `inspector`, `delivery`, `consumers`, one per unit
+- Next action: review boundary `inspector` (not started); paths in scope.md, Boundaries row 7. Then `delivery`, `consumers`, one per unit
 - Snapshot: 3f8af2846 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c
+- Updated: 2026-12-23 by claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 5 |
+| Boundary reviews | 9 | 6 |
 | Files per boundary reviewer | 80 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -23,5 +23,6 @@
 - 2026-12-23 boundary generator done, claude-opus-5-6 / bc0b4a3f-a92b-4ecf-8207-10a387463749 -> boundaries/generator/opus-bc0b4a3f-a92b-4ecf-8207-10a387463749.md
 - 2026-12-23 boundary blazor done, claude-opus-5-6 / 132c393c-7814-4546-aad6-5c9a61a3f9ba -> boundaries/blazor/opus-132c393c-7814-4546-aad6-5c9a61a3f9ba.md
 - 2026-12-23 boundary plus done, claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c -> boundaries/plus/opus-6439daa1-62c0-4395-94aa-4298505c882c.md
+- 2026-12-23 boundary channel done, claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8 -> boundaries/channel/opus-02f1808f-7437-426a-9204-8a77bc92c5d8.md
 
 ## Failures

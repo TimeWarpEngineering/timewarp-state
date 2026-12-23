@@ -17,7 +17,8 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Tests owned by `blazor` | `blazor` | examined | All seven interop and component test files read in full. Not run |
 | `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | examined | All 61 files read (50 and 11) |
 | Tests owned by `plus` | `plus` | examined | `timewarp-state-plus-tests/`, `test-app-architecture-tests/` and `client-integration-tests/caching/` read. Not run |
-| Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | skipped | Boundary review not started |
+| Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | examined | All 38 files read in full |
+| Tests owned by `channel` | `channel` | sampled | Telemetry, exporter, client-config, wasm, hosting and capture tests read, some in part. Ingest-schema, manifest and packaged-app tests read in part. Not run |
 | `source/timewarp-state-devtools/` | `inspector` | skipped | Boundary review not started |
 | `tools/`, `scripts/`, CI, hooks, root files | `delivery` | skipped | Boundary review not started |
 | `samples/`, `tests/test-app/`, documentation and assets | `consumers` | skipped | Boundary review not started |
