@@ -27,6 +27,7 @@ Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12
 ## Session
 
 - 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T00:35:46Z
 
 ## Results
 
@@ -41,3 +42,7 @@ Updated all 15 requested package pins and set the source version to 12.0.0-beta.
 - `ganda repo audit --fix` passed all 44 checks with zero warnings.
 - `ganda repo fix NU1903 --dry-run` found no fix and proposed zero changes. It exited 1 because the archived task 140 spike declares an inline Roslyn version (NU1008).
 - `ganda repo fix CS9057 --dry-run` exited 0 with the same spike warning and no code fix. The scan reported zero remaining, but the compiler rejected the generator during the build.
+
+## Blocked
+
+2026-12-23: Allow the shipped analyzer, code fixes and source generator to retain Roslyn 5.12.0, or provide a supported SDK with Roslyn 5.13 and approve raising the consumer compiler floor.
