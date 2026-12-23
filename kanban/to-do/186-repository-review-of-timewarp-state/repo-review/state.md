@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `core` (not started); paths in scope.md, Boundaries row 1. Then `clone`, `generator`, `blazor`, `plus`, `channel`, `inspector`, `delivery`, `consumers`, one per unit
+- Next action: review boundary `clone` (not started); paths in scope.md, Boundaries row 2. Then `generator`, `blazor`, `plus`, `channel`, `inspector`, `delivery`, `consumers`, one per unit
 - Snapshot: 3f8af2846 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 17c5f07c-a1c2-4745-bdb2-409becdcccc4
+- Updated: 2026-12-23 by claude-opus-5-6 / 6431216a-9f83-455d-831f-62844c1f1ea2
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 0 |
+| Boundary reviews | 9 | 1 |
 | Files per boundary reviewer | 80 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -18,5 +18,6 @@
 ## Checkpoints
 - 2026-12-23 workspace created by ganda repo review -> state.md, scope.md
 - 2026-12-23 inventory done, claude-opus-5-6 / 17c5f07c-a1c2-4745-bdb2-409becdcccc4 -> scope.md, inventory.md, architecture.md
+- 2026-12-23 boundary core done, claude-opus-5-6 / 6431216a-9f83-455d-831f-62844c1f1ea2 -> boundaries/core/opus-6431216a-9f83-455d-831f-62844c1f1ea2.md
 
 ## Failures

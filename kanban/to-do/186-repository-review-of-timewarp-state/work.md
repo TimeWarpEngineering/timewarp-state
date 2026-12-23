@@ -7,3 +7,4 @@
 ## Session
 
 - 2026-12-23 inventory unit: claude-opus-5-6 / 17c5f07c-a1c2-4745-bdb2-409becdcccc4
+- 2026-12-23 boundary `core` unit: claude-opus-5-6 / 6431216a-9f83-455d-831f-62844c1f1ea2
