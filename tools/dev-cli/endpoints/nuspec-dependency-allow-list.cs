@@ -56,6 +56,7 @@ internal static class NuspecDependencyAllowList
         "Aspire.Hosting",
         "Aspire.Hosting.Dotnet",
         "TimeWarp.State.DevTools.App",
+        "YamlDotNet",
       },
       ["TimeWarp.State.DevTools.Wasm"] = new HashSet<string>(StringComparer.Ordinal)
       {

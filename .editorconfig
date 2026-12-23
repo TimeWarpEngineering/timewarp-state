@@ -350,6 +350,8 @@ dotnet_diagnostic.TWA0055.exempt_methods = Microsoft.AspNetCore.Components.Navig
 
 # ganda repo audit configuration
 [ganda.audit]
+# Shipped analyzers and generators run inside the pinned SDK compiler (task 185).
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.*=sdk-roslyn
 # GitHub requires .github/PULL_REQUEST_TEMPLATE/ (exact basename) for PR templates.
 kebab-path-names.prune = PULL_REQUEST_TEMPLATE
 
