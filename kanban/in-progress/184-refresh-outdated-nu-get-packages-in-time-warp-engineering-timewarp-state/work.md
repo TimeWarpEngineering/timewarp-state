@@ -1,0 +1,43 @@
+## Goal (implementer restatement)
+
+Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-state.
+Filter: (all)
+Outdated:
+  TimeWarp.Amuru 3.0.0-beta.15 -> 3.0.0-beta.17 (dev-only: tools/dev-cli/Directory.Build.props)
+  TimeWarp.Amuru.Tools 3.0.0-beta.15 -> 3.0.0-beta.17 (dev-only: tools/dev-cli/Directory.Build.props)
+  TimeWarp.Nuru 4.0.0-beta.26 -> 4.0.0-beta.28 (dev-only: tools/dev-cli/Directory.Build.props)
+  TimeWarp.Nuru.DevCli 4.0.0-beta.26 -> 4.0.0-beta.28 (dev-only: tools/dev-cli/Directory.Build.props)
+  TimeWarp.Terminal 2.0.0-beta.9 -> 2.0.0-beta.10 (dev-only: tools/dev-cli/Directory.Build.props)
+  Microsoft.CodeAnalysis.Analyzers 5.12.0 -> 5.13.0 (dev-only: PrivateAssets=all on Directory.Build.props)
+  Microsoft.CodeAnalysis.CSharp 5.12.0 -> 5.13.0 (dev-only: PrivateAssets=all on source/timewarp-state-analyzer/timewarp-state-analyzer.csproj)
+  Microsoft.CodeAnalysis.CSharp.Workspaces 5.12.0 -> 5.13.0 (dev-only: PrivateAssets=all on source/timewarp-state-analyzer-code-fixes/timewarp-state-analyzer-code-fixes.csproj)
+  Microsoft.Playwright.MSTest.v4 1.65.2 -> 1.66.1 (dev-only: tests/test-app-end-to-end-tests/test-app-end-to-end-tests.csproj)
+  OpenTelemetry 1.21.0 -> 1.22.0 (library: source/timewarp-state-devtools-export/timewarp-state-devtools-export.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+  OpenTelemetry.Extensions.Hosting 1.21.0 -> 1.22.0 (dev-only: samples/04-telemetry/server/sample-04-server/sample-04-server.csproj)
+  OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21.0 -> 1.22.0 (dev-only: samples/04-telemetry/server/sample-04-server/sample-04-server.csproj)
+  Aspire.Hosting 17.0.1 -> 17.0.2 (library: source/timewarp-state-devtools-hosting/timewarp-state-devtools-hosting.csproj has no PrivateAssets=all)
+  Aspire.Hosting.AppHost 17.0.1 -> 17.0.2 (dev-only: samples/04-telemetry/apphost/sample-04-apphost.csproj)
+  Aspire.Hosting.Dotnet 17.0.1 -> 17.0.2 (library: source/timewarp-state-devtools-hosting/timewarp-state-devtools-hosting.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+Bump the dev-only pins in this same task, so one release carries them.
+After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
+Edit Directory.Packages.props in this repo only.
+
+Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12.0.0-beta.26 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Session
+
+- 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
+
+## Results
+
+Updated all 15 requested package pins and set the source version to 12.0.0-beta.26. Added a YamlDotNet 18.1.2 reference scoped to DevTools.Hosting because Aspire 17.0.2 resolves 18.1.0 (GHSA-r5w3-c3gf-w53h). Restore now succeeds. The requested Roslyn 5.13.0 upgrade prevents the SDK 11.0.101 compiler from loading the shipped source generator. Task 157 documents the 5.12.0 consumer compiler floor. Keeping that floor for shipped tooling requires a change to the requested pins.
+
+### How to validate
+
+- Smoke — Run `./bin/dev build` with the supported SDK and inspect the hosting, telemetry AppHost and DevTools test project assets.
+- Expect — All three resolve YamlDotNet 18.1.2 and the build loads the generator without CS9057.
+- `./bin/dev build` initially failed on NU1903 in those three projects. After the YamlDotNet fix all three resolved 18.1.2 and compilation failed on CS9057 in timewarp-state (generator 5.13.0.0, compiler 5.12.0.0).
+- No test files or production types changed. No file tests ran.
+- `ganda repo audit --fix` passed all 44 checks with zero warnings.
+- `ganda repo fix NU1903 --dry-run` found no fix and proposed zero changes. It exited 1 because the archived task 140 spike declares an inline Roslyn version (NU1008).
+- `ganda repo fix CS9057 --dry-run` exited 0 with the same spike warning and no code fix. The scan reported zero remaining, but the compiler rejected the generator during the build.
