@@ -37,6 +37,10 @@ public class PackagedDevToolsApp_Should
     try
     {
       string version = PackageVersion(repo);
+      string appHostVersion = System.Xml.Linq.XDocument.Load(Path.Combine(repo, "Directory.Packages.props"))
+        .Descendants("PackageVersion")
+        .Single(xElement => (string?)xElement.Attribute("Include") == "Aspire.Hosting.AppHost")
+        .Attribute("Version")?.Value ?? throw new InvalidOperationException("Missing Aspire.Hosting.AppHost version.");
       await RunAsync
       (
         repo,
@@ -97,7 +101,7 @@ public class PackagedDevToolsApp_Should
             <AssemblyName>TwDevToolsConsumer</AssemblyName>
           </PropertyGroup>
           <ItemGroup>
-            <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+            <PackageReference Include="Aspire.Hosting.AppHost" Version="{appHostVersion}" />
             <PackageReference Include="TimeWarp.State.DevTools.Hosting" Version="{version}" />
           </ItemGroup>
         </Project>

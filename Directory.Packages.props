@@ -59,7 +59,7 @@
     <!-- Microsoft Testing & Build Tools -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- v4 is the MSTest 4 build of Playwright. Microsoft.Playwright.MSTest 1.63.0 still binds the MSTest 3 assembly. -->
-    <PackageVersion Include="Microsoft.Playwright.MSTest.v4" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright.MSTest.v4" Version="1.66.1" />
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="7.0.1" />
 
     <!-- Testing Frameworks -->
@@ -78,15 +78,15 @@
     <PackageVersion Include="Blazored.SessionStorage" Version="2.4.0" />
 
     <!-- OpenTelemetry / Aspire (telemetry sample) -->
-    <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <!-- Aspire pulls YamlDotNet 18.1.0 (NU1903, GHSA-r5w3-c3gf-w53h). Remove when Aspire raises its minimum. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
-    <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <!-- Aspire 17 moved AddProject(name, path) to AddDotnetProject in this package. why: task 164 2026-11-19 -->
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
 
     <!-- System & Utilities -->
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
