@@ -41,6 +41,7 @@ Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12
 
 - 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-23T00:35:46Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T01:55:51Z
 
 ## Previous attempt
 
