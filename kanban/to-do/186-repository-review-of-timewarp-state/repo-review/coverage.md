@@ -24,7 +24,11 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | `tools/`, `scripts/`, `msbuild/`, `.github/`, `.githooks/`, `.config/`, `source/Directory.Build.props` | `delivery` | examined | All files read. Not run |
 | Root files and `.tools/` | `delivery` | sampled | Build, package and tool settings read in full. `.gitignore`, `.aider.conf.yml`, `code-review-2026-06-11.md` and the suppression baseline read in part. `readme.md`, `ai-context.md` and `unlicense.txt` not read |
 | Tests owned by `delivery` | `delivery` | examined | Packaging, package rule and release pipeline tests read, except two small support files. Not run |
-| `samples/`, `tests/test-app/`, documentation and assets | `consumers` | skipped | Boundary review not started |
+| `samples/` | `consumers` | sampled | 62 files read in full, among them the main program and state files. Template pages, layouts and css not read. Sample 00 server built and run in a temporary copy |
+| `tests/test-app/` | `consumers` | sampled | 33 files read: hosts, pipeline, notifications, weather and counter actions. Most pages and the clone test objects searched only |
+| `documentation/`, `claude.md`, `readme.md` | `consumers` | sampled | Links, versions and cited lines checked by search. `documentation/topics/` and `ai-context.md` not read (budget) |
+| `tests/test-app-end-to-end-tests/`, rest of `tests/client-integration-tests/` | `consumers` | sampled | Searched for the pages and types they use. Assertions not read (budget). Not run |
+| `.ai/`, `analysis/`, `assets/`, `skills/`, `.vscode/`, `.devcontainer/` | `consumers` | skipped | Budget. Listed and searched only |
 | Test projects not listed in another row | the boundary that owns them in `scope.md` | skipped | Named and counted only |
 | Recorded build and test results (`kanban/done/184-…/work.md`) | inventory | unverified | Taken from the record, not rerun |
 | `kanban/` | none | skipped | Out of scope. Read only as intent history |

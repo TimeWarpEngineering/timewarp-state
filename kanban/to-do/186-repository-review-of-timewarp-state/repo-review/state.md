@@ -1,15 +1,15 @@
 # Repository review state
 
-- Phase: boundary-review
+- Phase: synthesis
 - Status: active
-- Next action: review boundary `consumers` (not started); paths in scope.md, Boundaries row 9. Then the phase moves to `synthesis`
+- Next action: write `synthesis.md` (not started): merge duplicates, follow cross-boundary edges into `RR-x-NN`, and rank. Start from findings.md and the `For synthesis` notes in boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md. Then the phase moves to `challenge`
 - Snapshot: 3f8af2846 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265
+- Updated: 2026-12-23 by claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 9 | 8 |
+| Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 80 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -26,5 +26,7 @@
 - 2026-12-23 boundary channel done, claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8 -> boundaries/channel/opus-02f1808f-7437-426a-9204-8a77bc92c5d8.md
 - 2026-12-23 boundary inspector done, claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729 -> boundaries/inspector/opus-07acfb7d-e974-49dd-976f-be793c206729.md
 - 2026-12-23 boundary delivery done, claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265 -> boundaries/delivery/opus-6876e26e-714d-4214-b819-b898decfd265.md
+- 2026-12-23 boundary consumers done, claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd -> boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md
 
 ## Failures
+- 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)
