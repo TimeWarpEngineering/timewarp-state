@@ -19,7 +19,8 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Tests owned by `plus` | `plus` | examined | `timewarp-state-plus-tests/`, `test-app-architecture-tests/` and `client-integration-tests/caching/` read. Not run |
 | Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | examined | All 38 files read in full |
 | Tests owned by `channel` | `channel` | sampled | Telemetry, exporter, client-config, wasm, hosting and capture tests read, some in part. Ingest-schema, manifest and packaged-app tests read in part. Not run |
-| `source/timewarp-state-devtools/` | `inspector` | skipped | Boundary review not started |
+| `source/timewarp-state-devtools/` | `inspector` | examined | All 75 files read in full, stylesheets included |
+| Tests owned by `inspector` | `inspector` | examined | Inspector, ingest and CORS tests and both isolation projects read. Some long lines were cut. Not run |
 | `tools/`, `scripts/`, CI, hooks, root files | `delivery` | skipped | Boundary review not started |
 | `samples/`, `tests/test-app/`, documentation and assets | `consumers` | skipped | Boundary review not started |
 | Test projects not listed in another row | the boundary that owns them in `scope.md` | skipped | Named and counted only |

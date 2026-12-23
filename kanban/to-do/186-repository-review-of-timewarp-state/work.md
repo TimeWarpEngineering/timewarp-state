@@ -13,3 +13,4 @@
 - 2026-12-23 boundary `blazor` unit: claude-opus-5-6 / 132c393c-7814-4546-aad6-5c9a61a3f9ba
 - 2026-12-23 boundary `plus` unit: claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c
 - 2026-12-23 boundary `channel` unit: claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8
+- 2026-12-23 boundary `inspector` unit: claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729
