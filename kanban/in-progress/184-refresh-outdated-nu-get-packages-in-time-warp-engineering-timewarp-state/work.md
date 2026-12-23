@@ -37,6 +37,8 @@ Version: set <Version> in source/Directory.Build.props from 12.0.0-beta.25 to 12
 
 ## Session
 
+- Fix pass 2 addresses M1 by reading the Aspire.Hosting.AppHost pin from Directory.Packages.props when generating the consumer.
+
 - 2026-12-23 — Resume task 184 after PR #715. The host owns review, GitHub CI and PR merge.
 
 - 2026-12-23 — Refresh the 15 central pins and the source prerelease version for wave 20261223T000515Z-1aec6b.
@@ -64,7 +66,7 @@ Updated all 15 requested package pins and set the source version to 12.0.0-beta.
 
 ## Results
 
-Updated OpenTelemetry to 1.22.0, Aspire.Hosting and its companion packages to 17.0.2, and Microsoft.Playwright.MSTest.v4 to 1.66.1. Restored the three Roslyn pins to 5.12.0 so the SDK can load the shipped generator. The branch retains PR #715’s single YamlDotNet 18.1.2 hosting reference and nuspec allowance, the requested TimeWarp tool versions and 12.0.0-beta.26.
+Updated OpenTelemetry to 1.22.0, Aspire.Hosting and its companion packages to 17.0.2, and Microsoft.Playwright.MSTest.v4 to 1.66.1. Restored the three Roslyn pins to 5.12.0 so the SDK can load the shipped generator. The branch retains PR #715’s single YamlDotNet 18.1.2 hosting reference and nuspec allowance, the requested TimeWarp tool versions and 12.0.0-beta.26. The packaged DevTools consumer now reads Aspire.Hosting.AppHost from Directory.Packages.props so it tracks the sample AppHost.
 
 ### How to validate
 
@@ -72,11 +74,14 @@ Updated OpenTelemetry to 1.22.0, Aspire.Hosting and its companion packages to 17
 - Expect — The SDK ceiling defers Roslyn 5.13.0, the generator loads without CS9057, all three assets resolve YamlDotNet 18.1.2, and the packaged samples build.
 - `ganda nuget outdated --package 'Microsoft.CodeAnalysis.*' --dry-run --no-cache` passed. All six matches were current and the three incompatible upgrades were deferred.
 - `./bin/dev build` passed with zero warnings and zero errors. All three asset files confirmed YamlDotNet 18.1.2.
-- No production types or test files changed, so no standalone file tests applied.
-- `ganda repo audit --fix` passed all 44 checks with zero warnings.
+- Fix pass 2 — `./bin/dev build` passed with zero warnings and errors after renaming the XML parameter to xElement. `ganda repo fix TWA0023 --dry-run` reported one diagnostic and no code fix, with the known archived task 140 spike warning.
+- `tests/timewarp-state-devtools-tests/packaged-devtools-app-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs the Fixie test. Expect the generated consumer to build with Aspire.Hosting.AppHost 17.0.2 and serve the inspector from the packed app.
+- `ganda repo audit --fix` passed all 44 checks with zero warnings on both the initial update and fix pass 2.
 - `./bin/dev workflow --mode pr` passed version validation, clean build, tests, all 12 browser tests and sample verification. The test summaries reported 778 passes including browser and sample checks, with four SkipExample skips.
 
 ### Review
+
+- Fix pass 2 addressed M1 by removing the duplicate version literal. The local PR pipeline result above predates this fix.
 
 - Round 1, effort 1, roster `general`, commit fd057c99: 1 open suggestion (M1), 0 bugs, 0 nits. Disposition is pending a fix pass.
 - M1: `packaged-devtools-app-tests.cs:100` still pins Aspire.Hosting.AppHost 17.0.1.
