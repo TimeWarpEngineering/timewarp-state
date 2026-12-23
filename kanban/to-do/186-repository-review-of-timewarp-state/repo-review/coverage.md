@@ -9,7 +9,8 @@ One row per area. Each boundary unit replaces its own `skipped` row with what it
 | Test and sample project files | inventory | sampled | Reference lines read, not every property |
 | `source/timewarp-state/` | `core` | examined | All 51 files read in full |
 | Tests owned by `core` | `core` | sampled | Store, state, transaction, initialization, registration and subscription tests read, some in part. The rest are listed under Coverage in the boundary file |
-| Clone planner and clone emitter | `clone` | skipped | Boundary review not started |
+| Clone planner and clone emitter | `clone` | examined | All 22 files read in full |
+| Tests owned by `clone` | `clone` | examined | Generator clone tests, the clone golden file, runtime cloning tests and `client-integration-tests/clone/` read. Not run |
 | Rest of the generator, analyzers, code fixes | `generator` | skipped | Boundary review not started |
 | `source/timewarp-state-blazor/` | `blazor` | skipped | Boundary review not started |
 | `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | skipped | Boundary review not started |
