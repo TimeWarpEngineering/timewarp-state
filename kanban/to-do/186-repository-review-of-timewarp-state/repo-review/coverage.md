@@ -1,0 +1,21 @@
+# Coverage
+
+One row per area. Each boundary unit replaces its own `skipped` row with what it read. Statuses:
+`examined`, `sampled`, `skipped`, `unverified`.
+
+| Area | Boundary | Status | Reason |
+|------|----------|--------|--------|
+| Source project files, `Directory.*.props`, `msbuild/`, `global.json`, `nuget.config`, solution | inventory | examined | Read in full for the inventory and the edge list |
+| Test and sample project files | inventory | sampled | Reference lines read, not every property |
+| `source/timewarp-state/` | `core` | skipped | Boundary review not started |
+| Clone planner and clone emitter | `clone` | skipped | Boundary review not started |
+| Rest of the generator, analyzers, code fixes | `generator` | skipped | Boundary review not started |
+| `source/timewarp-state-blazor/` | `blazor` | skipped | Boundary review not started |
+| `source/timewarp-state-plus/`, `source/timewarp-state-policies/` | `plus` | skipped | Boundary review not started |
+| Telemetry, DevTools Export, Wasm, Hosting, App | `channel` | skipped | Boundary review not started |
+| `source/timewarp-state-devtools/` | `inspector` | skipped | Boundary review not started |
+| `tools/`, `scripts/`, CI, hooks, root files | `delivery` | skipped | Boundary review not started |
+| `samples/`, `tests/test-app/`, documentation and assets | `consumers` | skipped | Boundary review not started |
+| Test projects | the boundary that owns them in `scope.md` | skipped | Named and counted only |
+| Recorded build and test results (`kanban/done/184-…/work.md`) | inventory | unverified | Taken from the record, not rerun |
+| `kanban/` | none | skipped | Out of scope. Read only as intent history |
