@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Both parser paths used plain FullyQualifiedFormat. DispatchMethodEmitter enables nullable annotations and uses the model's Type directly.
@@ -44,7 +44,11 @@ Generated dispatch methods now preserve nullable reference annotations on constr
 ### Review disposition
 
 - Round 1, effort 1, roster general (reviewer-claude), reviewed at ff508d1d.
-- Open: M1 (suggestion, Design regions still say "byte for byte"), M2 (suggestion, no catalog test for a nullable reference parameter). Fixed: M3 (nit, no recorded run of the new test).
-- Outcome: fix pass requested. No final disposition yet.
+- Round 1 open: M1 (suggestion, Design regions still say "byte for byte"), M2 (suggestion, no catalog test for a nullable reference parameter). Fixed: M3 (nit, no recorded run of the new test). Outcome: fix pass requested.
+- Round 2, effort 1, roster general (reviewer-claude), reviewed the fix delta at edd1b6a8. M1 and M2 are fixed. No new findings.
+- Final counts: 0 open, 3 fixed (2 suggestions, 1 nit), 0 wontfix.
+- Disposition: clean.
+- M2 evidence: the reviewer ran only the new catalog test from the existing Release build, because its recorded run gave no test count, and it passed (1 passed): `dotnet fixie timewarp-state-source-generator-tests --configuration Release --no-build --tests 'ActionCatalogSourceGenerator_.Should_Describe_Parameters.Given_Nullable_Constructor_Parameter_And_Required_Member'`.
+- Review files: `review/review-framework.md`, `review/round-1/`, and `review/round-2/` (written by the host).
 - M3 evidence: the reviewer ran only the new test from the existing Release build, and it passed (1 passed): `dotnet fixie timewarp-state-source-generator-tests --configuration Release --no-build --tests '*Given_Nullable_Constructor_Parameter_And_Required_Member'`. The full suites were not run in this review.
 - Goal restatement matches the task. No misread.
