@@ -10,6 +10,7 @@
 
 - Implementation on 2026-12-27. Checked timewarp-build-tasks review 030 T3 and RR-package-04. The writer still emits UTC seconds without a suffix and the reader still uses the default TryParse overload.
 - TimeWarp.State.Plus 12.0.0-beta.27 is the planned release. Wait for its publication before adding Z in timewarp-build-tasks T5.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:02:35Z
 
 ## Results
 
