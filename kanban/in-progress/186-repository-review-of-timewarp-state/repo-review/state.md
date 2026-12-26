@@ -1,5 +1,10 @@
 # Repository review state
 
+- Verified RR-inspector-05 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-05.md
+- Verified RR-inspector-04 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-04.md
+- Verified RR-inspector-03 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-03.md
+- Verified RR-inspector-02 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-02.md
+- Verified RR-inspector-01 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-01.md
 - Verified RR-channel-16 round 1: Revise grok-4.7 challenge/round-1/rr-channel-16.md
 - Verified RR-channel-15 round 1: Revise grok-4.7 challenge/round-1/rr-channel-15.md
 - Verified RR-channel-14 round 1: Revise grok-4.7 challenge/round-1/rr-channel-14.md
@@ -70,8 +75,8 @@
 - Verified RR-clone-08 round 1: Revise grok-4.7 challenge/round-1/rr-clone-08.md
 - Verified RR-clone-07 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-07.md
 - Verified RR-clone-06 round 1: Revise grok-4.7 challenge/round-1/rr-clone-06.md
-- Challenge replies this run: 16
-- Challenge calls this run: 19 of 192
+- Challenge replies this run: 17
+- Challenge calls this run: 20 of 192
 - Verified RR-core-07 round 1: Uphold grok-4.7 challenge/round-1/rr-core-07.md
 - Verified RR-core-06 round 1: Uphold grok-4.7 challenge/round-1/rr-core-06.md
 - Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/rr-core-05.md
