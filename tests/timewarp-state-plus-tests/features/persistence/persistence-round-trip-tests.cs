@@ -290,6 +290,11 @@ public class PersistenceRoundTrip_Should
     public override void Initialize() => KindWidgetKind = WidgetKind.Alpha;
 
     public sealed class SaveAction : IAction;
+
+    public sealed class SaveHandler : IRequestHandler<SaveAction>
+    {
+      public ValueTask Handle(SaveAction request, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
   }
 
   [PersistentState(PersistentStateMethod.SessionStorage)]
@@ -309,5 +314,10 @@ public class PersistenceRoundTrip_Should
     public override void Initialize() => KindWidgetKind = WidgetKind.Alpha;
 
     public sealed class SaveAction : IAction;
+
+    public sealed class SaveHandler : IRequestHandler<SaveAction>
+    {
+      public ValueTask Handle(SaveAction request, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
   }
 }

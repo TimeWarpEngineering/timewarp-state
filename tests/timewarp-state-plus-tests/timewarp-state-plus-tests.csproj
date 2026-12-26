@@ -10,6 +10,7 @@
     <PackageReference Include="Shouldly" />
     <PackageReference Include="NetArchTest.eNhancedEdition" />
     <PackageReference Include="TimeWarp.Fixie" />
+    <PackageReference Include="TimeWarp.Mediator.Generators" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

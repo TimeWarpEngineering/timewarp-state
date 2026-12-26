@@ -27,6 +27,7 @@ global using TimeWarp.Features.Persistence;
 global using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 global using TimeWarp.Features.Routing;
 global using TimeWarp.Mediator;
+global using TimeWarp.Mediator.Generated;
 global using TimeWarp.State;
 global using TimeWarp.State.Plus;
 global using TimeWarp.State.Plus.Extensions;
