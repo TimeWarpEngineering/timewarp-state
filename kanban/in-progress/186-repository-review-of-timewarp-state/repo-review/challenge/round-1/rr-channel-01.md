@@ -1,0 +1,6 @@
+# RR-channel-01 by grok-4.7 (reviewer-grok)
+
+RR-channel-01 Revise
+Corrected claim: Violation. With snapshots on and the transaction left at its default, every later action on a `State<T>` is exported as `state.diff` even when the handler changed no app data. `StateTransactionBehavior` (order 300) clones before `next` and throws unless the clone’s `Guid` is new (`state-transaction-behavior.cs` 91–99). `TelemetryBehavior` (order 350) records after `next` (`telemetry-behavior.cs` 122–124, `assembly-marker.cs` 16). `StateSnapshotCache.Record` treats unequal JSON as a change (`state-snapshot-cache.cs` 28–34). `Guid` is public and marked only `[IgnoreDataMember]` (`state.cs` 39–40), which System.Text.Json does not honor. Persistence round-trip depends on that: `LocalWidgetState(Guid, …)` and `BlueState(Guid, int)` assign `Guid` from the JSON constructor, and `Round_Trip_Enum_As_String_Under_FullName_Key` expects the stored `Guid`. `[JsonIgnore]` on the property would persist `Guid.Empty`. The telemetry test that expects an empty third event keeps one uncloned `TelemetryTestState` (`telemetry-behavior-tests.cs` 214–234). Fix: omit `Guid` only from the snapshot serializer, on a copy of the caller’s options. An action with no enclosing state records no snapshot. `UseStateTransactionBehavior = false` keeps the `Guid` stable; the default is true.
+
+Status: complete

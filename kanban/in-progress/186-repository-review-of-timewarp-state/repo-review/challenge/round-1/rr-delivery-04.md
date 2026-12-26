@@ -1,0 +1,7 @@
+# RR-delivery-04 by grok-4.7 (reviewer-grok)
+
+RR-delivery-04 Revise
+Corrected claim: Opportunity. Stop packing on every build. The build-time packages are not the ones missing static web assets. `source/Directory.Build.props:20` sets `GeneratePackageOnBuild` true, and `PackageOutputPath` is `artifacts/packages`. Eight packable projects keep the setting: `timewarp-state` and `timewarp-state-policies` set it again, and blazor, plus, telemetry, devtools-export, devtools-wasm, and devtools-hosting inherit it. Five source projects set it false (analyzer, analyzer code fixes, source generator, devtools, devtools-app), as do `scripts/Directory.Build.props` and `tools/dev-cli/Directory.Build.props`. `dev build` therefore writes eight nupkgs. `verify-samples-command.cs:92-93` then runs `PackCommand`, which deletes `artifacts/packages` first (`pack-command.cs:77-81`). Nothing reads the build-time packages. The missing Razor files happen on a later explicit `dotnet pack` while the property is still true, because that pack skips Build (`pack-command.cs:13-16`). That is why `pack-command.cs:94` and `packaged-devtools-app-tests.cs:53` and `:67` pass false. Those incomplete packages are not what `dev build` writes. The folder is also not the shipping set until pack runs: DevTools.App is absent. Fix: delete `GeneratePackageOnBuild` and the `=false` workarounds. Explicit pack then depends on Build. The time saved is still a hypothesis.
+
+
+Status: complete

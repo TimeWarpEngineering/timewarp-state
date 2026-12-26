@@ -1,0 +1,6 @@
+# RR-channel-04 by grok-4.7 (reviewer-grok)
+
+RR-channel-04 Revise
+Corrected claim: Violation. The manifest post can still be lost after `WaitFor`, because that wait is not “accepting HTTP”. Aspire.Hosting 17.0.2 `WaitFor` waits for Running, and for Healthy only when the dependency has a health check. `AddTimeWarpStateDevTools` registers none (`add-timewarp-state-dev-tools.cs` 185–190, 254). `AddTimeWarpDevTools` does not either. `DevToolsManifestPublisher.StartAsync` posts once and discards the result (`dev-tools-manifest-publisher.cs` 57–89). A post in the gap between process Running and Kestrel listen is not retried. The app is not started beside the inspector: its process starts after Running, so the inspector has a head start. The lost post was not reproduced, and task 598 recorded a run where the manifest arrived. Sample 04 never calls `AddTimeWarpStateDevToolsManifest`. The produced post is `WebServerStateDevTools.AddExport` in timewarp-architecture. The publisher Design already caps the call at the 2-second client timeout so a stopped inspector cannot stall startup; that cap is the stated bound. Fix: `WithHttpHealthCheck` on the viewer resource, and a short background retry.
+
+Status: complete

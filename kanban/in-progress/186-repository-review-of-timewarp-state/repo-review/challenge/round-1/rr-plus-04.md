@@ -1,0 +1,7 @@
+# RR-plus-04 by grok-4.7 (reviewer-grok)
+
+RR-plus-04 Uphold
+`TwPageTitle.OnAfterRenderAsync` calls `PushRouteInfo` only when `firstRender` is true. The comment above it says the route is updated whenever the title changes. `GoBack` treats stack index 0 as the current page and navigates to `ToArray()[amount]`. `TwBreadcrumb` marks `goBackSteps == 0`, the newest stored entry, as current. Three produced shapes leave a newer page off the top. Design System is one component on `/DesignSystem` and `/DesignSystem/{Part}`, so a part change does not create a new `TwPageTitle` and the new URL is not stored. `RoleDetailPage` renders `TimeWarpPage` with `Role?.Name ?? Title` before the role loads, so the stack keeps the first title. Pages with `ShowInBreadcrumbs` false render `PageTitle` instead, and the previous entry stays on top. `route-state.reconcile-route-stack.cs` accepts that last case for the stack; it does not cover the first two, and `GoBack` still assumes the top is the current page. On page D with top C, then B, then A, `GoBack(1)` opens B and skips C, and the breadcrumb marks C current. Architecture’s visible trail is `PageBreadcrumbTrail`, not this stack. Sample 03’s Home, Counter, and Weather each have their own static `TwPageTitle`, so those three routes do not hit the shapes. Recording again when the URL or title changes, and having `GoBack` ignore a top entry that is not `NavigationManager.Uri`, matches those paths.
+
+
+Status: complete

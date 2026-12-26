@@ -1,0 +1,7 @@
+# RR-channel-08 by grok-4.7 (reviewer-grok)
+
+RR-channel-08 Uphold
+The wire tag is the short name. `TelemetryBehavior` stores `enclosingStateType.Name` and sets `timewarp.state.state_type` from it (`telemetry-behavior.cs` 55, 115). The initialization handler does the same with `stateType.Name` (`initialized-state-snapshot-handler.cs` 85, 126). The snapshot cache keys `Type.FullName` (`state-snapshot-recorder.cs` 59, `initialized-state-snapshot-handler.cs` 148, `state-snapshot-cache.cs` 6–8). The viewer folds by store id plus that tag (`inspector-log.cs` 375), and `timewarp-dev-tools` `inspector-log.cs` 375 does the same, so two types with one short name share one folded slot and `TryGetPreviousSnapshot` walks them as one state. `ShouldCapture` drops a tag equal to `InspectorState` and a `timewarp.state.inspector` value of `true` (`inspector-capture.cs` 70–84) with no log. The devtools assembly does not reference Telemetry (`assembly-marker.cs` 6–8); `inspector-loop-tests.cs` 99–101 enforces that, and production code never sets the inspector tag. No `State<T>` in the timewarp-architecture app, and no app state in this repo, is named `InspectorState` or shares a short name with another state in the same process. The trigger stays constructed. Sending the full name on its own tag, and deleting the short-name filter once the tag is no longer `Type.Name`, matches the store and the cache. The manifest already records `Type.FullName` separately (`state-manifest.cs` 13–14, 27–28), and the viewer does not use that field as the fold key.
+
+
+Status: complete

@@ -1,0 +1,8 @@
+# RR-clone-09 by grok-4.7 (reviewer-grok)
+
+RR-clone-09 Uphold
+`FindMetadataProblem` returns null for every type in `TimeWarpStateAssemblies` before any hidden-field walk (`state-clone-planner.metadata.cs:46-49`, `:108-116`). The list is `TimeWarp.State`, `TimeWarp.State.Blazor`, `TimeWarp.State.Plus`, `TimeWarp.State.Policies`, `TimeWarp.State.Telemetry`, and `timewarp-state-plus`. `timewarp-state.csproj` sets `AssemblyName` to `TimeWarp.State` and declares `State<T>`. `timewarp-state-plus.csproj` sets no `AssemblyName` and no `Directory.Build` props set one, so the assembly is `timewarp-state-plus`, which declares `TimeWarpCacheableState<T>`. `TimeWarp.State.Plus` matches no project output. `PackageId` is `TimeWarp.State.Plus`. No type in Blazor, Policies, or Telemetry derives from `State<T>`. The only `State<T>` derivatives outside core are in Plus and DevTools, and the DevTools states are sealed leaves, so leaving those assemblies off the list is right. On `State<T>`, the private backing fields are `IgnoreDataMember` or `JsonIgnore`, and `IsDisposed` is a visible protected field. On `TimeWarpCacheableState<T>`, `CacheKey`, `TimeStamp`, and `CacheDuration` are visible auto-properties. No test mentions this list. A new private instance field on either base, one that is not ignored and not the backing field of a visible auto-property, is omitted from every consumer clone with no diagnostic. The skip is assembly-wide, and `TimeWarpStateComponent` has private instance fields, so the Blazor, Policies, and Telemetry strings do match real assemblies. No state in this repo derives from them. Keeping `TimeWarp.State` and `timewarp-state-plus`, and testing both bases, is the fix the code supports.
+
+ORACLE_RESULT: Done
+
+Status: complete

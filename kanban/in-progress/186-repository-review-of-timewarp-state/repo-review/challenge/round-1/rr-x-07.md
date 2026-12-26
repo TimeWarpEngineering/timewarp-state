@@ -1,0 +1,11 @@
+# RR-x-07 by grok-4.7 (reviewer-grok)
+
+RR-x-07 Revise
+The cited doubles match the write-up. The transaction `RecordingStore` always returns its one instance, and `RemoveState` and `Reset` are empty (`state-transaction-behavior-fakes.cs:24-41`). `Rethrow_When_Initialization_Fails` awaits a task the test faulted (`state-initialization-pre-processor-tests.cs:63-87`). The real store stores a `ContinueWith` that logs a publish failure and completes (`store.cs:164-176`), so that rethrow does not run against the real store. The telemetry `RecordingStore` never drops its state (`recording-store.cs:47-54`). Its diff test mutates `Count` on one `TelemetryTestState` (`telemetry-behavior-tests.cs:205-234`). That type is a hand-written `IState` whose `Guid` stays put (`telemetry-test-state.cs:12-17`). A real action clones first, and the clone's `Guid` is new. `TelemetryBehavior` is woven by `[assembly: MediatorBehavior]` (`assembly-marker.cs:16`). `test-app-client.csproj` does not reference the telemetry project. The client-integration Design region says persistence is inert because no Blazored storage is registered (`testing-convention.cs:10-20`).
+
+The shared-cause claim does not hold. `store-get-or-add-tests.cs:51-68` already builds a real `Store`, proves `Reset` cancels the dictionary instance, and gets a new instance because that test registers `TestState` as transient. It sends no action, so it never sees an in-flight token. `store-lifecycle-tests.cs` and `state-transaction-tests.cs` already run `Reset` and `RemoveState` through the real pipeline. They do not reset inside a handler. Putting telemetry on that host means a reference from `test-app-client`, the project that generates the mediator. That weaves `TelemetryBehavior` into the app the end-to-end tests run.
+
+Corrected claim: Opportunity. Keep the fakes for call counts. Add real-`Store` tests next to `store-get-or-add-tests` for removal during a handler, and for a publish failure that must leave the initialization task successful. For the snapshot diff, use a second instance with a new `Guid` and the same `Count`, or a small host that references telemetry. Do not add that reference to `test-app-client`. An in-memory storage double fits the client-integration host, which already has the real pipeline and an inert persistence processor.
+
+
+Status: complete

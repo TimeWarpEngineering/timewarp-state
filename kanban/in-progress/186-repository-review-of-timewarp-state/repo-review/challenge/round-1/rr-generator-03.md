@@ -1,0 +1,7 @@
+# RR-generator-03 by grok-4.7 (reviewer-grok)
+
+RR-generator-03 Uphold
+Constructed. Both shapes fail to compile and the extractor never reports them. `PersistentStateAttribute` is a public type in the State assembly (`persistent-state-attribute.cs:18`). `PersistenceFactExtractor` checks nested, partial, and `State<T>` only (`persistence-fact-extractor.cs:72-104`). `PersistenceEmitter` always emits `Load(global::System.Threading.CancellationToken?)` whose body names `global::TimeWarp.State.Plus.PersistentState.LoadPersistentStateRequest` (`persistence-emitter.cs:36,46`). State does not reference Plus, so a State-only project gets CS0234. A parameterless `LoadActionSet` is named `Load` by `action-set-shape.cs:83`, and the dispatch method is also `Load(CancellationToken?)`. Generators do not see each other's output, and `FindSameSignature` only sees user members, so both methods are emitted and CS0111 follows. A hand-written `Load(CancellationToken?)` collides the same way. Return type and parameter name do not distinguish the members. A `Load` with a different parameter list does not collide. `generator-diagnostic-info.cs:12` explains why TWSG003 is an error for the cases it already reports. It does not by itself promise these two. The assumption table omits both, and the emission still does not compile, so reporting TWSG003 after a member check and `GetTypeByMetadataName` for the request type is the right fix.
+
+
+Status: complete

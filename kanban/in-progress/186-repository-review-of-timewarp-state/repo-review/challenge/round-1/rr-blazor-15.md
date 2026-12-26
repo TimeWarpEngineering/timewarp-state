@@ -1,0 +1,8 @@
+# RR-blazor-15 by grok-4.7 (reviewer-grok)
+
+RR-blazor-15 Uphold
+Samples read state with `=> GetState<T>()`. `CountOnlyCard.razor` evaluates `ActivityState` twice in one render, and each call does three things. It allocates `() => RendererInfo.IsInteractive`, resolves `IStateRenderKind`, and reads `RendererInfo`. `SetParametersAsync` already calls `StateRenderKindObserver.Observe` (`timewarp-state-component.check-complex-parameter-changed.cs:53` and `timewarp-state-input-component.cs:41`). `StateRenderKind.Observe` keeps the first value (`Name ??=`), and prerender and interactive are different scopes. It also calls `Subscriptions.Add`, which builds a `Subscription` and a `WeakReference` before taking `SyncRoot`. `TryAdd` then returns false when that component id is already present (`subscriptions.cs:41-52` and `150-152`). Whether that cost matters is correctly left as a hypothesis; a benchmark of repeated `GetState` on one mounted component would settle it. The fix belongs inside the existing lock: look up the key, then allocate only on a miss.
+
+`timewarp-state-component.md:14` names `IMediator`; the component injects `ISender<ClientPipeline>`. Lines 68-69 pass `RegisterRenderTrigger` a previous-versus-current comparison. The parameter is `Expression<Func<TState, object?>>`, and `CreateComparisonFunc` compares the selector's two results. That comparison lambda returns different bools only because it closes over the component's current state. The same example is in the Design region at `register-render-trigger.cs:44`. `documentation/topics/render-control.md:29` shows the selector form `state => state.Count`. Delete the sidecar markdown and replace the Design example with a property selector.
+
+Status: complete

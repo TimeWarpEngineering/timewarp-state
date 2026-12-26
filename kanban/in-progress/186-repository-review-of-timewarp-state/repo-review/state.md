@@ -1,17 +1,185 @@
 # Repository review state
 
-- Phase: challenge
+- Verification gaps: none
+- Resume gaps: none
+- Verified RR-x-07 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-07.md
+- Verified RR-x-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-06.md
+- Verified RR-x-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-03.md
+- Verified RR-consumers-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-consumers-05.md
+- Verified RR-consumers-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-consumers-01.md
+- Verified RR-delivery-13 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-13.md
+- Verified RR-delivery-12 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-12.md
+- Verified RR-delivery-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-11.md
+- Verified RR-delivery-09 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-delivery-09.md
+- Verified RR-delivery-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-08.md
+- Verified RR-delivery-07 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-07.md
+- Verified RR-delivery-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-05.md
+- Verified RR-delivery-04 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-04.md
+- Verified RR-delivery-02 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-02.md
+- Verified RR-inspector-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-inspector-11.md
+- Verified RR-inspector-07 round 2: Revise gpt-6.3-astra challenge/round-2/rr-inspector-07.md
+- Verified RR-plus-17 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-17.md
+- Verified RR-plus-16 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-16.md
+- Verified RR-plus-13 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-13.md
+- Verified RR-plus-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-11.md
+- Verified RR-channel-16 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-16.md
+- Verified RR-channel-15 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-15.md
+- Verified RR-channel-14 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-14.md
+- Verified RR-channel-12 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-12.md
+- Verified RR-channel-09 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-09.md
+- Verified RR-channel-06 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-channel-06.md
+- Verified RR-channel-04 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-04.md
+- Verified RR-channel-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-channel-01.md
+- Verified RR-plus-09 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-09.md
+- Verified RR-plus-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-08.md
+- Verified RR-plus-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-06.md
+- Verified RR-plus-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-plus-05.md
+- Verified RR-plus-03 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-plus-03.md
+- Verified RR-blazor-13 round 2: Revise gpt-6.3-astra challenge/round-2/rr-blazor-13.md
+- Verified RR-blazor-12 round 2: Revise gpt-6.3-astra challenge/round-2/rr-blazor-12.md
+- Verified RR-blazor-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-blazor-11.md
+- Verified RR-blazor-04 round 2: Revise gpt-6.3-astra challenge/round-2/rr-blazor-04.md
+- Verified RR-blazor-02 round 2: Revise gpt-6.3-astra challenge/round-2/rr-blazor-02.md
+- Verified RR-clone-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-clone-08.md
+- Verified RR-clone-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-clone-06.md
+- Verified RR-clone-01 round 2: Revise gpt-6.3-astra challenge/round-2/rr-clone-01.md
+- Verified RR-generator-13 round 2: Revise gpt-6.3-astra challenge/round-2/rr-generator-13.md
+- Verified RR-generator-11 round 2: Revise gpt-6.3-astra challenge/round-2/rr-generator-11.md
+- Verified RR-generator-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-generator-08.md
+- Verified RR-generator-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-generator-06.md
+- Verified RR-core-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-core-08.md
+- Verified RR-x-05 round 1: Uphold grok-4.7 challenge/round-1/rr-x-05.md
+- Verified RR-x-04 round 1: Uphold grok-4.7 challenge/round-1/rr-x-04.md
+- Verified RR-x-03 round 1: Revise grok-4.7 challenge/round-1/rr-x-03.md
+- Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/rr-x-02.md
+- Verified RR-x-01 round 1: Uphold grok-4.7 challenge/round-1/rr-x-01.md
+- Verified RR-x-08 round 1: Uphold grok-4.7 challenge/round-1/rr-x-08.md
+- Verified RR-x-07 round 1: Revise grok-4.7 challenge/round-1/rr-x-07.md
+- Verified RR-x-06 round 1: Revise grok-4.7 challenge/round-1/rr-x-06.md
+- Verified RR-consumers-06 round 1: Uphold grok-4.7 challenge/round-1/rr-consumers-06.md
+- Verified RR-consumers-05 round 1: Revise grok-4.7 challenge/round-1/rr-consumers-05.md
+- Verified RR-consumers-04 round 1: Uphold grok-4.7 challenge/round-1/rr-consumers-04.md
+- Verified RR-consumers-02 round 1: Uphold grok-4.7 challenge/round-1/rr-consumers-02.md
+- Verified RR-consumers-01 round 1: Revise grok-4.7 challenge/round-1/rr-consumers-01.md
+- Verified RR-inspector-10 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-10.md
+- Verified RR-inspector-09 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-09.md
+- Verified RR-inspector-08 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-08.md
+- Verified RR-inspector-07 round 1: Revise grok-4.7 challenge/round-1/rr-inspector-07.md
+- Verified RR-inspector-06 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-06.md
+- Verified RR-delivery-10 round 1: Uphold grok-4.7 challenge/round-1/rr-delivery-10.md
+- Verified RR-delivery-09 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-09.md
+- Verified RR-delivery-08 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-08.md
+- Verified RR-delivery-07 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-07.md
+- Verified RR-delivery-06 round 1: Uphold grok-4.7 challenge/round-1/rr-delivery-06.md
+- Verified RR-delivery-13 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-13.md
+- Verified RR-delivery-12 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-12.md
+- Verified RR-delivery-11 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-11.md
+- Verified RR-delivery-05 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-05.md
+- Verified RR-delivery-04 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-04.md
+- Verified RR-delivery-03 round 1: Uphold grok-4.7 challenge/round-1/rr-delivery-03.md
+- Verified RR-delivery-02 round 1: Revise grok-4.7 challenge/round-1/rr-delivery-02.md
+- Verified RR-delivery-01 round 1: Uphold grok-4.7 challenge/round-1/rr-delivery-01.md
+- Verified RR-inspector-11 round 1: Revise grok-4.7 challenge/round-1/rr-inspector-11.md
+- Verified RR-inspector-05 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-05.md
+- Verified RR-inspector-04 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-04.md
+- Verified RR-inspector-03 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-03.md
+- Verified RR-inspector-02 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-02.md
+- Verified RR-inspector-01 round 1: Uphold grok-4.7 challenge/round-1/rr-inspector-01.md
+- Verified RR-channel-16 round 1: Revise grok-4.7 challenge/round-1/rr-channel-16.md
+- Verified RR-channel-15 round 1: Revise grok-4.7 challenge/round-1/rr-channel-15.md
+- Verified RR-channel-14 round 1: Revise grok-4.7 challenge/round-1/rr-channel-14.md
+- Verified RR-channel-13 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-13.md
+- Verified RR-channel-12 round 1: Revise grok-4.7 challenge/round-1/rr-channel-12.md
+- Verified RR-channel-11 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-11.md
+- Verified RR-channel-10 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-10.md
+- Verified RR-channel-09 round 1: Revise grok-4.7 challenge/round-1/rr-channel-09.md
+- Verified RR-channel-08 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-08.md
+- Verified RR-channel-07 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-07.md
+- Verified RR-channel-06 round 1: Revise grok-4.7 challenge/round-1/rr-channel-06.md
+- Verified RR-channel-05 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-05.md
+- Verified RR-channel-04 round 1: Revise grok-4.7 challenge/round-1/rr-channel-04.md
+- Verified RR-channel-01 round 1: Revise grok-4.7 challenge/round-1/rr-channel-01.md
+- Verified RR-plus-12 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-12.md
+- Verified RR-plus-11 round 1: Revise grok-4.7 challenge/round-1/rr-plus-11.md
+- Verified RR-plus-10 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-10.md
+- Verified RR-plus-09 round 1: Revise grok-4.7 challenge/round-1/rr-plus-09.md
+- Verified RR-plus-08 round 1: Revise grok-4.7 challenge/round-1/rr-plus-08.md
+- Verified RR-plus-18 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-18.md
+- Verified RR-plus-17 round 1: Revise grok-4.7 challenge/round-1/rr-plus-17.md
+- Verified RR-plus-16 round 1: Revise grok-4.7 challenge/round-1/rr-plus-16.md
+- Verified RR-plus-15 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-15.md
+- Verified RR-plus-13 round 1: Revise grok-4.7 challenge/round-1/rr-plus-13.md
+- Verified RR-blazor-11 round 1: Revise grok-4.7 challenge/round-1/rr-blazor-11.md
+- Verified RR-blazor-10 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-10.md
+- Verified RR-blazor-09 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-09.md
+- Verified RR-blazor-08 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-08.md
+- Verified RR-blazor-07 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-07.md
+- Verified RR-plus-06 round 1: Revise grok-4.7 challenge/round-1/rr-plus-06.md
+- Verified RR-plus-05 round 1: Revise grok-4.7 challenge/round-1/rr-plus-05.md
+- Verified RR-plus-04 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-04.md
+- Verified RR-plus-03 round 1: Revise grok-4.7 challenge/round-1/rr-plus-03.md
+- Verified RR-plus-01 round 1: Uphold grok-4.7 challenge/round-1/rr-plus-01.md
+- Verified RR-blazor-15 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-15.md
+- Verified RR-blazor-14 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-14.md
+- Verified RR-blazor-13 round 1: Revise grok-4.7 challenge/round-1/rr-blazor-13.md
+- Verified RR-blazor-12 round 1: Revise grok-4.7 challenge/round-1/rr-blazor-12.md
+- Verified RR-blazor-06 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-06.md
+- Verified RR-blazor-04 round 1: Revise grok-4.7 challenge/round-1/rr-blazor-04.md
+- Verified RR-blazor-03 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-03.md
+- Verified RR-blazor-02 round 1: Revise grok-4.7 challenge/round-1/rr-blazor-02.md
+- Verified RR-blazor-01 round 1: Uphold grok-4.7 challenge/round-1/rr-blazor-01.md
+- Verified RR-generator-10 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-10.md
+- Verified RR-generator-09 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-09.md
+- Verified RR-generator-08 round 1: Revise grok-4.7 challenge/round-1/rr-generator-08.md
+- Verified RR-generator-07 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-07.md
+- Verified RR-generator-06 round 1: Revise grok-4.7 challenge/round-1/rr-generator-06.md
+- Verified RR-generator-05 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-05.md
+- Verified RR-generator-04 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-04.md
+- Verified RR-generator-03 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-03.md
+- Verified RR-generator-02 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-02.md
+- Verified RR-generator-01 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-01.md
+- Verified RR-generator-13 round 1: Revise grok-4.7 challenge/round-1/rr-generator-13.md
+- Verified RR-generator-12 round 1: Uphold grok-4.7 challenge/round-1/rr-generator-12.md
+- Verified RR-generator-11 round 1: Revise grok-4.7 challenge/round-1/rr-generator-11.md
+- Verified RR-clone-05 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-05.md
+- Verified RR-clone-04 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-04.md
+- Verified RR-clone-03 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-03.md
+- Verified RR-clone-02 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-02.md
+- Verified RR-clone-01 round 1: Revise grok-4.7 challenge/round-1/rr-clone-01.md
+- Verified RR-core-12 round 1: Uphold grok-4.7 challenge/round-1/rr-core-12.md
+- Verified RR-core-11 round 1: Uphold grok-4.7 challenge/round-1/rr-core-11.md
+- Verified RR-core-10 round 1: Uphold grok-4.7 challenge/round-1/rr-core-10.md
+- Verified RR-core-09 round 1: Uphold grok-4.7 challenge/round-1/rr-core-09.md
+- Verified RR-core-08 round 1: Revise grok-4.7 challenge/round-1/rr-core-08.md
+- Verified RR-clone-09 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-09.md
+- Verified RR-clone-08 round 1: Revise grok-4.7 challenge/round-1/rr-clone-08.md
+- Verified RR-clone-07 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-07.md
+- Verified RR-clone-06 round 1: Revise grok-4.7 challenge/round-1/rr-clone-06.md
+- Challenge replies this run: 38
+- Challenge calls this run: 38 of 192
+- Verified RR-core-07 round 1: Uphold grok-4.7 challenge/round-1/rr-core-07.md
+- Verified RR-core-06 round 1: Uphold grok-4.7 challenge/round-1/rr-core-06.md
+- Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/rr-core-05.md
+- Verified RR-core-03 round 1: Uphold grok-4.7 challenge/round-1/rr-core-03.md
+- Verified RR-core-01 round 1: Uphold grok-4.7 challenge/round-1/rr-core-01.md
+- Decisions: Q1 delete timers from Plus? affects T32, T33 / Q2 retire the Policies package? affects T34, T35, T36 / Q3 collect code coverage or delete it? affects T38 / Q4 is the docfx site build coming back? affects T42. None blocks the review (recommendations.md, Questions for the owner)
+- Verification: complete
+- Coverage: partial (see coverage.md)
+- Delivery: partial
+- Correction not confirmed: 0
+- Not double-checked: 0
+- Phase: complete
 - Status: active
-- Next action: challenge round 1 (not started): give every `open` row in findings.md one verdict in `challenge/round-1/<challenger>.md`. Take them in the order of synthesis.md, Ranking, and read synthesis.md, Corrections, before judging a fix. All findings were raised by claude-opus-5-6, so prefer a challenger on another model. RR-x-01 to RR-x-08 and the corrections cannot be challenged by session 346195c3-27b9-49da-86c5-254ad8a1accc, and no session may challenge a finding it raised
-- Snapshot: 3f8af2846 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc
+- Next action: none
+- Snapshot: 3f8af2846 (see drift-1.md, Local change identity)
+- Updated: 2026-12-27 by claude-opus-5-6 / fd774a28-adcf-4f9f-84c5-42af7e5bbb94
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 80 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -28,6 +196,9 @@
 - 2026-12-23 boundary delivery done, claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265 -> boundaries/delivery/opus-6876e26e-714d-4214-b819-b898decfd265.md
 - 2026-12-23 boundary consumers done, claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd -> boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc -> synthesis.md, findings.md (9 merged, RR-x-01 to RR-x-08 added)
+- 2026-12-26 drift 1 recorded by ganda repo review --resume: identity 994d6582bbeaab8af1f3f16ae3f3f2e3715df2d5 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 2 drifted paths; unverified none; nothing reviewed names a drifted path -> drift-1.md
+- 2026-12-27 disposition done, claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81 -> disposition.md, findings.md (67 Accept, 45 Revise, 0 Reject, 0 Escalate, 9 merged)
+- 2026-12-27 recommendations done, claude-opus-5-6 / fd774a28-adcf-4f9f-84c5-42af7e5bbb94 -> recommendations.md, proposed-architecture.md, findings.md (46 tasks for 112 findings, 4 owner questions open)
 
 ## Failures
 - 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)

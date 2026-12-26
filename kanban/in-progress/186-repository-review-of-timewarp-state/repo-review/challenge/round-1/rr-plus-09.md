@@ -1,0 +1,8 @@
+# RR-plus-09 by grok-4.7 (reviewer-grok)
+
+RR-plus-09 Revise
+`MultiTimerPostProcessor.Handle` runs the inner handler, then, unless the request is `IInternalAction`, sends `ResetTimersOnActivityActionSet.Action` (`multi-timer-post-processor.cs:44-51`). That action restarts every timer whose `ResetOnActivity` is set (`timer-state.reset-timers-on-activity.cs:24-29`), which is `Stop` then `Start`. The readme's 300000 ms and 600000 ms timers are both `ResetOnActivity: true` (`readme.md:23-30`). An ordinary action sent from the warning handler is not `IInternalAction`, so both timers restart and the 10-minute timer never reaches expiry while warnings keep firing. The readme's sample handler does not send that action (`readme.md:70-92`); it only logs and optionally restarts the elapsed timer. The Design says this rule on purpose: every non-internal request resets those timers, and `IInternalAction` exists so the nested reset does not recurse. `LoadPersistentStateRequest` is an `IRequest`, not an `IInternalAction`, so it counts too. The nested send forwards the caller token. The readme's order 550 sits inside `StateTransactionBehavior` at order 300, so a cancel there rolls the outer action back; a host that orders the behavior outside 300 does not get that rollback. No org checkout declares `MultiTimerPostProcessor`.
+Corrected claim: Opportunity, constructed. The post-processor treats every non-internal request as activity, including an action a timer handler sends and `LoadPersistentStateRequest`. With the readme's two timers, that warning action postpones expiry. That matches the Design. No org host registers the behavior. Opt out of activity, or delete the unused timers. The readme sample itself does not send the action.
+
+
+Status: complete

@@ -1,0 +1,7 @@
+# RR-delivery-09 by grok-4.7 (reviewer-grok)
+
+RR-delivery-09 Revise
+Corrected claim: `TimeWarp.State.dll` 12.0.0-beta.26 from nuget.org contains the worktree path, and `ContinuousIntegrationBuild=true` does not remove that path. The nupkg’s `lib/net11.0/TimeWarp.State.dll` has a CodeView `RSDS` record whose path is `/home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-state/task-184-refresh-outdated-nu-get-packages-in-time-warp/source/timewarp-state/obj/Release/net11.0/TimeWarp.State.pdb`. The three analyzer assemblies in the same package carry the same kind of path. No props, targets, or project file sets `ContinuousIntegrationBuild`. On SDK 11.0.101 that property only turns on `DeterministicSourcePaths` (source `PathMap`) when `Deterministic` is already true, and it sets the Git source-link scope to local. `Deterministic` already defaults to true in `Microsoft.NET.Sdk.props`, and the full PDB path is still in the published DLL. Roslyn does not apply `PathMap` to the PDB path stored in the PE; the compiler feature that drops it is `pdb-path-determinism`, and the SDK props and targets never set it. Passing `ContinuousIntegrationBuild=true` from `pack-command.cs:91–97` leaves the worktree path in the DLL, so the bytes still change per worktree and the folder name stays public. The fix is to append `pdb-path-determinism` to `$(Features)` on `dev pack`. Keep `ContinuousIntegrationBuild=true` for the source paths an embedded PDB would add. The layout test should fail when a packed DLL contains `/home/` or `worktrees`.
+
+
+Status: complete

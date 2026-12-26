@@ -1,0 +1,7 @@
+# RR-delivery-03 by grok-4.7 (reviewer-grok)
+
+RR-delivery-03 Uphold
+`claude.md:34` and `:43` tell the reader to run `scripts/run-test-app.cs` and `scripts/package.cs`. The solution has 13 source projects (`timewarp-state.slnx:46-61`) and 9 with `IsPackable` true. `scripts/build.cs:63-69` builds 4 of the 13. Its clean route (`:105-107`) runs `pkill -f dotnet`, which signals every dotnet process of the user, including the `dotnet` process that is running the script. `scripts/package.cs:50-56` and `:113-121` pack those same 4 projects and do not pass `GeneratePackageOnBuild=false`. `pack-command.cs:13-16` records that an explicit `dotnet pack` with that property still true skips Build and drops the Razor static web assets. `package.cs` also skips the nuspec allow-list and the layout test. `NuGetPackageIsolation.ReadPackageId` (`nuget-package-isolation.cs:198-203`) is called only from `package.cs`. `scripts/run-test-app.cs:48-51` uses `DotNet.Run().WithArguments("--launch-profile", "http")`. Amuru's run builder forwards those arguments after `--` (`dot-net.run.cs:48` and `:74-76`, and the builder test expects ` -- arg1 arg2`). `dotnet run` therefore never sees the profile. `Properties/launchSettings.json` lists `http` first, on port 5058, which is why the script still comes up. `scripts/clean.cs` has no separate fault. Deleting the four scripts, `ReadPackageId`, and the two doc pointers is the small fix. `test.cs` and `e2e.cs` stay because `dev test` and `dev e2e` call them.
+
+
+Status: complete

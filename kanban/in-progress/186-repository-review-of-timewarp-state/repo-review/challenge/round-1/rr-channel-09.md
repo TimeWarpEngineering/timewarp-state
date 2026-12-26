@@ -1,0 +1,7 @@
+# RR-channel-09 by grok-4.7 (reviewer-grok)
+
+RR-channel-09 Revise
+Corrected claim: Opportunity, constructed. `TIMEWARP_STATE_DEVTOOLS_ENDPOINT=localhost:5288` is an absolute URI whose scheme is `localhost`. Measured with `Uri.TryCreate` and `IngestUri`: registration builds `localhost:5288/ingest/spans` and does not throw. `HttpClient.Send` then throws `NotSupportedException` ("The 'localhost' scheme is not supported"), which the exporter catch (`dev-tools-span-exporter.cs` 117–122) and the manifest publisher catch (`dev-tools-manifest-publisher.cs` 78–82) discard. The manifest registration does not return early, because `TryCreate` succeeds (`timewarp-state-dev-tools-export.cs` 96–99). The browser rejects it because the scheme is not http or https (`timewarp-state-dev-tools-wasm.cs` 235–238). The exporter's throw and the manifest's no-op are the other input, a value that is not an absolute URI. `"not a uri"` fails `TryCreate`, the exporter test expects `InvalidOperationException`, and the Design region only requires an absolute URI (`timewarp-state-dev-tools-export.cs` 7–8). A third input is an http(s) URL with a path: the server join keeps it (`http://localhost:5288/ignored/ingest/spans`), and `GetLeftPart(UriPartial.Authority)` drops it (`http://localhost:5288`). The AppHost and the timewarp-architecture host both set the variable from an endpoint URL, so `localhost:5288` stays constructed. One http(s) parser shared by the readers, each keeping its own failure policy, is the fix.
+
+
+Status: complete
