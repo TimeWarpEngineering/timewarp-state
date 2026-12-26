@@ -138,6 +138,8 @@ public class NupkgContent_Should_
         break;
 
       case "TimeWarp.State.Blazor":
+        entries.ShouldNotContain(path => path.StartsWith("contentFiles/", StringComparison.OrdinalIgnoreCase));
+        entries.ShouldNotContain(path => path.EndsWith(".ts", StringComparison.OrdinalIgnoreCase));
         AssertStaticWebAsset(packageId, zipArchive, entries, BlazorModuleScript, BlazorContentBase);
         entries.ShouldContain("lib/net11.0/TimeWarp.State.Blazor.dll");
         break;
