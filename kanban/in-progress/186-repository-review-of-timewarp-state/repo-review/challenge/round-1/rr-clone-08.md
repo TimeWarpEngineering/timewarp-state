@@ -1,0 +1,9 @@
+# RR-clone-08 by grok-4.7 (reviewer-grok)
+
+RR-clone-08 Revise
+The required-member initializer in `TryEmitConstruction` (`state-clone-planner.construction.cs:218-240`) repeats `EmitConstructedClone` (`:164-187`). `AddCase` stores depth 0 (`state-clone-planner.collections.cs:469`). `MaterializeDispatches` computes the real depth and allocates a second `CaseRequest` (`state-clone-planner.emit.cs:77-78`), and the stored 0 is unread. `CaseRequest`'s Design region already says depth is filled when the dispatch is materialized. `RememberICloneableState` drops a type `CanNameFromGeneratedCode` rejects (`emit.cs:394`) before adding it, and the same check runs again at `:259-262` and `:340-343`. `CanNameFromGeneratedCode` (`:412`) only calls `CanNameDeep`.
+
+Corrected claim: call `EmitConstructedClone` from the accessible branch of `TryEmitConstruction`, and when it returns false with a null problem (`RequiredInitializer` returned null), fall through to the `UnsafeAccessor` constructor. Returning on that false drops the fallthrough `TryEmitConstruction` has today. Drop the depth argument and compute depth only at the sort. Delete the repeated `CanNameFromGeneratedCode` checks on the `ICloneable` list. The `KindSlotKind != Clone` test in `ServiceTypes` (`:330`) repeats the root filter at `:144`. Its name check is not at `:144`. `Classify` already fails a type `CanNameDeep` rejects, so that check is redundant too. Keep the sentence "Generated clone text stays the same as the single-file planner" (`state-clone-planner.cs:8`). It is the output constraint of the partial split. The `DeepCloner` sentence (`state-clone-planner.symbols.cs:15`) and the reflection-cloner sentences (`state-clone-planner.slots.cs:8`, `state-clone-planner.construction.cs:14`) record why the current rules exist. The golden file is the check that the generated text stayed the same.
+
+
+Status: complete
