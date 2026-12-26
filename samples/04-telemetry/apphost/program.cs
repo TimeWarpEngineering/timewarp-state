@@ -3,13 +3,9 @@
 #endregion
 
 #region Design
-// Adds the sample server with AddDotnetProject (path relative to this AppHost) and the DevTools
-// Blazor app. WithTimeWarpStateDevTools publishes the DevTools origin so the server can export
-// TimeWarp.State activities to the inspector.
+// Aspire supplies the OTLP endpoint used by the server to export traces to the dashboard.
 #endregion
 
 IDistributedApplicationBuilder distributedApplicationBuilder = DistributedApplication.CreateBuilder(args);
-IResourceBuilder<ExecutableResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
-distributedApplicationBuilder.AddDotnetProject("sample-04-server", "../server/sample-04-server/sample-04-server.csproj")
-  .WithTimeWarpStateDevTools(resourceBuilder);
+distributedApplicationBuilder.AddDotnetProject("sample-04-server", "../server/sample-04-server/sample-04-server.csproj");
 distributedApplicationBuilder.Build().Run();

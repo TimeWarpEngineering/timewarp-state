@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// The exporter listens on the calling thread and posts with SendAsync. The test passes the inspector
-// TestServer handler so no socket is opened. A missing origin registers nothing. Outside Development,
+// The exporter listens on the calling thread and posts with SendAsync. The test uses an in-memory
+// span endpoint so no socket is opened. A missing origin registers nothing. Outside Development,
 // resolution does not call discovery. A down inspector is swallowed, and the flush task completes.
 // A Microsoft.AspNetCore.Components activity is not posted, including one that carries State tags.
 // A loopback collector (localhost, 127.0.0.1, ::1) resolves to null on a remote base address, from
@@ -18,11 +18,11 @@ public class DevToolsWasmExporter_Should
 {
   public static async Task PostAWasmStoreActionIntoTheInspector()
   {
-    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    SpanIngestHandler spanIngestHandler = new();
     using DevToolsWasmExporter devToolsWasmExporter = new
     (
-      new Uri(webApplicationFactory.Server.BaseAddress, "ingest/spans"),
-      webApplicationFactory.Server.CreateHandler(),
+      SpanIngestHandler.EndpointUri,
+      spanIngestHandler,
       TimeSpan.FromMilliseconds(15)
     );
 
@@ -33,29 +33,19 @@ public class DevToolsWasmExporter_Should
     activity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
     activity.Stop();
 
-    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
-    ActionLogEntry? actionLogEntry = null;
-    for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
-    {
-      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(actionLogEntry => actionLogEntry.StateTypeName == "WasmCounterState");
-      if (actionLogEntry is null)
-      {
-        await Task.Delay(20);
-      }
-    }
-
-    actionLogEntry.ShouldNotBeNull();
-    actionLogEntry.ActionName.ShouldBe("IncrementCount");
-    actionLogEntry.Runtime.ShouldBe(InspectorCapture.WasmRuntime);
+    SpanIngestItem spanIngestItem = (await spanIngestHandler.ReceiveAsync()).Spans.ShouldHaveSingleItem();
+    spanIngestItem.Attributes[InspectorCapture.StateTypeTagName].ShouldBe("WasmCounterState");
+    spanIngestItem.Attributes[InspectorCapture.ActionTagName].ShouldBe("IncrementCount");
+    spanIngestItem.Attributes[InspectorCapture.RuntimeTagName].ShouldBe(InspectorCapture.WasmRuntime);
   }
 
   public static async Task IgnoreAFrameworkComponentActivity()
   {
-    await using WebApplicationFactory<Program> webApplicationFactory = new();
+    SpanIngestHandler spanIngestHandler = new();
     using DevToolsWasmExporter devToolsWasmExporter = new
     (
-      new Uri(webApplicationFactory.Server.BaseAddress, "ingest/spans"),
-      webApplicationFactory.Server.CreateHandler(),
+      SpanIngestHandler.EndpointUri,
+      spanIngestHandler,
       TimeSpan.FromMilliseconds(15)
     );
 
@@ -85,21 +75,10 @@ public class DevToolsWasmExporter_Should
     stateActivity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
     stateActivity.Stop();
 
-    InspectorLog inspectorLog = webApplicationFactory.Services.GetRequiredService<InspectorLog>();
-    ActionLogEntry? actionLogEntry = null;
-    for (int attempt = 0; attempt < 50 && actionLogEntry is null; attempt++)
-    {
-      actionLogEntry = inspectorLog.Snapshot().FirstOrDefault(actionLogEntry => actionLogEntry.StateTypeName == "WasmCounterState");
-      if (actionLogEntry is null)
-      {
-        await Task.Delay(20);
-      }
-    }
-
-    actionLogEntry.ShouldNotBeNull();
-    actionLogEntry.ActionName.ShouldBe("IncrementCount");
-    inspectorLog.Snapshot().ShouldNotContain(actionLogEntry => actionLogEntry.StateTypeName == "FrameworkComponents");
-    inspectorLog.Snapshot().ShouldNotContain(actionLogEntry => actionLogEntry.ActionName == "HandleEvent");
+    SpanIngestItem spanIngestItem = (await spanIngestHandler.ReceiveAsync()).Spans.ShouldHaveSingleItem();
+    spanIngestItem.Attributes[InspectorCapture.StateTypeTagName].ShouldBe("WasmCounterState");
+    spanIngestItem.Attributes[InspectorCapture.ActionTagName].ShouldBe("IncrementCount");
+    spanIngestItem.Attributes[InspectorCapture.RuntimeTagName].ShouldBe(InspectorCapture.WasmRuntime);
   }
 
   public static async Task SwallowADownInspector()

@@ -148,19 +148,8 @@ public class NupkgContent_Should_
         entries.ShouldContain("lib/net11.0/timewarp-state-plus.dll");
         break;
 
-      case "TimeWarp.State.DevTools.App":
-        entries.ShouldContain("tools/wwwroot/logo.png");
-        (
-          entries.Contains("build/TimeWarp.State.DevTools.App.targets")
-          || entries.Contains("buildTransitive/TimeWarp.State.DevTools.App.targets")
-        ).ShouldBeTrue($"{packageId} is missing its build targets.");
-        entries.Any(entry => entry.StartsWith("lib/", StringComparison.Ordinal))
-          .ShouldBeFalse($"{packageId} sets IncludeBuildOutput=false and must not ship lib/.");
-        break;
-
       case "TimeWarp.State.Policies":
       case "TimeWarp.State.Telemetry":
-      case "TimeWarp.State.DevTools.Hosting":
       case "TimeWarp.State.DevTools.Export":
       case "TimeWarp.State.DevTools.Wasm":
         entries.ShouldContain($"lib/net11.0/{packageId}.dll");

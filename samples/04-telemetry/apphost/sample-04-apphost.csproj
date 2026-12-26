@@ -19,13 +19,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\source\timewarp-state-devtools-hosting\timewarp-state-devtools-hosting.csproj" />
-  </ItemGroup>
-
-  <!-- In-repo import of the same targets the TimeWarp.State.DevTools.App package imports for consumers. ProjectReference does not flow that package's buildTransitive assets. -->
-  <Import Project="..\..\..\source\timewarp-state-devtools-app\build\TimeWarp.State.DevTools.App.targets" />
 
 </Project>

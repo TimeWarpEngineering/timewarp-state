@@ -58,4 +58,4 @@ WASM uses the JS OpenTelemetry SDK (Aspire dashboard browser telemetry: OTLP/HTT
 
 ## DevTools app
 
-[TimeWarp DevTools](xref:TimeWarpState:DevTools.md) is a Blazor inspector added to an Aspire AppHost with `AddTimeWarpStateDevTools()`. It reads these spans. The dashboard link is the DevTools resource. The browser-extension time-travel API was removed in 12.0.0-beta.11. Observation is this package plus that app.
+See the [telemetry sample](../../samples/04-telemetry/overview.md) for Aspire dashboard traces. The [DevTools exporters](xref:TimeWarpState:DevTools.md) can also send action spans to a separate inspector.

@@ -45,18 +45,10 @@ internal static class NuspecDependencyAllowList
         "Shouldly",
         "TimeWarp.State",
       },
-      ["TimeWarp.State.DevTools.App"] = new HashSet<string>(StringComparer.Ordinal),
       ["TimeWarp.State.DevTools.Export"] = new HashSet<string>(StringComparer.Ordinal)
       {
         "OpenTelemetry",
         "TimeWarp.State",
-      },
-      ["TimeWarp.State.DevTools.Hosting"] = new HashSet<string>(StringComparer.Ordinal)
-      {
-        "Aspire.Hosting",
-        "Aspire.Hosting.Dotnet",
-        "TimeWarp.State.DevTools.App",
-        "YamlDotNet",
       },
       ["TimeWarp.State.DevTools.Wasm"] = new HashSet<string>(StringComparer.Ordinal)
       {

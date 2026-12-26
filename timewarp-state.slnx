@@ -48,11 +48,8 @@
       <BuildDependency Project="source/timewarp-state-analyzer-code-fixes/timewarp-state-analyzer-code-fixes.csproj" />
     </Project>
     <Project Path="source/timewarp-state-blazor/timewarp-state-blazor.csproj" />
-    <Project Path="source/timewarp-state-devtools-app/timewarp-state-devtools-app.csproj" />
     <Project Path="source/timewarp-state-devtools-export/timewarp-state-devtools-export.csproj" />
-    <Project Path="source/timewarp-state-devtools-hosting/timewarp-state-devtools-hosting.csproj" />
     <Project Path="source/timewarp-state-devtools-wasm/timewarp-state-devtools-wasm.csproj" />
-    <Project Path="source/timewarp-state-devtools/timewarp-state-devtools.csproj" />
     <Project Path="source/timewarp-state-plus/timewarp-state-plus.csproj" />
     <Project Path="source/timewarp-state-telemetry/timewarp-state-telemetry.csproj" />
     <Project Path="source/timewarp-state-analyzer/timewarp-state-analyzer.csproj" />
