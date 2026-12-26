@@ -23,7 +23,14 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
   private readonly HttpClient HttpClient;
   private readonly Uri IngestUri;
 
-  public DevToolsSpanExporter(Uri ingestUri)
+  private readonly IngestLog IngestLog;
+  private volatile bool Disposed;
+
+  public DevToolsSpanExporter(Uri ingestUri) : this(ingestUri, null)
+  {
+  }
+
+  internal DevToolsSpanExporter(Uri ingestUri, ILogger? logger)
   {
     ArgumentNullException.ThrowIfNull(ingestUri);
     if (!ingestUri.IsAbsoluteUri)
@@ -32,6 +39,7 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     }
 
     IngestUri = ingestUri;
+    IngestLog = new(ingestUri, logger);
     HttpClient = new HttpClient
     {
       Timeout = TimeSpan.FromSeconds(2)
@@ -100,32 +108,58 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
       return ExportResult.Success;
     }
 
-    SpanIngestDocument spanIngestDocument = new()
+    using IDisposable suppressionDisposable = SuppressInstrumentationScope.Begin();
+    ExportResult exportResult = ExportResult.Success;
+    foreach (byte[]? body in SpanBatches.Encode(spans))
     {
-      SchemaVersion = IngestSchema.CurrentVersion,
-      Spans = spans
-    };
-
-    try
-    {
-      string json = JsonSerializer.Serialize(spanIngestDocument, SpanIngestJsonContext.Default.SpanIngestDocument);
-      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
+      if (Disposed)
       {
-        Content = new StringContent(json, Encoding.UTF8, "application/json")
-      };
-      using HttpResponseMessage httpResponseMessage = HttpClient.Send(httpRequestMessage, CancellationToken.None);
-      return httpResponseMessage.IsSuccessStatusCode ? ExportResult.Success : ExportResult.Failure;
+        break;
+      }
+
+      if (body is null)
+      {
+        IngestLog.Failure("A single span exceeds the ingest byte limit.");
+        exportResult = ExportResult.Failure;
+        continue;
+      }
+
+      try
+      {
+        using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
+        {
+          Content = new ByteArrayContent(body)
+        };
+        httpRequestMessage.Content.Headers.ContentType = new("application/json");
+        using HttpResponseMessage httpResponseMessage = HttpClient.Send(httpRequestMessage, CancellationToken.None);
+        if (Disposed)
+        {
+          break;
+        }
+
+        if (!IngestLog.Record(httpResponseMessage))
+        {
+          exportResult = ExportResult.Failure;
+        }
+      }
+      catch (Exception exception) when (exception is not OutOfMemoryException)
+      {
+        if (!Disposed)
+        {
+          IngestLog.Failure("Span post failed.", exception);
+          exportResult = ExportResult.Failure;
+        }
+      }
     }
-    catch (Exception exception) when (exception is not OutOfMemoryException)
-    {
-      return ExportResult.Failure;
-    }
+
+    return exportResult;
   }
 
   protected override void Dispose(bool disposing)
   {
     if (disposing)
     {
+      Disposed = true;
       HttpClient.Dispose();
     }
 

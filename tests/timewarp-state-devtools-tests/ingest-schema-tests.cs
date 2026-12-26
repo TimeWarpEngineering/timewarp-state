@@ -10,6 +10,24 @@ namespace TimeWarp.State.DevTools.Tests;
 
 public class IngestSchema_Should
 {
+  public static void SplitAtTheEncodedByteLimitAndKeepNeighborsOfAnOversizedSpan()
+  {
+    SpanIngestItem firstSpanIngestItem = new() { Name = "é" };
+    SpanIngestItem secondSpanIngestItem = new();
+    int overhead = SpanBatches.Encode([firstSpanIngestItem, secondSpanIngestItem]).Single()!.Length;
+    secondSpanIngestItem.Name = new string('x', IngestSchema.MaxBodyBytes - overhead);
+    SpanIngestItem oversizedSpanIngestItem = new() { Name = new string('x', IngestSchema.MaxBodyBytes) };
+    byte[]?[] bodies = SpanBatches.Encode([firstSpanIngestItem, secondSpanIngestItem, firstSpanIngestItem, oversizedSpanIngestItem, firstSpanIngestItem]).ToArray();
+
+    bodies.Length.ShouldBe(4);
+    bodies[0]!.Length.ShouldBe(1024 * 1024);
+    bodies[2].ShouldBeNull();
+    string[] names = bodies.OfType<byte[]>()
+      .SelectMany(body => JsonSerializer.Deserialize(body, SpanIngestJsonContext.Default.SpanIngestDocument)!.Spans)
+      .Select(spanIngestItem => spanIngestItem.Name).ToArray();
+    names.ShouldBe(new[] { firstSpanIngestItem.Name, secondSpanIngestItem.Name, firstSpanIngestItem.Name, firstSpanIngestItem.Name });
+  }
+
   public static void StartAtVersionOne()
   {
     IngestSchema.CurrentVersion.ShouldBe(1);
@@ -104,6 +122,42 @@ public class IngestWriters_Should
     finally
     {
       httpListener.Stop();
+    }
+  }
+
+  public static async Task RetryRefusedManifestsWithoutBlockingStartupAndReportRecovery()
+  {
+    using HttpListener httpListener = new();
+    int port = FreePort();
+    httpListener.Prefixes.Add($"http://127.0.0.1:{port}/");
+    httpListener.Start();
+    using StringWriter stringWriter = new();
+    using TextWriterTraceListener textWriterTraceListener = new(stringWriter);
+    Trace.Listeners.Add(textWriterTraceListener);
+    try
+    {
+      using DevToolsManifestPublisher devToolsManifestPublisher = new
+      (
+        new Uri($"http://127.0.0.1:{port}/ingest/manifest"),
+        [typeof(InspectedApp.Program).Assembly]
+      );
+      await devToolsManifestPublisher.StartAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(1));
+      foreach (int status in new[] { 503, 502, 200 })
+      {
+        HttpListenerContext httpListenerContext = await httpListener.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await httpListenerContext.Request.InputStream.CopyToAsync(Stream.Null);
+        httpListenerContext.Response.StatusCode = status;
+        httpListenerContext.Response.Close();
+      }
+
+      await devToolsManifestPublisher.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(2));
+      stringWriter.ToString().ShouldContain("HTTP 503");
+      stringWriter.ToString().ShouldNotContain("HTTP 502");
+      stringWriter.ToString().ShouldContain("recovered");
+    }
+    finally
+    {
+      Trace.Listeners.Remove(textWriterTraceListener);
     }
   }
 

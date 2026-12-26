@@ -1,28 +1,29 @@
 #region Purpose
-// Posts the inspected app's State manifests to the DevTools manifest endpoint once, at host start.
+// Publish the inspected app's manifests without delaying host startup.
 #endregion
 
 #region Design
-// A hosted service so the post happens after the app is configured and needs no call site beyond registration.
-// StartAsync never throws and never waits on DevTools longer than the 2 second client timeout: a stopped
-// inspector must not fail or slow the inspected app. Assemblies without a StateManifestAttribute contribute nothing,
-// and with nothing to send no request is made. The attribute is read by type, not by name, which stays AOT safe.
-// The post happens once and is not retried. A DevTools instance started after the app shows no manifest until the app
-// restarts. Re-posting would need a retry loop or a DevTools pull, which this channel does not have yet.
-
-// Hosted service that posts State manifests to POST /ingest/manifest when the host starts.
-// Posts the manifests. Returns true when DevTools accepted them. Never throws.
+// BackgroundService cancels the retry delay and in-flight post on shutdown.
+// Five attempts with two-second timeouts and half-second gaps take at most
+// about twelve seconds. Assemblies without generated states contribute nothing.
+// A null publish result means there is no manifest to retry.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
 
-public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
+public sealed class DevToolsManifestPublisher : BackgroundService
 {
   private readonly HttpClient HttpClient;
   private readonly Uri IngestUri;
   private readonly Assembly[] Assemblies;
+  private readonly IngestLog IngestLog;
 
   public DevToolsManifestPublisher(Uri ingestUri, IEnumerable<Assembly> assemblies)
+    : this(ingestUri, assemblies, null)
+  {
+  }
+
+  internal DevToolsManifestPublisher(Uri ingestUri, IEnumerable<Assembly> assemblies, ILogger? logger)
   {
     ArgumentNullException.ThrowIfNull(ingestUri);
     ArgumentNullException.ThrowIfNull(assemblies);
@@ -32,6 +33,7 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
     }
 
     IngestUri = ingestUri;
+    IngestLog = new(ingestUri, logger);
     Assemblies = assemblies.ToArray();
     HttpClient = new HttpClient
     {
@@ -54,14 +56,34 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
     return manifests;
   }
 
-  internal async Task<bool> PublishAsync(CancellationToken cancellationToken)
+  protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+  {
+    for (int attempt = 0; attempt < 5; attempt++)
+    {
+      if (attempt > 0)
+      {
+        await Task.Delay(TimeSpan.FromMilliseconds(500), stoppingToken).ConfigureAwait(false);
+      }
+
+      if (await TryPublishAsync(stoppingToken).ConfigureAwait(false) is not false)
+      {
+        return;
+      }
+    }
+  }
+
+  internal async Task<bool> PublishAsync(CancellationToken cancellationToken) =>
+    await TryPublishAsync(cancellationToken).ConfigureAwait(false) == true;
+
+
+  private async Task<bool?> TryPublishAsync(CancellationToken cancellationToken)
   {
     try
     {
       List<string> manifests = CollectManifests(Assemblies);
       if (manifests.Count == 0)
       {
-        return false;
+        return null;
       }
 
       ManifestIngestDocument manifestIngestDocument = new()
@@ -70,28 +92,28 @@ public sealed class DevToolsManifestPublisher : IHostedService, IDisposable
         Manifests = manifests
       };
       string json = JsonSerializer.Serialize(manifestIngestDocument, ManifestIngestJsonContext.Default.ManifestIngestDocument);
+      using IDisposable suppressionDisposable = SuppressInstrumentationScope.Begin();
       using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
       {
         Content = new StringContent(json, Encoding.UTF8, "application/json")
       };
-      using HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, cancellationToken);
-      return httpResponseMessage.IsSuccessStatusCode;
+      using HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+      return !cancellationToken.IsCancellationRequested && IngestLog.Record(httpResponseMessage);
     }
     catch (Exception exception) when (exception is not OutOfMemoryException)
     {
+      if (!cancellationToken.IsCancellationRequested)
+      {
+        IngestLog.Failure("Manifest post failed.", exception);
+      }
+
       return false;
     }
   }
 
-  public async Task StartAsync(CancellationToken cancellationToken)
+  public override void Dispose()
   {
-    await PublishAsync(cancellationToken);
-  }
-
-  public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-  public void Dispose()
-  {
+    base.Dispose();
     HttpClient.Dispose();
   }
 }
