@@ -1,0 +1,7 @@
+# RR-generator-09 by grok-4.7 (reviewer-grok)
+
+RR-generator-09 Uphold
+The four regions describe a limit Roslyn 5.12.0 does not have. `Directory.Packages.props` pins `Microsoft.CodeAnalysis.CSharp` 5.12.0, built from `dotnet/roslyn` `1324e1d`. In that commit, `PredicateSyntaxStrategy.VisitTree` reuses the cached predicate for an unchanged tree and still calls the transform. Its comment says the semantic model is not the same between runs, so the transform input is never treated as cached. `FindAttribute` reads `INamedTypeSymbol.GetAttributes()` (`catalog-action-facts.cs:82-83`), and `ReducerFacts` reads the action set's members, so an attribute or `Reduce` added on another partial is visible on the next run of the first declaration's transform. The regions say the opposite: `action-fact-extractor.cs:26-27`, `reducer-facts.cs:28-29`, `declared-action-extractor.cs:31-32`, and `generator-incrementality-tests.cs:9`. The test allows Cached or Unchanged (`:17-18`), so a transform that ran and stayed equal still passes. The unrecorded cost is `ActionSetShape.Analyze` for every candidate on each run. `state-graph.cs:2-3` says the graph holds no `Location`, while `ClonePlanResult` (`:58`) stores `Diagnostic` values and the Design at `:13-14` says those locations are part of equality. Carrying them as `GeneratorDiagnosticInfo`, as the other facts do, makes that Purpose true. Correcting the four regions is the other half of the fix.
+
+
+Status: complete
