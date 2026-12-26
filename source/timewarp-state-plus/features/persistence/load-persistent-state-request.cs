@@ -30,14 +30,14 @@ public class LoadPersistentStateRequest : IRequest
 public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentStateRequest>
 {
   private readonly IStore Store;
-  private readonly IPersistenceService PersistenceService;
+  private readonly IPersistenceService? PersistenceService;
   private readonly ILogger<LoadPersistentStateRequestHandler> Logger;
 
   public LoadPersistentStateRequestHandler
   (
     IStore store,
-    IPersistenceService persistenceService,
-    ILogger<LoadPersistentStateRequestHandler> logger
+    ILogger<LoadPersistentStateRequestHandler> logger,
+    IPersistenceService? persistenceService = null
   )
   {
     Store = store;
@@ -55,6 +55,16 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
     if (persistentStateAttribute is null)
     {
       Logger.LogDebug("LoadPersistentStateRequest: {StateType} is not [PersistentState]; skipping load", stateType.Name);
+      return;
+    }
+
+    if (PersistenceService is null)
+    {
+      Logger.LogWarning
+      (
+        "Cannot load {StateType}. Call AddTimeWarpStatePersistence() to enable persistence",
+        stateType.Name
+      );
       return;
     }
 

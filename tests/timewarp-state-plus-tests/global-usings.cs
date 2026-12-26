@@ -31,5 +31,6 @@ global using TimeWarp.State;
 global using TimeWarp.State.Plus;
 global using TimeWarp.State.Plus.Extensions;
 global using TimeWarp.State.Plus.Features.Timers;
+global using TimeWarp.State.Plus.PersistentState;
 global using TimeWarp.State.Policies;
 global using TimeWarp.State.Policies.Extensions;

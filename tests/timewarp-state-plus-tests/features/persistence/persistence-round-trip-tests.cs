@@ -104,6 +104,35 @@ public class PersistenceRoundTrip_Should
     loaded.ShouldBeOfType<LocalWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
   }
 
+  public async Task Validate_Without_Persistence_And_Warn_Only_For_Persistent_Loads()
+  {
+    ServiceCollection serviceCollection = new();
+    IStore store = A.Fake<IStore>();
+    ILogger<LoadPersistentStateRequestHandler> logger = A.Fake<ILogger<LoadPersistentStateRequestHandler>>();
+    serviceCollection.AddSingleton(store);
+    serviceCollection.AddSingleton(logger);
+    serviceCollection.AddScoped<LoadPersistentStateRequestHandler>();
+
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider
+    (
+      new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
+    );
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    LoadPersistentStateRequestHandler loadPersistentStateRequestHandler = serviceScope.ServiceProvider.GetRequiredService<LoadPersistentStateRequestHandler>();
+
+    await loadPersistentStateRequestHandler.Handle(new LoadPersistentStateRequest(typeof(RouteState)), CancellationToken.None);
+    WarningCount().ShouldBe(0);
+
+    await loadPersistentStateRequestHandler.Handle(new LoadPersistentStateRequest(typeof(LocalWidgetState)), CancellationToken.None);
+    WarningCount().ShouldBe(1);
+    A.CallTo(() => store.SetState(A<IState>._)).MustNotHaveHappened();
+
+    int WarningCount() => Fake.GetCalls(logger).Count
+    (
+      completedFakeObjectCall => completedFakeObjectCall.Method.Name == nameof(ILogger.Log) && Equals(completedFakeObjectCall.Arguments[0], LogLevel.Warning)
+    );
+  }
+
   public async Task Skip_Save_When_Storage_Is_Not_Registered()
   {
     TimeWarpStateOptions timeWarpStateOptions = CreateOptions();
