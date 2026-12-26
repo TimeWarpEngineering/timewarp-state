@@ -6,6 +6,7 @@
 #region Design
 // Lazy properties over assembly attributes, so nothing is read until asked. The commit hash comes from the
 // InformationalVersion '+' suffix; CommitDate and RepositoryUrl come from AssemblyMetadata entries.
+// TimeWarp.Build.Tasks writes UTC, including values without a trailing Z.
 
 // Initializes a new instance of the AssemblyInfo class
 // using the specified assembly to extract metadata attributes.
@@ -76,7 +77,8 @@ public class AssemblyInfo
     get
     {
       string? commitDateString = GetMetadata("CommitDate");
-      if (DateTime.TryParse(commitDateString, out DateTime commitDate))
+      const DateTimeStyles dateTimeStyles = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+      if (DateTime.TryParse(commitDateString, CultureInfo.InvariantCulture, dateTimeStyles, out DateTime commitDate))
       {
         return commitDate;
       }

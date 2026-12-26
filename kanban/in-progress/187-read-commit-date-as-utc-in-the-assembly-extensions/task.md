@@ -6,9 +6,9 @@
 
 ## Checklist
 
-- [ ] Parse with `CultureInfo.InvariantCulture` and `DateTimeStyles.AdjustToUniversal`
-- [ ] A test covers one value with `Z` and one without. Both give the same UTC time
-- [ ] Say in `work.md` which release carries the change. The timewarp-build-tasks change waits for that release
+- [x] Parse with `CultureInfo.InvariantCulture` and `DateTimeStyles.AdjustToUniversal`
+- [x] A test covers one value with `Z` and one without. Both give the same UTC time
+- [x] Say in `work.md` which release carries the change. The timewarp-build-tasks change waits for that release
 
 The change is safe on its own: a value without a zone reads the same as today. This task does not cut a release.
 
