@@ -21,6 +21,7 @@ global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Logging;
 global using Microsoft.Extensions.Options;
 global using Microsoft.JSInterop;
+global using System.Globalization;
 global using System.Reflection;
 global using System.Resources;
 global using System.Runtime.CompilerServices;
