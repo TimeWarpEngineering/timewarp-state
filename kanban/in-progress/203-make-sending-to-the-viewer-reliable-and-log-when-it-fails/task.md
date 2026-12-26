@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-channel-04:** The one-time manifest post can be sent before the inspector is listening, and is then lost.
-- [ ] **RR-channel-05:** The server exporter's own posts show up in the app's traces.
-- [ ] **RR-channel-07:** Constructed: one large batch is dropped whole.
-- [ ] **RR-channel-12:** Log when the inspector cannot be reached or refuses data.
+- [x] **RR-channel-04:** The one-time manifest post can be sent before the inspector is listening, and is then lost.
+- [x] **RR-channel-05:** The server exporter's own posts show up in the app's traces.
+- [x] **RR-channel-07:** Constructed: one large batch is dropped whole.
+- [x] **RR-channel-12:** Log when the inspector cannot be reached or refuses data.
 
 ## What to do
 
