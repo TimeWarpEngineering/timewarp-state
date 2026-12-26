@@ -4,7 +4,7 @@
 
 #region Design
 // scripts/e2e.cs names this file with #:include. Amuru 3 returns the dotnet test exit code, so a failed run is a
-// false return, not an exception. UseHttp is set only on the dotnet test child; the test host inherits it.
+// false return, not an exception. UseHttp and SutPort are set only on the dotnet test child; the test host inherits them.
 // --collect turns on coverlet.collector, which this test project already references. IncludeTestAssembly is
 // required: coverlet skips the test assembly by default, and this suite loads no product assembly in-process
 // (the SUT is a separate process), so the report would otherwise contain no lines. The results directory is
@@ -17,7 +17,7 @@
 
 static partial class App
 {
-  static async Task<bool> RunTests(string testProjectDir, bool useHttp, string coverageDirectory)
+  static async Task<bool> RunTests(string testProjectDir, bool useHttp, int sutPort, string coverageDirectory)
   {
     string preparedCoverageDirectory = PrepareCoverageDirectory(coverageDirectory);
     const string projectFile = "./test-app-end-to-end-tests.csproj";
@@ -27,7 +27,7 @@ static partial class App
     string useHttpValue = useHttp ? "true" : "false";
 
     WriteLine(
-      $"Executing: UseHttp={useHttpValue} BROWSER={browserName} dotnet test {projectFile} --results-directory {preparedCoverageDirectory} " +
+      $"Executing: SutPort={sutPort} UseHttp={useHttpValue} BROWSER={browserName} dotnet test {projectFile} --results-directory {preparedCoverageDirectory} " +
       $"--settings {settingsFile} --no-build --collect \"{collector}\"");
     int exitCode = await DotNet.Test()
       .WithProject(projectFile)
@@ -37,6 +37,7 @@ static partial class App
       .WithResultsDirectory(preparedCoverageDirectory)
       .WithWorkingDirectory(testProjectDir)
       .WithEnvironmentVariable("UseHttp", useHttpValue)
+      .WithEnvironmentVariable("SutPort", sutPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
       .WithEnvironmentVariable("BROWSER", browserName)
       .RunAsync();
 

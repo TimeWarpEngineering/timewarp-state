@@ -30,7 +30,7 @@ internal class Program
         .AddInteractiveServerComponents()
         .AddInteractiveWebAssemblyComponents();
 
-    Client.Program.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
+    Client.Program.ConfigureServices(webApplicationBuilder.Services);
 
     webApplicationBuilder.Services.AddGeneratedMediator<ServerPipeline>();
 

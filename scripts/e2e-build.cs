@@ -1,5 +1,5 @@
 #region Purpose
-// Restore, build, publish, client-settings, and browser-install steps for the end-to-end runfile.
+// Restore, build, publish, and browser-install steps for the end-to-end runfile.
 #endregion
 
 #region Design
@@ -13,7 +13,6 @@
 // or on request, and is dropped with a warning when not root and `sudo -n true` fails, so sudo never prompts.
 // The install gets empty stdin and a timeout, so nothing can wait on a terminal.
 
-// Plain text edit: reflection-based System.Text.Json is disabled for this runfile.
 // Ask MSBuild for the Debug output so the target framework is not hard-coded here.
 // Best effort: a cached or partial browser may still let the tests run, so a failed install only warns.
 // The folder Playwright installs browsers into, or null when PLAYWRIGHT_BROWSERS_PATH=0 (browsers live inside
@@ -30,7 +29,6 @@ sealed class E2eStepFailedException(string message) : Exception(message);
 
 static partial class App
 {
-  static readonly Regex UseHttpSettingRegex = new("\"UseHttp\"\\s*:\\s*(?:true|false)", RegexOptions.CultureInvariant);
   static readonly string[] RequiredBrowsers = ["chromium", "chromium-headless-shell"];
   static readonly TimeSpan BrowserInstallTimeout = TimeSpan.FromMinutes(10);
   static readonly TimeSpan SudoCheckTimeout = TimeSpan.FromSeconds(10);
@@ -82,29 +80,6 @@ static partial class App
       .Build()
       .RunAsync();
     EnsureSuccess(exitCode, $"dotnet build {projectPath}");
-  }
-
-  static void UpdateClientAppSettings(string appSettingsPath, bool useHttp)
-  {
-    if (!File.Exists(appSettingsPath))
-    {
-      throw new E2eStepFailedException($"Client appsettings not found at {appSettingsPath}.");
-    }
-
-    string json = File.ReadAllText(appSettingsPath);
-    if (!UseHttpSettingRegex.IsMatch(json))
-    {
-      throw new E2eStepFailedException($"{appSettingsPath} has no \"UseHttp\": true|false setting to update.");
-    }
-
-    string value = useHttp ? "true" : "false";
-    string updatedJson = UseHttpSettingRegex.Replace(json, $"\"UseHttp\": {value}");
-    if (updatedJson != json)
-    {
-      File.WriteAllText(appSettingsPath, updatedJson);
-    }
-
-    WriteLine($"UseHttp is {value} in {appSettingsPath}");
   }
 
   static async Task BuildAndPublishSut(string sutProjectPath, string outputPath)

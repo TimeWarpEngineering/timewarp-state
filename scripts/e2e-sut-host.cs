@@ -1,5 +1,5 @@
 #region Purpose
-// SutHost: starts the published test-app server, waits for it to answer, stops it, and prints its logs.
+// SutHost: starts the published test-app server, waits for its listening announcement, stops it, and prints its logs.
 #endregion
 
 #region Design
@@ -8,7 +8,8 @@
 // pump, and both writers. DisposeAsync cancels the token, which makes CliWrap kill the process tree. It then waits a
 // bounded time for the pump and closes the writers only once the pump has finished. It never throws, so callers can
 // dispose from a finally block, and it is idempotent. HasExited is the pump being complete, so WaitUntilReadyAsync
-// stops early when the server dies before it answers.
+// stops early when the server dies. Another process can take the selected port before Kestrel binds it.
+// Only this child's announcement for the requested URL establishes readiness.
 
 // A pump that is still running would write into a closed writer; leave the writers to the process exit then.
 // Yield first so the constructor returns before the server starts streaming.
@@ -23,10 +24,11 @@ sealed class SutHost : IAsyncDisposable
   readonly StreamWriter OutputWriterStreamWriter;
   readonly StreamWriter ErrorWriterStreamWriter;
   readonly CommandResult ServerCommandResult;
+  readonly TaskCompletionSource ListeningTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   readonly Task Pump;
   bool Disposed;
 
-  SutHost(string executablePath, string workingDirectory, string url, bool useHttp)
+  SutHost(string executablePath, string workingDirectory, string url)
   {
     Url = url;
     OutputLogPath = Path.Combine(workingDirectory, "sut_output.log");
@@ -37,7 +39,6 @@ sealed class SutHost : IAsyncDisposable
       .WithArguments("--urls", url)
       .WithWorkingDirectory(workingDirectory)
       .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-      .WithEnvironmentVariable("UseHttp", useHttp ? "true" : "false")
       .Build();
     Pump = PumpAsync(StoppingCancellationTokenSource.Token);
   }
@@ -50,7 +51,7 @@ sealed class SutHost : IAsyncDisposable
 
   public bool HasExited => Pump.IsCompleted;
 
-  public static SutHost Start(string outputPath, string url, bool useHttp)
+  public static SutHost Start(string outputPath, string url)
   {
     string workingDirectory = Path.GetFullPath(outputPath);
     string executableName = OperatingSystem.IsWindows() ? "Test.App.Server.exe" : "Test.App.Server";
@@ -61,47 +62,33 @@ sealed class SutHost : IAsyncDisposable
     }
 
     WriteLine($"Starting SUT: {executablePath} --urls {url}");
-    SutHost sutHost = new(executablePath, workingDirectory, url, useHttp);
+    SutHost sutHost = new(executablePath, workingDirectory, url);
     WriteLine($"Output log: {sutHost.OutputLogPath}");
     WriteLine($"Error log: {sutHost.ErrorLogPath}");
     return sutHost;
   }
 
-  public async Task WaitUntilReadyAsync(int maxAttempts, TimeSpan retryInterval)
+  public void ThrowIfExited()
   {
-    using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
-
-    for (int attempt = 1; attempt <= maxAttempts; attempt++)
+    if (HasExited)
     {
-      if (HasExited)
-      {
-        throw new E2eStepFailedException($"SUT exited before it became ready ({DescribeExit()}). See {ErrorLogPath}.");
-      }
+      throw new E2eStepFailedException($"SUT exited unexpectedly ({DescribeExit()}). See {ErrorLogPath}.");
+    }
+  }
 
-      try
-      {
-        using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Url);
-        if (httpResponseMessage.IsSuccessStatusCode)
-        {
-          WriteLine($"SUT is ready at {Url} (attempt {attempt}).");
-          return;
-        }
-
-        WriteLine($"Attempt {attempt}/{maxAttempts}: {Url} returned {(int)httpResponseMessage.StatusCode} {httpResponseMessage.ReasonPhrase}.");
-      }
-      catch (HttpRequestException httpRequestException)
-      {
-        WriteLine($"Attempt {attempt}/{maxAttempts}: {httpRequestException.Message}");
-      }
-      catch (TaskCanceledException)
-      {
-        WriteLine($"Attempt {attempt}/{maxAttempts}: no response within {httpClient.Timeout.TotalSeconds:0}s.");
-      }
-
-      await Task.Delay(retryInterval);
+  public async Task WaitUntilReadyAsync(TimeSpan timeout)
+  {
+    try
+    {
+      await Task.WhenAny(ListeningTaskCompletionSource.Task, Pump).WaitAsync(timeout);
+    }
+    catch (TimeoutException)
+    {
+      throw new E2eStepFailedException($"SUT did not announce that it was listening at {Url} within {timeout}.");
     }
 
-    throw new E2eStepFailedException($"SUT did not become ready at {Url} after {maxAttempts} attempts.");
+    ThrowIfExited();
+    WriteLine($"SUT is ready at {Url}.");
   }
 
   public async Task DisplayLogsAsync()
@@ -155,6 +142,10 @@ sealed class SutHost : IAsyncDisposable
       await foreach (OutputLine outputLine in ServerCommandResult.StreamCombinedAsync(cancellationToken))
       {
         (outputLine.IsError ? ErrorWriterStreamWriter : OutputWriterStreamWriter).WriteLine(outputLine.Text);
+        if (!outputLine.IsError && outputLine.Text.Trim().Equals($"Now listening on: {Url}", StringComparison.Ordinal))
+        {
+          ListeningTaskCompletionSource.TrySetResult();
+        }
       }
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

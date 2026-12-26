@@ -6,7 +6,7 @@
 // ConfigureServices is public so Test.App.Server can register the same client services for server rendering. It calls
 // AddGeneratedMediator<ClientPipeline>() only, so an unscoped ISender injection fails fast. It turns on
 // CaptureRenderCaller, calls AddTimeWarpStateBlazor, registers the action catalog and JavaScript dispatch for
-// IncrementCount, and an HttpClient for localhost:7011. The culture is fixed to en-US with ISO date patterns so tests
+// IncrementCount, and an HttpClient for the current app origin. The culture is fixed to en-US with ISO date patterns so tests
 // see stable formatting.
 
 // AddGeneratedMediator<ClientPipeline>() is emitted by the TimeWarp.Mediator.Generators source
@@ -27,7 +27,7 @@ public class Program
     var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
     webAssemblyHostBuilder.Logging.AddConfiguration(webAssemblyHostBuilder.Configuration.GetSection("Logging"));
     SetIsoCulture();
-    ConfigureServices(webAssemblyHostBuilder.Services, webAssemblyHostBuilder.Configuration);
+    ConfigureServices(webAssemblyHostBuilder.Services);
 
     WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
     ILogger<Program> logger = webAssemblyHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
@@ -36,7 +36,7 @@ public class Program
 
     await webAssemblyHost.RunAsync();
   }
-  public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
+  public static void ConfigureServices(IServiceCollection serviceCollection)
   {
     serviceCollection.AddLogging();
     serviceCollection.AddBlazoredSessionStorage();
@@ -64,14 +64,10 @@ public class Program
     serviceCollection.AddSingleton(serviceCollection);
     serviceCollection.AddTimeWarpStateRouting();
 
-    bool useHttp = configuration.GetValue<bool>("UseHttp");
-    string protocol = useHttp ? "http" : "https";
-    string baseUrl = $"{protocol}://localhost:7011";
-
     serviceCollection.AddScoped(serviceProvider =>
       new HttpClient
       {
-        BaseAddress = new Uri(baseUrl)
+        BaseAddress = new Uri(serviceProvider.GetRequiredService<NavigationManager>().BaseUri)
       });
   }
 
