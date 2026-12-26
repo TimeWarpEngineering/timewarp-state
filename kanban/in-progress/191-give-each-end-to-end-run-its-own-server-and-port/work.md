@@ -13,6 +13,7 @@
 ## Session
 
 Confirmed the fixed port in the runner and client, the missing test environment variable, and the HTTP readiness probe. The test configuration already reads SutPort.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:50:22Z
 
 ## Results
 
