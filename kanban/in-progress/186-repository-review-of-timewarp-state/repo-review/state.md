@@ -162,24 +162,24 @@
 - Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/rr-core-05.md
 - Verified RR-core-03 round 1: Uphold grok-4.7 challenge/round-1/rr-core-03.md
 - Verified RR-core-01 round 1: Uphold grok-4.7 challenge/round-1/rr-core-01.md
-- Decisions: unknown
-- Verification: awaiting RR-core-01, RR-core-03, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-core-12, RR-clone-01, RR-clone-02, RR-clone-03, RR-clone-04, RR-clone-05, RR-clone-06, RR-clone-07, RR-clone-08, RR-clone-09, RR-generator-01, RR-generator-02, RR-generator-03, RR-generator-04, RR-generator-05, RR-generator-06, RR-generator-07, RR-generator-08, RR-generator-09, RR-generator-10, RR-generator-11, RR-generator-12, RR-generator-13, RR-blazor-01, RR-blazor-02, RR-blazor-03, RR-blazor-04, RR-blazor-06, RR-blazor-07, RR-blazor-08, RR-blazor-09, RR-blazor-10, RR-blazor-11, RR-blazor-12, RR-blazor-13, RR-blazor-14, RR-blazor-15, RR-plus-01, RR-plus-03, RR-plus-04, RR-plus-05, RR-plus-06, RR-plus-08, RR-plus-09, RR-plus-10, RR-plus-11, RR-plus-12, RR-plus-13, RR-plus-15, RR-plus-16, RR-plus-17, RR-plus-18, RR-channel-01, RR-channel-04, RR-channel-05, RR-channel-06, RR-channel-07, RR-channel-08, RR-channel-09, RR-channel-10, RR-channel-11, RR-channel-12, RR-channel-13, RR-channel-14, RR-channel-15, RR-channel-16, RR-inspector-01, RR-inspector-02, RR-inspector-03, RR-inspector-04, RR-inspector-05, RR-inspector-06, RR-inspector-07, RR-inspector-08, RR-inspector-09, RR-inspector-10, RR-inspector-11, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-delivery-13, RR-consumers-01, RR-consumers-02, RR-consumers-04, RR-consumers-05, RR-consumers-06, RR-x-01, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07, RR-x-08
+- Decisions: Q1 delete timers from Plus? affects RR-plus-09, RR-plus-10, RR-plus-17 / Q2 retire the Policies package? affects RR-plus-11, RR-plus-12, RR-plus-16, RR-x-08 / Q3 collect code coverage or delete it? affects RR-delivery-06 / Q4 is the docfx site build coming back? affects RR-delivery-10. None blocks the recommendations (disposition.md, Questions for the owner)
+- Verification: complete
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
 - Correction not confirmed: 0
 - Not double-checked: 0
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
+- Next action: write recommendations.md and proposed-architecture.md from the Accept and Revise rows of disposition.md, and fill the Task column of findings.md. Read synthesis.md for order and groups. Carry the four owner questions over with their T numbers, then set the phase to complete
 - Snapshot: 3f8af2846 (see drift-1.md, Local change identity)
-- Updated: 2026-12-26 by ganda repo review --resume
+- Updated: 2026-12-27 by claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 9 | 9 |
 | Files per boundary reviewer | 80 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -197,6 +197,7 @@
 - 2026-12-23 boundary consumers done, claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd -> boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc -> synthesis.md, findings.md (9 merged, RR-x-01 to RR-x-08 added)
 - 2026-12-26 drift 1 recorded by ganda repo review --resume: identity 994d6582bbeaab8af1f3f16ae3f3f2e3715df2d5 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 2 drifted paths; unverified none; nothing reviewed names a drifted path -> drift-1.md
+- 2026-12-27 disposition done, claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81 -> disposition.md, findings.md (67 Accept, 45 Revise, 0 Reject, 0 Escalate, 9 merged)
 
 ## Failures
 - 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)
