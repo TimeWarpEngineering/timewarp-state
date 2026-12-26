@@ -20,6 +20,32 @@
 - 2026-12-27 disposition unit: claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81
 - 2026-12-27 recommendations unit: claude-opus-5-6 / fd774a28-adcf-4f9f-84c5-42af7e5bbb94
 
-## Review running
+## Owner questions
 
-twe-002
+### Owner question
+
+| Q1. Should the timers feature be deleted from Plus? It is documented, but no org app uses it, and backlog task 110 lists it as unused | T32, T33 | Yes | T32 fixes two timer faults instead, and T33 also corrects the timers readme |
+
+Answer:
+
+### Owner question
+
+| Q2. Should the Policies package be retired, once its useful rules are analyzers and Copic no longer uses it? | T34, T35, T36 | Yes | Drop T34. T35 fixes the two wrong policies instead. T36 leaves the persistence types in core |
+
+Answer:
+
+### Owner question
+
+| Q3. Should CI collect code coverage from the unit suites, or should coverage collection be deleted? | T38 | Collect it | T38 deletes the collector, the upload step and the report, and records an audit exception |
+
+Answer:
+
+### Owner question
+
+| Q4. Is a documentation site build with `docfx` coming back? | T42 | No, so delete the tool | T42 moves `docfx` to a tool manifest in `documentation/` |
+
+Answer:
+
+## Blocked
+
+waiting on Steven: 46 recommendations to decide
