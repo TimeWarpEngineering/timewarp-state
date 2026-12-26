@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-generator-01:** A generated dispatch method loses the `?` on reference-type parameters.
+- [x] **RR-generator-01:** A generated dispatch method loses the `?` on reference-type parameters.
 
 ## What to do
 

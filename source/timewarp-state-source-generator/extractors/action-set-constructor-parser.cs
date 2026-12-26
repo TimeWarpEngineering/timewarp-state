@@ -60,6 +60,9 @@ internal static class ActionSetConstructorParser
 {
   private const string SetsRequiredMembersAttribute = "System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute";
 
+  private static readonly SymbolDisplayFormat SignatureSymbolDisplayFormat = SymbolDisplayFormat.FullyQualifiedFormat
+    .WithMiscellaneousOptions(SymbolDisplayFormat.FullyQualifiedFormat.MiscellaneousOptions | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
   public static ActionConstruction Parse(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
     IMethodSymbol? methodSymbol = SelectConstructor(namedTypeSymbol, cancellationToken);
@@ -139,7 +142,7 @@ internal static class ActionSetConstructorParser
       .OfType<ParameterSyntax>()
       .FirstOrDefault();
 
-    string fullTypeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string fullTypeName = parameterSymbol.Type.ToDisplayString(SignatureSymbolDisplayFormat);
     string typeOfName = parameterSymbol.Type
       .WithNullableAnnotation(NullableAnnotation.NotAnnotated)
       .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -187,7 +190,7 @@ internal static class ActionSetConstructorParser
         ((
           new ActionParameterModel
           (
-            typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            typeSymbol.ToDisplayString(SignatureSymbolDisplayFormat),
             Escape(catalogName),
             DefaultValue: null,
             typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
