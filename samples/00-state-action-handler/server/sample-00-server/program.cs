@@ -39,7 +39,8 @@ public class Program
 
         webApplication.UseHttpsRedirection();
 
-        webApplication.UseStaticFiles();
+        StaticWebAssetsLoader.UseStaticWebAssets(webApplication.Environment, webApplication.Configuration);
+        webApplication.MapStaticAssets();
         webApplication.UseAntiforgery();
 
         webApplication.MapRazorComponents<App>()

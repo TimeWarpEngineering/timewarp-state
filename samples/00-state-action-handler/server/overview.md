@@ -89,6 +89,8 @@ Update Program.cs — call `AddGeneratedMediator<ClientPipeline>()` **before** `
 
 ```csharp
 // sample-00-server/Program.cs
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -109,7 +111,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
+app.MapStaticAssets();
 app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
