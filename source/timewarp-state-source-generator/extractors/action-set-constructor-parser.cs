@@ -18,6 +18,7 @@
 // [SetsRequiredMembers]. They are set with an object initializer. Before this change such an Action produced
 // CS9035, so adding them breaks nothing. Plain `init` properties that are not `required` stay out: adding them would
 // change the signature of a method that compiles today (for example the test app's IncrementCount()).
+// Type keeps the reference ? for signatures and Get<T>. TypeOfName omits it because typeof(string?) does not compile.
 // Parameter order: constructor parameters without a default, then required members, then constructor parameters
 // with a default. Required members have no default, so they must come before optional parameters. Constructor
 // arguments are still passed in constructor order, so construction is unaffected by this order.

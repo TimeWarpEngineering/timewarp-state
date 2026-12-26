@@ -271,6 +271,30 @@ public class Should_Emit_Multiple_Entries
 
 public class Should_Describe_Parameters
 {
+  public static void Given_Nullable_Constructor_Parameter_And_Required_Member()
+  {
+    string source = ActionSetMethodSourceGenerator_.ActionSetSources.State(
+      """
+        public static class RenameActionSet
+        {
+          [CatalogAction(Description = "Rename the profile.")]
+          public sealed record Action(string? Name) : IAction
+          {
+            public required string? Reason { get; init; }
+          }
+        }
+      """, "ProfileState");
+
+    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = ActionCatalogGeneratorTestDriver.Run(source);
+
+    string generated = ActionCatalogGeneratorTestDriver.CatalogSource(generatorDriverRunResult);
+    generated.ShouldContain("ActionCatalogParameter(\"Name\", typeof(string),");
+    generated.ShouldContain("ActionCatalogParameter(\"reason\", typeof(string),");
+    generated.ShouldContain("Get<string?>(\"Profile.Rename\", arguments, 0, \"Name\")");
+    generated.ShouldContain("Get<string?>(\"Profile.Rename\", arguments, 1, \"reason\")");
+    ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
+  }
+
   public static void Given_Defaults_Enums_Nullable_And_Complex_Types()
   {
     const string Source =

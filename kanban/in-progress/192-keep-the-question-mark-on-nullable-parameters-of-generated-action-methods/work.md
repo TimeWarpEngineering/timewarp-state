@@ -13,6 +13,8 @@
 - Leave the `typeof` text alone.
 - A caller can pass `null` to a `string?` parameter without a warning.
 - Change only what this card names. Stop before a release.
+- M1 — Explain why Type keeps the reference `?` and TypeOfName does not, and correct both emitter Design regions.
+- M2 — Check `typeof(string)`, `Get<string?>(` and compilation for a cataloged Action with a `string?` constructor parameter and a required `string?` member.
 
 ## Review
 
@@ -22,17 +24,21 @@
 
 Both parser paths used plain FullyQualifiedFormat. DispatchMethodEmitter enables nullable annotations and uses the model's Type directly.
 
+Round 1 fix pass addressed M1 in both emitters and the parser. M2 reuses the state fixture to stay within the file length limit.
+
 ## Results
 
-Generated dispatch methods now preserve nullable reference annotations on constructor parameters and required members. Catalog `typeof` expressions still use the original format. The regression test compiles a caller passing two nulls and checks for CS8625.
+Generated dispatch methods now preserve nullable reference annotations on constructor parameters and required members. Catalog `typeof` expressions still use the original format. The regression test compiles a caller passing two nulls and checks for CS8625. A catalog regression test checks that both parameters use `Get<string?>` in the executor and `typeof(string)` in the descriptor, then compiles the generated code.
 
 ### How to validate
 
 - Smoke — Run `Given_Nullable_Constructor_Parameter_And_Required_Member` in the source generator test suite.
 - Expect — The generated signature starts with `Rename(string? Name, string? reason,` and `Rename(null, null)` compiles without CS8625.
-- `./bin/dev build` passed with zero warnings and errors after correcting the field name flagged by TWA0023.
-- `tests/timewarp-state-source-generator-tests/action-set-method-generator-tests.cs` compiled in the build. No `#if !JARIBU_MULTI` guard, so CI runs this Fixie test file.
-- `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
+- `./bin/dev build` passed with zero warnings and errors after fixing TWA0038 and the fixture namespace.
+- Both files use Fixie and have no `#if !JARIBU_MULTI` guard. Run the following filters sequentially.
+- `action-catalog-source-generator-tests.cs` — `dotnet fixie timewarp-state-source-generator-tests --configuration Release --no-build --tests 'ActionCatalogSourceGenerator_.*'` passed. Expect both catalog argument reads to retain `string?` and both descriptors to use `typeof(string)`.
+- `action-set-method-generator-tests.cs` — `dotnet fixie timewarp-state-source-generator-tests --configuration Release --no-build --tests 'ActionSetMethodSourceGenerator_.*'` passed (31 tests).
+- `ganda repo audit --fix` passed with 46 checks, 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
 
 ### Review disposition
 

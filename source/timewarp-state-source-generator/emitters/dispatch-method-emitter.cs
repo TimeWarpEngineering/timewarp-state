@@ -4,9 +4,10 @@
 #endregion
 
 #region Design
-// A pure function of one ActionSetMethodModel (ActionFactExtractor builds it). The text is the pre-142 ActionSet
-// method generator's, byte for byte, which the golden tests pin. The method takes an optional CancellationToken
-// linked with the state's own token. Required members are set with an object initializer. The containing-type chain
+// A pure function of one ActionSetMethodModel (ActionFactExtractor builds it).
+// Unlike the pre-142 generator, dispatch signatures keep the ? on nullable reference parameters (task 192).
+// The method takes an optional CancellationToken linked with the state's own token.
+// Required members are set with an object initializer. The containing-type chain
 // and namespace come from the model, so nested, generic and global-namespace states get a partial that merges.
 // A declared action (task 160) is emitted by another generator, so its constructor is unknown here. Its model has
 // one parameter, the Action itself, and SendsActionParameter: the method sends that instance instead of building one.
