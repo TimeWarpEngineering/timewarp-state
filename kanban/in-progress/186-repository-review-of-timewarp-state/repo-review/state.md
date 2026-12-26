@@ -1,5 +1,7 @@
 # Repository review state
 
+- Verification gaps: none
+- Resume gaps: none
 - Verified RR-x-07 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-07.md
 - Verified RR-x-06 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-06.md
 - Verified RR-x-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-x-03.md
@@ -166,9 +168,9 @@
 - Delivery: incomplete
 - Correction not confirmed: 0
 - Not double-checked: 0
-- Phase: challenge
+- Phase: disposition
 - Status: active
-- Next action: challenge round 1 (not started): give every `open` row in findings.md one verdict in `challenge/round-1/<challenger>.md`. Take them in the order of synthesis.md, Ranking, and read synthesis.md, Corrections, before judging a fix. All findings were raised by claude-opus-5-6, so prefer a challenger on another model. RR-x-01 to RR-x-08 and the corrections cannot be challenged by session 346195c3-27b9-49da-86c5-254ad8a1accc, and no session may challenge a finding it raised
+- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
 - Snapshot: 3f8af2846 (see drift-1.md, Local change identity)
 - Updated: 2026-12-26 by ganda repo review --resume
 
