@@ -1,5 +1,10 @@
 # Repository review state
 
+- Verified RR-channel-12 round 1: Revise grok-4.7 challenge/round-1/rr-channel-12.md
+- Verified RR-channel-11 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-11.md
+- Verified RR-channel-10 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-10.md
+- Verified RR-channel-09 round 1: Revise grok-4.7 challenge/round-1/rr-channel-09.md
+- Verified RR-channel-08 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-08.md
 - Verified RR-channel-07 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-07.md
 - Verified RR-channel-06 round 1: Revise grok-4.7 challenge/round-1/rr-channel-06.md
 - Verified RR-channel-05 round 1: Uphold grok-4.7 challenge/round-1/rr-channel-05.md
@@ -61,18 +66,18 @@
 - Verified RR-clone-08 round 1: Revise grok-4.7 challenge/round-1/rr-clone-08.md
 - Verified RR-clone-07 round 1: Uphold grok-4.7 challenge/round-1/rr-clone-07.md
 - Verified RR-clone-06 round 1: Revise grok-4.7 challenge/round-1/rr-clone-06.md
-- Challenge replies this run: 14
-- Challenge calls this run: 17 of 192
+- Challenge replies this run: 15
+- Challenge calls this run: 18 of 192
 - Verified RR-core-07 round 1: Uphold grok-4.7 challenge/round-1/rr-core-07.md
 - Verified RR-core-06 round 1: Uphold grok-4.7 challenge/round-1/rr-core-06.md
 - Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/rr-core-05.md
 - Verified RR-core-03 round 1: Uphold grok-4.7 challenge/round-1/rr-core-03.md
 - Verified RR-core-01 round 1: Uphold grok-4.7 challenge/round-1/rr-core-01.md
 - Decisions: unknown
-- Verification: awaiting RR-core-01, RR-core-03, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-core-12, RR-clone-01, RR-clone-02, RR-clone-03, RR-clone-04, RR-clone-05, RR-clone-06, RR-clone-07, RR-clone-08, RR-clone-09, RR-generator-01, RR-generator-02, RR-generator-03, RR-generator-04, RR-generator-05, RR-generator-06, RR-generator-07, RR-generator-08, RR-generator-09, RR-generator-10, RR-generator-11, RR-generator-12, RR-generator-13, RR-blazor-01, RR-blazor-02, RR-blazor-03, RR-blazor-04, RR-blazor-06, RR-blazor-07, RR-blazor-08, RR-blazor-09, RR-blazor-10, RR-blazor-11, RR-blazor-12, RR-blazor-13, RR-blazor-14, RR-blazor-15, RR-plus-01, RR-plus-03, RR-plus-04, RR-plus-05, RR-plus-06, RR-plus-08, RR-plus-09, RR-plus-10, RR-plus-11, RR-plus-12, RR-plus-13, RR-plus-15, RR-plus-16, RR-plus-17, RR-plus-18, RR-channel-01, RR-channel-04, RR-channel-05, RR-channel-06, RR-channel-07, RR-channel-08, RR-channel-09, RR-channel-10, RR-channel-11, RR-channel-12, RR-channel-13, RR-channel-14, RR-channel-15, RR-channel-16, RR-inspector-01, RR-inspector-02, RR-inspector-03, RR-inspector-04, RR-inspector-05, RR-inspector-06, RR-inspector-07, RR-inspector-08, RR-inspector-09, RR-inspector-10, RR-inspector-11, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-delivery-13, RR-consumers-01, RR-consumers-02, RR-consumers-04, RR-consumers-05, RR-consumers-06, RR-x-01, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07, RR-x-08 (not double-checked: 0, correction not confirmed: 25)
+- Verification: awaiting RR-core-01, RR-core-03, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-core-11, RR-core-12, RR-clone-01, RR-clone-02, RR-clone-03, RR-clone-04, RR-clone-05, RR-clone-06, RR-clone-07, RR-clone-08, RR-clone-09, RR-generator-01, RR-generator-02, RR-generator-03, RR-generator-04, RR-generator-05, RR-generator-06, RR-generator-07, RR-generator-08, RR-generator-09, RR-generator-10, RR-generator-11, RR-generator-12, RR-generator-13, RR-blazor-01, RR-blazor-02, RR-blazor-03, RR-blazor-04, RR-blazor-06, RR-blazor-07, RR-blazor-08, RR-blazor-09, RR-blazor-10, RR-blazor-11, RR-blazor-12, RR-blazor-13, RR-blazor-14, RR-blazor-15, RR-plus-01, RR-plus-03, RR-plus-04, RR-plus-05, RR-plus-06, RR-plus-08, RR-plus-09, RR-plus-10, RR-plus-11, RR-plus-12, RR-plus-13, RR-plus-15, RR-plus-16, RR-plus-17, RR-plus-18, RR-channel-01, RR-channel-04, RR-channel-05, RR-channel-06, RR-channel-07, RR-channel-08, RR-channel-09, RR-channel-10, RR-channel-11, RR-channel-12, RR-channel-13, RR-channel-14, RR-channel-15, RR-channel-16, RR-inspector-01, RR-inspector-02, RR-inspector-03, RR-inspector-04, RR-inspector-05, RR-inspector-06, RR-inspector-07, RR-inspector-08, RR-inspector-09, RR-inspector-10, RR-inspector-11, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-delivery-13, RR-consumers-01, RR-consumers-02, RR-consumers-04, RR-consumers-05, RR-consumers-06, RR-x-01, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07, RR-x-08 (not double-checked: 0, correction not confirmed: 27)
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
-- Correction not confirmed: 25 RR-core-08, RR-clone-01, RR-clone-06, RR-clone-08, RR-generator-06, RR-generator-08, RR-generator-11, RR-generator-13, RR-blazor-02, RR-blazor-04, RR-blazor-11, RR-blazor-12, RR-blazor-13, RR-plus-03, RR-plus-05, RR-plus-06, RR-plus-08, RR-plus-09, RR-plus-11, RR-plus-13, RR-plus-16, RR-plus-17, RR-channel-01, RR-channel-04, RR-channel-06
+- Correction not confirmed: 27 RR-core-08, RR-clone-01, RR-clone-06, RR-clone-08, RR-generator-06, RR-generator-08, RR-generator-11, RR-generator-13, RR-blazor-02, RR-blazor-04, RR-blazor-11, RR-blazor-12, RR-blazor-13, RR-plus-03, RR-plus-05, RR-plus-06, RR-plus-08, RR-plus-09, RR-plus-11, RR-plus-13, RR-plus-16, RR-plus-17, RR-channel-01, RR-channel-04, RR-channel-06, RR-channel-09, RR-channel-12
 - Not double-checked: 0
 - Phase: challenge
 - Status: active
