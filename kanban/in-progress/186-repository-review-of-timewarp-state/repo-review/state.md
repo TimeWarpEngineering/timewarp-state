@@ -1,0 +1,35 @@
+# Repository review state
+
+- Phase: challenge
+- Status: active
+- Next action: challenge round 1 (not started): give every `open` row in findings.md one verdict in `challenge/round-1/<challenger>.md`. Take them in the order of synthesis.md, Ranking, and read synthesis.md, Corrections, before judging a fix. All findings were raised by claude-opus-5-6, so prefer a challenger on another model. RR-x-01 to RR-x-08 and the corrections cannot be challenged by session 346195c3-27b9-49da-86c5-254ad8a1accc, and no session may challenge a finding it raised
+- Snapshot: 3f8af2846 (see scope.md, Local change identity)
+- Updated: 2026-12-23 by claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc
+
+## Budgets
+| Budget | Limit | Used |
+|--------|-------|------|
+| Boundary reviews | 9 | 9 |
+| Files per boundary reviewer | 80 | - |
+| Challenge rounds | 2 | 0 |
+| Debate iterations each | 3 | 0 |
+| Launcher units per run | 24 | - |
+
+## Checkpoints
+- 2026-12-23 workspace created by ganda repo review -> state.md, scope.md
+- 2026-12-23 inventory done, claude-opus-5-6 / 17c5f07c-a1c2-4745-bdb2-409becdcccc4 -> scope.md, inventory.md, architecture.md
+- 2026-12-23 boundary core done, claude-opus-5-6 / 6431216a-9f83-455d-831f-62844c1f1ea2 -> boundaries/core/opus-6431216a-9f83-455d-831f-62844c1f1ea2.md
+- 2026-12-23 boundary clone done, claude-opus-5-6 / 1fd5ec2b-4034-4880-a757-be10fc660b0e -> boundaries/clone/opus-1fd5ec2b-4034-4880-a757-be10fc660b0e.md
+- 2026-12-23 boundary generator done, claude-opus-5-6 / bc0b4a3f-a92b-4ecf-8207-10a387463749 -> boundaries/generator/opus-bc0b4a3f-a92b-4ecf-8207-10a387463749.md
+- 2026-12-23 boundary blazor done, claude-opus-5-6 / 132c393c-7814-4546-aad6-5c9a61a3f9ba -> boundaries/blazor/opus-132c393c-7814-4546-aad6-5c9a61a3f9ba.md
+- 2026-12-23 boundary plus done, claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c -> boundaries/plus/opus-6439daa1-62c0-4395-94aa-4298505c882c.md
+- 2026-12-23 boundary channel done, claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8 -> boundaries/channel/opus-02f1808f-7437-426a-9204-8a77bc92c5d8.md
+- 2026-12-23 boundary inspector done, claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729 -> boundaries/inspector/opus-07acfb7d-e974-49dd-976f-be793c206729.md
+- 2026-12-23 boundary delivery done, claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265 -> boundaries/delivery/opus-6876e26e-714d-4214-b819-b898decfd265.md
+- 2026-12-23 boundary consumers done, claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd -> boundaries/consumers/opus-874c638a-d693-4104-870c-17b7bde946dd.md
+- 2026-12-23 synthesis done, claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc -> synthesis.md, findings.md (9 merged, RR-x-01 to RR-x-08 added)
+
+## Failures
+- 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)
+- 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
+- 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1

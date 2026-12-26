@@ -1,0 +1,23 @@
+# Work: repository review of timewarp-state
+
+## Notes
+
+- Review state: `repo-review/state.md`. Synthesis: `repo-review/synthesis.md`. Inventory: `repo-review/inventory.md`. Diagrams: `repo-review/architecture.md`.
+
+## Session
+
+- 2026-12-23 inventory unit: claude-opus-5-6 / 17c5f07c-a1c2-4745-bdb2-409becdcccc4
+- 2026-12-23 boundary `core` unit: claude-opus-5-6 / 6431216a-9f83-455d-831f-62844c1f1ea2
+- 2026-12-23 boundary `clone` unit: claude-opus-5-6 / 1fd5ec2b-4034-4880-a757-be10fc660b0e
+- 2026-12-23 boundary `generator` unit: claude-opus-5-6 / bc0b4a3f-a92b-4ecf-8207-10a387463749
+- 2026-12-23 boundary `blazor` unit: claude-opus-5-6 / 132c393c-7814-4546-aad6-5c9a61a3f9ba
+- 2026-12-23 boundary `plus` unit: claude-opus-5-6 / 6439daa1-62c0-4395-94aa-4298505c882c
+- 2026-12-23 boundary `channel` unit: claude-opus-5-6 / 02f1808f-7437-426a-9204-8a77bc92c5d8
+- 2026-12-23 boundary `inspector` unit: claude-opus-5-6 / 07acfb7d-e974-49dd-976f-be793c206729
+- 2026-12-23 boundary `delivery` unit: claude-opus-5-6 / 6876e26e-714d-4214-b819-b898decfd265
+- 2026-12-23 boundary `consumers` unit: claude-opus-5-6 / 874c638a-d693-4104-870c-17b7bde946dd
+- 2026-12-23 synthesis unit: claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc
+
+## Review running
+
+twe-002
