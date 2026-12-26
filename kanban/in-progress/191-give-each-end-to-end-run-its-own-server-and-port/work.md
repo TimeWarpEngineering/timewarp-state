@@ -14,6 +14,7 @@
 
 Confirmed the fixed port in the runner and client, the missing test environment variable, and the HTTP readiness probe. The test configuration already reads SutPort.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:50:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 21fb40e8-b98c-4225-b3a2-2812c2b23d94, max-turns 80, artifacts verdict.json — 2026-12-26T21:52:35Z
 
 ## Results
 
@@ -26,3 +27,7 @@ Each E2E run selects a free loopback port and passes it to Playwright through `S
 - Smoke with the E2E command above. Expect the server announcement and test process to show the same port. Both used 34799.
 - Smoke with an HTTP server holding a loopback port and call `SutHost.Start` for the published app on that URL followed by `WaitUntilReadyAsync`. Expect an exit failure before tests start. A temporary runfile confirmed exit 134 and address already in use on port 40117 while the other server returned HTTP 200 before and after.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
