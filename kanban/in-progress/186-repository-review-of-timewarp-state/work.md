@@ -26,25 +26,25 @@
 
 | Q1. Should the timers feature be deleted from Plus? It is documented, but no org app uses it, and backlog task 110 lists it as unused | T32, T33 | Yes | T32 fixes two timer faults instead, and T33 also corrects the timers readme |
 
-Answer:
+Answer: Yes. The timers feature is deleted from Plus. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q2. Should the Policies package be retired, once its useful rules are analyzers and Copic no longer uses it? | T34, T35, T36 | Yes | Drop T34. T35 fixes the two wrong policies instead. T36 leaves the persistence types in core |
 
-Answer:
+Answer: Yes. The Policies package is retired, once its useful rules are analyzers and Copic no longer uses it. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q3. Should CI collect code coverage from the unit suites, or should coverage collection be deleted? | T38 | Collect it | T38 deletes the collector, the upload step and the report, and records an audit exception |
 
-Answer:
+Answer: CI collects code coverage from the unit suites. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ### Owner question
 
 | Q4. Is a documentation site build with `docfx` coming back? | T42 | No, so delete the tool | T42 moves `docfx` to a tool manifest in `documentation/` |
 
-Answer:
+Answer: No. The `docfx` tool is deleted. (suggested answer, taken on Steven's request of 2026-12-26)
 
 ## Blocked
 
