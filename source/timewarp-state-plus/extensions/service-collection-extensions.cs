@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// RouteState and RouteStackLocationReconciler are TryAddScoped. RouteState's DI constructor depends on the
+// RouteState is transient so a reset gets a fresh cancellation token. Its DI constructor depends on the scoped
 // reconciler, so the first resolution subscribes to LocationChanged. Disposing the scope disposes the reconciler
 // and drops that subscription. The routing handlers are linked at compile time by the host's generated mediator,
 // so they need no registration.
@@ -22,7 +22,7 @@ public static class ServiceCollectionExtensions
 {
   public static IServiceCollection AddTimeWarpStateRouting(this IServiceCollection serviceCollection)
   {
-    serviceCollection.TryAddScoped<RouteState>();
+    serviceCollection.TryAddTransient<RouteState>();
     serviceCollection.TryAddScoped<RouteStackLocationReconciler>();
 
     return serviceCollection;

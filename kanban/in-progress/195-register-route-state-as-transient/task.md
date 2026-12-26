@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-06:** Constructed: after a reset, the store can get the old `RouteState` object back.
+- [x] **RR-x-06:** Constructed: after a reset, the store can get the old `RouteState` object back.
 
 ## What to do
 

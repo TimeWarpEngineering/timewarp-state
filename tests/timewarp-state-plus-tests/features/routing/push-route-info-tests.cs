@@ -1,9 +1,11 @@
 #region Purpose
-// Regression tests: PushRouteInfo truncates to an existing URL instead of pushing a duplicate.
+// PushRouteInfo uses a live token after reset and truncates to an existing URL instead of pushing a duplicate.
 #endregion
 
 #region Design
-// Calls the PushRouteInfo handler directly with a fake store, a NavigationManager whose Uri can be set,
+// The reset test uses the real store and generated dispatch with a fake sender. Register only the test
+// assembly with the store so AddTimeWarpStateRouting supplies RouteState.
+// Stack tests call the PushRouteInfo handler directly with a fake store, a NavigationManager whose Uri can be set,
 // and an IJSRuntime that answers "import" with a module exporting getDocumentTitle.
 
 // BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
@@ -105,6 +107,33 @@ public class PushRouteInfo_Should
     mutableNavigationManager.SetUri(url);
     titleJsRuntime.Title = title;
     await handler.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
+  }
+
+  public async Task Send_A_Live_Token_When_Reset_Precedes_The_First_Routing_Action()
+  {
+    ISender<ClientPipeline> sender = A.Fake<ISender<ClientPipeline>>();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton(sender);
+    serviceCollection.AddSingleton(A.Fake<IPublisher<ClientPipeline>>());
+    serviceCollection.AddSingleton<NavigationManager>(new MutableNavigationManager());
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(PushRouteInfo_Should).Assembly]);
+    serviceCollection.AddTimeWarpStateRouting();
+
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
+    RouteState originalRouteState = store.GetState<RouteState>();
+
+    store.Reset();
+    RouteState replacementRouteState = store.GetState<RouteState>();
+    await replacementRouteState.PushRouteInfo();
+
+    A.CallTo(() => sender.Send
+    (
+      A<RouteState.PushRouteInfoActionSet.Action>._,
+      A<CancellationToken>.That.Matches(cancellationToken => cancellationToken.CanBeCanceled && !cancellationToken.IsCancellationRequested)
+    )).MustHaveHappenedOnceExactly();
+    replacementRouteState.ShouldNotBeSameAs(originalRouteState);
   }
 
   public async Task Truncate_To_Oldest_When_Revisiting_A_After_A_B_C()
