@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-blazor-01:** The package gives every consumer its own `tsconfig.json`.
-- [ ] **RR-blazor-14:** Do not ship TypeScript sources and declarations as web assets.
+- [x] **RR-blazor-01:** The package gives every consumer its own `tsconfig.json`.
+- [x] **RR-blazor-14:** Do not ship TypeScript sources and declarations as web assets.
 
 ## What to do
 
