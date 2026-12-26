@@ -2,17 +2,35 @@
 
 ## Description
 
-[Brief description of the task]
+The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] **RR-x-02:** The State inspector still exists in timewarp-state, with the same faults.
+
+## What to do
+
+The fixes in TimeWarpEngineering/timewarp-dev-tools#044 and TimeWarpEngineering/timewarp-dev-tools#045 are then needed only here. Before deleting, repeat the search for projects that reference the
+  two packages.
+
+## Findings
+
+### RR-x-02
+
+- **Where:** `P-state/inspector-log.cs`, `P-state/features/inspector/inspector-view.cs`, and
+  `P-state/components/inspector/`; the older copies are in timewarp-state, `source/timewarp-state-devtools/`, at `3c65f84e`
+- **Fix:** delete the older inspector and its two packages in timewarp-state instead of fixing it there. Then correct the
+  passage in RR-delivery-12 that says they stay.
+
+## Constraints
+
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
 
 ## Session
 
-- Created: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-26)
+- Created: 7ef948fc-fb79-4fad-a956-513f8ad91c1d (2026-12-26), from CodeAlta session 01a2a7af-473b-7716-8c09-1d6a65247058
 
 ## Notes
 
-[Additional context]
+Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T4 of the repository review in TimeWarpEngineering/timewarp-dev-tools#036. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
