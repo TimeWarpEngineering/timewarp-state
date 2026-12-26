@@ -17,7 +17,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Confirmed the handler requires the service. Only AddTimeWarpStatePersistence registers it. Both samples register the generated mediator without that extension.
@@ -37,3 +37,10 @@ Plus can now resolve the persistent state load handler during Development depend
 - `tests/timewarp-state-plus-tests/global-usings.cs` compiled with the suite and has no standalone tests.
 - Expect — ValidateOnBuild and ValidateScopes succeed with the generated load handler registered, no IPersistenceService and a resolvable scoped IStore. Loading RouteState logs no warning. Loading LocalWidgetState warns once. Neither request writes to the store.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings for build-code-style, pull-request-id-token and written-paths.
+
+### Review disposition
+
+- Outcome: clean after two rounds, effort 1, one general reviewer.
+- Final counts: 0 open, 2 fixed (M1 suggestion, M2 nit), 0 wontfix.
+- M1 fixed by the host-level test in `plus-host-tests.cs`. M2 fixed by the handler's Design region.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
