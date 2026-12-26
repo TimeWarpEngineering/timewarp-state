@@ -48,4 +48,4 @@ Answer: No. The `docfx` tool is deleted. (suggested answer, taken on Steven's re
 
 ## Blocked
 
-waiting on Steven: 46 recommendations to decide
+waiting on Steven: decisions recorded, ready to close
