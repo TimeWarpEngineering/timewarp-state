@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-consumers-02:** Sample 00 server does not respond to clicks when run from build output outside Development; sample 00 auto has the same setup.
+- [x] **RR-consumers-02:** Sample 00 server does not respond to clicks when run from build output outside Development; sample 00 auto has the same setup.
 
 ## What to do
 
