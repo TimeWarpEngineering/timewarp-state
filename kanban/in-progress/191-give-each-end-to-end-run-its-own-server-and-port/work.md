@@ -19,6 +19,7 @@ Confirmed the fixed port in the runner and client, the missing test environment 
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 21fb40e8-b98c-4225-b3a2-2812c2b23d94, max-turns 80, artifacts verdict.json — 2026-12-26T21:52:35Z
 
 - Fix pass 2 addressed M1 by removing the settings rewrite, its unused helpers, the configuration parameter and the server flag. M2 clarifies that the test host inherits both variables.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:00:31Z
 
 ## Results
 
