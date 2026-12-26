@@ -1,0 +1,10 @@
+# RR-clone-01 by grok-4.7 (reviewer-grok)
+
+RR-clone-01 Revise
+
+Corrected claim: Violation, constructed. With no parameterless constructor, `TryEmitConstruction` can pass null to a constructor whose single parameter is the type being built. An accessible `Foo(Foo)` is the shortest accessible constructor, so line 213 emits `new(default(Foo)!)`. A record class whose only written constructor is private and has arity two or more has no accessible constructor, so line 243 takes the compiler-generated copy constructor through `UnsafeAccessor` as `New_…(default(T)!)`. If that constructor dereferences its argument, the clone throws `NullReferenceException`. A synthesized record copy constructor does so when the record has an instance field. The call sits before the `try` at `state-transaction-behavior.cs:85-112`, so there is no `ExceptionNotification` and no clone diagnostic. Drop same-type single-parameter constructors from `candidates` at line 206.
+
+The candidate filter at `construction.cs:206-208` keeps every by-value constructor, and lines 209-213 then 243 pick a parameterless constructor, else the shortest accessible one, else the shortest of any accessibility. A protected or private record copy constructor fails `IsAccessible` (`construction.cs:320-328`), so it is chosen only on the line 243 path. A public `Foo(Foo)` plus a longer public constructor is chosen on the line 213 path and is emitted as `new(…)`, not `New_…`. The impact sentence that all such clones are `New_…(default(T)!)` and that every one throws is too broad: a record with no instance fields has an empty synthesized copy constructor, and a record struct never reaches `TryEmitConstruction` (`objects.cs:46-63` assigns `clone = source`). A state that itself has no public or internal constructor is already TWS0009 (`state-implementation-analyzer.cs:67-85`); the silent case is a member, which that analyzer does not see. `Hidden` in the private-constructor test has a private parameterless constructor, so it does not hit this path. The remedy is right for both real paths, because the planner never passes the source instance into the constructor.
+
+
+Status: complete
