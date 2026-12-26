@@ -1,0 +1,1 @@
+- evidence/traces-detail-77dac792a2712d12b1aa407374a629f8.png route /traces/detail/77dac792a2712d12b1aa407374a629f8 principal local Aspire dashboard user look at the CounterState action nested under the sample-04-server click and the single server resource
