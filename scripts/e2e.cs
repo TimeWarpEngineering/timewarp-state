@@ -16,7 +16,7 @@
 // Run is orchestration only. It sets NUGET_PACKAGES to artifacts/nuget-packages, then restores tools and cleans,
 // trusts dev certs only over https, builds the analyzer and source generator, sets UseHttp in the client
 // appsettings, publishes the server to tests/test-app/output, builds the tests, and ensures Chromium is installed.
-// It then starts the SUT on port 7011 through SutHost, waits up to 30 tries, runs dotnet test with
+// It then starts the SUT on a free loopback port through SutHost, waits up to 30 seconds, runs dotnet test with
 // chrome.runsettings and XPlat Code Coverage into artifacts/coverage, and stops the SUT. A failed required step (E2eStepFailedException) or a failed test run sets
 // Environment.ExitCode to 1. The handler returns normally, so ScriptContext disposes; Environment.Exit is never called.
 // --skip-setup skips tool restore, dev certs, and the browser step for a box that is already set up; clean and the
@@ -44,9 +44,7 @@ static partial class App
   const string TestProjectPath = TestProjectDir + "/test-app-end-to-end-tests.csproj";
   const string AnalyzerProjectPath = "./source/timewarp-state-analyzer/timewarp-state-analyzer.csproj";
   const string SourceGeneratorProjectPath = "./source/timewarp-state-source-generator/timewarp-state-source-generator.csproj";
-  const int SutPort = 7011;
-  const int MaxReadyAttempts = 30;
-  static readonly TimeSpan ReadyRetryInterval = TimeSpan.FromSeconds(1);
+  static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(30);
 
   public static async Task Run(bool skipSetup, bool withDeps)
   {
@@ -56,7 +54,6 @@ static partial class App
     WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
 
     bool useHttp = !bool.TryParse(Environment.GetEnvironmentVariable("UseHttp"), out bool parsedUseHttp) || parsedUseHttp;
-    string sutUrl = $"{(useHttp ? "http" : "https")}://localhost:{SutPort}";
 
     try
     {
@@ -99,7 +96,7 @@ static partial class App
       });
 
       string coverageDirectory = Path.GetFullPath(Path.Combine("artifacts", "coverage"));
-      if (!await RunTestsAgainstSut(sutUrl, useHttp, coverageDirectory))
+      if (!await RunTestsAgainstSut(useHttp, coverageDirectory))
       {
         WriteLine("E2E tests failed.");
         Environment.ExitCode = 1;
@@ -112,19 +109,29 @@ static partial class App
     }
   }
 
-  static async Task<bool> RunTestsAgainstSut(string sutUrl, bool useHttp, string coverageDirectory)
+  static async Task<bool> RunTestsAgainstSut(bool useHttp, string coverageDirectory)
   {
     WriteStepHeader("Start-Sut");
+    int sutPort;
+    using (System.Net.Sockets.TcpListener tcpListener = new(System.Net.IPAddress.Loopback, 0))
+    {
+      tcpListener.Start();
+      sutPort = ((System.Net.IPEndPoint)tcpListener.LocalEndpoint).Port;
+    }
+
+    string sutUrl = $"{(useHttp ? "http" : "https")}://localhost:{sutPort}";
     SutHost sutHost = SutHost.Start(OutputPath, sutUrl, useHttp);
     WriteStepFooter("Start-Sut");
 
     bool testsPassed = false;
     try
     {
-      await RunStep("Wait-For-Sut", () => sutHost.WaitUntilReadyAsync(MaxReadyAttempts, ReadyRetryInterval));
+      await RunStep("Wait-For-Sut", () => sutHost.WaitUntilReadyAsync(ReadyTimeout));
 
       WriteStepHeader("Run-Tests");
-      testsPassed = await RunTests(TestProjectDir, useHttp, coverageDirectory);
+      bool successful = await RunTests(TestProjectDir, useHttp, sutPort, coverageDirectory);
+      sutHost.ThrowIfExited();
+      testsPassed = successful;
       WriteStepFooter("Run-Tests");
     }
     finally

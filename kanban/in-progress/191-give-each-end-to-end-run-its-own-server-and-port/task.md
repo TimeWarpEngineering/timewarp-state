@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-01:** Two end-to-end runs at the same time can test the wrong build and record a pass.
+- [x] **RR-delivery-01:** Two end-to-end runs at the same time can test the wrong build and record a pass.
 
 ## What to do
 
