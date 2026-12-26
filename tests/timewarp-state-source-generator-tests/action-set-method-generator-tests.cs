@@ -229,6 +229,26 @@ public class Should_Read_Primary_Constructors
 
 public class Should_Turn_Required_Members_Into_Parameters
 {
+  public static void Given_Nullable_Constructor_Parameter_And_Required_Member()
+  {
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
+      """
+        public static class RenameActionSet
+        {
+          public sealed record Action(string? Name) : IAction
+          {
+            public required string? Reason { get; init; }
+          }
+        }
+
+        public System.Threading.Tasks.Task ClearName() => Rename(null, null);
+      """));
+
+    text.ShouldContain("public async Task Rename(string? Name, string? reason,");
+    GeneratorTestHost.ShouldCompile(compilation);
+    compilation.GetDiagnostics().ShouldNotContain(diagnostic => diagnostic.Id == "CS8625");
+  }
+
   public static void Given_Required_Init_Properties()
   {
     (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(

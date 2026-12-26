@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// A pure function of the graph's CatalogModel. The text is the pre-142 catalog generator's, byte for byte, which the
-// golden tests pin. Each executor calls the State.Method(args, externalCancellationToken: ct) that
+// A pure function of the graph's CatalogModel.
+// Unlike the pre-142 generator, executors keep the ? on nullable reference types in Get<T> calls (task 192).
+// Each executor calls the State.Method(args, externalCancellationToken: ct) that
 // DispatchMethodEmitter emits (or the user's own, when ActionSetShape says it binds) through store.GetState<TState>().
 // There is no reflection, so it is AOT and trim safe. Trailing optional parameters may be omitted: one call per legal
 // argument count, so the generated method's own defaults apply. DisplayName is copied verbatim from the attribute
