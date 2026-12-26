@@ -8,7 +8,7 @@ It is not an OpenTelemetry collector. The body is a small JSON document (name, t
 
 ## Register
 
-`WithTimeWarpStateDevTools` on the Aspire AppHost sets `TIMEWARP_STATE_DEVTOOLS_ENDPOINT`. In the inspected app:
+Set `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` to the external inspector origin in the inspected app.
 
 ```csharp
 builder.Services.AddOpenTelemetry()

@@ -40,4 +40,4 @@ await builder.AddTimeWarpStateDevToolsWasmExporterAsync();
 
 Production and `dotnet publish` then contain neither the assembly nor the call. The sample keeps the reference unconditional so the wiring stays visible.
 
-The inspector allows the browser post only in Development, and only for origins in `TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS`. `WithTimeWarpStateDevTools` sets that from the inspected app's http and https endpoints.
+Configure the external inspector to allow browser posts from the inspected app’s origin in Development.

@@ -8,7 +8,7 @@
 // InvalidOperationException: only the AppHost sets it, so a bad value is a wiring error to fail
 // fast. The batch delay is short so the inspector stays close to the click. Protocol is the dev-only JSON document, not OTLP.
 
-// Environment variable set by WithTimeWarpStateDevTools. Value is the DevTools origin,
+// Set this environment variable to the DevTools origin,
 // for example http://localhost:5288. The exporter posts to /ingest/spans under it.
 // Adds a batch processor that copies TimeWarp.State activities to DevTools.
 // Does nothing when EndpointEnvironmentVariable is unset or blank.

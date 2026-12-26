@@ -19,7 +19,7 @@
 
 // Configuration key for the DevTools origin. Same meaning as
 // EndpointEnvironmentVariable when that variable is visible to the process.
-// Same variable WithTimeWarpStateDevTools sets. The browser process does not receive it.
+// Same variable as the server exporter. The browser process does not receive it.
 // A test asserts this text matches the server exporter's constant.
 // In Development, resolves an origin and registers DevToolsWasmExporter.
 // Does nothing when the host is not Development or no origin is available.

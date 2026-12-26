@@ -115,12 +115,6 @@
       "IL2072": 1,
       "IL3050": 1
     },
-    "source/timewarp-state-devtools-app/timewarp-state-devtools-app.csproj": {
-      "NU5128": 1
-    },
-    "source/timewarp-state-devtools/timewarp-state-devtools.csproj": {
-      "1591": 1
-    },
     "source/timewarp-state-plus/component-trim-roots.cs": {
       "CA2255": 1
     },
