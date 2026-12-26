@@ -124,6 +124,8 @@ public class Program
 
 ```csharp
 // sample-00-auto/Program.cs
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
+
 namespace sample_00_auto;
 
 public class Program
@@ -153,7 +155,8 @@ public class Program
     }
 
     app.UseHttpsRedirection();
-    app.UseStaticFiles();
+    StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
+    app.MapStaticAssets();
     app.UseAntiforgery();
 
     app.MapRazorComponents<App>()
