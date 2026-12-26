@@ -35,6 +35,15 @@ Each E2E run selects a free loopback port and passes it to Playwright through `S
 - Smoke with an HTTP server holding a loopback port and call `SutHost.Start` for the published app on that URL followed by `WaitUntilReadyAsync`. Expect an exit failure before tests start. A temporary runfile confirmed exit 134 and address already in use on port 40117 while the other server returned HTTP 200 before and after.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
 
+### Review disposition
+
+- Two rounds, effort 1, one `general` reviewer (reviewer-claude, claude-opus-5-6).
+- Disposition: `accepted-exceptions`, 0 open. M1 (suggestion) and M2 (nit) are fixed. M3 (nit) is wontfix.
+- M3: `scripts/run-test-app.cs:36` still sets `UseHttp`, and the launched server no longer reads it. It has no effect on the run, so it does not hold this walk. Delete the line and its comment at line 12 the next time that script is edited.
+- The `TestGoBack` failure in the fix pass matches RR-plus-04 in task 218: `GoBack` counts from the top of the route stack, which may not hold the current page yet. This change does not touch the routing code. The test can fail again, in CI too, until task 218 lands.
+- Files: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
