@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-plus-01:** An app that references Plus but does not call `AddTimeWarpStatePersistence()` fails to start in Development.
+- [x] **RR-plus-01:** An app that references Plus but does not call `AddTimeWarpStatePersistence()` fails to start in Development.
 
 ## What to do
 
