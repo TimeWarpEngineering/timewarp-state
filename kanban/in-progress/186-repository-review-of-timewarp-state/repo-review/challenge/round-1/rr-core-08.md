@@ -1,0 +1,8 @@
+# RR-core-08 by grok-4.7 (reviewer-grok)
+
+RR-core-08 Revise
+`TryConvert` in `source/timewarp-state/features/action-catalog/action-catalog-arguments.cs` does the three things the finding names. An integral value hits `Enum.ToObject` at lines 79–83 with no `Enum.IsDefined` check, so 99 becomes that underlying value. A `DateTime` string hits `DateTime.Parse(text, CultureInfo.InvariantCulture)` at line 91, which has no `DateTimeStyles.RoundtripKind`, so a `Z` timestamp becomes local time. A boxed `double` is an `IConvertible` and a primitive target, so lines 98–101 call `Convert.ChangeType`, and `ChangeType(2.7, typeof(int))` is 3. The generated schema is narrower: `action-set-constructor-parser.cs` lines 266–272 emit an enum as a string of member names, and line 295 emits `DateTime` as `date-time`. No caller in this repo passes those three inputs. `action-catalog-tests.cs` lines 109–152 pass `5`, `"5"`, and `3L`, and expect success. The Design at `action-catalog-arguments.cs` lines 12–17 states this converter on purpose: enums from a member name or an integral number, dates from a string, and numerics from any `IConvertible`, with `ArgumentException` for a conversion that fails or is outside those kinds. `ChangeType`, `ToObject`, and `Parse` succeeding is that rule, so these inputs are not a broken failure contract.
+Corrected claim: Opportunity, constructed. The converter matches its Design and is wider than the generated schema: a fractional number rounds onto an integral target, an undefined integral becomes an enum, and a `Z` timestamp becomes local `DateTime`. No org caller produces those inputs. Align them only if the schema is the contract, and then change the Design sentences that allow the wider conversions.
+
+
+Status: complete
