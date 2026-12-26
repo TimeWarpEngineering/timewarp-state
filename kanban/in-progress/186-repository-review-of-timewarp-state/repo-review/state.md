@@ -162,17 +162,17 @@
 - Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/rr-core-05.md
 - Verified RR-core-03 round 1: Uphold grok-4.7 challenge/round-1/rr-core-03.md
 - Verified RR-core-01 round 1: Uphold grok-4.7 challenge/round-1/rr-core-01.md
-- Decisions: Q1 delete timers from Plus? affects RR-plus-09, RR-plus-10, RR-plus-17 / Q2 retire the Policies package? affects RR-plus-11, RR-plus-12, RR-plus-16, RR-x-08 / Q3 collect code coverage or delete it? affects RR-delivery-06 / Q4 is the docfx site build coming back? affects RR-delivery-10. None blocks the recommendations (disposition.md, Questions for the owner)
+- Decisions: Q1 delete timers from Plus? affects T32, T33 / Q2 retire the Policies package? affects T34, T35, T36 / Q3 collect code coverage or delete it? affects T38 / Q4 is the docfx site build coming back? affects T42. None blocks the review (recommendations.md, Questions for the owner)
 - Verification: complete
 - Coverage: partial (see coverage.md)
-- Delivery: incomplete
+- Delivery: partial
 - Correction not confirmed: 0
 - Not double-checked: 0
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: write recommendations.md and proposed-architecture.md from the Accept and Revise rows of disposition.md, and fill the Task column of findings.md. Read synthesis.md for order and groups. Carry the four owner questions over with their T numbers, then set the phase to complete
+- Next action: none
 - Snapshot: 3f8af2846 (see drift-1.md, Local change identity)
-- Updated: 2026-12-27 by claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81
+- Updated: 2026-12-27 by claude-opus-5-6 / fd774a28-adcf-4f9f-84c5-42af7e5bbb94
 
 ## Budgets
 | Budget | Limit | Used |
@@ -198,6 +198,7 @@
 - 2026-12-23 synthesis done, claude-opus-5-6 / 346195c3-27b9-49da-86c5-254ad8a1accc -> synthesis.md, findings.md (9 merged, RR-x-01 to RR-x-08 added)
 - 2026-12-26 drift 1 recorded by ganda repo review --resume: identity 994d6582bbeaab8af1f3f16ae3f3f2e3715df2d5 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 2 drifted paths; unverified none; nothing reviewed names a drifted path -> drift-1.md
 - 2026-12-27 disposition done, claude-opus-5-6 / ff623833-dbe4-4a33-88e4-3a51c92d8e81 -> disposition.md, findings.md (67 Accept, 45 Revise, 0 Reject, 0 Escalate, 9 merged)
+- 2026-12-27 recommendations done, claude-opus-5-6 / fd774a28-adcf-4f9f-84c5-42af7e5bbb94 -> recommendations.md, proposed-architecture.md, findings.md (46 tasks for 112 findings, 4 owner questions open)
 
 ## Failures
 - 2026-12-23 boundary consumers: went over the 80-file budget (95 small files read in full) before reaching the documentation. `documentation/topics/`, `ai-context.md`, the end-to-end assertions and the small tool folders were not read (coverage.md)
