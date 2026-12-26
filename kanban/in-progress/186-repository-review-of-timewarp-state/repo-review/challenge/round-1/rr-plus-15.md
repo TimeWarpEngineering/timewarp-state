@@ -1,0 +1,7 @@
+# RR-plus-15 by grok-4.7 (reviewer-grok)
+
+RR-plus-15 Uphold
+`PersistentStateStorageKey` writes `Type.FullName` (`persistent-state-storage-key.cs:14-18`). `PersistenceService.LoadState` reads that key and, when it is empty and different from `Type.Name`, reads the simple name (`persistence-service.cs:54-66`). The Design regions on that type, on `PersistenceService`, and on `PersistentStateAttribute` record this as the path for entries written under the old simple name. `Load_Falls_Back_To_Simple_Name_Key` and `Load_Falls_Back_To_PascalCase_Name_Key` lock it. Writes use the shared options, which are camelCase (`timewarp-state-options.cs:51-54`). The load clone sets `PropertyNameCaseInsensitive` so a PascalCase payload still binds (`persistence-service.cs:43-46`). That flag and the second key are the same leftover path. The simple name is one slot for every type with that name, so a second state whose full-name slot is empty deserializes the first state's old JSON; a shape that does not bind throws `JsonException` at lines 80-92. Each miss also calls `ReadSerializedState` twice, and a missing storage service logs the same warning on both calls (lines 107-116). After a full-name write, later loads stop at the first key. Deleting the fallback and the case-insensitive clone removes the shim. The fallback tests and the Design sentences go with it. Breaking the old browser entries is allowed.
+
+
+Status: complete
