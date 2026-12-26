@@ -2,6 +2,7 @@
 
 2026-12-27 · Task 190 implementer
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:37:10Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a8361f72-6329-402b-ab91-bda0de631454, max-turns 80, artifacts verdict.json — 2026-12-26T21:40:36Z
 
 ## Goal (implementer restatement)
 
@@ -11,6 +12,10 @@
 - Log a warning when a `[PersistentState]` state asks to load without persistence.
 - Check the handler, service registration and samples 02 and 03 against the review before changing them.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
