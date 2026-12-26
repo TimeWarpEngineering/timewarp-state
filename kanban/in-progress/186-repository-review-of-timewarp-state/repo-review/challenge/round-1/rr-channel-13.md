@@ -1,0 +1,7 @@
+# RR-channel-13 by grok-4.7 (reviewer-grok)
+
+RR-channel-13 Uphold
+`StateSnapshotRecorder.ResolveTypeInfo` calls `TypeInfoResolver.GetTypeInfo` (`state-snapshot-recorder.cs:27-28`). In the .NET 11 source generator, that interface method calls `Create_*` and returns a new `JsonTypeInfo` every time, while `JsonSerializerOptions.GetTypeInfo` and `TryGetTypeInfo` return the cached instance once the options are read-only. An initialization span does this twice: `initialized-state-snapshot-handler.cs:103`, then `TryCaptureJson` at `state-snapshot-recorder.cs:107`. An action span does it once, inside `TryCaptureJson`. `DefaultJsonTypeInfoResolver.GetTypeInfo` builds that contract by reflection on every call. timewarp-architecture’s WebAssembly host sets `JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver())`, and `StateJsonContext` does not list Plus states such as `RouteState`, so those snapshots take the reflection path. The extra work happens only when snapshots are on (listener, sampled span, options, and a resolved contract). The allocation was not measured; the identity split was. `TryGetTypeInfo` is the right call: `GetTypeInfo` throws when the resolver returns null, and the skip path needs null. The cache applies after the options are read-only, which `Context.Default.Options` already is and which the first `Serialize` makes true by configuring the type info.
+
+
+Status: complete
