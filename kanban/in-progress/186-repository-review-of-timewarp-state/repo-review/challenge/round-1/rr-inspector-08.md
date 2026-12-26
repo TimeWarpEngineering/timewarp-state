@@ -1,0 +1,7 @@
+# RR-inspector-08 by grok-4.7 (reviewer-grok)
+
+RR-inspector-08 Uphold
+Store identity is split across the rows and `LatestByStoreAndState`, whose key is `storeId + "\n" + stateTypeName` (`inspector-log.cs` 375) and is split again in `StoreIdFromKey`. `ListStores` → `CollectStores` walks every visible row and the latest-snapshot dictionary. `Inspector.razor` calls `InspectorView.Create` on each render, and `Create` locks separately for the selected row, the store list, the fold, `Snapshot`, and the previous snapshot. `Add` can run between those locks, so the Design line “one consistent snapshot” is not what the code does. `LatestByStoreAndState` is cleared only in `Clear`. A store that sent a snapshot stays after its rows are trimmed. A prerender is a new scoped `IStore`, and the log’s own Design treats that id as a store, so the picker and the kept snapshots grow with those loads. No size was measured. A store that never sent a snapshot does leave the picker once its rows fall out of the 500, so “never removed except by Clear” is the snapshot index, not every id. A `StoreRecord` (id, render, first sequence, latest snapshot per state), one locked read for the view, and dropping a prerender store when its last row is dropped, removes `StoreWork`, `CollectStores`, `Touch`, `StoreIdFromKey`, and the joined key, and is the same fix as the follow-live order bug. Keeping the first sequence is what stops that order from being recomputed from whatever rows remain.
+
+
+Status: complete
