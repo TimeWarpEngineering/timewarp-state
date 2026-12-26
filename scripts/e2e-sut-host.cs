@@ -28,7 +28,7 @@ sealed class SutHost : IAsyncDisposable
   readonly Task Pump;
   bool Disposed;
 
-  SutHost(string executablePath, string workingDirectory, string url, bool useHttp)
+  SutHost(string executablePath, string workingDirectory, string url)
   {
     Url = url;
     OutputLogPath = Path.Combine(workingDirectory, "sut_output.log");
@@ -39,7 +39,6 @@ sealed class SutHost : IAsyncDisposable
       .WithArguments("--urls", url)
       .WithWorkingDirectory(workingDirectory)
       .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-      .WithEnvironmentVariable("UseHttp", useHttp ? "true" : "false")
       .Build();
     Pump = PumpAsync(StoppingCancellationTokenSource.Token);
   }
@@ -52,7 +51,7 @@ sealed class SutHost : IAsyncDisposable
 
   public bool HasExited => Pump.IsCompleted;
 
-  public static SutHost Start(string outputPath, string url, bool useHttp)
+  public static SutHost Start(string outputPath, string url)
   {
     string workingDirectory = Path.GetFullPath(outputPath);
     string executableName = OperatingSystem.IsWindows() ? "Test.App.Server.exe" : "Test.App.Server";
@@ -63,7 +62,7 @@ sealed class SutHost : IAsyncDisposable
     }
 
     WriteLine($"Starting SUT: {executablePath} --urls {url}");
-    SutHost sutHost = new(executablePath, workingDirectory, url, useHttp);
+    SutHost sutHost = new(executablePath, workingDirectory, url);
     WriteLine($"Output log: {sutHost.OutputLogPath}");
     WriteLine($"Error log: {sutHost.ErrorLogPath}");
     return sutHost;

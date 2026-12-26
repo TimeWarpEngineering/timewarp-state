@@ -5,7 +5,6 @@
     <RootNamespace>Test.App.Server</RootNamespace>
     <PublishSingleFile>false</PublishSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
-    <UseHttp Condition="'$(UseHttp)' == ''">false</UseHttp>
     <!-- Distinct namespace for generated Mediator/Sender/Publisher types and for
          AddGeneratedMediator. TimeWarp.Mediator 15 emits that extension into
          TimeWarpMediatorNamespace (here Test.App.Server.Generated), not into

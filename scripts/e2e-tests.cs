@@ -4,7 +4,7 @@
 
 #region Design
 // scripts/e2e.cs names this file with #:include. Amuru 3 returns the dotnet test exit code, so a failed run is a
-// false return, not an exception. UseHttp and SutPort are set only on the dotnet test child; the test host inherits it.
+// false return, not an exception. UseHttp and SutPort are set only on the dotnet test child; the test host inherits them.
 // --collect turns on coverlet.collector, which this test project already references. IncludeTestAssembly is
 // required: coverlet skips the test assembly by default, and this suite loads no product assembly in-process
 // (the SUT is a separate process), so the report would otherwise contain no lines. The results directory is

@@ -14,8 +14,8 @@
 
 #region Design
 // Run is orchestration only. It sets NUGET_PACKAGES to artifacts/nuget-packages, then restores tools and cleans,
-// trusts dev certs only over https, builds the analyzer and source generator, sets UseHttp in the client
-// appsettings, publishes the server to tests/test-app/output, builds the tests, and ensures Chromium is installed.
+// trusts dev certs only over https, builds the analyzer and source generator, publishes the server
+// to tests/test-app/output, builds the tests, and ensures Chromium is installed.
 // It then starts the SUT on a free loopback port through SutHost, waits up to 30 seconds, runs dotnet test with
 // chrome.runsettings and XPlat Code Coverage into artifacts/coverage, and stops the SUT. A failed required step (E2eStepFailedException) or a failed test run sets
 // Environment.ExitCode to 1. The handler returns normally, so ScriptContext disposes; Environment.Exit is never called.
@@ -39,7 +39,6 @@ static partial class App
 {
   const string SutProjectPath = "./tests/test-app/test-app-server/test-app-server.csproj";
   const string OutputPath = "./tests/test-app/output";
-  const string ClientAppSettingsPath = "./tests/test-app/test-app-client/wwwroot/appsettings.json";
   const string TestProjectDir = "./tests/test-app-end-to-end-tests";
   const string TestProjectPath = TestProjectDir + "/test-app-end-to-end-tests.csproj";
   const string AnalyzerProjectPath = "./source/timewarp-state-analyzer/timewarp-state-analyzer.csproj";
@@ -81,7 +80,6 @@ static partial class App
       });
       await RunStep("Build-Analyzer", () => BuildReleaseProject(AnalyzerProjectPath));
       await RunStep("Build-SourceGenerator", () => BuildReleaseProject(SourceGeneratorProjectPath));
-      RunStep("Update-ClientAppSettings", () => UpdateClientAppSettings(ClientAppSettingsPath, useHttp));
       await RunStep("Build-And-Publish-Sut", () => BuildAndPublishSut(SutProjectPath, OutputPath));
       await RunStep("Build-Test", () => BuildTest(TestProjectPath));
       await RunStep("Ensure-Browsers-Installed", async () =>
@@ -120,7 +118,7 @@ static partial class App
     }
 
     string sutUrl = $"{(useHttp ? "http" : "https")}://localhost:{sutPort}";
-    SutHost sutHost = SutHost.Start(OutputPath, sutUrl, useHttp);
+    SutHost sutHost = SutHost.Start(OutputPath, sutUrl);
     WriteStepFooter("Start-Sut");
 
     bool testsPassed = false;
@@ -156,13 +154,6 @@ static partial class App
   {
     WriteStepHeader(stepName);
     await step();
-    WriteStepFooter(stepName);
-  }
-
-  static void RunStep(string stepName, Action step)
-  {
-    WriteStepHeader(stepName);
-    step();
     WriteStepFooter(stepName);
   }
 

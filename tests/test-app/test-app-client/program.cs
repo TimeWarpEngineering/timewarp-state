@@ -27,7 +27,7 @@ public class Program
     var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
     webAssemblyHostBuilder.Logging.AddConfiguration(webAssemblyHostBuilder.Configuration.GetSection("Logging"));
     SetIsoCulture();
-    ConfigureServices(webAssemblyHostBuilder.Services, webAssemblyHostBuilder.Configuration);
+    ConfigureServices(webAssemblyHostBuilder.Services);
 
     WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
     ILogger<Program> logger = webAssemblyHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
@@ -36,7 +36,7 @@ public class Program
 
     await webAssemblyHost.RunAsync();
   }
-  public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
+  public static void ConfigureServices(IServiceCollection serviceCollection)
   {
     serviceCollection.AddLogging();
     serviceCollection.AddBlazoredSessionStorage();
