@@ -9,20 +9,32 @@
 - `SutHost` refuses a port that another process already answers on.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+- M1: Delete the unused client UseHttp setting and the steps that feed it. Keep UseHttp in e2e.cs and on the dotnet test child.
+- M2: Change "inherits it" to "inherits them".
 
 ## Session
 
 Confirmed the fixed port in the runner and client, the missing test environment variable, and the HTTP readiness probe. The test configuration already reads SutPort.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:50:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 21fb40e8-b98c-4225-b3a2-2812c2b23d94, max-turns 80, artifacts verdict.json — 2026-12-26T21:52:35Z
+
+- Fix pass 2 addressed M1 by removing the settings rewrite, its unused helpers, the configuration parameter and the server flag. M2 clarifies that the test host inherits both variables.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:00:31Z
 
 ## Results
 
-Each E2E run selects a free loopback port and passes it to Playwright through `SutPort`. The client uses Blazor's current base URI. The runner waits for its own server to announce the requested URL and checks for exit again before accepting a test pass. If another process takes the port before Kestrel binds, the run fails.
+Each E2E run selects a free loopback port and passes it to Playwright through `SutPort`. The client uses Blazor's current base URI, so the runner no longer rewrites tracked client settings. The runner waits for its own server to announce the requested URL and checks for exit again before accepting a test pass. If another process takes the port before Kestrel binds, the run fails.
 
 ### How to validate
 
 - `./bin/dev build` passed with zero warnings and errors.
-- `UseHttp=true ./bin/dev e2e --skip-setup` passed all 12 Playwright tests after fixing two TWA0023 naming diagnostics in the scripts. The MSTest project and client entry point are not standalone Jaribu runfiles.
-- Smoke with the E2E command above. Expect the server announcement and test process to show the same port. Both used 34799.
+- `UseHttp=true ./bin/dev e2e --skip-setup` passed all 12 Playwright tests in the original pass. On the fix pass, 11 passed and TestGoBack reached CounterPage instead of JavaScriptInteropPage on port 33529. The MSTest project and script helpers are not standalone Jaribu runfiles.
+- Smoke with the E2E command above. Expect the server announcement and test process to show the same port. Both used 34799 in the original pass and 33529 in the fix pass.
+- A temporary runfile invoked the same RunTestsAgainstSut against the unchanged published binaries on port 41981. All 12 tests passed. The navigation failure did not reproduce.
+- Expect no UseHttp key in client appsettings.json and no changes to the file during either run. `sha256sum --check artifacts/191-settings.sha256` passed after both runs. HTTPS was not exercised because the development certificate is untrusted.
 - Smoke with an HTTP server holding a loopback port and call `SutHost.Start` for the published app on that URL followed by `WaitUntilReadyAsync`. Expect an exit failure before tests start. A temporary runfile confirmed exit 134 and address already in use on port 40117 while the other server returned HTTP 200 before and after.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
