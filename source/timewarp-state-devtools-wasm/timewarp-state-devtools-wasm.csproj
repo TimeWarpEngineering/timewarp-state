@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="TimeWarp.Terminal" />
   </ItemGroup>
 
   <ItemGroup>

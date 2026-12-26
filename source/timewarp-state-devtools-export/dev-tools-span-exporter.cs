@@ -46,6 +46,8 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     };
   }
 
+  internal void StopLogging() => IngestLog.StopLogging();
+
   public override ExportResult Export(in Batch<Activity> batch)
   {
     List<Activity> activities = [];

@@ -44,7 +44,7 @@ The State source generator adds a manifest of each assembly's states and actions
 builder.Services.AddTimeWarpStateDevToolsManifest(typeof(CounterState).Assembly);
 ```
 
-It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher makes up to five attempts with a two-second timeout and a half-second pause between attempts. It stops on success or shutdown.
+It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
 
 Both server senders suppress OpenTelemetry instrumentation around their posts. Each reports the first failure and the next recovery. Span requests are capped at 1 MiB of encoded JSON. A single span above the limit is skipped and its neighbors can still be delivered.
 

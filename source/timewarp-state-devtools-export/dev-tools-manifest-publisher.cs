@@ -4,8 +4,9 @@
 
 #region Design
 // BackgroundService cancels the retry delay and in-flight post on shutdown.
-// Five attempts with two-second timeouts and half-second gaps take at most
-// about twelve seconds. Assemblies without generated states contribute nothing.
+// A fifteen-second deadline covers immediate refusals as well as slow responses.
+// Each request gets at most two seconds. Wait half a second between attempts.
+// Assemblies without generated states contribute nothing.
 // A null publish result means there is no manifest to retry.
 #endregion
 
@@ -58,17 +59,18 @@ public sealed class DevToolsManifestPublisher : BackgroundService
 
   protected override async Task ExecuteAsync(CancellationToken stoppingToken)
   {
-    for (int attempt = 0; attempt < 5; attempt++)
+    using CancellationTokenSource retryCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+    retryCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(15));
+    CancellationToken cancellationToken = retryCancellationTokenSource.Token;
+    try
     {
-      if (attempt > 0)
+      while (!cancellationToken.IsCancellationRequested && await TryPublishAsync(cancellationToken).ConfigureAwait(false) is false)
       {
-        await Task.Delay(TimeSpan.FromMilliseconds(500), stoppingToken).ConfigureAwait(false);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
       }
-
-      if (await TryPublishAsync(stoppingToken).ConfigureAwait(false) is not false)
-      {
-        return;
-      }
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
     }
   }
 

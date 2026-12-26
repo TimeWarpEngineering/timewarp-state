@@ -22,7 +22,7 @@
 // The service collection.
 // Assemblies compiled with the State source generator. One without states contributes nothing.
 // The same collection.
-// serviceProvider or assemblies is null.
+// serviceCollection or assemblies is null.
 // A factory, not an instance, so the container owns the publisher and disposes it and its HttpClient.
 #endregion
 
@@ -53,7 +53,7 @@ public static class TimeWarpStateDevToolsExport
     Uri ingestUri = IngestUri(baseUri);
     return tracerProviderBuilder.AddProcessor
     (
-      serviceProvider => new BatchActivityExportProcessor
+      serviceProvider => new DevToolsBatchProcessor
       (
         new DevToolsSpanExporter(ingestUri, serviceProvider.GetService<ILogger<DevToolsSpanExporter>>()),
         scheduledDelayMilliseconds: 200

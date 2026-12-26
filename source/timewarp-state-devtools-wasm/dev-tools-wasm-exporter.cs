@@ -7,7 +7,9 @@
 // Browser WebAssembly has one thread and rejects that synchronous send. This type listens with
 // ActivityListener, copies the span on ActivityStopped, and posts with HttpClient.SendAsync from an
 // async loop started on the caller. The loop coalesces for a short delay, matching the server batch
-// window. A full queue drops the oldest span. The first failure and recovery are logged. Shutdown is silent, so a stopped inspector cannot throw into the app. The last queued batch can be lost
+// window. A full queue drops the oldest span. The exporter catches network and HTTP failures
+// so a stopped inspector cannot throw into the app. It logs the first failure and recovery.
+// Shutdown logs nothing. The last queued batch can be lost
 // when the page goes away: there is no background thread to finish it, and sendBeacon is not used.
 // The listener accepts only TimeWarp.State. Framework component spans on
 // Microsoft.AspNetCore.Components stay in the browser activity tree and are not posted.

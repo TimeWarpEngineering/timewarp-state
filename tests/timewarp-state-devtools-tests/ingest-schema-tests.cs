@@ -161,6 +161,27 @@ public class IngestWriters_Should
     }
   }
 
+  public static async Task DeliverTheManifestWhenTheViewerStartsThreeSecondsLater()
+  {
+    using HttpListener httpListener = new();
+    int port = FreePort();
+    httpListener.Prefixes.Add($"http://127.0.0.1:{port}/");
+    using DevToolsManifestPublisher devToolsManifestPublisher = new
+    (
+      new Uri($"http://127.0.0.1:{port}/ingest/manifest"),
+      [typeof(InspectedApp.Program).Assembly]
+    );
+    await devToolsManifestPublisher.StartAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(1));
+    await Task.Delay(TimeSpan.FromSeconds(3));
+    httpListener.Start();
+    HttpListenerContext httpListenerContext = await httpListener.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    using StreamReader streamReader = new(httpListenerContext.Request.InputStream);
+    string body = await streamReader.ReadToEndAsync();
+    httpListenerContext.Response.Close();
+    await devToolsManifestPublisher.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(2));
+    JsonSerializer.Deserialize(body, ManifestIngestJsonContext.Default.ManifestIngestDocument)!.Manifests.Count.ShouldBe(1);
+  }
+
   private static int FreePort()
   {
     using Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
