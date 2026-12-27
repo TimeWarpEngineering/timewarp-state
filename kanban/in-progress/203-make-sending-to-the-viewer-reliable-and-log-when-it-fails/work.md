@@ -25,6 +25,7 @@ Make sending to the viewer reliable, and log when it fails
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M7
+- Round 3: Done
 ## Notes
 
 The three HTTP senders still matched the findings. The snapshot recorder skips local snapshots and does not send requests. The viewer endpoint and the timewarp-architecture resource health check are outside this repository. The public limit on IngestSchema is available to the viewer. Both exporters here compile the same batching code.
@@ -53,3 +54,7 @@ The manifest publisher starts in the background and retries for up to 15 seconds
 - Round 1 (effort 2, roster `general`), reviewed at 7d95c372: 2 bugs, 1 suggestion and 2 nits open, 1 nit wontfix (constructed trigger). No disposition yet. A fix pass is needed for M1, M2, M3, M4 and M5.
 - The restated goal matches the task. No misread recorded.
 - Round 2 (effort 2, roster `general`), reviewed the fix delta 7d95c372..ac915283: M1 to M5 fixed, M6 still wontfix, 1 new bug open. No disposition yet. A fix pass is needed for M7: `TimeWarp.Terminal` is missing from the `TimeWarp.State.DevTools.Wasm` entry in `tools/dev-cli/endpoints/nuspec-dependency-allow-list.cs`.
+- Round 3 (effort 1, roster `general`), reviewed the fix delta ac915283..c204d17d: M7 fixed, no new findings.
+- Final counts: bug 3 fixed, suggestion 1 fixed, nit 2 fixed and 1 wontfix, 0 open.
+- Disposition: `accepted-exceptions`. M6 stays wontfix because its trigger is constructed: it needs repeated spans over 1 MiB, and round 1 found no override of the 16,384 character snapshot limit in the org repos it searched.
+- Files: `review/review-framework.md`, and `merged.md` and `verdict.json` under `review/round-1/`, `review/round-2/` and `review/round-3/`.
