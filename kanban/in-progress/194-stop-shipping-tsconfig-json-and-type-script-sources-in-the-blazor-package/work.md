@@ -35,6 +35,8 @@ Confirmed the removal target still runs after `CompileTypeScriptWithTSConfig`. T
 
 The Blazor package now excludes `tsconfig.json` at project evaluation. The compiler reads TypeScript from outside `wwwroot` and no longer emits declarations. The runtime JavaScript stayed byte-for-byte unchanged. The package layout test now rejects any `contentFiles/` entry or `.ts` file, including declarations. All four JavaScript maps embed TypeScript text so debuggers can display the source without fetching separate files. The test requires nonempty text for every mapped source and documents why Blazor excludes the compiler config and standalone TypeScript files.
 
+No product change: The local CI failure did not recur on the unchanged product and test tree. Original coverage reached the WebAssembly render-mode check in `cacheable-weather-page-tests.cs:95` but never reached line 97. The log omitted the actual render mode. The same SectionRegistry warnings appeared during the passing rerun.
+
 ### Review disposition
 
 - Outcome: clean. Two rounds at effort 1 with the `general` reviewer.
@@ -48,4 +50,5 @@ The Blazor package now excludes `tsconfig.json` at project evaluation. The compi
 - Smoke by comparing each packed `.js.map` entry’s `sourcesContent` to the corresponding file under `source/timewarp-state-blazor/typescript`. Expect exact matches. Python zipfile and JSON checks confirmed all four.
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5194`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven per click. Playwright confirmed 3 → 10 → 17 in interactive server mode. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
 - `./bin/dev pack` verified seven packages and passed all four tests in `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs`. This Fixie file has no standalone Jaribu guard. The pack command runs it locally and in CI.
-- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on the implementation, evidence correction and round 1 fix pass.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on the implementation, evidence correction, round 1 fix pass and local CI fix pass 3.
+- Fix pass 3 smoke with `./bin/dev e2e --skip-setup` passed all 12 Chromium tests with zero skips. Expect `TestCacheableWeather` in `cacheable-weather-page-tests.cs` to validate WebAssembly mode before testing cache reuse and expiry. Coverage confirmed lines 97–101 ran on the retry.
