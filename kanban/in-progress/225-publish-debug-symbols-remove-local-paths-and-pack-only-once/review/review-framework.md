@@ -2,8 +2,8 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 95
-- Effort: 1
+- Lines changed: 237
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)

@@ -21,7 +21,7 @@ Publish debug symbols, remove local paths, and pack only once
 ## Review
 
 - Round 1 requested M1. The fix pass reproduced the failure and corrected it.
-
+- Round 2: Done
 ## Notes
 
 M1 fix pass — The first test scanned only raw DLL bytes and document names. It missed paths in two DLLs. With the new test, `dotnet tool run fixie timewarp-state-packaging-tests` failed on the original Blazor DLL at byte 103 of TimeWarpJavaScriptInterop_razor.decl.g.cs. Disabling EmbedUntrackedSources alone still failed because Roslyn embedded the generator output. CI builds of Blazor and Plus now compile Razor from intermediate files and omit untracked source text. This keeps Source Link and embedded symbols but removes generated source text from those symbols. Ordinary local builds retain their generator settings.
@@ -42,5 +42,6 @@ Library DLLs carry embedded portable PDBs. Only the explicit pack step creates p
 
 ### Review disposition
 
-- M1 fixed in this pass. The initial package test missed the nested paths in Blazor and Plus.
+- Outcome: accepted-exceptions after two rounds, one general reviewer. Final counts: 0 open, 1 fixed (M1, bug), 1 wontfix (M2, suggestion). See `review/round-1/` and `review/round-2/`.
+- M1, bug, fixed. The initial package test missed the nested paths in Blazor and Plus. Round 2 read the seven packed files and found no local path in any of the ten DLLs. The Razor components in both packages decompile to the same code as the default local build.
 - M2, suggestion, wontfix on this card: the SDK writes the worktree path into `build/<PackageId>.PackageAssets.json` in the same two packages. It is not a DLL, and beta.26 already shipped it. It needs its own card.
