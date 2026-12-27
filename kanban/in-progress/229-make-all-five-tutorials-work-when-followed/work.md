@@ -2,6 +2,7 @@
 
 - Implementation by Codex in the task 229 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:27:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 470a148b-e73c-403a-b773-e0ba9047b697, max-turns 200, artifacts verdict.json — 2026-12-27T12:31:02Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@
 - `samples/00-state-action-handler/{auto,server,wasm}/overview.md`
 - `samples/02-action-tracking/wasm/overview.md`
 - `samples/03-routing/wasm/overview.md`
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -38,3 +43,13 @@ All five tutorials now run the compiled sample projects from a fresh checkout wi
 - `./bin/dev build` passed with zero warnings and errors. Auto runs separately in the smoke check.
 - Documentation only. No production or test files changed, so no file-specific test gate applied.
 - `ganda repo audit --fix` passed with 44 checks passed, zero failures and four advisories. No files changed.
+
+### Review disposition
+
+- Round 1, effort 3, roster `general` (Claude Opus 5.6). Not disposed: 4 findings open (2 bug, 2 suggestion), 0 fixed, 0 wontfix. Fix pass needed for M1 to M4.
+- Files: `review/review-framework.md`, and the host-written `review/round-1/`.
+
+## Learnings
+
+- Misread (review round 1, M2): the restatement copies the card's lines and does not say what "take the code from the compiled samples" means. The implementation read it as "run the sample project". The review behind the card (task 186, `repo-review/boundaries/consumers/`, RR-consumers-01) says to include the sample code in the tutorial with DocFX `[!code-csharp[Name](path)]` and to correct the package install steps by hand. The guides now have no code and no package install step.
+- Files under `samples/**/*.md` are published by DocFX. A relative link that resolves on disk still fails on the site when the target is not in the `documentation/docfx.json` content or resource set (review round 1, M1).
