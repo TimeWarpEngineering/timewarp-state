@@ -48,7 +48,9 @@ TWS0001 now checks inherited action interfaces once per concrete type. TWS0002 c
 ### Review disposition
 
 - Round 1 (effort 2, roster: general): 0 bugs, 3 suggestions open (M1, M2, M3), 1 nit wontfix (M4, constructed trigger). M1 documents TWSG004 and its interaction with TWSG003. M2 corrects the TWS0001 and TWS0002 descriptions. M3 explains the explicit catalog request and diagnostic path in the generator design comments. Record: `review/round-1/`.
+- Round 2 (effort 2, roster: general): 0 open. M1, M2 and M3 are fixed, M4 stays wontfix (nit, constructed trigger), and no new findings. Final counts: 3 suggestions fixed, 1 nit wontfix. Disposition: accepted-exceptions. Record: `review/round-2/`.
 
 ## Review
 
 - Round 1 requested changes. Addressed M1, M2 and M3 in the fix pass. M4 remains wontfix as recorded by the reviewer.
+- Round 2: Done
