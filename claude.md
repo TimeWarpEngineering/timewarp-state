@@ -18,8 +18,8 @@ Package layout, host registration, and which packages are AOT-compatible are sum
 
 ### Testing
 ```bash
-# Run all tests using Fixie framework
-dotnet run --file ./scripts/test.cs
+# Build Release and run the Fixie unit suites
+./bin/dev test
 
 # Run end-to-end tests using Playwright
 UseHttp=true dotnet run --file ./scripts/e2e.cs

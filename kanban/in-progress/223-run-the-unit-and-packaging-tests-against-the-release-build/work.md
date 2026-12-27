@@ -24,7 +24,7 @@ The nine build/run pairs in scripts/test.cs defaulted to Debug. Pack already bui
 
 ## Results
 
-The CI pipeline now reuses its Release build for the nine unit suites and the packaging suite. The runner discovers solution test projects by their TimeWarp.Fixie reference and leaves package checks until after packing. Standalone dev test builds the filtered solution first. Standalone pack and verify-samples still build the packaging project before running it. The end-to-end clean step is unchanged.
+The CI pipeline now reuses its Release build for the nine unit suites and the packaging suite. The runner discovers solution test projects by their TimeWarp.Fixie reference and leaves package checks until after packing. Standalone dev test builds the filtered solution first. Standalone pack and verify-samples still build the packaging project before running it. The end-to-end clean step is unchanged. The testing instructions now use `./bin/dev test` so local runs build the current source before running Fixie.
 
 ### How to validate
 
@@ -37,9 +37,16 @@ The CI pipeline now reuses its Release build for the nine unit suites and the pa
 - Expect CI to run all nine suites after a single solution build and check package contents after pack. On a fresh checkout, expect standalone `dev test` to build Release before running Fixie. The full suite is left to CI.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
 
+### Fix pass 2 validation
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke — checked the command in `claude.md` against `./bin/dev --capabilities` and the test and build handlers. Expect `./bin/dev test` to build Release and stop on failure before invoking the runner.
+- `scripts/test.cs` is the runner named in M1 and has no `#if !JARIBU_MULTI` guard. No standalone tests changed or were named. CI runs the full suite.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed for live task 225, pull-request-id-token, written-paths).
+
 ### Review disposition
 
 - Round 1, effort 2, roster `general`, reviewed at b3b8f63a. Files are under `review/` (`review-framework.md`, `round-1/merged.md`).
-- Counts: 0 bug, 1 suggestion open (M1), 0 nit. No disposition yet; a fix pass is needed for M1.
-- M1: `claude.md:22` still tells people to run `scripts/test.cs` directly, which no longer builds.
+- Counts: 0 bug, 1 suggestion open (M1), 0 nit. M1 addressed in fix pass 2.
+- M1: Updated `claude.md:22` to use `./bin/dev test` and identify the Fixie unit suites.
 - Targeted check: the inlining and garbage-collection tests in `timewarp-state-tests` (6 tests) pass in Release with `--no-build`.
