@@ -32,7 +32,7 @@ public class Program
     WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
     ILogger<Program> logger = webAssemblyHost.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
     logger.LogInformation("Starting up Client...");
-    webAssemblyHostBuilder.Services.LogTimeWarpStateMiddleware(logger, TimeWarp.Mediator.Generated.MediatorManifest.Json);
+    logger.LogTimeWarpStateMiddleware(TimeWarp.Mediator.Generated.MediatorManifest.Json);
 
     await webAssemblyHost.RunAsync();
   }

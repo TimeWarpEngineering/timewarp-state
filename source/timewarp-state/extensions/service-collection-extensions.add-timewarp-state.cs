@@ -45,7 +45,6 @@ public static partial class ServiceCollectionExtensions
     {
       timeWarpStateOptions.Assemblies = [Assembly.GetCallingAssembly()];
     }
-    TimeWarpStateOptionsValidator.Validate(timeWarpStateOptions);
 
     serviceCollection.TryAddScoped<Subscriptions>();
     serviceCollection.TryAddScoped<IStore, Store>();

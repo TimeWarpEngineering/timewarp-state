@@ -86,8 +86,29 @@ public partial class Should_
     harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(1);
     ExceptionNotification exceptionNotification =
       harness.PublisherRecordingPublisher.Publications[0].Notification.ShouldBeOfType<ExceptionNotification>();
+    exceptionNotification.RequestType.ShouldBe(typeof(TransactionTestState.ThrowAction));
+    exceptionNotification.RequestName.ShouldBe(typeof(TransactionTestState.ThrowAction).FullName);
     exceptionNotification.Exception.Message.ShouldBe("handler failed");
     harness.LoggerRecordingLogger.Entries.ShouldContain(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
+  }
+
+  public async Task Include_Action_Set_In_Notification_When_Nested_Action_Fails()
+  {
+    TransactionTestState transactionTestState = CreateOriginalState();
+    Harness<TransactionTestState.FailActionSet.Action> harness =
+      CreateHarness<TransactionTestState.FailActionSet.Action>(transactionTestState);
+
+    await harness.BehaviorStateTransactionBehavior.Handle
+    (
+      new TransactionTestState.FailActionSet.Action(),
+      (_, _) => throw new InvalidOperationException("handler failed"),
+      CancellationToken.None
+    );
+
+    harness.StoreRecordingStore.CurrentState.ShouldBeSameAs(transactionTestState);
+    ExceptionNotification exceptionNotification =
+      harness.PublisherRecordingPublisher.Publications.Single().Notification.ShouldBeOfType<ExceptionNotification>();
+    exceptionNotification.RequestName.ShouldBe(typeof(TransactionTestState.FailActionSet.Action).FullName);
   }
 
   public async Task Rollback_Without_Notification_When_Handler_Throws_OperationCanceledException()

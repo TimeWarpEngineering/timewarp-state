@@ -86,7 +86,7 @@ public partial class Should_
     ServiceCollection serviceCollection = new();
     serviceCollection.AddSingleton<ISender<ClientPipeline>>(new ThrowingSender());
     serviceCollection.AddTransient<LifetimeState>();
-    serviceCollection.AddScoped(serviceProvider => new Store(NullLogger<Store>.Instance, serviceProvider, new TimeWarpStateOptions(serviceCollection), new RecordingPublisher()));
+    serviceCollection.AddScoped(serviceProvider => new Store(NullLogger<Store>.Instance, serviceProvider, new RecordingPublisher()));
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     LifetimeState cloneLifetimeState;
     using (IServiceScope serviceScope = serviceProvider.CreateScope())
@@ -108,7 +108,7 @@ public partial class Should_
     serviceCollection.AddTransient(_ => ++attempts == 1 ? failedLifetimeState : new LifetimeState());
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     RecordingPublisher recordingPublisher = new();
-    using Store store = new(NullLogger<Store>.Instance, serviceProvider, new TimeWarpStateOptions(serviceCollection), recordingPublisher);
+    using Store store = new(NullLogger<Store>.Instance, serviceProvider, recordingPublisher);
 
     Should.Throw<InvalidOperationException>(() => store.GetState<LifetimeState>());
     failedLifetimeState.Disposed.ShouldBeTrue();

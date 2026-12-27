@@ -158,7 +158,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
       {
         ExceptionNotification exceptionNotification = new
         (
-          requestName: nameof(StateTransactionBehavior<TRequest, TResponse>),
+          requestType: typeof(TRequest),
           exception: exception
         );
 

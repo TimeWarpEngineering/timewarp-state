@@ -3,10 +3,7 @@
 #endregion
 
 #region Design
-// The service collection holds a Dictionary and an open-generic IPipelineBehavior registration as decoys.
-// 15.0 does not register IPipelineBehavior<,>, so those descriptors must not appear. Order comes from the
-// JSON the test passes, including a repeated behavior that stays one name. GetComponentOrder returns that
-// list only for IPipelineBehavior<,>.
+// The same behavior occurs on two requests and appears once in first-seen order.
 #endregion
 
 namespace LogTimeWarpStateMiddlewareTests;
@@ -46,22 +43,8 @@ public class Should_
       }
       """;
 
-    ServiceCollection serviceCollection = new();
-    serviceCollection.AddTransient<Dictionary<string, int>>();
-    serviceCollection.AddScoped(typeof(IPipelineBehavior<,>), typeof(StateTransactionBehavior<,>));
-
     CaptureLogger captureLogger = new();
-    serviceCollection.LogTimeWarpStateMiddleware(captureLogger, ManifestJson);
-    serviceCollection.GetComponentOrder(typeof(ILogger)).ShouldBeEmpty();
-    List<string> order = serviceCollection.GetComponentOrder(typeof(IPipelineBehavior<,>));
-    order.ShouldBe
-    (
-      [
-        "StateTransactionBehavior",
-        "StateInitializationPreProcessor",
-        "RegistrationProbeBehavior"
-      ]
-    );
+    captureLogger.LogTimeWarpStateMiddleware(ManifestJson);
 
     string message = captureLogger.Message.ShouldNotBeNull();
     message.ShouldContain("TimeWarp State (TimeWarp.Mediator) Pipeline Behavior Registrations:");
@@ -73,7 +56,7 @@ public class Should_
     message.ShouldContain("1. StateTransactionBehavior");
     message.ShouldContain("2. StateInitializationPreProcessor");
     message.ShouldContain("3. RegistrationProbeBehavior");
-    message.ShouldNotContain("Dictionary");
+    message.ShouldNotContain("4. StateTransactionBehavior");
     message.ShouldNotContain("profile");
   }
 

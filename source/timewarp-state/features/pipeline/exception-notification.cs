@@ -1,5 +1,5 @@
 #region Purpose
-// Notification carrying the name of a request whose handler threw and the exception. StateTransactionBehavior
+// Notification carrying the type of a request whose handler threw and the exception. StateTransactionBehavior
 // publishes it after restoring the original state.
 #endregion
 
@@ -12,12 +12,15 @@ namespace TimeWarp.Features.StateTransactions;
 
 public class ExceptionNotification : INotification
 {
-  public ExceptionNotification(string requestName, Exception exception)
+  public ExceptionNotification(Type requestType, Exception exception)
   {
-    RequestName = requestName;
+    RequestType = requestType;
     Exception = exception;
   }
-  public string RequestName { get; }
+
+  public Type RequestType { get; }
+
+  public string RequestName => RequestType.FullName ?? RequestType.Name;
 
   public Exception Exception { get; }
 }

@@ -39,7 +39,7 @@ internal class Program
     WebApplication webApplication = webApplicationBuilder.Build();
 
     ILogger<Program> logger = webApplication.Services.GetRequiredService<ILoggerFactory>().CreateLogger<Program>();
-    webApplicationBuilder.Services.LogTimeWarpStateMiddleware(logger, MediatorManifest.Json);
+    logger.LogTimeWarpStateMiddleware(MediatorManifest.Json);
 
     if (!webApplication.Environment.IsDevelopment())
     {

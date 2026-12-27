@@ -69,11 +69,12 @@ public partial class Should_
     public required RecordingLogger<StateTransactionBehavior<TAction, Unit>> LoggerRecordingLogger { get; init; }
   }
 
-  private sealed class TransactionTestState : IState, ICloneable
+  private sealed partial class TransactionTestState : IState, ICloneable
   {
     public ISender<ClientPipeline> Sender { get; set; } = null!;
     public Guid Guid { get; }
     public int Value { get; set; }
+    public CancellationToken CancellationToken { get; } = CancellationToken.None;
 
     public TransactionTestState(Guid guid, int value)
     {
@@ -88,6 +89,11 @@ public partial class Should_
     public object Clone() => new TransactionTestState(Guid.NewGuid(), Value);
 
     public sealed class ThrowAction : IAction;
+
+    public static class FailActionSet
+    {
+      public sealed class Action : IAction;
+    }
   }
 
   private sealed class EqualGuidState : IState, ICloneable

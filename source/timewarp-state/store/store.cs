@@ -24,7 +24,6 @@ internal sealed partial class Store : IStore, IDisposable
   (
     ILogger<Store> logger,
     IServiceProvider serviceProvider,
-    TimeWarpStateOptions timeWarpStateOptions,
     IPublisher<ClientPipeline> publisher
   )
   {
