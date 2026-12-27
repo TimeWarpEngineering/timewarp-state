@@ -56,3 +56,13 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T20 of the repository review in task 186. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The code is finished. Only the evidence gate stopped the walk. It names the page with route "/" `evidence/page.png`, and the folder holds `evidence/home.png`.
+Rename the screenshot with git mv to `evidence/page.png`, and correct its line in `evidence/readme.md` and the link in `## Results`. Keep the readme line in the documented shape: `- evidence/page.png route / principal anonymous look at ...`. Take a new screenshot only if the page changed since. Remove the `## Blocked` section, commit, and go on.
+```

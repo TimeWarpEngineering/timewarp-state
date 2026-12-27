@@ -40,7 +40,3 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - `register-render-trigger-tests.cs` passed 9 selector cases.
 - `capture-render-caller-tests.cs` passed 5 caller diagnostics cases.
 - `ganda repo audit --fix` passed 46 checks with zero failures and warnings for build-code-style, pull-request-id-token and written-paths.
-
-## Blocked
-
-2026-12-27: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing / (evidence/page.png)
