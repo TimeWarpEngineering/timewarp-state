@@ -1,11 +1,14 @@
 ## Session
 
+- Rechecked local CI tool resolution on 2026-12-27.
+
 - Fix pass 2 investigated the local CI E2E failure on 2026-12-27.
 
 - Implementation: 01a2b55b-78d4-7d22-a08f-3cde052a1526 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:53:52Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 77adfc0b-ff9d-4e09-a22a-35b1894ea769, max-turns 120, artifacts verdict.json — 2026-12-27T02:57:00Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:17:13Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:30:06Z
 
 ## Goal (implementer restatement)
 
@@ -55,6 +58,14 @@ No product change: The failed E2E stage passed on the same product tree as the r
 
 - Smoke — Run `./bin/dev e2e`. Expect the purple state GUID to survive reload. All 12 Chromium tests passed with zero skips.
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone JARIBU_MULTI guard. CI runs it. SwallowADownInspector deliberately throws the logged inspector-down exception to verify the exporter finishes successfully.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
+### Local CI retry after Fixie failed to start
+
+No product change: The local CI build passed with zero warnings and errors. The shared .NET resolver pointed Fixie 3.4.0 at a missing executable in task 194. Running `./bin/dev --capabilities` cleared that stale entry. Restoring Fixie from the local package cache repointed it to this claim. Another worktree can change the shared entry again.
+
+- Smoke — With `NUGET_PACKAGES="$PWD/artifacts/nuget-packages"`, run `dotnet tool run fixie timewarp-state-tests --no-build` against the existing CI build. Expect Fixie to start and the state suite to pass. 179 passed and the deliberate SkipExample was skipped.
+- `dotnet tool restore --configfile nuget.config` restored all seven manifest tools, including DocFX, which was missing from the offline cache.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
 
 ### Review
