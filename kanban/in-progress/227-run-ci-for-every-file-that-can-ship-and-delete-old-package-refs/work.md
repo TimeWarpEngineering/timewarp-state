@@ -22,6 +22,8 @@
 
 ## Notes
 
+- Round 1 M1. Document when `dev ci` prunes package refs on origin and how expiry affects older pull requests.
+
 The push list lacked all four inputs. ReleaseGuard.FindShippingPath stops at any path outside kanban/, including docs. The regression test checks representative build inputs and the configured package assets against that guard while retaining the explicit push allowlist. The gate already falls back to a full build for missing refs. The publisher created a parentless commit per tree and had no cleanup. I chose 30 days based on package commit time. Cleanup failures warn and retry on the next successful publication.
 
 ## Results
@@ -37,3 +39,6 @@ Master CI now runs for changes to .editorconfig, BannedSymbols.txt, .config/** a
 - Smoke with a disposable Git origin also passed with and without inherited Git worktree variables. No live cleanup or release was run.
 - `ganda repo audit --fix` passed with 45 checks, 0 failures and 4 warnings (build code style, another live task, OIDC scope and written paths).
 - Verify reported drift in task.md and work.md. `ganda kanban reconcile --task-id 227` landed both files. The fix-pass audit passed 45 checks with 0 failures and 4 warnings. No tests changed or were named in the finding.
+- Round 1 M1 smoke check passed. Compared step 6 in the local CI guide and the command's Design section with `PrunePackageRefsAsync`, `scripts/prune-ci-packages.ps1` and the fast-path gate. Expect cleanup only after note publication, a 30-day window for review and reruns, protection for the current tree, exit 0 on cleanup warnings and full CI for a missing package ref.
+- M1 `./bin/dev build` passed with 0 warnings and 0 errors after CLI self-install. No tests changed or were named in M1. Only documentation and comments changed.
+- M1 `ganda repo audit --fix` passed with 45 checks, 0 failures and 4 warnings. No files were rewritten.
