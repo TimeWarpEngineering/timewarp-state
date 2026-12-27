@@ -33,7 +33,7 @@ Test or delete the test app pages that no test opens, and delete unused files.
 ## Review
 
 - Round 1: M1 and M2 fixed in the second implementation pass.
-
+- Round 2: Done
 ## Notes
 
 The review used 3f8af2846. Task 197 already resolved RR-consumers-04 in `tests/test-app-end-to-end-tests/client-page-tests.cs`. Keep the six pages that file exercises.
@@ -58,7 +58,9 @@ Removed four disabled analyzer fixtures, the unused InputColor and PurpleCounter
 ### Review
 
 - Round 1, effort 2, roster general: 0 bugs, 0 suggestions, 2 nits fixed. M1 removed the unused System.Text.RegularExpressions and System.Runtime.Serialization imports. M2 removed the obsolete `analysis/` example from `documentation/dev-ops/releasing.md`.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Round 2, effort 1, roster general: reviewed the fix commit fa7e1ee0. M1 and M2 confirmed fixed, no new findings.
+- Disposition: clean. Final counts: 0 open, 2 nits fixed, 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
