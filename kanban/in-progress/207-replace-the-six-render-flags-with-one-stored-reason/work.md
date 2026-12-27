@@ -19,6 +19,7 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 - M1 — Align the render control topic with the reported categories.
 - M2 — Explain why the guarded card shows Event after Blazor refuses Unknown.
 - M3 — Test the synchronous render decision, category and detail for a captured unregistered parameter.
+- M4 — Clarify when the first render reports a parameter reason instead of None.
 
 ## Session
 
@@ -32,6 +33,9 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 
 - Fix pass 2 addressed M1–M3 on 2026-12-27. Updated the topic, guarded card, sample guide and comments, and tested successful capture.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:47:52Z
+
+- Fix pass 3 addressed M4 on 2026-12-27. Clarified the first render and corrected the table heading because parameter comparison can set the reason before ShouldRender runs.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:54:27Z
 
 ## Results
 
@@ -60,6 +64,14 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - `playwright-cli` ran the smoke steps above and refreshed the linked screenshot.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed, pull-request-id-token and written-paths).
 
+#### Fix pass 3
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke — `render-reason-tests.cs` lacks the `#if !JARIBU_MULTI` guard and runs under Fixie in CI. The compiled renderer case passed locally via `dotnet run --file /tmp/tw207-fix3.cs`. The temporary reflection runner emitted trimming warnings.
+- Expect — The changed private cascading value reports ParameterChanged with Message detail on the first render. An unchanged value reports None.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed, pull-request-id-token and written-paths).
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4
