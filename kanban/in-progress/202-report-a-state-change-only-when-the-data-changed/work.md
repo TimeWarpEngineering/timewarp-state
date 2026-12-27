@@ -23,7 +23,7 @@ Report a state change only when the data changed.
 ## Review
 
 - Round 1: Blocked — open M2
-
+- Round 2: Done
 ## Notes
 
 The fix pass reconciles both Design regions with the recorder and keeps invalid JSON metadata from failing a successful action.
@@ -52,3 +52,5 @@ Telemetry now caches a read-only copy of each caller's JSON options and uses Try
 
 - Round 1 (effort 2, roster `general`), commit c77d6f10. Open: M2 (suggestion), stale Design rules in the telemetry package. Wontfix: M1 (nit, constructed trigger), a state with invalid JSON metadata now throws from `ResolveTypeInfo` outside the snapshot `try`.
 - Fix pass 2 addressed M2 in both Design regions and documented the shared rule in StateSnapshotRecorder. It also covered M1 by moving metadata resolution inside the existing snapshot error handler. The round 1 record remains under `review/`.
+- Round 2 (effort 1, roster `general`), commit e8a04a26. M1 fixed, M2 fixed, no new findings.
+- Disposition: clean after two rounds. Final counts: 0 open, 2 fixed (1 suggestion, 1 nit), 0 wontfix. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
