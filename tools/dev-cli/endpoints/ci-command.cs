@@ -116,7 +116,33 @@ internal sealed class CiCommand : ICommand<Unit>
         return PublishFailedExit;
       }
 
-      return await WriteNoteAsync(repoRoot, tools, packages, cancellationToken);
+      int result = await WriteNoteAsync(repoRoot, tools, packages, cancellationToken);
+      if (result == 0)
+      {
+        await PrunePackageRefsAsync(repoRoot, tree, cancellationToken);
+      }
+
+      return result;
+    }
+
+    private async Task PrunePackageRefsAsync(string repoRoot, string tree, CancellationToken cancellationToken)
+    {
+      try
+      {
+        int exitCode = await Shell.Builder("pwsh")
+          .WithArguments("-NoProfile", "-NonInteractive", "-File", "scripts/prune-ci-packages.ps1", "-CurrentTree", tree)
+          .WithWorkingDirectory(repoRoot)
+          .WithNoValidation()
+          .RunAsync(cancellationToken);
+        if (exitCode != 0)
+        {
+          Terminal.WriteErrorLine($"dev ci warning: package cleanup exited {exitCode}. The next run will retry.".Yellow());
+        }
+      }
+      catch (Win32Exception win32Exception)
+      {
+        Terminal.WriteErrorLine($"dev ci warning: could not start package cleanup ({win32Exception.Message}).".Yellow());
+      }
     }
 
     private async Task<Dictionary<string, string>> ReadToolsAsync(string repoRoot, CancellationToken cancellationToken)

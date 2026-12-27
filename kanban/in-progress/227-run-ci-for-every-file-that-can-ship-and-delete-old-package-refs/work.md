@@ -1,0 +1,31 @@
+## Session
+
+- Implementation: Codex, 2026-12-27
+
+## Goal (implementer restatement)
+
+- Run CI for every file that can ship, and delete old package refs
+- **RR-delivery-08:** Use one rule for which paths can ship.
+- **RR-delivery-12:** Delete the package refs that `dev ci` leaves on the remote.
+- Add `.editorconfig`, `BannedSymbols.txt`, `.config/**` and `.tools/**` to the push filter, and test the filter against the release guard's list. Do not switch to `paths-ignore`.
+- Name the manual workflow run in the release error message.
+- Delete old `dev ci` package refs by age, across the whole namespace.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The push list lacked all four inputs. ReleaseGuard.FindShippingPath stops at any path outside kanban/, including docs. The regression test checks representative build inputs and the configured package assets against that guard while retaining the explicit push allowlist. The gate already falls back to a full build for missing refs. The publisher created a parentless commit per tree and had no cleanup. I chose 30 days based on package commit time. Cleanup failures warn and retry on the next successful publication.
+
+## Results
+
+Master CI now runs for changes to .editorconfig, BannedSymbols.txt, .config/** and .tools/**. The release error gives the manual CI/CD Pipeline command in merge mode. After publishing packages and the note, dev ci removes package refs older than 30 days across origin, preserving the current tree and using explicit Git leases to protect concurrent updates.
+
+### How to validate
+
+- `./bin/dev build` passed with zero warnings and errors after moving comments to Design.
+- Smoke with `dotnet tool run fixie -- timewarp-state-tests -c Release -n -t 'DevCli.Commands.Ci*Tests.Should_.*'`. Both files are Fixie suites without standalone JARIBU_MULTI guards. The dev test command has no files parameter.
+- `ci-note-input-tests.cs` passed 7 tests. Expect the push filter to cover release inputs and skip kanban.
+- `ci-fast-path-tree-tests.cs` passed 9 tests. Expect two old refs removed from the disposable origin and the current, fresh, unrelated and notes refs retained.
+- Smoke with a disposable Git origin also passed with and without inherited Git worktree variables. No live cleanup or release was run.
+- `ganda repo audit --fix` passed with 45 checks, 0 failures and 4 warnings (build code style, another live task, OIDC scope and written paths).
