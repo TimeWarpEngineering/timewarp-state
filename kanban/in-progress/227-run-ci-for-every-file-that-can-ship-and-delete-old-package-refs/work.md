@@ -30,3 +30,4 @@ Master CI now runs for changes to .editorconfig, BannedSymbols.txt, .config/** a
 - `ci-fast-path-tree-tests.cs` passed 9 tests. Expect two old refs removed from the disposable origin and the current, fresh, unrelated and notes refs retained.
 - Smoke with a disposable Git origin also passed with and without inherited Git worktree variables. No live cleanup or release was run.
 - `ganda repo audit --fix` passed with 45 checks, 0 failures and 4 warnings (build code style, another live task, OIDC scope and written paths).
+- Verify reported drift in task.md and work.md. `ganda kanban reconcile --task-id 227` landed both files. The fix-pass audit passed 45 checks with 0 failures and 4 warnings. No tests changed or were named in the finding.
