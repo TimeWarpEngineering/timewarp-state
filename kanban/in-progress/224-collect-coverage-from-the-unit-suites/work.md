@@ -28,7 +28,9 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - M1: `scripts/coverage.xml` now matches `timewarp-state-plus.dll` without changing its assembly name.
 - Round 2, effort 1, roster `general`: M1 confirmed fixed. 1 new bug open (M2), 0 suggestions, 0 nits. Fixed in pass 3.
 - M2: `scripts/run-test-app.cs:49` does not compile with Amuru beta.19 (CS1061, `DotNetRunBuilder` has no `WithProject`). Pass 3 uses RunTarget.Project and WithLaunchProfile. Rebuilding all six runfiles also exposed CS1503 in scripts/build.cs, fixed with Verbosity.Minimal.
-- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+- Round 3, effort 1, roster `general`: M2 confirmed fixed, no new findings.
+- Disposition: `clean` after 3 rounds. Final counts: 2 bugs fixed (M1, M2), 0 open, 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`.
 
 ### How to validate
 
@@ -71,3 +73,4 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 
 - Round 1: Blocked — open M1
 - Round 2: Blocked — open M2
+- Round 3: Done
