@@ -37,7 +37,11 @@ Primitives, enums, `string`, dates, `Guid`, `Uri`, `Version`, `BigInteger`, dele
 
 Fields are read and written with `[UnsafeAccessor]`, so `init`, `readonly`, and private fields work. A field declared on a generic type, such as `T Value` on `Wrapper<T>` or `List<TState> History` on a generic state base, goes through a generic accessor class whose type parameters mirror that type (.NET 9 or later). `Nullable<T>`, `KeyValuePair<TKey,TValue>`, and tuples are rebuilt through their public members. `StringBuilder` is copied by its text.
 
-Records are copied field by field, not with `with`. Structs are copied by value, then reference fields are deep-copied.
+The generator shares a sealed class or record when the type and its base classes (except `object`) are declared in the same compilation and every instance field in the hierarchy is `readonly` and shareable. For example, a clone keeps the same `sealed record Snapshot(string Name)` instance and the same `ImmutableList<Snapshot>`.
+
+Recursive types and types with instance events, ignored members or `[CloneShared]` members still clone. A type or base class from another assembly also rules out automatic sharing under this rule because reference assemblies can omit private fields. Use `[CloneShared]` on a member to keep its identity explicitly while cloning the containing object.
+
+When a record needs a copy, the generator copies it field by field without using `with`. Structs are copied by value, then reference fields are deep-copied.
 
 ## Collections
 

@@ -254,7 +254,10 @@ public partial class Should_
   }
 
   [NotTest]
-  public sealed class Clock;
+  public sealed class Clock
+  {
+    public int Ticks { get; set; }
+  }
 
   [NotTest]
   public sealed class ClockState : State<ClockState>

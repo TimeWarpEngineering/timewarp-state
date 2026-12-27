@@ -48,9 +48,15 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 ### Review
 
 - Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). The fix pass addressed M1 with a Blazor initializer and a delayed Home regression, M2 with one back index shared across clones and navigation controls, and M3 with pending-read, unsubscription and step-count tests.
-- Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The walk disallows merging. When synchronizing with master, keep this branch’s package-files.cs and fingerprint checks together with master’s PackageSymbols assertion.
+- Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The verify fix brought origin/master 415b3083e into the task branch and retained both the Plus initializer checks and the embedded symbol checks for each DLL.
 
 ### How to validate
+
+- After resolving the conflicts with 415b3083e, `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `./bin/dev pack`. Expect the Plus initializer and embedded DLL symbols to pass together. All seven packages verified and all six tests passed.
+- `nupkg-content-tests.cs` ran through pack and checked the manifest pairing and embedded symbols. No standalone JARIBU_MULTI guard.
+- `package-files.cs` ran as the helper for the package layout and fingerprint tests. No standalone JARIBU_MULTI guard.
+- After synchronization, `ganda repo audit --fix` reported 45 passed, 0 failed and 4 warnings.
 
 - M4 build with `./bin/dev build` passed with zero warnings and errors.
 - Smoke with `./bin/dev pack`. Expect the Plus initializer to be present once under staticwebassets and paired with _content/TimeWarp.State.Plus. All seven packages verified and all six tests passed.

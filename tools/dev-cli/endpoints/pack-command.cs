@@ -9,11 +9,6 @@
 // verifies the nupkg set with CiRunPromotion, rejects any nuspec dependency id
 // outside NuspecDependencyAllowList, then runs the nupkg content tests.
 // Those tests are not part of dev test: the workflow tests before this command packs.
-
-// source/Directory.Build.props sets GeneratePackageOnBuild=true. Under the .NET 11 SDK an
-// explicit `dotnet pack` of such a project skips Build and silently omits the Razor class
-// library's staticwebassets/ files (scoped CSS bundle, wwwroot JS) from the nupkg.
-// Packing with GeneratePackageOnBuild=false makes Pack depend on Build so they are included.
 #endregion
 
 namespace DevCli.Commands;
@@ -21,6 +16,8 @@ namespace DevCli.Commands;
 [NuruRoute("pack", Description = "Pack packable projects into artifacts/packages")]
 internal sealed class PackCommand : ICommand<Unit>
 {
+  internal bool ReleaseBuilt { get; init; }
+
   internal sealed class Handler : IRequestHandler<PackCommand, Unit>
   {
     private readonly ITerminal Terminal;
@@ -91,7 +88,7 @@ internal sealed class PackCommand : ICommand<Unit>
         int packExit = await DotNet.Pack(packableProject.ProjectPath)
           .WithConfiguration("Release")
           .WithOutput(artifactsDir)
-          .WithProperty("GeneratePackageOnBuild", "false")
+          .WithProperty("ContinuousIntegrationBuild", "true")
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
           .RunAsync(ct);
@@ -130,7 +127,7 @@ internal sealed class PackCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (!await NupkgContentMatchesAsync(repoRoot, ct))
+      if (!await NupkgContentMatchesAsync(repoRoot, command.ReleaseBuilt, ct))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
@@ -145,7 +142,7 @@ internal sealed class PackCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, CancellationToken cancellationToken)
+    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, bool releaseBuilt, CancellationToken cancellationToken)
     {
       Terminal.WriteLine("Checking nupkg content...");
       int toolRestore = await DotNet.Tool()
@@ -159,27 +156,30 @@ internal sealed class PackCommand : ICommand<Unit>
         return false;
       }
 
-      string testProject = Path.Combine(
-        repoRoot,
-        "tests",
-        "timewarp-state-packaging-tests",
-        "timewarp-state-packaging-tests.csproj");
-      int buildExit = await DotNet.Build(testProject)
-        .WithConfiguration("Release")
-        .WithWorkingDirectory(repoRoot)
-        .WithNoValidation()
-        .RunAsync(cancellationToken);
-      if (buildExit != 0)
+      if (!releaseBuilt)
       {
-        Terminal.WriteErrorLine("nupkg content test project failed to build.".Red());
-        return false;
+        string testProject = Path.Combine(
+          repoRoot,
+          "tests",
+          "timewarp-state-packaging-tests",
+          "timewarp-state-packaging-tests.csproj");
+        int buildExit = await DotNet.Build(testProject)
+          .WithConfiguration("Release")
+          .WithWorkingDirectory(repoRoot)
+          .WithNoValidation()
+          .RunAsync(cancellationToken);
+        if (buildExit != 0)
+        {
+          Terminal.WriteErrorLine("nupkg content test project failed to build.".Red());
+          return false;
+        }
       }
 
       int testExit = await DotNet.Tool()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .Run("fixie")
-        .WithArguments("timewarp-state-packaging-tests")
+        .WithArguments("timewarp-state-packaging-tests", "--configuration", "Release", "--no-build")
         .RunAsync(cancellationToken);
       if (testExit != 0)
       {

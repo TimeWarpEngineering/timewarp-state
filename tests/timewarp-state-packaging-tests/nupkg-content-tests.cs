@@ -51,6 +51,10 @@ public class NupkgContent_Should_
         .ToArray();
 
       AssertLayout(packageId, zipArchive, entries);
+      foreach (ZipArchiveEntry dllZipArchiveEntry in zipArchive.Entries.Where(zipArchiveEntry => zipArchiveEntry.FullName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+      {
+        PackageSymbols.AssertEmbeddedSymbols(dllZipArchiveEntry, repoRoot);
+      }
     }
   }
 
