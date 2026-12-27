@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b7c3-a5d9-7cd2-8b94-e2a1f0b83b18 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:54:57Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3bb5716a-36f8-4e84-ab3b-f7445699b3a4, max-turns 120, artifacts verdict.json — 2026-12-27T13:57:00Z
 
 ## Goal (implementer restatement)
 
@@ -25,6 +26,10 @@ Test or delete the test app pages that no test opens, and delete unused files.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 The review used 3f8af2846. Task 197 already resolved RR-consumers-04 in `tests/test-app-end-to-end-tests/client-page-tests.cs`. Keep the six pages that file exercises.
@@ -45,6 +50,11 @@ Commit 5ae32bfa removed the server project's UseHttp default. The runtime enviro
 ## Results
 
 Removed four disabled analyzer fixtures, the unused InputColor and PurpleCounter components, the Color.Components import, BasicObjectWithIgnore and two obsolete analysis reports. Kept the six routes exercised by the existing browser tests. Sample 06 already covers both render decisions, and the duplicate pages and unused UseHttp project property were already gone.
+
+### Review
+
+- Round 1, effort 2, roster general: 0 bugs, 0 suggestions, 2 open nits. M1 is two namespace imports that only the deleted types used. M2 is a mention of the deleted `analysis/` folder in `documentation/dev-ops/releasing.md`. Disposition waits for the fix pass.
+- Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
