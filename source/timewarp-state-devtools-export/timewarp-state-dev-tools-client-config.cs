@@ -30,7 +30,7 @@ public sealed partial class TimeWarpStateDevToolsClientConfigJsonContext : JsonS
 
 public static class TimeWarpStateDevToolsClientConfigEndpoint
 {
-  public const string Path = "/_timewarp/state-devtools";
+  public const string Path = DevToolsEndpoint.DiscoveryPath;
 
   public static WebApplication MapTimeWarpStateDevToolsClientConfig(this WebApplication webApplication)
   {
@@ -43,19 +43,19 @@ public static class TimeWarpStateDevToolsClientConfigEndpoint
     webApplication.MapGet(Path, (HttpContext httpContext) =>
     {
       string? endpoint = Environment.GetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
-      if (string.IsNullOrWhiteSpace(endpoint))
+      if (DevToolsEndpoint.Parse(endpoint) is not Uri endpointUri)
       {
         return Results.NoContent();
       }
 
-      if (IsLoopback(endpoint.Trim()) && !IsLoopbackRequestOrigin(httpContext.Request))
+      if (endpointUri.IsLoopback && !IsLoopbackRequestOrigin(httpContext.Request))
       {
         return Results.NoContent();
       }
 
       TimeWarpStateDevToolsClientConfig timeWarpStateDevToolsClientConfig = new()
       {
-        Endpoint = endpoint.Trim()
+        Endpoint = endpointUri.OriginalString
       };
       return Results.Json(timeWarpStateDevToolsClientConfig, TimeWarpStateDevToolsClientConfigJsonContext.Default.TimeWarpStateDevToolsClientConfig);
     });

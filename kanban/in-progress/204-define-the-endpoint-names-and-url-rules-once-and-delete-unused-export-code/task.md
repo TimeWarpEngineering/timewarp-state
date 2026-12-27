@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-channel-09:** Constructed: a malformed endpoint is accepted without an error.
-- [ ] **RR-channel-11:** Define the endpoint names and URL rules once.
-- [ ] **RR-channel-15:** Delete code that nothing uses, and checks that run twice.
+- [x] **RR-channel-09:** Constructed: a malformed endpoint is accepted without an error.
+- [x] **RR-channel-11:** Define the endpoint names and URL rules once.
+- [x] **RR-channel-15:** Delete code that nothing uses, and checks that run twice.
 
 ## What to do
 

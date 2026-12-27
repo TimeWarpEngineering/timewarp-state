@@ -20,7 +20,7 @@ builder.Services.AddOpenTelemetry()
   });
 ```
 
-When the variable is unset or blank, `AddTimeWarpStateDevToolsExporter` does nothing. When it is set to a value that is not an absolute URI, it throws `InvalidOperationException`.
+When the variable is unset or blank, `AddTimeWarpStateDevToolsExporter` does nothing. When it is set to a value that is not an absolute HTTP(S) URI, it throws `InvalidOperationException`.
 
 A copied span with no `timewarp.state.runtime` tag is stamped `server`. A tag that is already present is left as it is. The browser exporter stamps `wasm`.
 
@@ -34,7 +34,7 @@ The browser does not see `TIMEWARP_STATE_DEVTOOLS_ENDPOINT`. On the server that 
 app.MapTimeWarpStateDevToolsClientConfig();
 ```
 
-In Development that maps `GET /_timewarp/state-devtools`. A set variable returns `{ "endpoint": "<origin>" }`. An unset variable returns 204. A loopback collector (`localhost`, `127.0.0.1`, `::1`) also returns 204 when the app origin the browser sees is not loopback. Behind a reverse proxy, call `UseForwardedHeaders` first so the request host is the public one. Other environments do not map the route. `TimeWarp.State.DevTools.Wasm` calls it. This package references the shared ASP.NET Core framework for that one route. It does not add a package dependency.
+In Development that maps `GET /_timewarp/state-devtools`. A valid endpoint returns `{ "endpoint": "<origin>" }`. An unset or invalid variable returns 204. A loopback collector (`localhost`, `127.0.0.1`, `::1`) also returns 204 when the app origin the browser sees is not loopback. Behind a reverse proxy, call `UseForwardedHeaders` first so the request host is the public one. Other environments do not map the route. `TimeWarp.State.DevTools.Wasm` calls it. This package references the shared ASP.NET Core framework for that one route. It does not add a package dependency.
 
 ## Manifest
 
@@ -44,7 +44,7 @@ The State source generator adds a manifest of each assembly's states and actions
 builder.Services.AddTimeWarpStateDevToolsManifest(typeof(CounterState).Assembly);
 ```
 
-It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
+It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute HTTP(S) URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
 
 Both server senders suppress OpenTelemetry instrumentation around their posts. Each reports the first failure and the next recovery. Span requests are capped at 1 MiB of encoded JSON. A single span above the limit is skipped and its neighbors can still be delivered.
 

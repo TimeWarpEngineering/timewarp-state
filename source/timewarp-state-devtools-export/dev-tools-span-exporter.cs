@@ -61,12 +61,6 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
 
   internal static SpanIngestItem? BuildItem(Activity activity)
   {
-    ArgumentNullException.ThrowIfNull(activity);
-    if (!ShouldExport(activity))
-    {
-      return null;
-    }
-
     SpanIngestItem? spanIngestItem = SpanIngestMapping.FromActivity(activity);
     if (spanIngestItem is null)
     {
@@ -79,18 +73,6 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     }
 
     return spanIngestItem;
-  }
-
-  internal static bool ShouldExport(Activity activity)
-  {
-    if (!string.Equals(activity.Source.Name, InspectorCapture.ActivitySourceName, StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    string? stateTypeName = Tag(activity, InspectorCapture.StateTypeTagName);
-    string? inspectorTag = Tag(activity, InspectorCapture.InspectorTagName);
-    return InspectorCapture.ShouldCapture(stateTypeName, inspectorTag);
   }
 
   internal ExportResult ExportActivities(IReadOnlyList<Activity> activities)
@@ -166,11 +148,5 @@ public sealed class DevToolsSpanExporter : BaseExporter<Activity>
     }
 
     base.Dispose(disposing);
-  }
-
-  private static string? Tag(Activity activity, string name)
-  {
-    object? value = activity.GetTagItem(name);
-    return value as string ?? value?.ToString();
   }
 }

@@ -34,6 +34,15 @@ public class TimeWarpStateDevToolsClientConfigEndpoint_Should
     });
   }
 
+  public static async Task ReturnNoContentForAnInvalidEndpoint()
+  {
+    await WithEndpoint("localhost:5288", Environments.Development, async httpClient =>
+    {
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarpStateDevToolsClientConfigEndpoint.Path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    });
+  }
+
   public static async Task LeaveTheRouteUnmappedOutsideDevelopment()
   {
     await WithEndpoint("http://localhost:5288", Environments.Production, async httpClient =>
