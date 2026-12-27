@@ -1,30 +1,51 @@
 @namespace TimeWarp.Features.Routing
-@inherits TimeWarp.State.TimeWarpStateComponent
-
-@*
-    A component that automatically updates the page title and route state.
-    This component wraps the built-in PageTitle component and ensures the RouteState
-    is updated whenever the title changes.
-
-    Usage:
-    <TwPageTitle>Your Page Title</TwPageTitle>
-*@
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JsRuntime
+@inject ISender<ClientPipeline> Sender
 
 <PageTitle>@ChildContent</PageTitle>
 
-@code {
-    private RouteState RouteState => GetState<RouteState>(placeSubscription:false); //Don't subscribe to avoid infinite recursion
+@code
+{
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
 
-    [Parameter]
-    public RenderFragment? ChildContent { get; set; }
+  private RouteState.RouteInfo? LastRoute;
+  private long RenderVersion;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+  private bool Disposed;
+
+  protected override void OnInitialized() => NavigationManager.LocationChanged += OnLocationChanged;
+
+  private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+  {
+    // A query or fragment change can reuse the page without rendering its parent.
+    // Coalesce with queued renders. The browser read separately waits for enhanced navigation.
+    _ = InvokeAsync(async () =>
     {
-        await base.OnAfterRenderAsync(firstRender);
+      await Task.Yield();
+      if (!Disposed) StateHasChanged();
+    });
+  }
 
-        if (firstRender)
-        {
-          await RouteState.PushRouteInfo();
-        }
-    }
+  public void Dispose()
+  {
+    Disposed = true;
+    NavigationManager.LocationChanged -= OnLocationChanged;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    long version = ++RenderVersion;
+    RouteState.RouteInfo? route = await RouteState.PushRouteInfoActionSet.ReadRouteAsync
+    (
+      NavigationManager, JsRuntime, CancellationToken.None
+    );
+    if (Disposed || version != RenderVersion || route is null || route.Url != NavigationManager.Uri) return;
+    if (LastRoute?.Url == route.Url && LastRoute.PageTitle == route.PageTitle) return;
+
+    LastRoute = route;
+    await Sender.Send(new RouteState.PushRouteInfoActionSet.Action { SnapshotRouteInfo = route });
+  }
 }

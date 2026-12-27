@@ -6,7 +6,6 @@
     <AssemblyName>TimeWarp.State</AssemblyName>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageTags>TimeWarp.State; TimeWarp-State; TimeWarpState; State; TimeWarp.Mediator; Mediator; Pipeline; Redux; Flux; Console</PackageTags>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>
   
   <PropertyGroup>

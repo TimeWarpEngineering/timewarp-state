@@ -31,7 +31,7 @@ dotnet fixie <ProjectName>
 ### Development Server
 ```bash
 # Run test application
-dotnet run --file ./scripts/run-test-app.cs
+./bin/dev run
 
 # Manual test app run
 dotnet watch --project ./tests/test-app/test-app-server/test-app-server.csproj
@@ -40,7 +40,7 @@ dotnet watch --project ./tests/test-app/test-app-server/test-app-server.csproj
 ### Build & Package
 ```bash
 # Build NuGet packages
-dotnet run --file ./scripts/package.cs
+./bin/dev pack
 
 # Build individual project
 dotnet build --project <ProjectPath> --configuration Release

@@ -31,7 +31,6 @@ public static class AssemblyExtensions
 public class AssemblyInfo
 {
   private readonly Assembly Assembly;
-  private AssemblyCompanyAttribute AssemblyCompanyAssemblyCompanyAttribute => Assembly.GetCustomAttribute<AssemblyCompanyAttribute>()!;
   private readonly Dictionary<string, string?> Metadata;
 
   public AssemblyInfo(Assembly assembly)

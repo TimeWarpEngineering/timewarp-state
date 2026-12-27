@@ -3,36 +3,25 @@
 #endregion
 
 #region Design
-// Constructs RouteState with a FakeItEasy ISender and seeds two routes through the test-only Initialize.
+// Seed through the same navigation actions as the commit tests.
 #endregion
 
-// ReSharper disable UnusedType.Global
-namespace RouteState_;
+namespace GoBackNavigationCommit_;
 
-public class Clone_Should
+public partial class GoBackNavigationCommit_Should
 {
-  public Clone_Should()
+  public async Task Clone()
   {
-    ISender<ClientPipeline> sender = A.Fake<ISender<ClientPipeline>>();
-    RouteState = new RouteState(sender);
-  }
+    World world = CreateWorld(UrlA);
+    await PushAsync(world, UrlA, "A");
+    await PushAsync(world, UrlB, "B");
+    RouteState originalRouteState = world.RouteState;
+    RouteState clonedRouteState = (RouteState)originalRouteState.Clone();
 
-  private RouteState RouteState { get; }
-
-  public void Clone()
-  {
-    Stack<RouteState.RouteInfo> routeStack = new();
-    routeStack.Push(new RouteState.RouteInfo("url1", "Title1"));
-    routeStack.Push(new RouteState.RouteInfo("url2", "Title2"));
-
-    RouteState.Initialize(routeStack);
-
-    RouteState routeState = (RouteState)((ICloneable)RouteState).Clone();
-
-    routeState.ShouldNotBeSameAs(RouteState);
-    routeState.Sender.ShouldBe(RouteState.Sender);
-    routeState.Routes.ShouldNotBeNull();
-    routeState.Guid.ShouldNotBe(RouteState.Guid);
-    routeState.Routes.Select(routeInfo => routeInfo.Url).ShouldBe(RouteState.Routes.Select(routeInfo => routeInfo.Url));
+    clonedRouteState.ShouldNotBeSameAs(originalRouteState);
+    clonedRouteState.Sender.ShouldBe(originalRouteState.Sender);
+    clonedRouteState.Guid.ShouldNotBe(originalRouteState.Guid);
+    Urls(clonedRouteState).ShouldBe([UrlB, UrlA]);
+    Titles(clonedRouteState).ShouldBe(["B", "A"]);
   }
 }

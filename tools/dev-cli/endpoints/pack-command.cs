@@ -9,11 +9,6 @@
 // verifies the nupkg set with CiRunPromotion, rejects any nuspec dependency id
 // outside NuspecDependencyAllowList, then runs the nupkg content tests.
 // Those tests are not part of dev test: the workflow tests before this command packs.
-
-// source/Directory.Build.props sets GeneratePackageOnBuild=true. Under the .NET 11 SDK an
-// explicit `dotnet pack` of such a project skips Build and silently omits the Razor class
-// library's staticwebassets/ files (scoped CSS bundle, wwwroot JS) from the nupkg.
-// Packing with GeneratePackageOnBuild=false makes Pack depend on Build so they are included.
 #endregion
 
 namespace DevCli.Commands;
@@ -55,7 +50,7 @@ internal sealed class PackCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      string? version = ReadPropsVersion(repoRoot);
+      string? version = NuGetPackageIsolation.ReadProductVersion(repoRoot);
       if (string.IsNullOrWhiteSpace(version))
       {
         Terminal.WriteErrorLine("Pack failed: could not read <Version> from source/Directory.Build.props.");
@@ -93,7 +88,7 @@ internal sealed class PackCommand : ICommand<Unit>
         int packExit = await DotNet.Pack(packableProject.ProjectPath)
           .WithConfiguration("Release")
           .WithOutput(artifactsDir)
-          .WithProperty("GeneratePackageOnBuild", "false")
+          .WithProperty("ContinuousIntegrationBuild", "true")
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
           .RunAsync(ct);
@@ -228,19 +223,6 @@ internal sealed class PackCommand : ICommand<Unit>
       }
 
       return fileName[..^suffix.Length];
-    }
-
-    private static string? ReadPropsVersion(string repoRoot)
-    {
-      string propsPath = Path.Combine(repoRoot, "source", "Directory.Build.props");
-      if (!File.Exists(propsPath))
-      {
-        return null;
-      }
-
-      XDocument documentXDocument = XDocument.Load(propsPath);
-      string? value = documentXDocument.Descendants("Version").FirstOrDefault()?.Value.Trim();
-      return string.IsNullOrWhiteSpace(value) ? null : value;
     }
   }
 }

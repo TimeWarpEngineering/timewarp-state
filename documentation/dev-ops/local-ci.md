@@ -24,6 +24,10 @@ git push
 5. Writes an unsigned note on `refs/notes/ganda-ci` for `HEAD^{tree}` with `ganda repo ci-note write` and
    pushes it. The note lists the stages, the tools (`sdk`, `rid`, `playwright`, `chromium`), and each package's
    sha256.
+6. Only after the note is published, deletes `refs/ci-packages/<tree>` on `origin` whose package commits are
+   older than 30 days. It always keeps the current tree. A month allows time for review and reruns while
+   limiting how long unused packages stay pinned. If an older pull request needs a pruned ref, the gate
+   reports a fast-path miss and CI runs in full. Cleanup failures produce a warning and leave the exit code at 0.
 
 | Exit | Meaning |
 |------|---------|

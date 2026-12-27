@@ -69,9 +69,8 @@ internal sealed class E2eCommand : ICommand<Unit>
         arguments.Add("--with-deps");
       }
 
-      int exitCode = await DotNet.Run()
-        .WithTarget(RunTarget.File(e2eRunner))
-        .WithArguments([.. arguments])
+      int exitCode = await DotNet.Builder()
+        .WithArguments(["run", "--file", e2eRunner, "--", .. arguments])
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .RunAsync(ct);

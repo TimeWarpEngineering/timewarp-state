@@ -9,10 +9,14 @@
 // HEAD^{tree}, written with `ganda repo ci-note write --from`. No key and no signature (Steven 2026-11-17,
 // task 150 override): anyone who can push can edit the workflow, so a signature protects nothing.
 // Order: the clean-tree check, the stages, a second clean-tree check (a stage that rewrote a tracked file
-// would leave a note for a tree nobody built), the package ref, then the note. The package ref is pushed
-// before the note so a note never points at packages the remote lacks.
+// would leave a note for a tree nobody built), the package ref, the note, then cleanup. Publishing the
+// package ref first makes the packages available when the note appears.
+// Only after the note is published does scripts/prune-ci-packages.ps1 delete refs/ci-packages/<tree>
+// on origin whose package commits are older than 30 days. It always keeps the current tree. A month
+// gives pull requests time for review and reruns while limiting how long unused packages stay pinned.
+// If the gate needs a pruned ref, CI runs in full. Cleanup failure only warns and leaves exit code 0.
 // Package ref: refs/ci-packages/<tree> is a parentless commit whose tree holds the *.nupkg files the
-// Packages-* upload takes (not the .snupkg files). It is built with git plumbing (hash-object, mktree,
+// Packages-* upload takes. It is built with git plumbing (hash-object, mktree,
 // commit-tree) so the worktree index is never touched, then force-pushed. The gate checks every sha256
 // against the note.
 // Exit codes follow timewarp-ganda local-ci.md, because task-work runs this as the repo's localCi:
@@ -116,7 +120,33 @@ internal sealed class CiCommand : ICommand<Unit>
         return PublishFailedExit;
       }
 
-      return await WriteNoteAsync(repoRoot, tools, packages, cancellationToken);
+      int result = await WriteNoteAsync(repoRoot, tools, packages, cancellationToken);
+      if (result == 0)
+      {
+        await PrunePackageRefsAsync(repoRoot, tree, cancellationToken);
+      }
+
+      return result;
+    }
+
+    private async Task PrunePackageRefsAsync(string repoRoot, string tree, CancellationToken cancellationToken)
+    {
+      try
+      {
+        int exitCode = await Shell.Builder("pwsh")
+          .WithArguments("-NoProfile", "-NonInteractive", "-File", "scripts/prune-ci-packages.ps1", "-CurrentTree", tree)
+          .WithWorkingDirectory(repoRoot)
+          .WithNoValidation()
+          .RunAsync(cancellationToken);
+        if (exitCode != 0)
+        {
+          Terminal.WriteErrorLine($"dev ci warning: package cleanup exited {exitCode}. The next run will retry.".Yellow());
+        }
+      }
+      catch (Win32Exception win32Exception)
+      {
+        Terminal.WriteErrorLine($"dev ci warning: could not start package cleanup ({win32Exception.Message}).".Yellow());
+      }
     }
 
     private async Task<Dictionary<string, string>> ReadToolsAsync(string repoRoot, CancellationToken cancellationToken)

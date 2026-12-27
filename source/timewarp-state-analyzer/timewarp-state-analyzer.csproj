@@ -5,7 +5,6 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <IsPackable>false</IsPackable>
-    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <OutputPath>$(ArtifactsDirectory)analyzers\$(Configuration)\</OutputPath>
   </PropertyGroup>
 

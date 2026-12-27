@@ -17,15 +17,12 @@
     <PackageReadmeFile>readme.md</PackageReadmeFile>
     <ContentTargetFolders>contentFiles</ContentTargetFolders>
     <PackageOutputPath>$(LocalNuGetFeed)</PackageOutputPath>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <PropertyGroup Label="Source Link Configuration">
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <DebugType>portable</DebugType>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <ItemGroup Label="Shared Package Assets">

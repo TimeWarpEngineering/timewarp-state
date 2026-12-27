@@ -74,6 +74,8 @@ dotnet add package TimeWarp.State.Plus --prerelease
 
 Update your Program.cs to include routing configuration:
 
+Add `global using TimeWarp.State.Plus.Extensions;` to `global-usings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler provided by `AddTimeWarpStateRouting()`.
+
 ```csharp
 namespace Sample03Wasm;
 
@@ -93,6 +95,7 @@ public class Program
       }
     );
     
+    builder.Services.AddGeneratedMediator<ClientPipeline>();
     builder.Services.AddTimeWarpState
     (
       options =>
@@ -104,6 +107,9 @@ public class Program
         };
       }
     );
+
+    builder.Services.AddTimeWarpStateBlazor();
+    builder.Services.AddTimeWarpStateRouting();
 
     await builder.Build().RunAsync();
   }

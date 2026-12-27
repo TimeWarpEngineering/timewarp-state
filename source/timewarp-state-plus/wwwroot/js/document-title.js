@@ -1,8 +1,21 @@
 // #region Purpose
-// Reads document.title for TimeWarp.State.Plus without eval.
+// Capture the address and title together after Blazor replaces the outgoing document.
 // #endregion
 
-// Reads document.title without eval so a Content Security Policy can omit unsafe-eval.
-export function getDocumentTitle() {
-  return document.title;
+let pendingNavigation;
+
+export function afterWebStarted(blazor) {
+  // A superseding navigation can cancel a fetch without sending its own end event.
+  blazor.addEventListener("enhancednavigationstart", () => {
+    pendingNavigation ??= Promise.withResolvers();
+  });
+  blazor.addEventListener("enhancednavigationend", () => {
+    pendingNavigation?.resolve();
+    pendingNavigation = undefined;
+  });
+}
+
+export async function getDocumentRoute() {
+  while (pendingNavigation) await pendingNavigation.promise;
+  return { url: location.href, pageTitle: document.title };
 }

@@ -30,14 +30,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
 
     <!-- Microsoft Code Analysis -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageVersion>
-    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageVersion>
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <!-- Analyzer and source generator compile against this Roslyn, so it is the consumer compiler floor.
          5.12.0 loads on .NET SDK 11.0.100 (GA) and later, which bundles Roslyn 5.12.0 (checked from the SDK's
          Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll; SDK 10.0.404 bundles 5.9). The packages target net11.0, so a
