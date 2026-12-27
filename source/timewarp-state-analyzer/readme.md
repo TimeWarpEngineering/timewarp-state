@@ -16,7 +16,7 @@ Roslyn analyzers packed into `TimeWarp.State` at `analyzers/dotnet/cs`. Consumer
 | TWS0006 | Error | Design | `CatalogActionAnalyzer` — duplicate catalog `Name` in one assembly |
 | TWS0007 | Warning | Design | `CatalogActionAnalyzer` — `Description` should be one plain sentence |
 | TWS0008 | Error | Design | `CatalogActionAnalyzer` — `DisplayName`, when given, must not be empty or whitespace |
-| TWS0009 | Error | Design | `StateImplementationAnalyzer` — concrete `State<T>` must implement `ICloneable` or have an accessible constructor (parameterless is not required; abstract states are exempt) |
+| TWS0009 | Error | Design | `StateImplementationAnalyzer` — every concrete `State<T>` descendant needs a public constructor that dependency injection can call |
 | TWSG001 | Error | Persistence | `TimeWarpStateGenerator` (persistence `Load`) — `[PersistentState]` is not supported on nested classes |
 | TWSG002 | Error | Cloning | `TimeWarpStateGenerator` (clone stage) — a reachable member cannot be cloned (reported at that member, naming the root state); implement `ICloneable`, mark the member `[CloneShared]` to copy it by reference, or change the member |
 | TWSG003 | Error | Generation | `TimeWarpStateGenerator` (dispatch methods, persistence `Load`) — the generated `State.Method` or `Load()` would not compile (state not partial, abstract or inaccessible Action, parameter name clash, and so on); nothing is emitted. ActionSet methods: only for a plain class Action in a class state; other shapes are skipped silently |

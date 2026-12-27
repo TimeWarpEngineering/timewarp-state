@@ -1,12 +1,10 @@
 #region Purpose
-// TWS0009 (error): a concrete type deriving directly from State<T> must implement ICloneable or have a constructor
-// the clone source generator can call.
+// TWS0009 checks that the store can create each concrete State<T> descendant through dependency injection.
 #endregion
 
 #region Design
-// Resolves State<T> once per compilation and does nothing when it is absent. Abstract intermediates are exempt.
-// An accessible constructor is public, or internal in this assembly. A parameterless constructor is not required.
-// ICloneable is matched by interface name only. Unsupported members are TWSG002, not this rule.
+// DI considers public instance constructors and can use explicit defaults for missing services.
+// Check parameter shapes here. Only the application knows which reference services it registers.
 #endregion
 
 namespace TimeWarp.State.Analyzer;
@@ -16,9 +14,9 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWS0009";
 
-  private static readonly LocalizableString TitleLocalizableString = "State implementation must implement ICloneable or have an accessible constructor";
-  private static readonly LocalizableString MessageFormatLocalizableString = "The state implementation '{0}' must implement ICloneable or have a constructor the clone source generator can call";
-  private static readonly LocalizableString DescriptionLocalizableString = "Concrete states need ICloneable or a public or same-assembly internal constructor so the clone source generator can construct a clone. Abstract states are exempt.";
+  private static readonly LocalizableString TitleLocalizableString = "State needs a public constructor for dependency injection";
+  private static readonly LocalizableString MessageFormatLocalizableString = "The state implementation '{0}' must have a public constructor that dependency injection can call";
+  private static readonly LocalizableString DescriptionLocalizableString = "Provide a public parameterless constructor or inject services. Required value types, strings and by-reference parameters prevent state creation.";
   private const string Category = "Design";
 
   private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor = new(DiagnosticId, TitleLocalizableString, MessageFormatLocalizableString, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description: DescriptionLocalizableString);
@@ -49,41 +47,22 @@ public class StateImplementationAnalyzer : DiagnosticAnalyzer
     if (namedTypeSymbol.IsAbstract)
       return;
 
-    if (!StateSymbolFacts.IsTimeWarpState(namedTypeSymbol.BaseType, timeWarpStateNamedTypeSymbol))
+    if (!StateSymbolFacts.DerivesFromTimeWarpState(namedTypeSymbol, timeWarpStateNamedTypeSymbol))
       return;
 
-    if (!ImplementsICloneable(namedTypeSymbol) && !HasAccessibleConstructor(namedTypeSymbol))
+    if (!namedTypeSymbol.InstanceConstructors.Any(IsInjectableConstructor))
     {
       Diagnostic diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, namedTypeSymbol.Locations[0], namedTypeSymbol.Name);
       symbolAnalysisContext.ReportDiagnostic(diagnostic);
     }
   }
 
-  private static bool ImplementsICloneable(INamedTypeSymbol namedTypeSymbol)
-  {
-    return namedTypeSymbol.AllInterfaces.Any(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.Name == "ICloneable");
-  }
-
-  private static bool HasAccessibleConstructor(INamedTypeSymbol namedTypeSymbol)
-  {
-    foreach (IMethodSymbol methodSymbol in namedTypeSymbol.InstanceConstructors)
-    {
-      if (methodSymbol.Parameters.Any(parameterSymbol => parameterSymbol.RefKind != RefKind.None))
-      {
-        continue;
-      }
-
-      if (methodSymbol.DeclaredAccessibility == Accessibility.Public)
-      {
-        return true;
-      }
-
-      if (methodSymbol.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedOrInternal)
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
+  private static bool IsInjectableConstructor(IMethodSymbol methodSymbol) =>
+    methodSymbol.DeclaredAccessibility == Accessibility.Public
+    && methodSymbol.Parameters.All
+    (
+      parameterSymbol => parameterSymbol.RefKind == RefKind.None
+        && (parameterSymbol.HasExplicitDefaultValue
+          || (parameterSymbol.Type.IsReferenceType && parameterSymbol.Type.SpecialType != SpecialType.System_String))
+    );
 }

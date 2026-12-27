@@ -7,10 +7,7 @@
 // An abstract intermediate such as TimeWarpCacheableState<TState> : State<TState> where TState :
 // TimeWarpCacheableState<TState> is allowed. A concrete class, including a concrete generic with the same shape,
 // still reports TWS0010. The check looks at the type parameter's constraint types.
-// Resolves State<T> once per compilation and does nothing when it is absent. Only the first base type in each class
-// declaration is checked.
-
-// Abstract class C<T> : State<T> where T : C<T> (the type argument slot of the constraint is T).
+// Analyze each symbol once. The constructed State<T> base supplies T after all intermediate substitutions.
 #endregion
 
 namespace TimeWarp.State.Analyzer;
@@ -44,45 +41,30 @@ public class StateInheritanceAnalyzer : DiagnosticAnalyzer
       if (namedTypeSymbol is null)
         return;
 
-      compilationStartAnalysisContext.RegisterSyntaxNodeAction(
-        syntaxNodeAnalysisContext => AnalyzeNode(syntaxNodeAnalysisContext, namedTypeSymbol),
-        SyntaxKind.ClassDeclaration);
+      compilationStartAnalysisContext.RegisterSymbolAction
+      (
+        symbolAnalysisContext => AnalyzeSymbol(symbolAnalysisContext, namedTypeSymbol),
+        SymbolKind.NamedType
+      );
     });
   }
 
-  private static void AnalyzeNode(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, INamedTypeSymbol namedTypeSymbol)
+  private static void AnalyzeSymbol(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol timeWarpStateNamedTypeSymbol)
   {
-    ClassDeclarationSyntax classDeclarationSyntax = (ClassDeclarationSyntax)syntaxNodeAnalysisContext.Node;
-    BaseTypeSyntax? baseTypeSyntax = classDeclarationSyntax.BaseList?.Types.FirstOrDefault();
-
-    if (baseTypeSyntax is null)
+    INamedTypeSymbol namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    if (!StateSymbolFacts.DerivesFromTimeWarpState(namedTypeSymbol, timeWarpStateNamedTypeSymbol, out ITypeSymbol? stateTypeSymbol)
+      || stateTypeSymbol is null)
       return;
 
-    INamedTypeSymbol? baseTypeSymbolNamedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetSymbolInfo(baseTypeSyntax.Type).Symbol as INamedTypeSymbol;
-    if (baseTypeSymbolNamedTypeSymbol is null || !StateSymbolFacts.IsTimeWarpState(baseTypeSymbolNamedTypeSymbol, namedTypeSymbol))
-      return;
-
-    ITypeSymbol? typeSymbol = baseTypeSymbolNamedTypeSymbol.TypeArguments.FirstOrDefault();
-    if (typeSymbol is null)
-      return;
-
-    INamedTypeSymbol? derivedTypeSymbolNamedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax);
-    if (derivedTypeSymbolNamedTypeSymbol is null)
-      return;
-
-    if (!SymbolEqualityComparer.Default.Equals(typeSymbol, derivedTypeSymbolNamedTypeSymbol))
+    if (!SymbolEqualityComparer.Default.Equals(stateTypeSymbol, namedTypeSymbol)
+      && !IsAbstractSelfConstrainedIntermediate(namedTypeSymbol, stateTypeSymbol))
     {
-      if (!IsAbstractSelfConstrainedIntermediate(derivedTypeSymbolNamedTypeSymbol, typeSymbol))
-      {
-        Diagnostic diagnostic = Diagnostic.Create(InheritanceRuleDiagnosticDescriptor, classDeclarationSyntax.Identifier.GetLocation());
-        syntaxNodeAnalysisContext.ReportDiagnostic(diagnostic);
-      }
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(InheritanceRuleDiagnosticDescriptor, namedTypeSymbol.Locations[0]));
     }
 
-    if (derivedTypeSymbolNamedTypeSymbol is { IsAbstract: false, IsSealed: false })
+    if (namedTypeSymbol is { IsAbstract: false, IsSealed: false })
     {
-      Diagnostic sealedDiagnostic = Diagnostic.Create(SealedRuleDiagnosticDescriptor, classDeclarationSyntax.Identifier.GetLocation(), derivedTypeSymbolNamedTypeSymbol.Name);
-      syntaxNodeAnalysisContext.ReportDiagnostic(sealedDiagnostic);
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(SealedRuleDiagnosticDescriptor, namedTypeSymbol.Locations[0], namedTypeSymbol.Name));
     }
   }
 

@@ -32,18 +32,32 @@ internal static class StateSymbolFacts
     && SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, timeWarpStateTypeNamedTypeSymbol);
 
   public static bool InheritsFromTimeWarpState(INamedTypeSymbol? namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol)
+    => FindTimeWarpState(namedTypeSymbol, timeWarpStateTypeNamedTypeSymbol) is not null;
+
+  private static INamedTypeSymbol? FindTimeWarpState(INamedTypeSymbol? namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol)
   {
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
       if (IsTimeWarpState(currentNamedTypeSymbol, timeWarpStateTypeNamedTypeSymbol))
-        return true;
+        return currentNamedTypeSymbol;
     }
 
-    return false;
+    return null;
   }
 
   public static bool DerivesFromTimeWarpState(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol) =>
-    InheritsFromTimeWarpState(namedTypeSymbol.BaseType, timeWarpStateTypeNamedTypeSymbol);
+    DerivesFromTimeWarpState(namedTypeSymbol, timeWarpStateTypeNamedTypeSymbol, out _);
+
+  public static bool DerivesFromTimeWarpState
+  (
+    INamedTypeSymbol namedTypeSymbol,
+    INamedTypeSymbol timeWarpStateTypeNamedTypeSymbol,
+    out ITypeSymbol? stateTypeSymbol
+  )
+  {
+    stateTypeSymbol = FindTimeWarpState(namedTypeSymbol.BaseType, timeWarpStateTypeNamedTypeSymbol)?.TypeArguments[0];
+    return stateTypeSymbol is not null;
+  }
 
   public static bool ImplementsState(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol stateInterfaceNamedTypeSymbol)
   {

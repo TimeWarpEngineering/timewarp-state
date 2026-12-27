@@ -50,6 +50,29 @@ public class Should_Not_Trigger_StateInheritanceRules
 
 public class Should_Trigger_TWS0010
 {
+  public static async Task Given_Indirect_State_With_Wrong_Substituted_Type_Argument()
+  {
+    const string TestCode =
+      """
+      using TimeWarp.State;
+
+      public abstract class Cache<T> : State<T> where T : Cache<T>
+      {
+        public override void Initialize() { }
+      }
+
+      public abstract class Layer<TKey, T> : Cache<T> where T : Layer<TKey, T> { }
+      public sealed class GoodState : Layer<int, GoodState> { }
+      public partial class {|#0:WrongState|} : Layer<int, GoodState> { }
+      public partial class WrongState { }
+      """;
+
+    var cSharpAnalyzerTest = AnalyzerTestFactory.Create<StateInheritanceAnalyzer>(TestCode);
+    cSharpAnalyzerTest.ExpectedDiagnostics.Add(new DiagnosticResult("TWS0010", DiagnosticSeverity.Error).WithLocation(0));
+    cSharpAnalyzerTest.ExpectedDiagnostics.Add(new DiagnosticResult("TWS0011", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("WrongState"));
+    await cSharpAnalyzerTest.RunAsync();
+  }
+
   public static async Task Given_TimeWarpState_WithWrongTypeArg()
   {
     const string TestCode =

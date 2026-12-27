@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-generator-04:** Constructed: TWS0009 accepts a state the store cannot create.
-- [ ] **RR-generator-12:** TWS0010 and TWS0011 skip states that derive from an intermediate base.
-- [ ] **RR-generator-13:** Documentation drift for TWS0001 and TWS0009.
-- [ ] **RR-plus-12:** Constructed: the injectable-constructor policy accepts constructors that the container cannot call.
+- [x] **RR-generator-04:** Constructed: TWS0009 accepts a state the store cannot create.
+- [x] **RR-generator-12:** TWS0010 and TWS0011 skip states that derive from an intermediate base.
+- [x] **RR-generator-13:** Documentation drift for TWS0001 and TWS0009.
+- [x] **RR-plus-12:** Constructed: the injectable-constructor policy accepts constructors that the container cannot call.
 
 ## What to do
 

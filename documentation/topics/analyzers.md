@@ -75,13 +75,15 @@ internal abstract class DefaultApiHandler<TAction, TRequest, TResponse> : ApiHan
 
 Reported by `TimeWarpStateGenerator` when it emits persistence `Load()`. Policies nest **actions** in states, not states in other types. A nested `[PersistentState]` class is skipped (no generated `Load()` partial). Move the state to a top-level type.
 
-## TWS0009 — State needs ICloneable or an accessible constructor
+## TWS0009 — State needs a public constructor for dependency injection
 
 - **Severity:** Error
 - **Category:** Design
-- **Message:** The state implementation '{0}' must implement ICloneable or have a constructor the clone source generator can call
+- **Message:** The state implementation '{0}' must have a public constructor that dependency injection can call
 
-A concrete type that derives directly from `State<T>` must implement `ICloneable` or declare a constructor the generator can call. Public constructors count. Internal constructors count in the same assembly. Protected constructors do not. A parameterless constructor is not required. Abstract states, including `TimeWarpCacheableState<TState>`, are exempt.
+The store resolves each concrete state through dependency injection, including states that inherit through an intermediate base. Provide at least one public constructor with no parameters or with registered reference services. Required strings, value types (including `Guid`, `DateTime` and enums) and by-reference parameters fail this check. Optional parameters can use explicit defaults. The analyzer cannot verify service registrations.
+
+Abstract states are exempt. Implementing `ICloneable` changes how a state is copied and has no effect on how the store creates it.
 
 The unshipped id was `TWS001`. It is `TWS0009` so it sorts with `TWS0001`–`TWS0008`.
 
@@ -90,14 +92,14 @@ The unshipped id was `TWS001`. It is `TWS0009` so it sorts with `TWS0001`–`TWS
 - **Severity:** Error
 - **Category:** Design
 
-`T` must be the derived class. An abstract class whose type argument is its own self-constrained type parameter is allowed. A concrete class with that shape is not.
+Follow the base chain to `State<T>`. Its substituted `T` must be the derived class. An abstract class whose type argument is its own self-constrained type parameter is allowed. A concrete class with that shape is not.
 
 ## TWS0011 — Non-abstract state should be sealed
 
 - **Severity:** Warning
 - **Category:** Design
 
-A non-abstract class that derives from `State<T>` should be sealed.
+A non-abstract class that derives directly or indirectly from `State<T>` should be sealed.
 
 ## TWS0012 — Public state properties are read-only
 
