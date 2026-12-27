@@ -40,3 +40,12 @@ The collector sees only the end-to-end test assembly today, so the report says n
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T38 of the repository review in task 186. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The merge was refused because both this branch and master changed `.github/workflows/workflow.yml`, so the merge commit itself would have written a new version of that file. origin/master is now merged into this branch. Let CI pass on the new head, then merge as usual. If origin/master changed that file again, merge it into the branch again first.
+```
