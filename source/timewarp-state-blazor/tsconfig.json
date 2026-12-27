@@ -2,11 +2,11 @@
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
-    "declaration": true,
-    "declarationDir": "wwwroot/types",
-    "rootDir": "wwwroot/typescript",
+    "declaration": false,
+    "rootDir": "typescript",
     "moduleResolution": "bundler",
     "sourceMap": true,
+    "inlineSources": true,
     "outDir": "wwwroot/js",
     "removeComments": true,
     "noEmitOnError": true,
@@ -22,12 +22,11 @@
     "skipLibCheck": false
   },
   "include": [
-    "wwwroot/typescript/**/*.ts"
+    "typescript/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "**/*.spec.ts",
-    "wwwroot/js",
-    "wwwroot/types"
+    "wwwroot/js"
   ]
 }
