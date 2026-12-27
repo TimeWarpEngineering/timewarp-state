@@ -276,6 +276,12 @@ public class TestStore : IStore
   
   public IState GetState(Type stateType) => State;
   public TState GetState<TState>() where TState : IState => (TState)State;
+  public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => throw new NotSupportedException();
+
+  public void Commit(Type stateType, IState state, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+  public bool TryRollback(Type stateType, IState expectedState, IState originalState) => throw new NotSupportedException();
+
   public void SetState(IState newState)
   {
     PreviousState = State;

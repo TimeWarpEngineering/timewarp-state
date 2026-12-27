@@ -31,10 +31,18 @@ where TState : State<TState>
   [IgnoreDataMember]
   private CancellationTokenSource? EntryCancellationTokenSource;
 
-  protected CancellationToken CancellationToken =>
-    (EntryCancellationTokenSource ?? LazyInitializer.EnsureInitialized(ref StandaloneCancellationTokenSource)).Token;
+  [IgnoreDataMember]
+  private CancellationToken EntryCancellationToken;
 
-  void IStateLifetime.Attach(CancellationTokenSource cancellationTokenSource) => EntryCancellationTokenSource = cancellationTokenSource;
+  protected CancellationToken CancellationToken => EntryCancellationToken.CanBeCanceled
+    ? EntryCancellationToken
+    : LazyInitializer.EnsureInitialized(ref StandaloneCancellationTokenSource).Token;
+
+  void IStateLifetime.Attach(CancellationTokenSource cancellationTokenSource)
+  {
+    EntryCancellationToken = cancellationTokenSource.Token;
+    EntryCancellationTokenSource = cancellationTokenSource;
+  }
 
   [IgnoreDataMember]
   protected bool IsDisposed;

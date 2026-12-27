@@ -38,8 +38,8 @@ internal sealed partial class Store : IStore, IDisposable
 
   public IState GetState(Type stateType) => GetForDispatch(stateType).State;
 
-  internal (IState State, CancellationToken Token) GetForDispatch(Type stateType) =>
-    Entries.GetOrAdd(stateType, static _ => new StateEntry()).GetOrCreate(this, stateType);
+  public (IState State, CancellationToken Token) GetForDispatch(Type stateType) =>
+    Entries.GetOrAdd(stateType, static (_, logger) => new StateEntry(logger), Logger).GetOrCreate(this, stateType);
 
   public TState? GetPreviousState<TState>() where TState : IState => (TState?)GetPreviousState(typeof(TState));
 
@@ -63,12 +63,12 @@ internal sealed partial class Store : IStore, IDisposable
     }
   }
 
-  internal void Commit(Type stateType, IState state, CancellationToken cancellationToken)
+  public void Commit(Type stateType, IState state, CancellationToken cancellationToken)
   {
     if (!Entries[stateType].Commit(state, cancellationToken: cancellationToken)) throw new OperationCanceledException(cancellationToken);
   }
 
-  internal bool TryRollback(Type stateType, IState expectedState, IState originalState) =>
+  public bool TryRollback(Type stateType, IState expectedState, IState originalState) =>
     Entries.TryGetValue(stateType, out StateEntry? stateEntry) && stateEntry.Commit(originalState, expectedState);
 
   public void RemoveState<TState>() where TState : IState
@@ -102,7 +102,7 @@ internal sealed partial class Store : IStore, IDisposable
     if (Interlocked.Exchange(ref Disposed, 1) == 0) Reset();
   }
 
-  private sealed class StateEntry
+  private sealed class StateEntry(ILogger logger)
   {
     private readonly object Gate = new();
     private IState? LiveState;
@@ -115,9 +115,13 @@ internal sealed partial class Store : IStore, IDisposable
       lock (Gate)
       {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref store.Disposed) != 0, store);
-        if (LiveState is not null) return (LiveState, CancellationTokenSource!.Token);
+        if (LiveState is not null)
+        {
+          logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", stateType.FullName, LiveState.Guid);
+          return (LiveState, CancellationTokenSource!.Token);
+        }
 
-        store.Logger.LogDebug(EventIds.Store_CreateStateEventId, "Creating State of type: {typeName}", stateType.FullName);
+        logger.LogDebug(EventIds.Store_CreateStateEventId, "Creating State of type: {typeName}", stateType.FullName);
         IState state = (IState)store.ServiceProvider.GetRequiredService(stateType);
         CancellationTokenSource cancellationTokenSource = new();
         try
@@ -155,8 +159,14 @@ internal sealed partial class Store : IStore, IDisposable
     {
       lock (Gate)
       {
-        if (LiveState is null || (expectedState is not null && !ReferenceEquals(LiveState, expectedState))) return false;
-        if (cancellationToken.CanBeCanceled && cancellationToken != CancellationTokenSource!.Token) return false;
+        if (LiveState is null || (cancellationToken.CanBeCanceled && cancellationToken != CancellationTokenSource!.Token))
+        {
+          logger.LogDebug("State was removed while processing. Type:{typeName}", state.GetType().FullName);
+          return false;
+        }
+
+        if (expectedState is not null && !ReferenceEquals(LiveState, expectedState)) return false;
+        logger.LogDebug(EventIds.Store_SetStateEventId, "Assigning State. Type:{typeName}, Guid:{stateGuid}", state.GetType().FullName, state.Guid);
         if (state is IStateLifetime stateLifetime) stateLifetime.Attach(CancellationTokenSource!);
         PreviousState = LiveState;
         LiveState = state;
@@ -172,6 +182,7 @@ internal sealed partial class Store : IStore, IDisposable
       {
         if (LiveState is null) return;
         state = LiveState;
+        logger.LogDebug(EventIds.Store_RemoveStateEventId, "{Timestamp:O} Removing State: {TypeName}", DateTime.UtcNow, state.GetType().FullName);
         cancellationTokenSource = CancellationTokenSource!;
         LiveState = null;
         CancellationTokenSource = null;
@@ -193,17 +204,15 @@ internal sealed partial class Store : IStore, IDisposable
     }
   }
 
-  private async Task<StateInitializedNotification> PublishInitialization(StateInitializedNotification stateInitializedNotification)
+  private async Task PublishInitialization(StateInitializedNotification stateInitializedNotification)
   {
     try
     {
       await Publisher.Publish(stateInitializedNotification);
-      return stateInitializedNotification;
     }
     catch (Exception exception)
     {
       Logger.LogError(exception, "Error occurred while publishing state initialization notification.");
-      throw;
     }
   }
 }

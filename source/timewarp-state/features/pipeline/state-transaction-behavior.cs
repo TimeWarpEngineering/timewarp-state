@@ -81,9 +81,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
     if (!Enabled) return await next(request, cancellationToken);
 
     Type enclosingStateType = typeof(TRequest).GetEnclosingStateType();
-    (IState originalState, CancellationToken entryCancellationToken) = Store is Store store
-      ? store.GetForDispatch(enclosingStateType)
-      : (Store.GetState(enclosingStateType), CancellationToken.None);
+    (IState originalState, CancellationToken entryCancellationToken) = Store.GetForDispatch(enclosingStateType);
     using CancellationTokenSource? linkedCancellationTokenSource =
       entryCancellationToken.CanBeCanceled && cancellationToken.CanBeCanceled && entryCancellationToken != cancellationToken
       ? CancellationTokenSource.CreateLinkedTokenSource(entryCancellationToken, cancellationToken)
@@ -115,14 +113,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
       newState.Guid
     );
 
-    if (Store is Store realStore)
-    {
-      realStore.Commit(enclosingStateType, newState, entryCancellationToken);
-    }
-    else
-    {
-      Store.SetState(newState);
-    }
+    Store.Commit(enclosingStateType, newState, entryCancellationToken);
 
     try
     {
@@ -144,7 +135,7 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
         );
       }
 
-      if (TryRollback(enclosingStateType, newState, originalState))
+      if (Store.TryRollback(enclosingStateType, newState, originalState))
       {
         Logger.LogInformation
         (
@@ -181,13 +172,5 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
 
       return default!;
     }
-  }
-
-  private bool TryRollback(Type stateType, IState expectedState, IState originalState)
-  {
-    if (Store is Store store) return store.TryRollback(stateType, expectedState, originalState);
-    if (!ReferenceEquals(Store.GetState(stateType), expectedState)) return false;
-    Store.SetState(originalState);
-    return true;
   }
 }

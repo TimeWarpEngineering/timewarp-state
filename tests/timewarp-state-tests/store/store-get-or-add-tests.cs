@@ -64,7 +64,7 @@ public partial class Should_
     nextTestState.ShouldNotBeSameAs(testState);
     Task? secondInitialization = harness.Store.FindInitializationTask(typeof(TestState));
     secondInitialization.ShouldNotBeNull();
-    secondInitialization.ShouldNotBeSameAs(firstInitialization);
+    harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(2);
   }
 
   public void GetState_After_Reset_Creates_New_Instance_And_Initializes_Again()
@@ -97,7 +97,7 @@ public partial class Should_
     harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(2);
   }
 
-  private static Harness CreateHarness()
+  private static Harness CreateHarness(ILogger<Store>? logger = null)
   {
     InitializeCounter initializeCounter = new();
     RecordingPublisher recordingPublisher = new();
@@ -110,7 +110,7 @@ public partial class Should_
     ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     Store store = new
     (
-      NullLogger<Store>.Instance,
+      logger ?? NullLogger<Store>.Instance,
       serviceProvider,
       new TimeWarpStateOptions(serviceCollection),
       recordingPublisher

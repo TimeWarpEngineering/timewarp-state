@@ -119,6 +119,12 @@ public class Should_
 
     public IState GetState(Type stateType) => throw new NotSupportedException();
 
+    public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => throw new NotSupportedException();
+
+    public void Commit(Type stateType, IState state, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public bool TryRollback(Type stateType, IState expectedState, IState originalState) => throw new NotSupportedException();
+
     public void SetState(IState newState) => throw new NotSupportedException();
 
     public void RemoveState<TState>() where TState : IState => throw new NotSupportedException();

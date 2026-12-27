@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:04:35Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9d66f336-f9ab-42d3-b7eb-70b887504ccc, max-turns 120, artifacts verdict.json — 2026-12-27T00:08:27Z
 
+- Fix pass 2 addressed M1 through M6 on 2026-12-27.
+
 ## Goal (implementer restatement)
 
 - Keep one store entry per state that owns its token, lock and disposal
@@ -31,15 +33,29 @@ The four dictionaries and per-instance token were still present. Generated dispa
 
 ## Results
 
-Each state type now has one store entry that owns initialization, snapshots, locking and cancellation. Removal, reset and scope disposal cancel running actions and dispose the live state. A failed handler cannot restore a removed clone. Failed initialization is visible to callers, and a fresh clone starts undisposed.
+Each state type has one store entry that owns initialization, snapshots, locking and cancellation. Removal, reset and scope disposal cancel running actions and dispose the live state. Original and cloned states retain a readable cancelled token. Failed loads are logged and later actions continue. Generated clones start undisposed, so the four golden files drop only the IsDisposed copies and their accessor classes.
+
+The transaction behavior now uses GetForDispatch, Commit and TryRollback on IStore. Custom implementations must implement these three new methods. Store debug events are restored. Reset Store navigates with the fresh route token.
 
 ### How to validate
 
-- Smoke with `./bin/dev build` (passed after fixing analyzer naming diagnostics).
-- Smoke from `tests/timewarp-state-tests` with `dotnet fixie --no-build -c Release --tests 'StoreGetOrAddTests.*'` (10 passed). Both files are Fixie tests without a standalone Jaribu guard and also run in CI.
-- `store/store-get-or-add-tests.cs` passed 4 tests. Expect one initialization on parallel access and fresh state after reset or removal.
-- `store/store-lifetime-tests.cs` passed 6 tests. Expect cancellation without resurrection, shared tokens for equal-data clones, live clone disposal, and recovery from failed construction-time initialization or storage load.
-- `ganda repo audit --fix` passed 45 checks with 0 failures and 4 warnings.
+Smoke with `./bin/dev build` (passed, zero warnings and errors). The test files have no standalone Jaribu guard. Run `dotnet fixie --no-build -c Release` in each of these test directories in sequence.
+
+- `tests/timewarp-state-source-generator-tests` passed 190 tests after regenerating with `TIMEWARP_STATE_UPDATE_GOLDEN=1 dotnet fixie --no-build -c Release --tests 'GoldenParity_.*'` and inspecting all four diffs.
+- `golden-parity-tests.cs` passed. Expect clone, counter, failures and shapes to match without copying IsDisposed.
+- `tests/timewarp-state-tests` passed 179 tests and skipped the intentional SkipExample.
+- `store/store-get-or-add-tests.cs` passed. Expect one initialization on parallel access and two publications across reset, even when completed tasks are cached.
+- `store/store-lifetime-tests.cs` passed. Expect readable cancelled tokens on both snapshots, the removal event, live clone disposal, logged load failure, a subsequent action and a fresh load after removal.
+- `pipeline/state-initialization-pre-processor-tests.cs` passed. Expect the processor to wait for existing initialization.
+- `pipeline/state-transaction-behavior-fakes.cs` compiled as the shared transaction fixture.
+- `pipeline/state-transaction-behavior-rollback-tests.cs` passed. Expect restoration on failure.
+- `pipeline/state-transaction-behavior-overlap-tests.cs` passed. Expect newer commits to survive rollback.
+- `pipeline/state-transaction-behavior-clone-validation-tests.cs` passed. Expect invalid clones to fail before commit.
+- `timewarp-state-component/register-render-trigger-tests.cs` passed with the updated store double.
+- `tests/timewarp-state-telemetry-tests` passed 21 tests. Its `recording-store.cs` compiled as a fixture.
+- `reset-store-page-tests.cs` passed against the Release test server over HTTP with `dotnet vstest bin/Release/net11.0/test-app-end-to-end-tests.dll --Tests:ResetStorePageTests.ResetStoreTests.TestResetStore --Settings:playwright-settings/chrome.runsettings` in tests/test-app-end-to-end-tests. Expect navigation home in Server and WebAssembly modes.
+
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
 
 ### Review disposition
 

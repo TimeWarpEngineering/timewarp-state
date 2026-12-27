@@ -57,7 +57,8 @@ public partial class Should_
 
   public void Share_The_Dispatch_Token_Across_Clones_And_Dispose_Only_The_Live_Clone()
   {
-    Harness harness = CreateHarness();
+    RecordingLogger<Store> recordingLogger = new();
+    Harness harness = CreateHarness(recordingLogger);
     using Store store = harness.Store;
     LifetimeState originalLifetimeState = store.GetState<LifetimeState>();
     CancellationToken cancellationToken = originalLifetimeState.DispatchCancellationToken;
@@ -66,6 +67,9 @@ public partial class Should_
     cloneLifetimeState.DispatchCancellationToken.ShouldBe(cancellationToken);
     store.RemoveState<LifetimeState>();
     cancellationToken.IsCancellationRequested.ShouldBeTrue();
+    originalLifetimeState.DispatchCancellationToken.IsCancellationRequested.ShouldBeTrue();
+    cloneLifetimeState.DispatchCancellationToken.IsCancellationRequested.ShouldBeTrue();
+    recordingLogger.Entries.ShouldContain(logEntry => logEntry.EventId == EventIds.Store_RemoveStateEventId);
     cloneLifetimeState.Disposed.ShouldBeTrue();
     originalLifetimeState.Disposed.ShouldBeFalse();
     store.GetState<LifetimeState>().DispatchCancellationToken.IsCancellationRequested.ShouldBeFalse();
@@ -111,23 +115,37 @@ public partial class Should_
     recordingPublisher.Publications.Count.ShouldBe(1);
   }
 
-  public async Task Report_Failed_Initialization_And_Retry_After_Removal()
+  public async Task Log_Failed_Load_Allow_Actions_And_Retry_After_Removal()
   {
-    Harness harness = CreateHarness();
+    RecordingLogger<Store> recordingLogger = new();
+    Harness harness = CreateHarness(recordingLogger);
     using Store store = harness.Store;
     Dictionary<Type, Task> storage = new()
     {
       [typeof(ServiceState)] = Task.FromException(new InvalidOperationException("load failed"))
     };
     harness.PublisherRecordingPublisher.Load = type => storage[type];
-    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
+    await store.WaitForInitializationAsync<ServiceState>();
+    recordingLogger.Entries.ShouldContain(logEntry =>
+      logEntry.LevelLogLevel == LogLevel.Error && logEntry.Message.Contains("initialization", StringComparison.Ordinal));
+
+    StateInitializationPreProcessor<ServiceState.TickAction, int> stateInitializationPreProcessor = new
     (
-      () => store.WaitForInitializationAsync<ServiceState>()
+      store,
+      NullLogger<StateInitializationPreProcessor<ServiceState.TickAction, int>>.Instance
     );
-    invalidOperationException.Message.ShouldBe("load failed");
+    int result = await stateInitializationPreProcessor.Handle
+    (
+      new ServiceState.TickAction(),
+      (_, _) => new ValueTask<int>(42),
+      CancellationToken.None
+    );
+    result.ShouldBe(42);
     store.RemoveState<ServiceState>();
     storage[typeof(ServiceState)] = Task.CompletedTask;
     await store.WaitForInitializationAsync<ServiceState>();
+    harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(2);
+    recordingLogger.Entries.Count(logEntry => logEntry.LevelLogLevel == LogLevel.Error).ShouldBe(1);
   }
 }
 
