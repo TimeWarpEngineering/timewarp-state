@@ -65,7 +65,7 @@ internal sealed partial class StateClonePlanner
   {
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (MatchConcrete(currentNamedTypeSymbol) != CollectionKind.None)
+      if (MatchConcrete(currentNamedTypeSymbol) is not null)
       {
         return currentNamedTypeSymbol.OriginalDefinition;
       }
@@ -74,7 +74,7 @@ internal sealed partial class StateClonePlanner
     return null;
   }
 
-  private CollectionKind CollectionKindOf(INamedTypeSymbol namedTypeSymbol)
+  private CollectionKind? CollectionKindOf(INamedTypeSymbol namedTypeSymbol)
   {
     if (namedTypeSymbol.TypeKind == TypeKind.Interface)
     {
@@ -83,17 +83,17 @@ internal sealed partial class StateClonePlanner
 
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      CollectionKind collectionKind = MatchConcrete(currentNamedTypeSymbol);
-      if (collectionKind != CollectionKind.None)
+      CollectionKind? collectionKind = MatchConcrete(currentNamedTypeSymbol);
+      if (collectionKind is not null)
       {
         return collectionKind;
       }
     }
 
-    return CollectionKind.None;
+    return null;
   }
 
-  private CollectionKind MatchInterface(INamedTypeSymbol namedTypeSymbol)
+  private CollectionKind? MatchInterface(INamedTypeSymbol namedTypeSymbol)
   {
     foreach ((INamedTypeSymbol? definitionNamedTypeSymbol, CollectionKind collectionKind) in CatalogStateCloneTypeCatalog.InterfaceKinds)
     {
@@ -103,12 +103,12 @@ internal sealed partial class StateClonePlanner
       }
     }
 
-    return CollectionKind.None;
+    return null;
   }
 
-  private CollectionKind MatchConcrete(INamedTypeSymbol namedTypeSymbol)
+  private CollectionKind? MatchConcrete(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach ((INamedTypeSymbol? definitionNamedTypeSymbol, CollectionKind collectionKind, string _) in CatalogStateCloneTypeCatalog.ConcreteKinds)
+    foreach ((INamedTypeSymbol? definitionNamedTypeSymbol, CollectionKind collectionKind) in CatalogStateCloneTypeCatalog.ConcreteKinds)
     {
       if (definitionNamedTypeSymbol is not null && SymbolEqualityComparer.Default.Equals(namedTypeSymbol.OriginalDefinition, definitionNamedTypeSymbol))
       {
@@ -116,20 +116,7 @@ internal sealed partial class StateClonePlanner
       }
     }
 
-    return CollectionKind.None;
-  }
-
-  private string DefinitionName(CollectionKind collectionKind)
-  {
-    foreach ((INamedTypeSymbol? _, CollectionKind entryKindCollectionKind, string metadataName) in CatalogStateCloneTypeCatalog.ConcreteKinds)
-    {
-      if (entryKindCollectionKind == collectionKind)
-      {
-        return metadataName;
-      }
-    }
-
-    return string.Empty;
+    return null;
   }
 
   private bool SymbolEquals(INamedTypeSymbol namedTypeSymbol, string metadataName) =>

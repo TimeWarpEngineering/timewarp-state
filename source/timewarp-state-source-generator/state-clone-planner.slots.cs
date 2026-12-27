@@ -139,8 +139,8 @@ internal sealed partial class StateClonePlanner
       return;
     }
 
-    CollectionKind collectionKind = CollectionKindOf(namedTypeSymbol);
-    if (collectionKind != CollectionKind.None)
+    CollectionKind? collectionKind = CollectionKindOf(namedTypeSymbol);
+    if (collectionKind is not null)
     {
       ClassifyCollection(slot, namedTypeSymbol, collectionKind);
       return;
@@ -174,7 +174,7 @@ internal sealed partial class StateClonePlanner
       return;
     }
 
-    bool knownCollection = MatchConcrete(namedTypeSymbol) != CollectionKind.None;
+    bool knownCollection = MatchConcrete(namedTypeSymbol) is not null;
     if (!knownCollection && FindHiddenSubtype(namedTypeSymbol, implementations: false) is { } hiddenNamedTypeSymbol)
     {
       Fail(slot, HiddenSubtypeDetail(hiddenNamedTypeSymbol), LocationOf(hiddenNamedTypeSymbol));
