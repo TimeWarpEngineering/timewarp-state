@@ -52,6 +52,7 @@ Make loading and saving report their outcome, and never undo a finished action
 - Round 3: Blocked — open M11
 - Round 4: Blocked — open M12
 - Round 5: Done
+- Round 6: Done
 ## Notes
 
 - The current store already logs publication failures and completes initialization. Order 200 now creates the entry through GetForDispatch, waits for its publication, and checks its lifetime before order 300 clones it. Removal during the wait cancels that dispatch. The load checks the lifetime token and uses TryRollback to replace only the same live snapshot.
@@ -146,5 +147,6 @@ The CI tail omitted the assertions. Cobertura showed WasmWeatherFetchesRows stop
 - Round 3, roster general, reviewed 747c9a66 (delta since 30d119a0, tests only). M1 to M7 stay fixed and M8 to M10 stay wontfix. The saved counter wait is correct. One new bug is open. M11: the Go Back test's route wait can pass on the page being left, so a slow page response still fails the test. One targeted browser check confirmed it with responses delayed by 150 ms or more.
 - Round 4, effort 3, roster general, reviewed 894df412 (delta since 747c9a66: the M11 fix and the merge of master). M11 is fixed and the merge keeps both changes. One new bug is open. M12: the Go Back test leaves the home page before its Blazor circuit has started, so the route history can record Change Route Page under the home URL and the new history check fails. Running only TestGoBack six times on the busy machine failed twice.
 - Round 5, effort 2, roster general, reviewed 54624f6e (delta since 894df412, tests only). M12 is fixed. The Go Back test now waits for the interactive navigation menu before its first click, and the history check still requires /ChangeRoutePage. Running only TestGoBack passed 15 of 15 times at a load average of 65 to 90. Round 4 failed 2 of 6 at a similar load. No new findings.
+- Round 6, roster general, reviewed 74fe3bc8 (delta since 54624f6e: one test setting and the task notes). The browser suite now runs at most four tests at once, with every check and timeout unchanged. Running only the two weather tests passed 10 of 10 times at a load average of 64 to 90. That does not reproduce the full suite, so the cause of the local CI failure stays unproven. No new findings.
 - Final counts: 0 open, 9 fixed (4 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
-- Disposition: accepted-exceptions. M8, M9 and M10 have constructed triggers. See review/review-framework.md, review/round-5/merged.md and review/disposition.md.
+- Disposition: accepted-exceptions. M8, M9 and M10 have constructed triggers. See review/review-framework.md, review/round-6/merged.md and review/disposition.md.
