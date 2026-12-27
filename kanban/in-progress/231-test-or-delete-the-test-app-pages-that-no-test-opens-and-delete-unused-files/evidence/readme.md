@@ -1,0 +1,1 @@
+- evidence/server-side-persistence-test-page.png route /ServerSidePersistenceTestPage principal anonymous look at the live Purple count of 6 after reload and the separate Blue count of 2
