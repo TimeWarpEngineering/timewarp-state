@@ -19,7 +19,8 @@
 // StateInitialization -> StateTransaction -> RenderSubscriptions in TimeWarp.State.Blazor at order 400
 // -> handler.
 // Hosts declare their own client behaviors with order >= 500 and Scope = typeof(ClientPipeline)
-// so they run inside the State pipeline.
+// so they run inside the State pipeline. Work after next must not throw. Catch and log
+// post-processing failures or the transaction will roll back a successful handler.
 // Serves as a marker for the assembly, facilitating easy identification and reflection-based operations.
 // This class is intended to be used as a reference point within the assembly for scenarios such as assembly scanning,
 // where a stable, known type is required to locate the assembly at runtime. The class is sealed to indicate it is not

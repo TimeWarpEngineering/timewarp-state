@@ -110,10 +110,23 @@ public class Subscriptions
       {
         if (subscription.ComponentWeakReference.TryGetTarget(out ITimeWarpStateComponent? timeWarpStateComponent))
         {
-          if (timeWarpStateComponent.ShouldReRender(stateType))
+          try
+          {
+            if (!timeWarpStateComponent.ShouldReRender(stateType)) continue;
+          }
+          catch (Exception exception)
+          {
+            Logger.LogError(exception, "Render check failed for {ComponentId}. Rendering anyway.", subscription.ComponentId);
+          }
+
+          try
           {
             LogReRender(subscription);
             timeWarpStateComponent.ReRender();
+          }
+          catch (Exception exception)
+          {
+            Logger.LogError(exception, "Render failed for {ComponentId}", subscription.ComponentId);
           }
         }
         else

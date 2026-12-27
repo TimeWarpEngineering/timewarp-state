@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
 
   public static IServiceCollection AddTimeWarpStatePersistence(this IServiceCollection serviceCollection)
   {
+    serviceCollection.TryAddScoped<PersistenceLoads>();
     serviceCollection.TryAddScoped<IPersistenceService, PersistenceService>();
     return serviceCollection;
   }

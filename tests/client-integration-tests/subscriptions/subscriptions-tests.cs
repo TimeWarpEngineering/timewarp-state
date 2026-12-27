@@ -98,6 +98,29 @@ public class Subscriptions_Should : BaseTest
     component3TestableComponent.ReRenderCount.ShouldBe(1);
   }
 
+  public async Task Keep_The_Action_And_Continue_When_The_Middle_Subscriber_Throws()
+  {
+    TestableComponent firstTestableComponent = new("firstTestableComponent");
+    TestableComponent middleTestableComponent = new("middleTestableComponent") { ThrowOnCheck = true };
+    TestableComponent lastTestableComponent = new("lastTestableComponent");
+    Subscriptions.Add<CounterState>(firstTestableComponent).Add<CounterState>(middleTestableComponent).Add<CounterState>(lastTestableComponent);
+    CounterState originalCounterState = Store.GetState<CounterState>();
+
+    await Send(new CounterState.IncrementCountActionSet.Action());
+    CounterState cloneCounterState = Store.GetState<CounterState>();
+    cloneCounterState.ShouldNotBeSameAs(originalCounterState);
+    cloneCounterState.Count.ShouldBe(originalCounterState.Count);
+    middleTestableComponent.ReRenderCount.ShouldBe(1);
+
+    middleTestableComponent.ThrowOnCheck = false;
+    middleTestableComponent.ThrowOnRender = true;
+    await Send(new CounterState.IncrementCountActionSet.Action { Amount = 2 });
+    Store.GetState<CounterState>().Count.ShouldBe(originalCounterState.Count + 2);
+    firstTestableComponent.ReRenderCount.ShouldBe(2);
+    lastTestableComponent.ReRenderCount.ShouldBe(2);
+    GC.KeepAlive(middleTestableComponent);
+  }
+
   private class TestableComponent : ITimeWarpStateComponent
   {
     public string Id { get; }
@@ -105,7 +128,16 @@ public class Subscriptions_Should : BaseTest
     public bool ShouldReRenderValue { get; set; } = true;
 
     public TestableComponent(string id) => Id = id;
-    public void ReRender() => ReRenderCount++;
-    public bool ShouldReRender(Type stateType) => ShouldReRenderValue;
+    public bool ThrowOnCheck { get; set; }
+    public bool ThrowOnRender { get; set; }
+
+    public void ReRender()
+    {
+      if (ThrowOnRender) throw new InvalidOperationException("Render failed");
+      ReRenderCount++;
+    }
+
+    public bool ShouldReRender(Type stateType) =>
+      ThrowOnCheck ? throw new InvalidOperationException("Check failed") : ShouldReRenderValue;
   }
 }

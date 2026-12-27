@@ -32,6 +32,7 @@ public class LoadPersistentStateRequest : IRequest
 public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentStateRequest>
 {
   private readonly IStore Store;
+  private readonly PersistenceLoads? PersistenceLoads;
   private readonly IPersistenceService? PersistenceService;
   private readonly ILogger<LoadPersistentStateRequestHandler> Logger;
 
@@ -39,10 +40,12 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
   (
     IStore store,
     ILogger<LoadPersistentStateRequestHandler> logger,
-    IPersistenceService? persistenceService = null
+    IPersistenceService? persistenceService = null,
+    PersistenceLoads? persistenceLoads = null
   )
   {
     Store = store;
+    PersistenceLoads = persistenceLoads;
     PersistenceService = persistenceService;
     Logger = logger;
   }
@@ -70,15 +73,22 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
       return;
     }
 
-    object? loaded = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
-    if (loaded is IState loadedState)
+    CancellationToken lifetimeCancellationToken = Store.GetForDispatch(stateType).Token;
+    PersistenceLoads.Entry? entry = PersistenceLoads?.Begin(stateType);
+    PersistenceLoadResult persistenceLoadResult = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
+    if (lifetimeCancellationToken.IsCancellationRequested) return;
+
+    if (persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.Loaded && persistenceLoadResult.State is IState loadedState)
     {
-      Store.SetState(loadedState);
-      Logger.LogTrace("Loaded persisted state {StateType}", stateType.Name);
+      Store.Commit(stateType, loadedState, lifetimeCancellationToken);
     }
-    else
+
+    if (entry is not null)
     {
-      Logger.LogTrace("No persisted state found for {StateType}", stateType.Name);
+      entry.RawText = persistenceLoadResult.RawText;
+      entry.PersistenceLoadOutcome = persistenceLoadResult.PersistenceLoadOutcome;
     }
+
+    Logger.LogTrace("Load of {StateType} finished with {PersistenceLoadOutcome}", stateType.Name, persistenceLoadResult.PersistenceLoadOutcome);
   }
 }
