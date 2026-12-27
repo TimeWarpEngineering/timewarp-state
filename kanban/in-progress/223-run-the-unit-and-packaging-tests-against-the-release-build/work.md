@@ -18,7 +18,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The nine build/run pairs in scripts/test.cs defaulted to Debug. Pack already built the packaging suite in Release but Fixie defaulted to Debug. The solution includes all ten projects. The end-to-end clean still uses the default configuration and the app builds in Release.
@@ -48,6 +48,7 @@ The CI pipeline now reuses its Release build for the nine unit suites and the pa
 ### Review disposition
 
 - Round 1, effort 2, roster `general`, reviewed at b3b8f63a. Files are under `review/` (`review-framework.md`, `round-1/merged.md`).
-- Counts: 0 bug, 1 suggestion open (M1), 0 nit. M1 addressed in fix pass 2.
+- Round 2, effort 1, roster `general`, reviewed at 07d40ce8 (the fix pass delta). No new findings. Files are under `round-2/`.
+- Disposition: clean. Final counts: 0 open, 1 suggestion fixed (M1), 0 wontfix.
 - M1: Updated `claude.md:22` to use `./bin/dev test` and identify the Fixie unit suites.
 - Targeted check: the inlining and garbage-collection tests in `timewarp-state-tests` (6 tests) pass in Release with `--no-build`.
