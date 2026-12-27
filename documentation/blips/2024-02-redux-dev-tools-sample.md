@@ -9,6 +9,6 @@ Enhance your debugging experience with practical tools:
 📝 Examine action payloads and timestamps
 🔄 Track state changes as they happen
 
-Explore real-world debugging capabilities in our comprehensive sample: https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/01-redux-dev-tools
+The Redux DevTools sample has since been retired. See [TimeWarp DevTools](../topics/devtools.md) for current action tracing and inspection options.
 
 #blazor #dotnet #debugging #webdev #opensource

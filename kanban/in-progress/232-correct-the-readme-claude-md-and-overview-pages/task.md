@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-consumers-06:** Correct documentation that no longer matches the code (documentation drift).
+- [x] **RR-consumers-06:** Correct documentation that no longer matches the code (documentation drift).
 
 ## What to do
 
