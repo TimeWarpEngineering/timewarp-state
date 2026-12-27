@@ -57,10 +57,31 @@ services.Configure<MultiTimerOptions>(configuration.GetSection(nameof(MultiTimer
 Every other request counts as activity by default. For an action sent by the warning handler, implement `INonActivityAction` (which extends `IAction`) to skip the timer reset.
 
 ```csharp
-public sealed class ShowSessionWarning : INonActivityAction;
+public sealed partial class SessionState : State<SessionState>
+{
+    public bool WarningVisible { get; private set; }
+
+    public override void Initialize() => WarningVisible = false;
+
+    public static class ShowWarningActionSet
+    {
+        public sealed class Action : INonActivityAction;
+
+        public sealed class Handler : StateActionHandler<Action>
+        {
+            public Handler(IStore store) : base(store) { }
+
+            public override ValueTask Handle(Action action, CancellationToken cancellationToken)
+            {
+                Store.GetState<SessionState>().WarningVisible = true;
+                return ValueTask.CompletedTask;
+            }
+        }
+    }
+}
 ```
 
-When the warning handler sends `ShowSessionWarning` at five minutes, the session still expires at ten minutes unless the user acts. Keep an explicit “Stay signed in” action as a regular `IAction` so it resets both timers.
+When the warning handler sends `SessionState.ShowWarningActionSet.Action` at five minutes, the session still expires at ten minutes unless the user acts. Keep an explicit “Stay signed in” action as a regular `IAction` so it resets both timers.
 
 ### Implementing a Notification Handler
 
@@ -116,11 +137,12 @@ The system uses ActionSets to manage timer operations:
 - `UpdateTimerActionSet`: Updates an existing timer's configuration.
 - `ResetTimersOnActivityActionSet`: Resets timers configured to reset on activity.
 
-Send actions through an injected `ISender<ClientPipeline>` named `sender`:
+To use these ActionSets, you can send actions to the `TimerState`:
 
 ```csharp
-await sender.Send(new TimerState.AddTimerActionSet.Action("NewTimer", new TimerConfig { Duration = 5000, ResetOnActivity = true }));
-await sender.Send(new TimerState.ResetTimersOnActivityActionSet.Action());
+var TimerState = Store.GetState<TimerState>();
+await TimerState.AddTimer("NewTimer", new TimerConfig { Duration = 5000, ResetOnActivity = true });
+await TimerState.ResetTimersOnActivity();
 ```
 
 ## Best Practices
@@ -133,5 +155,5 @@ await sender.Send(new TimerState.ResetTimersOnActivityActionSet.Action());
 ## Troubleshooting
 
 - If timers aren't firing, check your configuration to ensure durations are set correctly (in milliseconds).
-- Verify that your notification handlers are properly registered in the dependency injection container.
+- Check that your handler implements `INotificationHandler<TimerElapsedNotification>` in an assembly covered by the host's generated mediator.
 - Check the logs for any warnings or errors related to timer operations.

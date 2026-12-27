@@ -5,6 +5,8 @@
 #region Design
 // Cache the decision per request type. Internal actions include the nested reset itself.
 // INonActivityAction lets handlers send actions without extending the session.
+// Do not inject TimerState. Only Store.GetState assigns Sender. Direct send matches
+// ActiveActionBehavior and forwards the request token.
 #endregion
 
 namespace TimeWarp.State.Plus.Features.Timers;
