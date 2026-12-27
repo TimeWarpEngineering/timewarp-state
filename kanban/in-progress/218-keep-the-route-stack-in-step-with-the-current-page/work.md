@@ -32,7 +32,7 @@ Keep the route stack in step with the current page
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Blocked — open M4
 ## Notes
 
 - Confirmed the findings against the claimed tree. Task 186 assigns the two template suites to Plus and test-app architecture. Kept the download script, theme, absence test and timers. Moved the repro boundaries and clone setup onto real pushes.
@@ -46,6 +46,7 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 ### Review
 
 - Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). The fix pass addressed M1 with a Blazor initializer and a delayed Home regression, M2 with one back index shared across clones and navigation controls, and M3 with pending-read, unsubscription and step-count tests.
+- Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. No disposition yet.
 
 ### How to validate
 
