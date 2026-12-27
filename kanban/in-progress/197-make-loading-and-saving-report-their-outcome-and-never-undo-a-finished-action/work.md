@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 6 (2026-12-27) investigates the local CI weather tests.
+
 - Fix pass 5 (2026-12-27) addresses round 4 M12.
 
 - Fix pass 4 (2026-12-27) addresses round 3 M11 under the existing goal and checklist.
@@ -39,6 +41,8 @@ Make loading and saving report their outcome, and never undo a finished action
 - M11. Wait for the destination heading and render mode, then verify the Route Stack entries in order before each Go Back click. Check with a delayed route response.
 
 - M12. Wait until the page is interactive before the first click. Put the wait in a PageUtilities helper beside WaitForDestinationAsync, and repeat TestGoBack several times when validating. Keep the ChangeRoutePage entry in the history check.
+
+- Fix pass 6. Resolve the local CI E2E failure while retaining the WebAssembly weather checks.
 
 ## Review
 
@@ -123,6 +127,16 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed six consecutive runs in both modes with no skips.
 - `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the same six runs, including the menu wait on each home visit.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
+
+#### Fix pass 6 (local CI)
+
+The CI tail omitted the assertions. Cobertura showed WasmWeatherFetchesRows stopped at the first table row and TestCacheableWeather stopped at the initial WebAssembly mode check. Both pages disable prerendering. On this 24-CPU host, MSTest could start every browser test at once. Four workers limit simultaneous cold starts while retaining method parallelism and the existing timeouts. The report cannot prove contention caused the failures.
+
+- Smoke — Run `./bin/dev e2e --skip-setup` with Chromium installed.
+- Expect — Both WebAssembly weather pages become interactive, the forecast rows appear and the cache test completes all three fetches.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/test-app-end-to-end-tests/AssemblyInfo.cs` has no standalone JARIBU_MULTI guard. `./bin/dev e2e --skip-setup` passed all 19 tests in 48 seconds with no skips, including both weather tests.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings for build code style, OIDC permissions and four unmatched paths.
 
 ### Review
 
