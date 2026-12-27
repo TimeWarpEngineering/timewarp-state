@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-channel-01:** Every action is reported as a state change, even when it changed nothing.
-- [ ] **RR-channel-13:** Use the cached JSON type information.
-- [ ] **RR-x-07:** Test the store's lifetime rules with the real store.
+- [x] **RR-channel-01:** Every action is reported as a state change, even when it changed nothing.
+- [x] **RR-channel-13:** Use the cached JSON type information.
+- [x] **RR-x-07:** Test the store's lifetime rules with the real store.
 
 ## What to do
 
