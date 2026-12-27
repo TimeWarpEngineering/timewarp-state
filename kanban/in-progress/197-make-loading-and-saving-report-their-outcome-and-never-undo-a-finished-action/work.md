@@ -28,7 +28,7 @@ Make loading and saving report their outcome, and never undo a finished action
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Done
 ## Notes
 
 - The current store already logs publication failures and completes initialization. Order 200 now creates the entry through GetForDispatch, waits for its publication, and checks its lifetime before order 300 clones it. Removal during the wait cancels that dispatch. The load checks the lifetime token and uses TryRollback to replace only the same live snapshot.
@@ -67,4 +67,7 @@ The first action now waits for the store to finish loading. Saving distinguishes
 
 ### Review
 
-- Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. No disposition yet, a fix pass is needed. The goal restatement matches the task, so no misread is recorded.
+- Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. The goal restatement matches the task, so no misread is recorded.
+- Round 2, effort 2, roster general, reviewed 30d119a0. M1 to M7 are fixed. Three new nits (M8 to M10) have constructed triggers and are wontfix. M8: a reload can still overwrite an action whose async handler was already running when the reload began. M9: a prerender in a WebAssembly-only host logs a warning instead of a debug line. M10: the test app's EventStreamBehavior sends after next without a catch.
+- Final counts: 0 open, 7 fixed (2 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
+- Disposition: accepted-exceptions. See review/disposition.md and review/round-2/merged.md.
