@@ -22,7 +22,7 @@ Task 216 implementation in the claimed worktree, 2026-12-27.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Before editing the planner I checked ClassifyObject and ClassifyCollection. Only value types could take the ordinary object sharing path. Immutable collections already use the element, key and value slots.
@@ -53,3 +53,17 @@ Smoke the following Fixie group in `tests/timewarp-state-tests/bin/Release/net11
 - `generated-clone-constructors-tests.cs` — `FIXIE_TESTS_PATTERN='GeneratedCloneShapeTests.Should_.*' dotnet timewarp-state-tests.dll` passed all 29 cases in the group, including the field-targeted attribute test.
 - `generated-clone-sharing-tests.cs` — the same run passed the immutable, hidden state and recursive link assertions.
 - `ganda repo audit --fix` passed with 46 checks, zero failures and three warnings (build code style, pull request OIDC and unmatched paths).
+
+### Review disposition
+
+Outcome: accepted-exceptions after two rounds, effort 1, `general` reviewer only. No finding is open.
+
+| Severity | open | fixed | wontfix |
+|----------|------|-------|---------|
+| bug | 0 | 0 | 0 |
+| suggestion | 0 | 1 (M1) | 0 |
+| nit | 0 | 1 (M2) | 1 (M3) |
+
+M3 is accepted because its trigger is constructed: a state that also implements a type on the always-shared list, such as `IComparer`. Round 1 searched the org's master checkouts for one and found none.
+
+The review files are `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
