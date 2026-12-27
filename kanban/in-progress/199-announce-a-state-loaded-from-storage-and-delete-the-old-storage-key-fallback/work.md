@@ -1,0 +1,35 @@
+## Session
+
+- 2026-12-27 · Task 199 implementation
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:02:45Z
+
+## Goal (implementer restatement)
+
+Announce a state loaded from storage, and delete the old storage key fallback
+- **RR-x-03:** When a state is loaded from storage, nothing announces the change.
+- **RR-plus-15:** Delete the fallback to old storage keys.
+- Publish one notification after a successful load. Declare it in core, next to `StateInitializedNotification`, because Blazor and Telemetry do not reference Plus.
+- Blazor re-renders on it. Telemetry records a snapshot, which today is missing only after an explicit reload.
+- Delete waits that exist only to refresh the display. Keep waits that make the first displayed value the loaded one.
+- Delete the fallback to old storage keys, and the text in sample 05 that explains it. Two states with the same short name can load each other's data through it. Entries saved under old keys are lost.
+- **Fix:** read only the full name. Remove the case-insensitive JSON copy, which exists for the same old entries.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Sample 05 and the two persistence test pages gate their first displayed values and controls on initialization. All three waits serve that purpose. No refresh-only wait remained. The generated test app includes the load publication method and Blazor render handler.
+
+## Results
+
+Successful automatic loads and explicit reloads publish one `StateLoadedNotification` after the store accepts the replacement. Blazor refreshes subscribers and Telemetry records a snapshot when enabled. Empty reads and rejected replacements stay silent. Persistence reads only full type names and uses the configured JSON options directly. Old short-key entries are ignored.
+
+### How to validate
+
+- Smoke — In sample 05, save a draft, change its full-name session storage entry and choose Reload from session storage. Repeat with only a short-name entry after a fresh start.
+- Expect — Existing subscribers show the replacement and an enabled telemetry listener with state metadata receives a loaded snapshot. A short-name entry leaves the initial value unchanged.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
+- `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
+- `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
+- `ganda repo audit --fix` passed 46 checks with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
