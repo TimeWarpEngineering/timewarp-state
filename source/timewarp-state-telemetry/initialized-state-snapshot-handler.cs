@@ -1,23 +1,17 @@
 #region Purpose
-// Emits a state.snapshot activity when a state finishes Initialize.
+// Records a snapshot after initialization or a successful storage load.
 #endregion
 
 #region Design
-// StateInitializedNotification is published from Store.GetState after the instance is inserted and
-// Initialize has returned. This handler does not await, so the snapshot is recorded before GetState
-// returns and before a later action span runs. The cache key matches TelemetryBehavior, so the first
-// mutating action is a state.diff. IncludeSnapshots off, no listener, or no JsonTypeInfo skips the
-// activity and logs the same warning as an action snapshot. A sampled-out init span (no activity or
-// IsAllDataRequested false) does not prime the cache, so the first action then emits state.snapshot
-// rather than state.diff. The span carries the store Guid, and the render kind when the host
-// recorded one. No property reflection.
-
-// Publishes an initialization span for a state when snapshots are opted in.
+// Loads can finish before or after the initialization handler and can recur on explicit reload.
+// Both events refresh the same cache used by TelemetryBehavior for subsequent action diffs.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
 
-public sealed class InitializedStateSnapshotHandler : INotificationHandler<StateInitializedNotification>
+public sealed class InitializedStateSnapshotHandler :
+  INotificationHandler<StateInitializedNotification>,
+  INotificationHandler<StateLoadedNotification>
 {
   private readonly ILogger Logger;
   private readonly IStore Store;
@@ -47,9 +41,20 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
   public ValueTask Handle(StateInitializedNotification notification, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(notification);
+    return Capture(notification.StateType, "Initialized", InspectorCapture.InitKind);
+  }
+
+  public ValueTask Handle(StateLoadedNotification notification, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(notification);
+    return Capture(notification.StateType, "Loaded", InspectorCapture.LoadKind);
+  }
+
+  private ValueTask Capture(Type stateType, string operation, string kind)
+  {
     try
     {
-      Record(notification.StateType);
+      Record(stateType, operation, kind);
     }
     catch (Exception exception)
     {
@@ -57,15 +62,15 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
       (
         EventIds.TelemetryBehavior_SnapshotFailedEventId,
         exception,
-        "Initialization snapshot failed for {StateType}",
-        notification.StateType.Name
+        "Snapshot failed for {StateType}",
+        stateType.Name
       );
     }
 
     return ValueTask.CompletedTask;
   }
 
-  private void Record(Type stateType)
+  private void Record(Type stateType, string operation, string kind)
   {
     if (!TimeWarpStateTelemetry.ActivitySource.HasListeners())
     {
@@ -83,7 +88,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     }
 
     string stateTypeName = stateType.Name;
-    string logName = stateTypeName + ".Initialized";
+    string logName = stateTypeName + "." + operation;
     JsonTypeInfo? jsonTypeInfo = StateSnapshotRecorder.ResolveTypeInfo
     (
       stateType,
@@ -107,9 +112,9 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
       return;
     }
 
-    activity.SetTag(InspectorCapture.ActionTagName, InspectorCapture.InitKind);
+    activity.SetTag(InspectorCapture.ActionTagName, kind);
     activity.SetTag(InspectorCapture.StateTypeTagName, stateTypeName);
-    activity.SetTag(InspectorCapture.KindTagName, InspectorCapture.InitKind);
+    activity.SetTag(InspectorCapture.KindTagName, kind);
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);
 
     if (!StateSnapshotRecorder.TryCaptureJson(Store, stateType, logName, jsonTypeInfo, Logger, out string? json))

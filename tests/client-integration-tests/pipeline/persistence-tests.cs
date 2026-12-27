@@ -22,7 +22,7 @@ public class Persistence_Should
     Task reload = purpleState.Load();
     reload.IsCompleted.ShouldBeFalse();
     await browserStorage.Increment();
-    readTaskCompletionSource.SetResult(JsonSerializer.Serialize(purpleState));
+    readTaskCompletionSource.SetResult(browserStorage.Serialize(purpleState));
     await reload;
     browserStorage.Store.GetState<PurpleState>().Count.ShouldBe(2);
     using JsonDocument jsonDocument = JsonDocument.Parse(browserStorage.Items[Key]);
@@ -48,7 +48,7 @@ public class Persistence_Should
     Task action = browserStorage.Increment();
     action.IsCompleted.ShouldBeFalse();
     browserStorage.Writes.ShouldBeEmpty();
-    readTaskCompletionSource.SetResult(JsonSerializer.Serialize(new PurpleState(Guid.NewGuid(), 40)));
+    readTaskCompletionSource.SetResult(browserStorage.Serialize(new PurpleState(Guid.NewGuid(), 40)));
     await action;
     browserStorage.Store.GetState<PurpleState>().Count.ShouldBe(41);
     browserStorage.Store.GetPreviousState<PurpleState>()!.Count.ShouldBe(40);
@@ -64,7 +64,7 @@ public class Persistence_Should
     browserStorage.Store.RemoveState<PurpleState>();
     browserStorage.PendingRead = null;
     await browserStorage.Store.WaitForInitializationAsync<PurpleState>();
-    readTaskCompletionSource.SetResult(JsonSerializer.Serialize(new PurpleState(Guid.NewGuid(), 40)));
+    readTaskCompletionSource.SetResult(browserStorage.Serialize(new PurpleState(Guid.NewGuid(), 40)));
     await Should.ThrowAsync<OperationCanceledException>(() => action);
     browserStorage.Store.GetState<PurpleState>().Count.ShouldBe(1);
     browserStorage.Writes.ShouldBeEmpty();
@@ -147,6 +147,9 @@ public class Persistence_Should
       serviceCollection.AddSingleton(A.Fake<ISessionStorageService>());
       ServiceProvider = serviceCollection.BuildServiceProvider();
     }
+
+    public string Serialize(PurpleState purpleState) =>
+      JsonSerializer.Serialize(purpleState, ServiceProvider.GetRequiredService<TimeWarpStateOptions>().JsonSerializerOptions);
 
     public async Task Increment() =>
       await ServiceProvider.GetRequiredService<ISender<ClientPipeline>>().Send(new PurpleState.IncrementCountActionSet.Action { Amount = 1 });

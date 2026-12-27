@@ -5,7 +5,7 @@
 #region Design
 // Session storage fits unsaved text: refresh in this tab restores it; a new tab does not see it.
 // The JsonConstructor parameter text defaults to empty so a payload that omits the member still binds.
-// TimeWarp.State has no migration type. See the sample README for the FullName/Name key fallback.
+// TimeWarp.State has no migration type.
 #endregion
 
 namespace Sample05Wasm.Features.DraftNote;

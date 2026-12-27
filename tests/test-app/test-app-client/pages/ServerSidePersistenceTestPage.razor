@@ -16,8 +16,7 @@
   /// </summary>
   public const string Route = "/ServerSidePersistenceTestPage";
 
-  // Load replaces the store entry and does not re-render. The buttons stay out of the DOM until
-  // that task finishes, so a click cannot increment the Initialize() defaults.
+  // Keep buttons hidden until the load finishes so a click cannot increment the Initialize() defaults.
   private bool StorageReady { get; set; }
 
   protected override async Task OnInitializedAsync()

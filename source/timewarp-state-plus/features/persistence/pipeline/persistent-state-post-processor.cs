@@ -17,9 +17,7 @@
 // host of that assembly (including test hosts), so the storage services are optional dependencies: when
 // a [PersistentState] state is handled and its storage service is not registered, the save is
 // skipped with a warning instead of failing the action.
-// New writes use the state's FullName as the storage key. Load (see PersistenceService)
-// tries FullName first, then the simple Name. JSON uses
-// TimeWarpStateOptions.JsonSerializerOptions.
+// PersistentStateStorageKey supplies the same full type name for saves and loads.
 #endregion
 
 namespace TimeWarp.State.Plus;
@@ -98,7 +96,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     if (EnclosingStateType is null || CachedPersistentStateAttribute is null) return;
     IState? state = Store.FindState(EnclosingStateType);
     if (state is null) return;
-    string storageKey = PersistentStateStorageKey.ForWrite(EnclosingStateType);
+    string storageKey = PersistentStateStorageKey.ForState(EnclosingStateType);
 
     switch (CachedPersistentStateAttribute.PersistentStateMethod)
     {

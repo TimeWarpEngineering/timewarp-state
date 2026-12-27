@@ -39,6 +39,8 @@ The filter box matches action names, state type names, and the start of a store 
 
 A row whose `timewarp.state.kind` tag is `init` is a state-initialization snapshot. It is tinted like Redux DevTools' `init` row and folds like any other snapshot. With `IncludeSnapshots` on, telemetry emits that row when the state is created, before its first action.
 
+A persistent state can have two snapshot rows at startup. The `init` row records initialization and the `{StateTypeName}.Loaded` row (kind `load`) records a successful read from storage. An explicit reload also emits a `load` row when it succeeds.
+
 The header theme control uses the TimeWarp palette. Dark is the default. Light follows `prefers-color-scheme` or an explicit choice on the control.
 
 ## Manifest tab

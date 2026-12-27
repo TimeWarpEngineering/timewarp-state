@@ -3,15 +3,14 @@
 #endregion
 
 #region Design
-// Writes always use Type.FullName so two states with the same simple name do not share a slot.
-// Load tries FullName first, then Type.Name, so entries written under the old simple-name key still hydrate.
+// Reads and writes use Type.FullName so states with the same simple name cannot share a slot.
 #endregion
 
 namespace TimeWarp.Features.Persistence;
 
 internal static class PersistentStateStorageKey
 {
-  public static string ForWrite(Type stateType)
+  public static string ForState(Type stateType)
   {
     ArgumentNullException.ThrowIfNull(stateType);
     return stateType.FullName ??

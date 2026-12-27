@@ -16,9 +16,7 @@
   private string WorkspaceClass =>
     $"workspace accent-{DisplayPreferencesState.Accent.ToString().ToLowerInvariant()}{(DisplayPreferencesState.Compact ? " compact" : "")}";
 
-  // First GetState publishes StateInitializedNotification, which sends LoadPersistentStateRequest.
-  // That load replaces the store entry and does not itself re-render. Waiting here means the
-  // first render reads the snapshot instead of only the Initialize() defaults.
+  // Wait for both loads so the first values shown come from storage when available.
   protected override async Task OnInitializedAsync()
   {
     _ = DraftNoteState;
@@ -41,8 +39,6 @@
 
   private async Task ToggleCompact() => await DisplayPreferencesState.ToggleCompact();
 
-  // Load() is the generated partial. It sends LoadPersistentStateRequest again.
-  // It is not an action, so this event handler re-renders when the call returns.
   private async Task ReloadDraft() => await DraftNoteState.Load();
 
   private async Task ReloadPreferences() => await DisplayPreferencesState.Load();
@@ -106,7 +102,6 @@ else
       <p class="key">Key <code>@PreferencesKey</code></p>
       <p class="key">
         A stored payload that omits <code>compact</code> still loads, because that constructor parameter defaults to false.
-        Load also accepts a leftover entry stored under the simple type name. The next save writes the full name.
         There is no migration framework.
       </p>
     </section>

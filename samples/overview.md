@@ -42,7 +42,7 @@ Stores two states in the browser with `[PersistentState]`:
 - Session storage for a tab-scoped draft (`DraftNoteState`)
 - Local storage for accent and density (`DisplayPreferencesState`)
 - Startup load through `LoadPersistentStateRequest`
-- FullName write key, simple-name fallback on load (no migration framework)
+- Save and load use only `Type.FullName` (no migration framework)
 
 ### [06-Render control](06-render-control/overview.md)
 Shows when `TimeWarpStateComponent` paints:

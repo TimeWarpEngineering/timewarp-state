@@ -50,10 +50,8 @@ Both stores are readable by any script on the origin. Do not persist credentials
 
 There is no migration framework in TimeWarp.State. Do not add one beside this sample.
 
-- Writes use `Type.FullName` (`PersistentStateStorageKey`).
-- Load tries that full name, then the simple `Name`, so an older entry stored under the simple name still hydrates. The next save writes the full name.
-- Two types with the same simple name no longer share a write key.
-- JSON is `TimeWarpStateOptions.JsonSerializerOptions`. Load uses a case-insensitive copy so a leftover PascalCase payload can still bind.
+- Save and load use `Type.FullName` so states with the same simple name have separate keys.
+- Both use `TimeWarpStateOptions.JsonSerializerOptions`.
 - A new constructor parameter with a CLR default still deserializes when an older payload omits it. `DisplayPreferencesState` does this for `compact` (`false`). A member the converter cannot read (an unknown accent name) throws `JsonException` from `PersistenceService`. The library does not rewrite the payload.
 
 ## Host checklist

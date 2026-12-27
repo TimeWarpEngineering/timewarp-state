@@ -11,6 +11,27 @@ namespace TimeWarp.State.Telemetry.Tests;
 
 public class InitializedStateSnapshotHandler_Should
 {
+  public async Task Refresh_The_Snapshot_On_Explicit_Reload()
+  {
+    TelemetryTestState telemetryTestState = new() { Count = 1 };
+    RecordingStore recordingStore = new(telemetryTestState);
+    StateSnapshotCache stateSnapshotCache = new();
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, SnapshotOptions(), stateSnapshotCache);
+    using ActivityListenerHarness activityListenerHarness = new();
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+
+    telemetryTestState.Count = 7;
+    await initializedStateSnapshotHandler.Handle(new StateLoadedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+
+    RecordedActivity recordedActivity = activityListenerHarness.Activities[1];
+    recordedActivity.DisplayName.ShouldBe("TelemetryTestState.Loaded");
+    TagValue(recordedActivity, "timewarp.state.action").ShouldBe("load");
+    TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("load");
+    ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
+    activityEvent.Name.ShouldBe("state.snapshot");
+    EventJson(activityEvent).ShouldContain("\"count\":7");
+  }
+
   public async Task Emit_Init_Snapshot_Then_Diff_On_The_Next_Change()
   {
     TelemetryTestState telemetryTestState = new() { Count = 1 };

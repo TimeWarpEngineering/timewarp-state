@@ -73,6 +73,7 @@ Or set `TypeInfoResolver` on `TimeWarpStateOptions.JsonSerializerOptions` (the s
 Events (not span attributes):
 
 - When a state finishes `Initialize`, and snapshots are on: activity `{StateTypeName}.Initialized` tagged `timewarp.state.action` = `init`, `timewarp.state.state_type`, `timewarp.state.store`, `timewarp.state.kind` = `init`, and `timewarp.state.render` when the host supplied a render kind, plus a `state.snapshot` event. The snapshot cache records that JSON, so the first later change is `state.diff`. No `JsonTypeInfo` skips it with the same warning as an action snapshot. The handler does not await, so the event is recorded before `Store.GetState` returns. A Blazor prerender and the interactive circuit are different stores, so one page load emits two init spans with different store ids.
+- With snapshots enabled, a successful automatic load or explicit reload emits `{StateTypeName}.Loaded` with a `state.snapshot` event. It carries the same state type, store and optional render tags as initialization. Both `timewarp.state.action` and `timewarp.state.kind` are `load` (`InspectorCapture.LoadKind`). The snapshot refreshes the cache so the next change produces a diff against the loaded value.
 - First JSON for a state type that was not initialized under snapshots: `state.snapshot` with tag `snapshot.json`
 - Later unequal JSON: `state.diff` with the new JSON (string compare of the full JSON, no reflection property walk)
 - Equal JSON: no event
