@@ -18,6 +18,7 @@ Close the gaps in the action rules
 
 Verified all four findings against the claimed source. The generator already knows the dispatch failure and whether a hand-written method binds. Reporting TWSG004 there keeps that decision in one place and allows a diagnostic even when no state fact exists. Chose Error to match TWS0014. The previous catalog skip test moved into the failure fixture to keep the original file under 500 lines.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:53:57Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1074ec85-97f3-4723-a1e9-e816baf47b99, max-turns 120, artifacts verdict.json — 2026-12-27T07:56:27Z
 
 ## Results
 
@@ -34,3 +35,11 @@ TWS0001 now checks inherited action interfaces once per concrete type. TWS0002 c
 - `dotnet fixie timewarp-state-source-generator-tests -c Release --no-build` passed all 192 tests including `action-catalog-failure-tests.cs`.
 - `action-catalog-source-generator-tests.cs` passed in the same generator run.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four advisories covering build style, another active task, release permissions and written paths.
+
+### Review disposition
+
+- Round 1 (effort 2, roster: general): 0 bugs, 3 suggestions open (M1, M2, M3), 1 nit wontfix (M4, constructed trigger). Not yet disposed; a fix pass is needed for M1, M2 and M3. Record: `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
