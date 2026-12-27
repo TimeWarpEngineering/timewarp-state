@@ -63,7 +63,7 @@ builder.Services.AddTimeWarpState(options =>
 });
 ```
 
-Persistence copies these options, resolver included. Once the project declares a context, analyzer **TWS0013** warns on each `[PersistentState]` state the context does not list, and its code fix adds the line. See [Analyzers](xref:TimeWarpState:Analyzers.md).
+Persistence uses these options directly, resolver included. Once the project declares a context, analyzer **TWS0013** warns on each `[PersistentState]` state the context does not list, and its code fix adds the line. See [Analyzers](xref:TimeWarpState:Analyzers.md).
 
 Save and load use only `Type.FullName`. Entries under simple names are ignored. Give a new constructor parameter a CLR default if older payloads omit it.
 

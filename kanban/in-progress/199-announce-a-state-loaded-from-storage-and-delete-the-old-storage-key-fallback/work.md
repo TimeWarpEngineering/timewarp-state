@@ -40,11 +40,13 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
-- `ganda repo audit --fix` passed 46 checks with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+- `ganda repo audit --fix` passed 46 checks on both the earlier pass and the round 2 fixes with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
 - Fix pass Playwright smoke passed. Sample 05 showed the edited session draft after explicit reload and an empty draft after refresh with only the short key. Purple and blue counts survived refresh on Interactive Auto (16, 5) and Interactive Server (21, 8).
+- After round 2, `./bin/dev build` passed again with zero warnings and errors. The documentation fixes touched no tests and neither finding named a test file.
 
 ### Review
 
 - Round 1 (effort 2, roster: general, reviewed 93b8e036): 5 open findings, 2 bug (M1 and M3), 2 suggestion (M2 and M4) and 1 nit (M5). No disposition yet; a fix pass is needed. See `review/round-1/`.
 - Fix pass addressed M1–M5. Removed obsolete fallback guidance from sample 05 and Plus, clarified the initialization waits, documented loaded snapshots and added assertions for both reload tags. Searched samples, source and documentation for simple names, simple type names and leftover entries.
 - Round 2 (effort 2, roster: general, reviewed 13602b34): M1–M5 fixed. 2 new open suggestions, both documentation drift: M6 (`samples/overview.md:45`) and M7 (`documentation/topics/persistence.md:66`). No disposition yet; a fix pass is needed. See `review/round-2/`.
+- Addressed M6 and M7. The sample index now describes the full-name key for both operations. The AOT guidance explains that persistence uses the configured options and resolver directly. Verified both statements against the persistence service and post-processor.
