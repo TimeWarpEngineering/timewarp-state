@@ -1,5 +1,5 @@
 #region Purpose
-// Opens every nupkg from dev pack and fails on missing required entries or forbidden entries.
+// Opens every nupkg from dev pack and fails on missing required entries or unexpected files.
 #endregion
 
 #region Design
@@ -11,8 +11,8 @@
 // keeps _content/TimeWarp.State (the SDK default would be _content/TimeWarp.State.Blazor).
 // Blazor must not give consumers a tsconfig.json or ship TypeScript source or declaration files.
 // Its JavaScript maps embed the source text so browser debuggers can display it.
-// TimeWarp.State.Plus must pair both document-title.js and download-file.js with
-// _content/TimeWarp.State.Plus. Either script alone is a failure.
+// TimeWarp.State.Plus must pair document-title.js, download-file.js and the fingerprinted
+// TimeWarp.State.Plus.lib.module.js initializer with _content/TimeWarp.State.Plus.
 // JSON pairing reads static web asset manifests only: build/, buildTransitive/, and
 // names ending in .PackageAssets.json. contentFiles tsconfig is JSONC and is not parsed.
 // Analyzer and source-generator assemblies are packed inside TimeWarp.State under analyzers/dotnet/cs.
@@ -24,11 +24,8 @@ namespace TimeWarp.State.Packaging.Tests;
 
 public class NupkgContent_Should_
 {
-  private const string BlazorModuleScript = ".lib.module.js";
   private const string BlazorContentBase = "_content/TimeWarp.State";
   private const string PlusContentBase = "_content/TimeWarp.State.Plus";
-  private const string PlusDocumentTitleScript = "document-title.js";
-  private const string PlusDownloadFileScript = "download-file.js";
 
   public static void MatchTheLayoutOfEveryPackedNupkg()
   {
@@ -62,7 +59,7 @@ public class NupkgContent_Should_
     using ZipArchive zipArchive = Archive(
       ("contentFiles/any/net11.0/tsconfig.json", """{ /* comment */ "compilerOptions": {} }"""));
 
-    HasAssetPair(zipArchive, PlusDocumentTitleScript, PlusContentBase).ShouldBeFalse();
+    HasAssetPair(zipArchive, PackageFiles.PlusDocumentTitleScript, PlusContentBase).ShouldBeFalse();
   }
 
   public static void PairAManifestWhenThePackageAlsoContainsJsonc()
@@ -82,7 +79,7 @@ public class NupkgContent_Should_
         }
         """));
 
-    HasAssetPair(zipArchive, PlusDocumentTitleScript, PlusContentBase).ShouldBeTrue();
+    HasAssetPair(zipArchive, PackageFiles.PlusDocumentTitleScript, PlusContentBase).ShouldBeTrue();
   }
 
   public static void FailPlusWhenDownloadFileIsMissing()
@@ -110,6 +107,32 @@ public class NupkgContent_Should_
     Should.Throw<ShouldAssertException>(() => AssertLayout("TimeWarp.State.Plus", zipArchive, entries));
   }
 
+  public static void RejectAnExtraFileInAnOtherwiseValidPackage()
+  {
+    const string packageId = "TimeWarp.State.Telemetry";
+    const string extra = "lib/net11.0/debug.json";
+    using ZipArchive zipArchive = Archive(("lib/net11.0/TimeWarp.State.Telemetry.dll", "dll"), (extra, "{}"));
+
+    ShouldAssertException shouldAssertException = Should.Throw<ShouldAssertException>(() =>
+      AssertLayout(packageId, zipArchive, zipArchive.Entries.Select(zipArchiveEntry => zipArchiveEntry.FullName).ToArray()));
+    shouldAssertException.Message.ShouldContain(packageId);
+    shouldAssertException.Message.ShouldContain(extra);
+  }
+
+  public static void RestrictFingerprintsToTheExpectedAssetAndPackage()
+  {
+    const string module = "staticwebassets/js/TimeWarp.State.Blazor.abc123def4.lib.module.js";
+    const string plusModule = "staticwebassets/TimeWarp.State.Plus.abc123def4.lib.module.js";
+    const string bundle = "staticwebassets/TimeWarp.State.Plus.0123456789.bundle.scp.css";
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", module).ShouldBeTrue();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", plusModule).ShouldBeTrue();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", plusModule).ShouldBeFalse();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", "staticwebassets/Other.abc123def4.lib.module.js").ShouldBeFalse();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", bundle).ShouldBeTrue();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", module).ShouldBeFalse();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", "staticwebassets/js/TimeWarp.State.Blazor.abc/23def4.lib.module.js").ShouldBeFalse();
+  }
+
   private static ZipArchive Archive(params (string Path, string Text)[] files)
   {
     MemoryStream memoryStream = new();
@@ -130,38 +153,21 @@ public class NupkgContent_Should_
 
   private static void AssertLayout(string packageId, ZipArchive zipArchive, string[] entries)
   {
-    switch (packageId)
+    PackageFiles.AssertLayout(packageId, entries);
+
+    if (packageId == "TimeWarp.State.Blazor")
     {
-      case "TimeWarp.State":
-        entries.ShouldContain("analyzers/dotnet/cs/timewarp-state-analyzer.dll");
-        entries.ShouldContain("analyzers/dotnet/cs/timewarp-state-analyzer-code-fixes.dll");
-        entries.ShouldContain("analyzers/dotnet/cs/timewarp-state-source-generator.dll");
-        entries.ShouldContain("lib/net11.0/TimeWarp.State.dll");
-        break;
-
-      case "TimeWarp.State.Blazor":
-        entries.ShouldNotContain(path => path.StartsWith("contentFiles/", StringComparison.OrdinalIgnoreCase));
-        entries.ShouldNotContain(path => path.EndsWith(".ts", StringComparison.OrdinalIgnoreCase));
-        AssertBlazorSourceMaps(zipArchive);
-        AssertStaticWebAsset(packageId, zipArchive, entries, BlazorModuleScript, BlazorContentBase);
-        entries.ShouldContain("lib/net11.0/TimeWarp.State.Blazor.dll");
-        break;
-
-      case "TimeWarp.State.Plus":
-        AssertStaticWebAsset(packageId, zipArchive, entries, PlusDocumentTitleScript, PlusContentBase);
-        AssertStaticWebAsset(packageId, zipArchive, entries, PlusDownloadFileScript, PlusContentBase);
-        entries.ShouldContain("lib/net11.0/timewarp-state-plus.dll");
-        break;
-
-      case "TimeWarp.State.Policies":
-      case "TimeWarp.State.Telemetry":
-      case "TimeWarp.State.DevTools.Export":
-      case "TimeWarp.State.DevTools.Wasm":
-        entries.ShouldContain($"lib/net11.0/{packageId}.dll");
-        break;
-
-      default:
-        throw new InvalidOperationException($"no expected layout for {packageId}");
+      AssertBlazorSourceMaps(zipArchive);
+      AssertStaticWebAsset(packageId, zipArchive, entries, PackageFiles.BlazorModuleScript, BlazorContentBase);
+    }
+    else if (packageId == "TimeWarp.State.Plus")
+    {
+      AssertStaticWebAsset(packageId, zipArchive, entries, PackageFiles.PlusDocumentTitleScript, PlusContentBase);
+      AssertStaticWebAsset(packageId, zipArchive, entries, PackageFiles.PlusDownloadFileScript, PlusContentBase);
+      string initializer = entries.Where(entry =>
+        PackageFiles.IsFingerprintAsset(packageId, entry)
+        && entry.EndsWith(PackageFiles.BlazorModuleScript, StringComparison.Ordinal)).ShouldHaveSingleItem();
+      AssertStaticWebAsset(packageId, zipArchive, entries, initializer, PlusContentBase);
     }
   }
 
