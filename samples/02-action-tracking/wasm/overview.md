@@ -6,343 +6,81 @@ description: Learn how to implement Action Tracking in TimeWarp.State applicatio
 
 # TimeWarp.State Action Tracking Tutorial
 
-> [!TIP]
-> View the complete reference implementation for this tutorial:
-> - [sample-02-wasm Project](https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/02-action-tracking/wasm/sample-02-wasm)
-> - [Demo State and Actions](https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/02-action-tracking/wasm/sample-02-wasm/features/demo)
-> - [Demo Page Component](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/02-action-tracking/wasm/sample-02-wasm/pages/Demo.razor)
-> - [Program.cs with Action Tracking Configuration](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/02-action-tracking/wasm/sample-02-wasm/program.cs)
+Run two actions at once and see which handler is still working after the first one finishes.
 
-## What is Action Tracking?
+## Create the app
 
-Action Tracking is a powerful feature in TimeWarp.State.Plus that allows you to monitor and manage long-running actions in your application. It provides:
+Start in an empty folder with the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and access to NuGet.org. Keep the project name shown so the namespaces match. These commands select compatible prerelease packages and defer restore until the first run.
 
-- Real-time visibility into active actions
-- Ability to track multiple concurrent actions
-- Automatic cleanup when actions complete
-- Error handling for failed actions
-
-This is particularly useful for:
-- Loading states and progress indicators
-- Managing concurrent operations
-- Monitoring background tasks
-- Error handling and recovery
-
-## Demo Video
-
-Check out this quick demonstration of the Action Tracking feature:
-[Action Tracking Demo](https://yoclip.app/share/ejqq4l6k52eca8gth9xnm251?pw=uju1sp3lzuszbfmuffe0c9zk)
-
-## Prerequisites
-
-- Completed [Sample00 StateActionHandler tutorial](xref:TimeWarp.State:00-StateActionHandler-Wasm.md)
-- Understanding of basic TimeWarp.State concepts (State, Actions, and Handlers)
-
-## Implementation Steps
-
-### 1. Complete Sample00 Tutorial
-
-First, complete the [Sample00 StateActionHandler tutorial](xref:TimeWarp.State:00-StateActionHandler-Wasm.md), but use `Sample02Wasm` as the project name:
-
-```bash
-dotnet new blazorwasm -n Sample02Wasm --use-program-main
+```sh
+dotnet new blazorwasm -n Sample02Wasm --no-restore
+cd Sample02Wasm
+dotnet add package TimeWarp.State --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.State.Blazor --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.State.Plus --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.Mediator --version 15.0.0-beta.13 --no-restore
+dotnet add package TimeWarp.Mediator.Generators --version 15.0.0-beta.13 --no-restore
 ```
 
-Follow all steps in the Sample00 tutorial until you have a working counter application. This will be our starting point for adding Action Tracking.
+## Add the sample files
 
-### 2. Add TimeWarp.State.Plus Package
+Use the paths below relative to `Sample02Wasm/`. Create missing folders, replace the entire contents of existing files and keep the other template files. The code blocks come from the compiled sample. If you are reading the Markdown source, each include points to a file beside this guide.
 
-Add the TimeWarp.State.Plus NuGet package to your project (`TimeWarp.Mediator` and `TimeWarp.Mediator.Generators` with `PrivateAssets="all"` on the generator should already be present from Sample00):
+Start with the shared imports and the mediator pipeline. The generator uses this configuration to wire up dispatch.
 
-```bash
-dotnet add package TimeWarp.State.Plus --prerelease
+### `GlobalUsings.cs`
+
+[!code-csharp[GlobalUsings.cs](sample-02-wasm/global-usings.cs)]
+
+### `MediatorBehaviors.cs`
+
+[!code-csharp[MediatorBehaviors.cs](sample-02-wasm/mediator-behaviors.cs)]
+
+Define the demo state and its two tracked actions in separate parts of the same class.
+
+### `features/demo/demo-state.cs`
+
+[!code-csharp[demo-state.cs](sample-02-wasm/features/demo/demo-state.cs)]
+
+### `features/demo/demo-state.five-second-action.cs`
+
+[!code-csharp[demo-state.five-second-action.cs](sample-02-wasm/features/demo/demo-state.five-second-action.cs)]
+
+### `features/demo/demo-state.two-second-action.cs`
+
+[!code-csharp[demo-state.two-second-action.cs](sample-02-wasm/features/demo/demo-state.two-second-action.cs)]
+
+Register the services at startup and connect the UI to the store.
+
+### `Program.cs`
+
+[!code-csharp[Program.cs](sample-02-wasm/program.cs)]
+
+Keep `AddTimeWarpStateRouting()` in `Program.cs` and the `TimeWarp.State.Plus.Extensions` import in `GlobalUsings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler supplied by the routing extension.
+
+**For Plus 12.0.0-beta.26**, add `webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();` immediately before `await webAssemblyHostBuilder.Build().RunAsync();`. The published package requires `IPersistenceService` when the host validates its handlers, even though this example uses no browser storage.
+
+### `Pages/Demo.razor`
+
+[!code-razor[Demo.razor](sample-02-wasm/pages/Demo.razor)]
+
+## Run the app
+
+```sh
+dotnet run --launch-profile http
 ```
 
-### 3. Configure Services
+Open `/demo` at the HTTP address printed by the host. Leave the terminal running while you try the steps below. Press Ctrl+C when finished.
 
-Declare ClientPipeline membership and weave `ActiveActionBehavior` at compile time (for example in `mediator-behaviors.cs`):
+## Try it
 
-```csharp
-using TimeWarp.Mediator;
-using TimeWarp.State;
-using TimeWarp.Features.ActionTracking;
+Select **Start 5-Second Action**, then immediately select **Start 2-Second Action**. Both running flags should turn true. After two seconds only the longer action should remain active. When it finishes, look for **No active actions**.
 
-[assembly: MediatorAssembly]
-[assembly: MediatorScope(typeof(ClientPipeline))]
-[assembly: MediatorBehavior(typeof(ActiveActionBehavior<,>), order: 500, Scope = typeof(ClientPipeline))]
-```
+## Trace the two actions
 
-Update your Program.cs — call `AddGeneratedMediator<ClientPipeline>()` **before** `AddTimeWarpState()`, and register both your application assembly and the TimeWarp.State.Plus assembly:
+1. `Program.cs` includes both the app and the Plus assembly in state discovery. This makes the demo state and the tracking state available to the same component.
+2. `MediatorBehaviors.cs` registers `ActiveActionBehavior` on `ClientPipeline`. The behavior tracks actions marked with `[TrackAction]`.
+3. Compare the two-second handler and five-second handler. Each awaits a delay. Neither has to maintain a busy flag.
+4. Demo.razor reads `IsActive` for the overall status and uses `IsAnyActive` with each action type for the individual flags. Run just one action to see the difference.
 
-Add `global using TimeWarp.State.Plus.Extensions;` to `global-usings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler provided by `AddTimeWarpStateRouting()`.
-
-```csharp
-namespace Sample02Wasm;
-
-public class Program
-{
-    public static async Task Main(string[] args)
-    {
-        var builder = WebAssemblyHostBuilder.CreateDefault(args);
-        builder.RootComponents.Add<App>("#app");
-        builder.RootComponents.Add<HeadOutlet>("head::after");
-
-        builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-
-        builder.Services.AddGeneratedMediator<ClientPipeline>();
-
-        builder.Services.AddTimeWarpState
-        (
-            options =>
-            {
-                options.Assemblies = new[]
-                {
-                    typeof(Program).Assembly,
-                    typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
-                };
-            }
-        );
-        builder.Services.AddTimeWarpStateBlazor();
-        builder.Services.AddTimeWarpStateRouting();
-
-        await builder.Build().RunAsync();
-    }
-}
-```
-
-### 4. Create Demo State and Actions
-
-Create a new file `Features/Demo/DemoState.cs`:
-
-```csharp
-namespace Sample02Wasm.Features.Demo;
-
-internal sealed partial class DemoState : State<DemoState>
-{
-    public override void Initialize() { }
-}
-```
-
-Create `Features/Demo/DemoState.TwoSecondAction.cs`:
-
-```csharp
-namespace Sample02Wasm.Features.Demo;
-
-partial class DemoState
-{
-    public static class TwoSecondActionSet
-    {
-        [TrackAction]
-        public sealed class Action : IAction { }
-        
-        public sealed class Handler : StateActionHandler<Action>
-        {
-            public Handler(IStore store) : base(store) { }
-
-            public override async Task Handle
-            (
-                Action action,
-                CancellationToken cancellationToken
-            )
-            {
-                // Simulate a 2-second action
-                await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-            }
-        }
-    }
-}
-```
-
-Create `Features/Demo/DemoState.FiveSecondAction.cs`:
-
-```csharp
-namespace Sample02Wasm.Features.Demo;
-
-partial class DemoState
-{
-    public static class FiveSecondActionSet
-    {
-        [TrackAction]
-        public sealed class Action : IAction { }
-        
-        public sealed class Handler : StateActionHandler<Action>
-        {
-            public Handler(IStore store) : base(store) { }
-
-            public override async Task Handle
-            (
-                Action action,
-                CancellationToken cancellationToken
-            )
-            {
-                // Simulate a 5-second action
-                await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
-            }
-        }
-    }
-}
-```
-
-### 5. Create Demo Page
-
-Create `Pages/Demo.razor`:
-
-```razor
-@page "/demo"
-@using Sample02Wasm.Features.Demo
-@using TimeWarp.Features.ActionTracking
-@inherits TimeWarpStateComponent
-
-<PageTitle>Action Tracking Demo</PageTitle>
-
-<h1>Action Tracking Demo</h1>
-
-<div class="mb-3">
-    <h3>Action Status</h3>
-    <p><strong>Any Active Actions:</strong> @ActionTrackingState.IsActive</p>
-    <p><strong>Two Second Action Running:</strong> @IsTwoSecondActionRunning</p>
-    <p><strong>Five Second Action Running:</strong> @IsFiveSecondActionRunning</p>
-</div>
-
-<div class="mb-3">
-    <button class="btn btn-primary me-2" @onclick="StartTwoSecondAction">
-        Start 2-Second Action
-    </button>
-    <button class="btn btn-primary" @onclick="StartFiveSecondAction">
-        Start 5-Second Action
-    </button>
-</div>
-
-<div class="mb-3">
-    <h3>Active Actions</h3>
-    @if (ActionTrackingState.IsActive)
-    {
-        foreach (var action in ActionTrackingState.ActiveActions)
-        {
-            <div class="alert alert-info">
-                Running: @(action.GetType().FullName.Split("+")[1].Replace("ActionSet.Action", "").Replace("ActionSet", ""))
-            </div>
-        }
-    }
-    else
-    {
-        <p>No active actions</p>
-    }
-</div>
-
-@code {
-    DemoState DemoState => GetState<DemoState>();
-    ActionTrackingState ActionTrackingState => GetState<ActionTrackingState>();
-
-    bool IsTwoSecondActionRunning => ActionTrackingState.IsAnyActive
-    (
-        [typeof(DemoState.TwoSecondActionSet.Action)]
-    );
-
-    bool IsFiveSecondActionRunning => ActionTrackingState.IsAnyActive
-    (
-        [typeof(DemoState.FiveSecondActionSet.Action)]
-    );
-
-    private async Task StartTwoSecondAction() => 
-        await DemoState.TwoSecond();
-
-    private async Task StartFiveSecondAction() => 
-        await DemoState.FiveSecond();
-}
-```
-
-### 6. Update Navigation
-
-Update the navigation menu in `Shared/NavMenu.razor` to include the Demo page:
-
-```razor
-<div class="nav-item px-3">
-    <NavLink class="nav-link" href="demo">
-        <span class="oi oi-timer" aria-hidden="true"></span> Demo
-    </NavLink>
-</div>
-```
-
-## Best Practices
-
-1. **Action Granularity**
-   - Track significant operations that affect UI state
-   - Avoid tracking very short-lived actions
-   - Consider grouping related actions
-
-2. **Error Handling**
-   - The tracking behavior automatically handles exceptions
-   - Actions are removed from tracking even if they fail
-   - Implement proper error handling in your action handlers
-
-3. **Performance Considerations**
-   - Action tracking has minimal overhead
-   - The tracking state is efficiently updated
-   - Use specific action type checks when possible
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Actions Not Being Tracked**
-   - Verify the `[TrackAction]` attribute is applied
-   - Ensure TimeWarp.State.Plus assembly is registered in Program.cs
-   - Check if the action implements `IAction`
-   - Verify `ActiveActionBehavior` is declared with `[assembly: MediatorBehavior(..., Scope = typeof(ClientPipeline))]`
-   - Verify `AddGeneratedMediator<ClientPipeline>()` is called before `AddTimeWarpState()`
-
-2. **Actions Stuck in Tracking**
-   - Ensure proper cancellation token handling
-   - Verify the action handler completes properly
-   - Check for unhandled exceptions
-
-3. **Multiple Instances of Same Action**
-   - This is expected behavior if the same action is dispatched multiple times
-   - Implement logic to prevent duplicate actions if needed
-
-## Advanced Usage
-
-### Track Multiple Action Types
-
-You can track multiple types of actions:
-
-```razor
-@code {
-    bool IsAnyActionRunning => ActionTrackingState.IsAnyActive
-    (
-        [
-            typeof(DemoState.TwoSecondActionSet.Action),
-            typeof(DemoState.FiveSecondActionSet.Action)
-        ]
-    );
-}
-```
-
-### Custom Action Tracking UI
-
-Create reusable components for action tracking:
-
-```razor
-@inherits TimeWarpStateComponent
-
-<div class="action-tracker">
-    @if (ActionTrackingState.IsActive)
-    {
-        foreach (var action in ActionTrackingState.ActiveActions)
-        {
-            <div class="action-item">
-                <span class="action-name">@GetActionDisplayName(action)</span>
-                <div class="spinner-border spinner-border-sm"></div>
-            </div>
-        }
-    }
-</div>
-
-@code {
-    private string GetActionDisplayName(IAction action) =>
-        action.GetType().Name.Replace("Action", "");
-}
-```
-
-This tutorial demonstrates how to add Action Tracking to an existing TimeWarp.State application. The example shows how to track and monitor actions of varying durations, providing real-time feedback to users about the application's state.
+For a simpler dispatch example, try the [WebAssembly counter](../../00-state-action-handler/wasm/overview.md).

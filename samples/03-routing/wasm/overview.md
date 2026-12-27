@@ -6,225 +6,92 @@ description: Learn how to implement stack-based routing in TimeWarp.State applic
 
 # TimeWarp.State Routing Tutorial
 
-> [!TIP]
-> View the complete reference implementation for this tutorial:
-> - [sample-03-wasm Project](https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/03-routing/wasm/sample-03-wasm)
-> - [Program.cs with Routing Configuration](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/03-routing/wasm/sample-03-wasm/program.cs)
-> - [MainLayout with TwBreadcrumb](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/03-routing/wasm/sample-03-wasm/layout/MainLayout.razor)
-> - [Example Pages with TwPageTitle](https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/03-routing/wasm/sample-03-wasm/pages)
+Build a breadcrumb trail from the pages you visit, then use it to return to an earlier page.
 
-## What is Stack-Based Routing?
+## Create the app
 
-Stack-based routing in TimeWarp.State.Plus is a comprehensive navigation management system that provides:
+Start in an empty folder with the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and access to NuGet.org. Keep the project name shown so the namespaces match. These commands select compatible prerelease packages and defer restore until the first run.
 
-- Maintained history of visited routes
-- Breadcrumb-style navigation
-- Multi-step back navigation
-- Thread-safe route updates
-- Automatic page title synchronization
-
-This is particularly useful for:
-- Complex navigation flows
-- Breadcrumb trail implementation
-- History-based navigation
-- Concurrent route handling
-- Debugging navigation with the DevTools app
-
-## Prerequisites
-
-> [!IMPORTANT]
-> The tutorials in this series must be completed in sequence. Each tutorial builds upon the previous one:
-> 
-> 1. First complete [Sample00 StateActionHandler tutorial](xref:TimeWarp.State:00-StateActionHandler.md)
->    - Establishes basic TimeWarp.State concepts
->    - Sets up state management foundation
->    - Implements action/handler pattern
-> 
-> 2. Only then proceed with this routing tutorial
->    - Builds on the established foundation
->    - Uses features from the previous tutorial
->
-> Attempting to skip tutorials or complete them out of order will result in errors, as each tutorial depends on the setup and concepts from the previous ones.
-
-Additional requirements:
-- Understanding of TimeWarp.State concepts (State, Actions, and Handlers)
-- [TimeWarp DevTools](xref:TimeWarpState:DevTools.md) when you want the action log while navigating
-
-## Implementation Steps
-
-### 1. Start from the StateActionHandler sample
-
-Complete the [Sample00 StateActionHandler tutorial](xref:TimeWarp.State:00-StateActionHandler.md), but use `Sample03Wasm` as the project name:
-
-```pwsh
-dotnet new blazorwasm -n Sample03Wasm --use-program-main
+```sh
+dotnet new blazorwasm -n Sample03Wasm --no-restore
+cd Sample03Wasm
+dotnet add package TimeWarp.State --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.State.Blazor --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.State.Plus --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.Mediator --version 15.0.0-beta.13 --no-restore
+dotnet add package TimeWarp.Mediator.Generators --version 15.0.0-beta.13 --no-restore
 ```
 
-Follow that tutorial until the counter dispatches an action.
+## Add the sample files
 
-### 2. Add Required Dependencies
+Use the paths below relative to `Sample03Wasm/`. Create missing folders, replace the entire contents of existing files and keep the other template files. The code blocks come from the compiled sample. If you are reading the Markdown source, each include points to a file beside this guide.
 
-Add TimeWarp.State.Plus if the previous tutorial did not:
+Start with the shared imports and the mediator pipeline. The generator uses this configuration to wire up dispatch.
 
-```pwsh
-dotnet add package TimeWarp.State.Plus --prerelease
+### `GlobalUsings.cs`
+
+[!code-csharp[GlobalUsings.cs](sample-03-wasm/global-usings.cs)]
+
+### `MediatorScope.cs`
+
+[!code-csharp[MediatorScope.cs](sample-03-wasm/mediator-scope.cs)]
+
+Define the initial count, then add the action and handler to the same partial class.
+
+### `features/counter/counter-state.cs`
+
+[!code-csharp[counter-state.cs](sample-03-wasm/features/counter/counter-state.cs)]
+
+### `features/counter/counter-state.increment-count.cs`
+
+[!code-csharp[counter-state.increment-count.cs](sample-03-wasm/features/counter/counter-state.increment-count.cs)]
+
+Register the services at startup and connect the UI to the store.
+
+### `Program.cs`
+
+[!code-csharp[Program.cs](sample-03-wasm/program.cs)]
+
+Keep `AddTimeWarpStateRouting()` in `Program.cs` and the `TimeWarp.State.Plus.Extensions` import in `GlobalUsings.cs`. `AddTimeWarpStateRouting()` registers `RouteState` and the reconciler that keeps the route stack in sync with the browser address.
+
+**For Plus 12.0.0-beta.26**, add `webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();` immediately before `await webAssemblyHostBuilder.Build().RunAsync();`. The published package requires `IPersistenceService` when the host validates its handlers, even though this example uses no browser storage.
+
+### `_Imports.razor`
+
+[!code-razor[_Imports.razor](sample-03-wasm/_imports.razor)]
+
+### `Layout/MainLayout.razor`
+
+[!code-razor[MainLayout.razor](sample-03-wasm/layout/MainLayout.razor)]
+
+### `Pages/Home.razor`
+
+[!code-razor[Home.razor](sample-03-wasm/pages/Home.razor)]
+
+### `Pages/Counter.razor`
+
+[!code-razor[Counter.razor](sample-03-wasm/pages/Counter.razor)]
+
+### `Pages/Weather.razor`
+
+[!code-razor[Weather.razor](sample-03-wasm/pages/Weather.razor)]
+
+## Run the app
+
+```sh
+dotnet run --launch-profile http
 ```
 
-### 3. Configure Route State
+Open `/` at the HTTP address printed by the host. Leave the terminal running while you try the steps below. Press Ctrl+C when finished.
 
-Update your Program.cs to include routing configuration:
+## Try it
 
-Add `global using TimeWarp.State.Plus.Extensions;` to `global-usings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler provided by `AddTimeWarpStateRouting()`.
+From **Home**, select **Counter** and then **Weather** in the navigation menu. Use the links inside the app so the same store stays alive. Look above the weather table for the breadcrumb trail. Select **Counter** in that trail to go back to the counter page.
 
-```csharp
-namespace Sample03Wasm;
+## Trace the trail
 
-public class Program
-{
-  public static async Task Main(string[] args)
-  {
-    var builder = WebAssemblyHostBuilder.CreateDefault(args);
-    builder.RootComponents.Add<App>("#app");
-    builder.RootComponents.Add<HeadOutlet>("head::after");
+1. `Program.cs` registers the mediator, State and Blazor services before calling `AddTimeWarpStateRouting()`. The Razor imports bring the routing components into scope.
+2. Compare Home, Counter and Weather. Each uses `TwPageTitle` to supply a readable title for its route.
+3. MainLayout.razor places `TwBreadcrumb` above the page content and sets `MaxLinks` to 3. The template navigation menu offers fixed destinations. The breadcrumb reflects your path through them.
 
-    builder.Services.AddScoped
-    (
-      sp => new HttpClient 
-      { 
-        BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) 
-      }
-    );
-    
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
-    builder.Services.AddTimeWarpState
-    (
-      options =>
-      {
-        options.Assemblies = new[]
-        {
-          typeof(Program).Assembly,
-          typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
-        };
-      }
-    );
-
-    builder.Services.AddTimeWarpStateBlazor();
-    builder.Services.AddTimeWarpStateRouting();
-
-    await builder.Build().RunAsync();
-  }
-}
-```
-
-### 4. Add Navigation Components
-
-Update `Layout/MainLayout.razor` to include the TwBreadcrumb component:
-
-```razor
-@inherits LayoutComponentBase
-
-<div class="page">
-  <div class="sidebar">
-    <NavMenu />
-  </div>
-
-  <main>
-    <div class="top-row px-4">
-      <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-    </div>
-
-    <div class="px-4">
-      <TwBreadcrumb MaxLinks=3 />
-    </div>
-
-    <article class="content px-4">
-      @Body
-    </article>
-  </main>
-</div>
-```
-
-The `TwBreadcrumb` component from TimeWarp.State.Plus provides:
-- Automatic route history tracking
-- Configurable number of displayed links through `MaxLinks` parameter
-- Built-in back navigation support
-- Self-contained breadcrumb styling (isolated CSS)
-
-`TwBreadcrumb` does **not** require Bootstrap. It ships `TwBreadcrumb.razor.css` under `tw-breadcrumb` classes. The host must load `{ASSEMBLY}.styles.css` (this sample: `sample-03-wasm.styles.css`) so the Razor class library isolated-CSS bundle is imported. The sample `index.html` may still reference `bootstrap.min.css` for the starter chrome (sidebar, `btn-primary`); that file is not what styles the trail.
-
-### 5. Update Page Titles
-
-In each of your pages (e.g., Home.razor, Counter.razor, Weather.razor), replace the `PageTitle` component with `TwPageTitle`:
-
-```razor
-// Before
-<PageTitle>Home</PageTitle>
-
-// After
-<TwPageTitle>Home</TwPageTitle>
-```
-
-The `TwPageTitle` component:
-- Automatically updates the browser's title
-- Integrates with the route state
-- Maintains proper titles in the breadcrumb trail
-- Synchronizes with navigation history
-
-## Best Practices
-
-### 1. Route State Management
-- Use `TwPageTitle` consistently across all pages
-- Implement `TwBreadcrumb` in your main layout
-- Let the routing system handle navigation state
-- Avoid manual route manipulation unless necessary
-
-### 2. Thread Safety
-- Route updates are automatically synchronized
-- Use the built-in concurrent navigation handling
-- Leverage semaphore-based protection for custom navigation logic
-- Monitor route stack modifications in development
-
-### 3. DevTools
-
-Watch route actions in [TimeWarp DevTools](xref:TimeWarpState:DevTools.md) when the host exports telemetry. The sample itself does not start the inspector.
-
-## Troubleshooting
-
-### Common Issues and Solutions
-
-1. **Routes Not Updating**
-   - Verify RouteState initialization in Program.cs
-   - Check NavigationManager service registration
-   - Ensure proper action dispatch sequence
-   - Validate route state subscription
-
-2. **Breadcrumbs Not Showing**
-   - Confirm TwBreadcrumb placement in MainLayout
-   - Verify TwPageTitle usage on all pages
-   - Check route state updates in the DevTools app
-   - Validate MaxLinks parameter value
-
-3. **Navigation History Issues**
-   - Ensure consistent TwPageTitle implementation
-   - Monitor the route stack in the DevTools app
-   - Verify concurrent navigation handling
-   - Check for custom navigation interference
-
-### Debugging Tips
-
-1. **Route State Inspection**
-   ```csharp
-   // Inject IState<RouteState> to inspect current route
-   @inject IState<RouteState> RouteState
-
-   @code
-   {
-     protected override void OnInitialized()
-     {
-       var currentRoute = RouteState.Value.CurrentRoute;
-       var routeStack = RouteState.Value.RouteStack;
-     }
-   }
-   ```
-
-This tutorial demonstrates how to implement comprehensive routing features in a TimeWarp.State application using the built-in TwPageTitle and TwBreadcrumb components. Watch the route actions in the companion DevTools app when you want a log.
+Try visiting Weather first and then Counter. Compare the order of the breadcrumb entries with your first trip.

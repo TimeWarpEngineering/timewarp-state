@@ -7,237 +7,72 @@ description: Learn TimeWarp.State basics using Blazor with Interactive Server re
 
 # TimeWarp.State Blazor Interactive Server Tutorial
 
-> [!TIP]
-> View the complete reference implementation for this tutorial:
-> - [sample-00-server Project](https://github.com/TimeWarpEngineering/timewarp-state/tree/master/samples/00-state-action-handler/server/sample-00-server)
-> - [CounterState Implementation](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/00-state-action-handler/server/sample-00-server/features/counter/counter-state.cs)
-> - [Counter Page Component](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/00-state-action-handler/server/sample-00-server/components/pages/Counter.razor)
-> - [Program.cs with Service Configuration](https://github.com/TimeWarpEngineering/timewarp-state/blob/master/samples/00-state-action-handler/server/sample-00-server/program.cs)
+Follow a button click from the browser to a counter held in the Blazor server circuit.
 
-## State, Actions, and Handlers
+## Create the app
 
-This tutorial will walk you through the steps to create a Blazor application with TimeWarp.State using Interactive Server render mode.
+Start in an empty folder with the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and access to NuGet.org. Keep the project name shown so the namespaces match. These commands select compatible prerelease packages and defer restore until the first run.
 
-> [!NOTE]
-> This tutorial uses Blazor's Interactive Server render mode. For tutorials covering other render modes (Auto or WebAssembly-only), please see the respective tutorials in this series.
-
-### Prerequisites
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download).
-
-### Creating the Project
-
-1. Create a new Blazor project:
-```bash
-dotnet new blazor --use-program-main --interactivity Server -n sample-00-server
+```sh
+dotnet new blazor --interactivity Server -n Sample00Server --no-restore
+cd Sample00Server
+dotnet add package TimeWarp.State --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.State.Blazor --version 12.0.0-beta.26 --no-restore
+dotnet add package TimeWarp.Mediator --version 15.0.0-beta.13 --no-restore
+dotnet add package TimeWarp.Mediator.Generators --version 15.0.0-beta.13 --no-restore
 ```
 
-2. Navigate to the project directory:
-```bash
-cd sample-00-server
+## Add the sample files
+
+Use the paths below relative to `Sample00Server/`. Create missing folders, replace the entire contents of existing files and keep the other template files. The code blocks come from the compiled sample. If you are reading the Markdown source, each include points to a file beside this guide.
+
+Start with the shared imports and the mediator pipeline. The generator uses this configuration to wire up dispatch.
+
+### `GlobalUsings.cs`
+
+[!code-csharp[GlobalUsings.cs](sample-00-server/global-usings.cs)]
+
+### `MediatorScope.cs`
+
+[!code-csharp[MediatorScope.cs](sample-00-server/mediator-scope.cs)]
+
+Define the initial count, then add the action and handler to the same partial class.
+
+### `features/counter/counter-state.cs`
+
+[!code-csharp[counter-state.cs](sample-00-server/features/counter/counter-state.cs)]
+
+### `features/counter/counter-state.increment-count.cs`
+
+[!code-csharp[counter-state.increment-count.cs](sample-00-server/features/counter/counter-state.increment-count.cs)]
+
+Register the services at startup and connect the UI to the store.
+
+### `Program.cs`
+
+[!code-csharp[Program.cs](sample-00-server/program.cs)]
+
+### `Components/Pages/Counter.razor`
+
+[!code-razor[Counter.razor](sample-00-server/components/pages/Counter.razor)]
+
+## Run the app
+
+```sh
+dotnet run --launch-profile http
 ```
 
-3. Test the application:
-```bash
-dotnet run --project ./sample-00-server/sample-00-server.csproj
-```
+Open `/counter` at the HTTP address printed by the host. Leave the terminal running while you try the steps below. Press Ctrl+C when finished.
 
-4. Open the URL shown in the command output (e.g., http://localhost:5256) and test the counter functionality.
+## Try it
 
-> [!NOTE]
-> The counter resets to zero when you navigate away and return because each time you leave the page,
-> the counter component is destroyed.
-> When you return, a new instance of the component is created, starting the count afresh.
+The counter starts at **3**. Select **Click me** twice. The count should go to **8**, then **13**.
 
-### Install TimeWarp.State Package
+## Trace the click
 
-Add the TimeWarp.State, TimeWarp.Mediator, and TimeWarp.Mediator.Generators NuGet packages:
+1. `Program.cs` enables interactive server components and registers the generated mediator, the store and Blazor subscriptions. The counter uses `InteractiveServer`, so the click handler runs on the server.
+2. Counter.razor inherits `TimeWarpStateComponent` and reads CounterState with `GetState`. The state’s `Initialize` method sets the starting count.
+3. The button calls the generated `IncrementCount` method with an amount of 5. `MediatorScope.cs` assigns the assembly to `ClientPipeline`.
+4. The action and handler live inside the partial state class. The handler adds the action’s amount to `Count` through its private setter. The subscribed component renders the new value.
 
-```bash
-dotnet add ./sample-00-server/sample-00-server.csproj package TimeWarp.State
-dotnet add ./sample-00-server/sample-00-server.csproj package TimeWarp.Mediator
-dotnet add ./sample-00-server/sample-00-server.csproj package TimeWarp.Mediator.Generators
-```
-
-`TimeWarp.Mediator` 15.0.0-beta.2 is the contracts package and the bundled analyzer. Set `PrivateAssets="all"` on the `TimeWarp.Mediator.Generators` package reference (generators are build-time only). There is no `TimeWarp.Mediator.Contracts` package and no `TimeWarp.Mediator.Analyzers` package.
-
-### Configure Services
-
-Create GlobalUsings.cs to centralize common using statements:
-
-```csharp
-// sample-00-server/GlobalUsings.cs
-global using Microsoft.AspNetCore.Builder;
-global using Microsoft.AspNetCore.Components;
-global using Microsoft.AspNetCore.Components.Web;
-global using Microsoft.Extensions.DependencyInjection;
-global using Sample00Server.Components;
-global using TimeWarp.State;
-```
-
-Add a `mediator-scope.cs` so the host joins the generated ClientPipeline:
-
-```csharp
-using TimeWarp.Mediator;
-using TimeWarp.State;
-
-[assembly: MediatorAssembly]
-[assembly: MediatorScope(typeof(ClientPipeline))]
-```
-
-Update Program.cs — call `AddGeneratedMediator<ClientPipeline>()` **before** `AddTimeWarpState()`:
-
-```csharp
-// sample-00-server/Program.cs
-using Microsoft.AspNetCore.Hosting.StaticWebAssets;
-
-var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
-
-builder.Services.AddGeneratedMediator<ClientPipeline>();
-builder.Services.AddTimeWarpState();
-builder.Services.AddTimeWarpStateBlazor();
-
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error");
-    app.UseHsts();
-}
-
-app.UseHttpsRedirection();
-StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
-app.MapStaticAssets();
-app.UseAntiforgery();
-
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
-
-app.Run();
-```
-
-### Add Features
-
-1. Create a `Features` folder in the project root.
-2. Inside `Features`, add a `Counter` folder.
-3. Inside `Counter`, add `CounterState.cs`:
-
-```csharp
-// CounterState.cs
-namespace Sample00Server.Features.Counter;
-
-internal sealed partial class CounterState : State<CounterState>
-{
-    public int Count { get; private set; }
-    
-    public override void Initialize()
-    {
-        Count = 3;
-    }
-}
-```
-
-### UI Integration
-
-Modify `Components/Pages/Counter.razor`:
-
-```razor
-@page "/counter"
-@rendermode InteractiveServer
-@using Sample00Server.Features.Counter
-@inherits TimeWarp.State.TimeWarpStateComponent
-
-<PageTitle>Counter</PageTitle>
-
-<h1>Counter</h1>
-
-<p role="status">Current count: @currentCount</p>
-
-<button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
-
-@code {
-    CounterState CounterState => GetState<CounterState>();
-    private int currentCount => CounterState.Count;
-
-    private void IncrementCount()
-    {
-        // Empty for now
-    }
-}
-```
-
-### Implementing State Mutation through Actions and Handlers
-
-Create `CounterState.IncrementCount.cs` in the Counter folder:
-
-```csharp
-namespace Sample00Server.Features.Counter;
-
-partial class CounterState
-{
-    public static class IncrementCountActionSet
-    {
-        public sealed class Action : IAction
-        {
-            public int Amount { get; }
-            
-            public Action(int amount)
-            {
-                Amount = amount;
-            }
-        }
-        
-        public sealed class Handler : StateActionHandler<Action>
-        {
-            public Handler(IStore store) : base(store) { }
-            
-            private CounterState CounterState => Store.GetState<CounterState>();
-
-            public override Task Handle(Action action, CancellationToken cancellationToken)
-            {
-                CounterState.Count += action.Amount;
-                return Task.CompletedTask;
-            }
-        }
-    }
-}
-```
-
-### Update Counter Component
-
-Update the `IncrementCount` method in `Counter.razor`:
-
-```razor
-private async Task IncrementCount()
-{
-    await CounterState.IncrementCount(amount: 5);
-}
-```
-
-### Validate
-
-Run the application and test the counter functionality:
-
-```bash
-dotnet run
-```
-
-You should see:
-1. The counter starts at 3 (initialized in CounterState)
-2. Each click increases the count by 5
-3. The state persists as long as the server connection is maintained
-4. If you refresh the page or restart the server, the state resets
-
-### Key Differences from Auto Mode
-
-1. **State Location**: In Server mode, state is maintained on the server, not in the browser
-2. **Connection Dependency**: State persists only as long as the SignalR connection is maintained
-3. **Memory Management**: Server must manage state for all connected clients
-4. **Performance**: No need to serialize state between client and server
-
-This implementation demonstrates how TimeWarp.State works in a server-side context while maintaining the same clean architecture and patterns used in other render modes.
+To check which part controls the size of a step, change the amount in the component to 1, restart the app and click once. Expect **4**.
