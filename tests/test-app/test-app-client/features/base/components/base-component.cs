@@ -15,8 +15,6 @@ public abstract class BaseComponent : TimeWarpStateComponent
 
   protected string RenderModeDisplayString => $"RendererInfo.Name: {RendererInfo.Name}\nAssignedRenderMode: {AssignedRenderMode?.GetType().Name ?? "None"}\nRendererInfo.IsInteractive: {RendererInfo.IsInteractive}";
 
-  [System.Diagnostics.CodeAnalysis.DynamicDependency(
-    System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(RenderModeDisplay))]
   protected BaseComponent()
   {
     RenderModeDisplayRenderFragment = renderTreeBuilder =>

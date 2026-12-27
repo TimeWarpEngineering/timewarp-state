@@ -1,5 +1,5 @@
 #region Purpose
-// AddTimeWarpStateBlazor registers JavaScript dispatch, and the render-kind record.
+// AddTimeWarpStateBlazor registers JavaScript dispatch and the render-kind record.
 // It does not register HttpClient. A server host that needs one calls AddHttpClient or registers its own.
 #endregion
 
