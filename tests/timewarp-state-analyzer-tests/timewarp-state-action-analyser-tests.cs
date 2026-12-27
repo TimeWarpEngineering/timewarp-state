@@ -16,6 +16,24 @@ namespace TimeWarpStateActionAnalyzer_;
 
 public class Should_Trigger_TWS0001
 {
+  public static async Task Given_Action_Through_Another_Interface()
+  {
+    const string TestCode =
+      """
+      using TimeWarp.Mediator;
+
+      public interface IBaseAction : IAction { }
+      public abstract class BaseAction : IBaseAction { }
+      public partial class {|#0:Misplaced|} : IBaseAction { }
+      public partial class Misplaced { }
+      """;
+
+    var analyzerTestCSharpAnalyzerTest = AnalyzerTestFactory.Create<TimeWarpStateActionAnalyzer>(TestCode);
+    analyzerTestCSharpAnalyzerTest.ExpectedDiagnostics.Add(
+      new DiagnosticResult("TWS0001", DiagnosticSeverity.Error).WithLocation(0).WithArguments("Misplaced"));
+    await analyzerTestCSharpAnalyzerTest.RunAsync();
+  }
+
   public static async Task Given_InvalidRecord()
   {
     const string TestCode =

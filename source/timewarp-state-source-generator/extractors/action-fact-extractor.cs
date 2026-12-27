@@ -18,6 +18,7 @@
 //   skipped silently (task 141, review M1).
 // - Catalog: only with [CatalogAction] (CatalogActionFacts.FindAttribute), the shared placement rule, an analysis
 //   without failure, and a user-declared method only when the executor's call binds (UserMethodCallable).
+//   TWSG004 carries the reason on the attribute even when no state exists to receive an action fact.
 // - Reducer handler: only with [Reducer] and a plan from ReducerFacts, the rule ReducerAnalyzer (TWS0014) shares. A
 //   [Reducer] the rule rejects emits nothing here; the analyzer reports the reason.
 // The manifest row exists for every action set whose parent implements IState. Method is the method name when the
@@ -42,26 +43,26 @@ internal static class ActionFactExtractor
     && typeDeclarationSyntax.Identifier.ValueText.EndsWith("ActionSet", StringComparison.Ordinal)
     && typeDeclarationSyntax.Parent is TypeDeclarationSyntax;
 
-  public static ActionFact? Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
+  public static (ActionFact? Fact, GeneratorDiagnosticInfo? Diagnostic) Extract(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
     if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(generatorSyntaxContext.Node, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
-      return null;
+      return default;
 
     if (namedTypeSymbol.DeclaringSyntaxReferences.FirstOrDefault() is not { } syntaxReference
         || syntaxReference.SyntaxTree != generatorSyntaxContext.Node.SyntaxTree
         || syntaxReference.Span != generatorSyntaxContext.Node.Span)
-      return null;
+      return default;
 
     Compilation compilation = generatorSyntaxContext.SemanticModel.Compilation;
     ActionSetAnalysis? actionSetAnalysis = ActionSetShape.Analyze(namedTypeSymbol, compilation, cancellationToken);
-    if (actionSetAnalysis is null) return null;
+    CatalogEntryModel? catalogEntryModel = GetCatalogEntry(namedTypeSymbol, actionSetAnalysis, compilation, out GeneratorDiagnosticInfo? catalogGeneratorDiagnosticInfo);
+    if (actionSetAnalysis is null) return (null, catalogGeneratorDiagnosticInfo);
 
     (ActionSetMethodModel? actionSetMethodModel, GeneratorDiagnosticInfo? generatorDiagnosticInfo) = ActionSetShape.IsCandidateSyntax(generatorSyntaxContext.Node)
       ? GetMethod(actionSetAnalysis, (TypeDeclarationSyntax)generatorSyntaxContext.Node)
       : (null, null);
-    CatalogEntryModel? catalogEntryModel = GetCatalogEntry(namedTypeSymbol, actionSetAnalysis, compilation);
 
-    return new ActionFact
+    ActionFact actionFact = new
     (
       StateSymbolFacts.FullMetadataName(actionSetAnalysis.StateNamedTypeSymbol),
       actionSetMethodModel,
@@ -70,6 +71,7 @@ internal static class ActionFactExtractor
       GetManifest(actionSetAnalysis, catalogEntryModel, compilation),
       GetReducerHandler(namedTypeSymbol, compilation)
     );
+    return (actionFact, catalogGeneratorDiagnosticInfo);
   }
 
   private static (ActionSetMethodModel? Method, GeneratorDiagnosticInfo? Diagnostic) GetMethod
@@ -155,13 +157,36 @@ internal static class ActionFactExtractor
     );
   }
 
-  private static CatalogEntryModel? GetCatalogEntry(INamedTypeSymbol namedTypeSymbol, ActionSetAnalysis actionSetAnalysis, Compilation compilation)
+  private static CatalogEntryModel? GetCatalogEntry
+  (
+    INamedTypeSymbol namedTypeSymbol,
+    ActionSetAnalysis? actionSetAnalysis,
+    Compilation compilation,
+    out GeneratorDiagnosticInfo? generatorDiagnosticInfo
+  )
   {
+    generatorDiagnosticInfo = null;
     if (compilation.GetTypeByMetadataName(CatalogActionFacts.AttributeMetadataName) is not { } catalogActionNamedTypeSymbol) return null;
     if (CatalogActionFacts.FindAttribute(namedTypeSymbol, catalogActionNamedTypeSymbol) is not { } attributeData) return null;
     if (!CatalogActionFacts.TryGetPlacement(namedTypeSymbol, out INamedTypeSymbol actionSetNamedTypeSymbol, out INamedTypeSymbol stateNamedTypeSymbol)) return null;
-    if (actionSetAnalysis.Failure is not null) return null;
-    if (actionSetAnalysis.MethodDeclaredByUser && !actionSetAnalysis.UserMethodCallable) return null;
+    string? failure = actionSetAnalysis switch
+    {
+      null when actionSetNamedTypeSymbol.TypeKind != TypeKind.Class => $"'{actionSetNamedTypeSymbol.Name}' must be a class",
+      null => $"'{stateNamedTypeSymbol.Name}' does not implement IState",
+      { MethodDeclaredByUser: true, UserMethodCallable: false } =>
+        $"the catalog cannot call '{stateNamedTypeSymbol.Name}.{actionSetAnalysis.MethodName}' with the action parameters and trailing CancellationToken? externalCancellationToken. Provide an accessible instance method returning Task with that signature",
+      _ => actionSetAnalysis.Failure
+    };
+    if (failure is not null)
+    {
+      generatorDiagnosticInfo = new GeneratorDiagnosticInfo
+      (
+        StateGeneratorDiagnostics.CannotCatalogActionId,
+        LocationInfo.From(attributeData.ApplicationSyntaxReference?.GetSyntax().GetLocation()),
+        new EquatableArray<string>([namedTypeSymbol.ToDisplayString(), failure])
+      );
+      return null;
+    }
 
     CatalogActionAttributeFacts catalogActionAttributeFacts = CatalogActionFacts.ReadAttribute(attributeData);
     return new CatalogEntryModel
@@ -173,7 +198,7 @@ internal static class ActionFactExtractor
       Visibility: catalogActionAttributeFacts.Visibility,
       StateType: stateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ActionType: namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      MethodName: actionSetAnalysis.MethodName,
+      MethodName: actionSetAnalysis!.MethodName,
       ParametersEquatableArray: new EquatableArray<ActionParameterModel>(actionSetAnalysis.ActionConstruction.Parameters)
     );
   }

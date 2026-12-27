@@ -23,23 +23,7 @@ The analyzer ensures proper architectural boundaries by requiring that any class
 
 ## Implementation Details
 
-The analyzer:
-1. Registers for syntax node analysis of:
-  - Class declarations
-  - Record declarations
-  - Struct declarations
-
-2. For each type declaration, it:
-  - Checks if the type implements `IAction` (directly or through inheritance)
-  - Verifies the type is not abstract
-  - Ensures the type is nested within a class implementing `IState`
-
-## Key Methods
-
-- `Initialize`: Sets up the analyzer configuration and registers syntax node actions
-- `AnalyzeTypeDeclaration`: Main analysis logic for type declarations
-- `ImplementsIAction`: Recursively checks if a type implements IAction
-- `IsNestedInIState`: Verifies if the type is nested within an IState implementation
+A single named type symbol action checks each concrete type whose `AllInterfaces` includes `IAction` and reports TWS0001 unless a containing type implements `IState`.
 
 ## Valid Code Examples
 

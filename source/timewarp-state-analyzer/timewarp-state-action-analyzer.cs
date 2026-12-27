@@ -4,12 +4,8 @@
 #endregion
 
 #region Design
-// Checks IAction through the base-type chain and IState on any enclosing type, comparing by display-name strings.
-
-// This analyzer only concerns itself with type declarations (classes, structs, records).
-// Recursively check if any base class implements IAction
-// Check all ancestor classes.
-// Look at the interfaces the class implements. If it implements IState, return true.
+// Resolve the two interfaces once per compilation. AllInterfaces includes inherited interfaces
+// and base classes. One symbol action covers every declaration of a partial type.
 #endregion
 
 namespace TimeWarp.State.Analyzer;
@@ -44,61 +40,27 @@ public class TimeWarpStateActionAnalyzer : DiagnosticAnalyzer
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
     context.EnableConcurrentExecution();
-    context.RegisterSyntaxNodeAction(AnalyzeTypeDeclaration, SyntaxKind.ClassDeclaration);
-    context.RegisterSyntaxNodeAction(AnalyzeTypeDeclaration, SyntaxKind.RecordDeclaration);
-    context.RegisterSyntaxNodeAction(AnalyzeTypeDeclaration, SyntaxKind.StructDeclaration);
-  }
-
-  private static void AnalyzeTypeDeclaration(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext)
-  {
-    if (syntaxNodeAnalysisContext.Node is not TypeDeclarationSyntax typeDeclarationSyntax) return;
-
-    if (!ImplementsIAction(syntaxNodeAnalysisContext, typeDeclarationSyntax)) return;
-
-    if (typeDeclarationSyntax.Modifiers.Any(SyntaxKind.AbstractKeyword)) return;
-
-    if (!IsNestedInIState(syntaxNodeAnalysisContext, typeDeclarationSyntax))
+    context.RegisterCompilationStartAction(static compilationStartAnalysisContext =>
     {
-      ReportDiagnostic(syntaxNodeAnalysisContext, typeDeclarationSyntax.Identifier);
-    }
-  }
+      Compilation compilation = compilationStartAnalysisContext.Compilation;
+      if (compilation.GetTypeByMetadataName(IActionDefinition) is not { } actionNamedTypeSymbol) return;
+      INamedTypeSymbol? stateNamedTypeSymbol = compilation.GetTypeByMetadataName(IStateDefinition);
 
-  private static bool ImplementsIAction(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, TypeDeclarationSyntax typeDeclarationSyntax)
-  {
-    INamedTypeSymbol? namedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(typeDeclarationSyntax);
+      compilationStartAnalysisContext.RegisterSymbolAction(symbolAnalysisContext =>
+      {
+        INamedTypeSymbol namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+        if (namedTypeSymbol.IsAbstract || namedTypeSymbol.TypeKind is not (TypeKind.Class or TypeKind.Struct)
+            || !namedTypeSymbol.AllInterfaces.Contains(actionNamedTypeSymbol, SymbolEqualityComparer.Default))
+          return;
 
-    return ImplementsIAction(namedTypeSymbol);
-  }
+        for (INamedTypeSymbol? outerNamedTypeSymbol = namedTypeSymbol.ContainingType; outerNamedTypeSymbol is not null; outerNamedTypeSymbol = outerNamedTypeSymbol.ContainingType)
+        {
+          if (stateNamedTypeSymbol is not null && outerNamedTypeSymbol.AllInterfaces.Contains(stateNamedTypeSymbol, SymbolEqualityComparer.Default))
+            return;
+        }
 
-  private static bool ImplementsIAction(ITypeSymbol? typeSymbol)
-  {
-    if (typeSymbol == null)
-    {
-      return false;
-    }
-
-    return Enumerable.Any(typeSymbol.Interfaces, namedTypeSymbol => namedTypeSymbol.OriginalDefinition.ToString() == IActionDefinition) ||
-      ImplementsIAction(typeSymbol.BaseType);
-  }
-
-  private static bool IsNestedInIState(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, TypeDeclarationSyntax typeDeclarationSyntax)
-  {
-    IEnumerable<TypeDeclarationSyntax> typeDeclarations = typeDeclarationSyntax.Ancestors().OfType<TypeDeclarationSyntax>();
-    foreach (TypeDeclarationSyntax ancestorTypeDeclarationTypeDeclarationSyntax in typeDeclarations)
-    {
-      INamedTypeSymbol? namedTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(ancestorTypeDeclarationTypeDeclarationSyntax);
-      if (namedTypeSymbol == null) continue;
-
-      if (namedTypeSymbol.AllInterfaces.Any(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.ToDisplayString() == IStateDefinition))
-        return true;
-    }
-
-    return false;
-  }
-
-  private static void ReportDiagnostic(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, SyntaxToken syntaxToken)
-  {
-    Diagnostic diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, syntaxToken.GetLocation(), syntaxToken.Text);
-    syntaxNodeAnalysisContext.ReportDiagnostic(diagnostic);
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, namedTypeSymbol.Locations[0], namedTypeSymbol.Name));
+      }, SymbolKind.NamedType);
+    });
   }
 }

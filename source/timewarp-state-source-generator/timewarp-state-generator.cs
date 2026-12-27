@@ -9,7 +9,9 @@
 // through GeneratedHandlerAttribute; ReducerAnalyzer (TWS0014) reports a [Reducer] this emitter does not serve.
 // Replaces the four pre-142 generators (ActionSet method, action catalog, persistence, clone). Each of those found
 // its own inputs. Task 140 Option 1, decided by Steve 2026-11-06.
-// Pipeline (every step named in TrackingNames, pinned by generator-incrementality-tests):
+// Extraction reports TWSG004 directly, outside the graph and without a tracking name, because a failed
+// catalog request may have no ActionFact to carry the diagnostic.
+// Graph pipeline (steps named in TrackingNames, pinned by generator-incrementality-tests):
 //   State.Actions       CreateSyntaxProvider: ActionFactExtractor. One ActionFact per *ActionSet.Action, including
 //                       the [Reducer] handler (task 144) from the shared ReducerFacts rule.
 //   State.Declared      CreateSyntaxProvider: DeclaredActionExtractor. ActionFacts (origin "declared") for the
@@ -38,14 +40,16 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<ActionFact> incrementalValuesProvider = context.SyntaxProvider
+    IncrementalValuesProvider<(ActionFact? Fact, GeneratorDiagnosticInfo? Diagnostic)> extractedIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
         predicate: static (syntaxNode, _) => ActionFactExtractor.IsCandidateSyntax(syntaxNode),
         transform: static (generatorSyntaxContext, cancellationToken) => ActionFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
-      )
-      .Where(static actionFact => actionFact is not null)
-      .Select(static (actionFact, _) => actionFact!)
+      );
+
+    IncrementalValuesProvider<ActionFact> incrementalValuesProvider = extractedIncrementalValuesProvider
+      .Where(static result => result.Fact is not null)
+      .Select(static (result, _) => result.Fact!)
       .WithTrackingName(TrackingNames.Actions);
 
     IncrementalValuesProvider<ActionFact> declaredIncrementalValuesProvider = context.SyntaxProvider
@@ -141,6 +145,13 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
     context.RegisterSourceOutput(catalogIncrementalValueProvider, static (sourceProductionContext, catalogModel) => CatalogEmitter.Emit(catalogModel, sourceProductionContext));
     context.RegisterSourceOutput(manifestIncrementalValueProvider, static (sourceProductionContext, manifestModel) => ManifestEmitter.Emit(manifestModel, sourceProductionContext));
     context.RegisterSourceOutput(cloneIncrementalValueProvider, static (sourceProductionContext, clonePlanResult) => CloneEmitter.Emit(clonePlanResult, sourceProductionContext));
+    context.RegisterSourceOutput
+    (
+      extractedIncrementalValuesProvider.Where(static result => result.Diagnostic is not null)
+        .Select(static (result, _) => result.Diagnostic!)
+        .Combine(context.CompilationProvider),
+      static (sourceProductionContext, pair) => sourceProductionContext.ReportDiagnostic(pair.Left.ToDiagnostic(pair.Right))
+    );
     context.RegisterSourceOutput
     (
       diagnosticsIncrementalValuesProvider.Combine(context.CompilationProvider),

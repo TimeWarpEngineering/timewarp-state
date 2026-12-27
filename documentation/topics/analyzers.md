@@ -5,7 +5,7 @@ title: Analyzers
 
 # Analyzers
 
-TimeWarp.State ships Roslyn analyzers inside the `TimeWarp.State` package (`analyzers/dotnet/cs`). Consuming projects get them automatically; there is no separate analyzer package. The analyzers, code fixes and source generators compile against Roslyn 5.12 (`Microsoft.CodeAnalysis.CSharp` 5.12.0), so they need a compiler at Roslyn 5.12 or later: .NET SDK 11.0.100 (GA) or later. An older compiler does not load them and reports CS9057. The persistence source generator in the same package reports **TWSG001** when `[PersistentState]` is applied to a nested class. The clone source generator reports **TWSG002** when it cannot emit a clone for a reachable member. The ActionSet method generator and the persistence generator report **TWSG003** instead of emitting a member that would not compile.
+TimeWarp.State ships Roslyn analyzers inside the `TimeWarp.State` package (`analyzers/dotnet/cs`). Consuming projects get them automatically; there is no separate analyzer package. The analyzers, code fixes and source generators compile against Roslyn 5.12 (`Microsoft.CodeAnalysis.CSharp` 5.12.0), so they need a compiler at Roslyn 5.12 or later: .NET SDK 11.0.100 (GA) or later. An older compiler does not load them and reports CS9057. The persistence source generator in the same package reports **TWSG001** when `[PersistentState]` is applied to a nested class. The clone source generator reports **TWSG002** when it cannot emit a clone for a reachable member. The ActionSet method generator and the persistence generator report **TWSG003** instead of emitting a member that would not compile. The catalog generator reports **TWSG004** when it cannot produce an entry requested by `[CatalogAction]`.
 
 > **Breaking change:** analyzer diagnostic IDs were renamed to the `TWS` prefix: `TW0001` → `TWS0001`, `TW0002` → `TWS0002`, `TW0003` → `TWS0003`. This stops colliding with TimeWarp.SourceGenerators, which owns the bare `TW0001`–`TW0006` range (its `TW0002` is the unrelated XML-docs-to-markdown rule). Update `.editorconfig` `dotnet_diagnostic.*.severity` entries to the new ids.
 
@@ -27,7 +27,7 @@ The rule is the same for both action shapes: a `[Reducer]` action in a `partial`
 
 A State is an isolated feature boundary. Handlers do their own work. If something elsewhere must react, publish a notification. Orchestration lives outside the state (pages and components sequence actions; notification handlers react).
 
-The analyzer flags a type whose base chain includes `StateActionHandler<>` / `TimeWarp.Mediator.ActionHandler<>` (and the legacy `TimeWarp.State.ActionHandler<>`). Handlers implement `IRequestHandler<>` through `ActionHandler<>`. TimeWarp.Mediator 15 removed `IActionHandler<>`; the analyzer still looks that name up and treats a missing type as not a handler. App bases such as `BaseHandler<>` and `DefaultApiHandler<,,>` are included by symbol, not by name. Every method body in the handler is inspected, including `Handle` and app-defined hooks (`HandleSuccess`, `HandleError`, `HandleException`). Partial classes are walked as one type.
+For a `[Reducer]` action, the analyzer checks only the selected `Reduce` overload. For handlers derived from `TimeWarp.State.StateActionHandler<>` or `TimeWarp.Mediator.ActionHandler<>`, it checks every method across all partial declarations, including `Handle`, `HandleSuccess`, `HandleError` and `HandleException`. It follows the base type symbols through app-defined bases such as `BaseHandler<>` and `DefaultApiHandler<,,>` regardless of their names.
 
 ### Flagged
 
@@ -205,7 +205,7 @@ Reported by the clone stage of `TimeWarpStateGenerator` once, at the source memb
 - **Category:** Generation
 - **Message:** Cannot generate '{0}' for '{1}' because {2}
 
-Reported by `TimeWarpStateGenerator` for the `State.Method(...)` of each nested `*ActionSet` and for `Load()`, at the Action or the state. Each case used to emit generated code that failed to compile. For ActionSet methods that means a plain class Action in a class state, the only shape the generator served before 12.0.0-beta.17. A record or struct Action, or an ActionSet in a record or struct state, got no generated code before. When one of those cannot get a method, the generator emits nothing and reports nothing, so a build that passed still passes. The message names the reason:
+Reported by `TimeWarpStateGenerator` for the `State.Method(...)` of each nested `*ActionSet` and for `Load()`, at the Action or the state. Each case used to emit generated code that failed to compile. For ActionSet methods that means a plain class Action in a class state, the only shape the generator served before 12.0.0-beta.17. A record or struct Action, or an ActionSet in a record or struct state, got no generated code before. If dispatch generation fails for one of those shapes, the method generator omits the method without TWSG003. An explicit `[CatalogAction]` request can still trigger TWSG004. TWSG003 names the reason for the failure.
 
 - The state, or a type that contains it, is not `partial`.
 - The `[PersistentState]` type does not derive from `State<T>`.
@@ -215,4 +215,14 @@ Reported by `TimeWarpStateGenerator` for the `State.Method(...)` of each nested 
 - The state already has a field, property, event or nested type with the method's name.
 - A parameter type is private or protected.
 
-The ActionSet method generator reads the constructor like this. For a record or struct Action, it uses the positional record or primary constructor, else the first explicit constructor. For a plain class Action, it uses the first explicit constructor, else the primary constructor, so a class with both keeps the signature it had before. `required` members become parameters too. A state that already declares the method by hand keeps it, and nothing is generated. An `*ActionSet` whose parent does not implement `IState` is ignored without a diagnostic.
+The ActionSet method generator reads the constructor like this. For a record or struct Action, it uses the positional record or primary constructor, else the first explicit constructor. For a plain class Action, it uses the first explicit constructor, else the primary constructor, so a class with both keeps the signature it had before. `required` members become parameters too. A state that already declares the method by hand keeps it, and nothing is generated. The method generator ignores an `*ActionSet` whose parent does not implement `IState`. A correctly placed `[CatalogAction]` in that set triggers TWSG004.
+
+## TWSG004 — Action cannot be cataloged
+
+- **Severity:** Error
+- **Category:** Generation
+- **Message:** `[CatalogAction] on '{0}' cannot produce a catalog entry because {1}`
+
+TWS0004 checks where you put `[CatalogAction]`. Once that check passes, the generator reports TWSG004 on the attribute if it cannot create the requested entry. Builds that previously omitted the entry silently now fail.
+
+Follow the reason in the message. The `*ActionSet` must be a class nested in a type that implements `IState`. Fix any dispatch generation failure listed above. If you wrote the dispatch method yourself, make it an accessible instance method returning `Task` with the action parameters, their defaults and a final `CancellationToken? externalCancellationToken`. Remove `[CatalogAction]` if you no longer want the entry.

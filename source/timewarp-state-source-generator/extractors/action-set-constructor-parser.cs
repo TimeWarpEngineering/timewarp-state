@@ -90,9 +90,6 @@ internal static class ActionSetConstructorParser
     );
   }
 
-  public static List<ActionParameterModel> GetParameters(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken) =>
-    Parse(namedTypeSymbol, cancellationToken).Parameters;
-
   private static IMethodSymbol? SelectConstructor(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
     IMethodSymbol? methodSymbol = namedTypeSymbol.InstanceConstructors

@@ -6,9 +6,6 @@
 #region Design
 // Snapshot style: each test compiles inline source through ActionCatalogGeneratorTestDriver and compares the generated
 // catalog text exactly (line endings normalized), then checks the output compiles.
-
-// Review round 1, M3: on master a record Action was never cataloged, so a hand-written method of any signature
-// compiled. An executor that calls it with the generated arguments would not bind (CS1739), so the entry is skipped.
 #endregion
 
 // ReSharper disable InconsistentNaming
@@ -149,38 +146,6 @@ public class Should_Emit_Nothing
 
 public class Should_Respect_A_Hand_Written_Method
 {
-  public static void Given_Record_Action_With_A_Method_Of_Another_Signature_Skips_The_Entry()
-  {
-    const string Source =
-      """
-      namespace App;
-
-      using TimeWarp.Mediator;
-      using TimeWarp.State;
-
-      public sealed partial class TimerState : State<TimerState>
-      {
-        public override void Initialize() { }
-
-        public static class WaitActionSet
-        {
-          [CatalogAction(Description = "Waits five seconds.")]
-          public sealed record Action : IAction;
-        }
-
-        public System.Threading.Tasks.Task Wait(System.Threading.CancellationToken cancellationToken = default) =>
-          Sender.Send(new WaitActionSet.Action(), cancellationToken).AsTask();
-      }
-      """;
-
-    (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) = ActionCatalogGeneratorTestDriver.Run(Source);
-
-    generatorDriverRunResult.Results
-      .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
-      .ShouldNotContain(generatedSourceResult => generatedSourceResult.HintName == CatalogEmitter.HintName);
-    ActionCatalogGeneratorTestDriver.ShouldCompile(outputCompilation);
-  }
-
   public static void Given_Record_Action_With_A_Method_Of_The_Generated_Signature_Calls_It()
   {
     const string Source =

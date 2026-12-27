@@ -175,7 +175,7 @@ internal static class ReducerFacts
     return DefaultHandlerName;
   }
 
-  private static bool IsReducer(IMethodSymbol methodSymbol, INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionNamedTypeSymbol) =>
+  internal static bool IsReducer(IMethodSymbol methodSymbol, INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol actionNamedTypeSymbol) =>
     methodSymbol.IsStatic
     && methodSymbol.ReturnsVoid
     && !methodSymbol.IsGenericMethod
