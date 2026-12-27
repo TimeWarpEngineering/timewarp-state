@@ -11,7 +11,7 @@
 
 namespace StoreGetOrAddTests;
 
-public class Should_
+public partial class Should_
 {
   public void Parallel_First_Access_To_Same_State_Does_Not_Throw_And_Initializes_Once()
   {
@@ -104,6 +104,8 @@ public class Should_
     ServiceCollection serviceCollection = new();
     serviceCollection.AddSingleton(initializeCounter);
     serviceCollection.AddTransient<TestState>();
+    serviceCollection.AddTransient<LifetimeState>();
+    serviceCollection.AddTransient(_ => new ServiceState(null, null, null));
     serviceCollection.AddSingleton<ISender<ClientPipeline>>(new ThrowingSender());
     ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     Store store = new
@@ -177,12 +179,14 @@ public class Should_
 
   private sealed class RecordingPublisher : IPublisher<ClientPipeline>
   {
+    public Func<Type, Task>? Load { get; set; }
     public List<(object Notification, CancellationToken CancellationToken)> Publications { get; } = [];
 
     public ValueTask Publish(object notification, CancellationToken cancellationToken = default)
     {
       cancellationToken.ThrowIfCancellationRequested();
       Publications.Add((notification, cancellationToken));
+      if (notification is StateInitializedNotification stateInitializedNotification && Load is not null) return new ValueTask(Load(stateInitializedNotification.StateType));
       return ValueTask.CompletedTask;
     }
 

@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-09:** One store entry per state would replace four parallel dictionaries.
-- [ ] **RR-core-01:** `RemoveState` and `Reset` do not cancel running actions.
-- [ ] **RR-core-03:** The store never disposes the states it holds or removes.
-- [ ] **RR-x-07:** Test the store's lifetime rules with the real store.
+- [x] **RR-core-09:** One store entry per state would replace four parallel dictionaries.
+- [x] **RR-core-01:** `RemoveState` and `Reset` do not cancel running actions.
+- [x] **RR-core-03:** The store never disposes the states it holds or removes.
+- [x] **RR-x-07:** Test the store's lifetime rules with the real store.
 
 ## What to do
 

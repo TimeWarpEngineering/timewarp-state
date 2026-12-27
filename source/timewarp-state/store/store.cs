@@ -1,40 +1,24 @@
 #region Purpose
-// Per-scope bag of IState instances, keyed by type name.
+// Own the live state and its action lifetime for each state type in this scope.
 #endregion
 
 #region Design
-// GetState uses a per-type lock so concurrent first access does not throw.
-// The lock serializes construction: Initialize and StateInitializedNotification run on the
-// canonical instance only, and the instance is inserted only after Initialize succeeds so a
-// TryGetValue hit is always initialized. RemoveState and Reset take the same lock.
-// Reset removes every key the way RemoveState does: cancel, drop previous state, drop the
-// initialization task. A later GetState starts a new instance and a new initialization task.
-// Reset walks every key in States, PreviousStates and StateInitializationTasks. A throwing
-// CancelOperations does not stop the walk; failures are rethrown together afterwards.
-// StateInitializationTasks stays internal. IStore exposes WaitForInitializationAsync and
-// FindInitializationTask instead of the dictionary.
-
-// Unique Guid for the Store.
-// Useful when logging
-// Check if the state exists before trying to access it
-// If the state has been removed then does it make sense to keep this new one?
+// Keep the empty entry after removal so concurrent callers always use the same lock.
+// A fresh lifetime starts on the next successful creation. Replaced instances may
+// still be rollback targets and share resources with the live clone.
 #endregion
 
 namespace TimeWarp.State;
 
-internal partial class Store : IStore
+internal sealed partial class Store : IStore, IDisposable
 {
-  private readonly JsonSerializerOptions JsonSerializerOptions;
+  private readonly ConcurrentDictionary<Type, StateEntry> Entries = new();
   private readonly ILogger Logger;
   private readonly IServiceProvider ServiceProvider;
-  private readonly ConcurrentDictionary<string, IState> States;
-  private readonly ConcurrentDictionary<string, IState> PreviousStates;
-  private readonly ConcurrentDictionary<string, object> StateInitializationLocks;
   private readonly IPublisher<ClientPipeline> Publisher;
-  private readonly TimeWarpStateOptions TimeWarpStateOptions;
+  private int Disposed;
 
   public Guid Guid { get; } = Guid.NewGuid();
-  internal ConcurrentDictionary<string, Task> StateInitializationTasks { get; } = new();
 
   public Store
   (
@@ -48,58 +32,19 @@ internal partial class Store : IStore
     Logger.LogDebug(EventIds.Store_ConstructingEventId, "constructing {StoreName} with guid:{Guid}", nameof(Store), Guid);
     ServiceProvider = serviceProvider;
     Publisher = publisher;
-    TimeWarpStateOptions = timeWarpStateOptions;
-    JsonSerializerOptions = timeWarpStateOptions.JsonSerializerOptions;
-
-    States = new ConcurrentDictionary<string, IState>();
-    PreviousStates = new ConcurrentDictionary<string, IState>();
-    StateInitializationLocks = new ConcurrentDictionary<string, object>();
   }
 
-  public TState GetState<TState>() where TState : IState
-  {
-    Type stateType = typeof(TState);
-    return (TState)GetState(stateType);
-  }
+  public TState GetState<TState>() where TState : IState => (TState)GetState(typeof(TState));
 
-  public TState? GetPreviousState<TState>() where TState : IState
-  {
-    Type stateType = typeof(TState);
-    return (TState?)GetPreviousState(stateType);
-  }
+  public IState GetState(Type stateType) => GetForDispatch(stateType).State;
 
-  public void RemoveState<TState>() where TState : IState
-  {
-    string typeName = typeof(TState).FullName ?? throw new InvalidOperationException();
-    RemoveStateByName(typeName);
-  }
+  internal (IState State, CancellationToken Token) GetForDispatch(Type stateType) =>
+    Entries.GetOrAdd(stateType, static _ => new StateEntry()).GetOrCreate(this, stateType);
 
-  public void Reset()
-  {
-    string[] typeNames = States.Keys
-      .Concat(PreviousStates.Keys)
-      .Concat(StateInitializationTasks.Keys)
-      .Distinct()
-      .ToArray();
+  public TState? GetPreviousState<TState>() where TState : IState => (TState?)GetPreviousState(typeof(TState));
 
-    List<Exception>? exceptions = null;
-    foreach (string typeName in typeNames)
-    {
-      try
-      {
-        RemoveStateByName(typeName);
-      }
-      catch (Exception exception)
-      {
-        (exceptions ??= []).Add(exception);
-      }
-    }
-
-    if (exceptions is not null)
-    {
-      throw new AggregateException(exceptions);
-    }
-  }
+  public object? GetPreviousState(Type stateType) =>
+    Entries.TryGetValue(stateType, out StateEntry? stateEntry) ? stateEntry.GetPrevious() : null;
 
   public Task WaitForInitializationAsync<TState>() where TState : IState
   {
@@ -107,125 +52,158 @@ internal partial class Store : IStore
     return FindInitializationTask(typeof(TState)) ?? Task.CompletedTask;
   }
 
-  public Task? FindInitializationTask(Type stateType)
-  {
-    ArgumentNullException.ThrowIfNull(stateType);
-    string typeName = stateType.FullName ?? throw new InvalidOperationException();
-    return StateInitializationTasks.TryGetValue(typeName, out Task? initializationTask)
-      ? initializationTask
-      : null;
-  }
+  public Task? FindInitializationTask(Type stateType) =>
+    Entries.TryGetValue(stateType, out StateEntry? stateEntry) ? stateEntry.GetInitialization() : null;
 
   public void SetState(IState newState)
   {
-    string typeName = newState.GetType().FullName ?? throw new InvalidOperationException();
-    SetState(typeName, newState);
+    if (Entries.TryGetValue(newState.GetType(), out StateEntry? stateEntry))
+    {
+      stateEntry.Commit(newState);
+    }
   }
 
-  public IState GetState(Type stateType)
+  internal void Commit(Type stateType, IState state, CancellationToken cancellationToken)
   {
-    using (Logger.BeginScope(nameof(GetState)))
+    if (!Entries[stateType].Commit(state, cancellationToken: cancellationToken)) throw new OperationCanceledException(cancellationToken);
+  }
+
+  internal bool TryRollback(Type stateType, IState expectedState, IState originalState) =>
+    Entries.TryGetValue(stateType, out StateEntry? stateEntry) && stateEntry.Commit(originalState, expectedState);
+
+  public void RemoveState<TState>() where TState : IState
+  {
+    if (Entries.TryGetValue(typeof(TState), out StateEntry? stateEntry))
     {
-      string typeName = stateType.FullName ?? throw new InvalidOperationException();
+      stateEntry.Remove();
+    }
+  }
 
-      if (States.TryGetValue(typeName, out IState? existingState))
+  public void Reset()
+  {
+    List<Exception>? exceptions = null;
+    foreach (StateEntry stateEntry in Entries.Values)
+    {
+      try
       {
-        Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
-        return existingState;
+        stateEntry.Remove();
       }
-
-      object initializationLock = StateInitializationLocks.GetOrAdd(typeName, static _ => new object());
-      lock (initializationLock)
+      catch (Exception exception)
       {
-        if (States.TryGetValue(typeName, out existingState))
-        {
-          Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, existingState.Guid);
-          return existingState;
-        }
-
-        Logger.LogDebug(EventIds.Store_CreateStateEventId, "Creating State of type: {typeName}", typeName);
-
-        IState createdState = (IState)ServiceProvider.GetRequiredService(stateType);
-        createdState.Sender = ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
-        createdState.Initialize();
-
-        IState state = States.GetOrAdd(typeName, createdState);
-        if (!ReferenceEquals(state, createdState))
-        {
-          if (createdState is IDisposable disposable)
-          {
-            disposable.Dispose();
-          }
-
-          Logger.LogDebug(EventIds.Store_GetStateEventId, "State of type ({typeName}) exists with Guid: {state_Guid}", typeName, state.Guid);
-          return state;
-        }
-
-        Task initializationTask = Publisher.Publish(new StateInitializedNotification(stateType))
-          .AsTask()
-          .ContinueWith
-          (
-            t =>
-            {
-              if (t.Exception != null)
-              {
-                Logger.LogError(t.Exception, "Error occurred while publishing state initialization notification.");
-              }
-            },
-            TaskScheduler.Default
-          );
-
-        StateInitializationTasks[typeName] = initializationTask;
-        return state;
+        (exceptions ??= []).Add(exception);
       }
     }
+
+    if (exceptions is not null) throw new AggregateException(exceptions);
   }
 
-  public object? GetPreviousState(Type stateType)
+  public void Dispose()
   {
-    string typeName = stateType.FullName ?? throw new InvalidOperationException();
-    PreviousStates.TryGetValue(typeName, out IState? state);
-    return state;
+    if (Interlocked.Exchange(ref Disposed, 1) == 0) Reset();
   }
 
-  private void RemoveStateByName(string typeName)
+  private sealed class StateEntry
   {
-    object initializationLock = StateInitializationLocks.GetOrAdd(typeName, static _ => new object());
-    lock (initializationLock)
+    private readonly object Gate = new();
+    private IState? LiveState;
+    private IState? PreviousState;
+    private Task? Initialization;
+    private CancellationTokenSource? CancellationTokenSource;
+
+    public (IState State, CancellationToken Token) GetOrCreate(Store store, Type stateType)
     {
-      Logger.LogDebug
-      (
-        EventIds.Store_RemoveStateEventId,
-        "{Timestamp:O} Removing State: {TypeName}",
-        DateTime.UtcNow,
-        typeName
-      );
-      PreviousStates.Remove(typeName, out _);
-      States.Remove(typeName, out IState? state);
-      state?.CancelOperations();
-      StateInitializationTasks.TryRemove(typeName, out _);
+      lock (Gate)
+      {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref store.Disposed) != 0, store);
+        if (LiveState is not null) return (LiveState, CancellationTokenSource!.Token);
+
+        store.Logger.LogDebug(EventIds.Store_CreateStateEventId, "Creating State of type: {typeName}", stateType.FullName);
+        IState state = (IState)store.ServiceProvider.GetRequiredService(stateType);
+        CancellationTokenSource cancellationTokenSource = new();
+        try
+        {
+          state.Sender = store.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+          if (state is IStateLifetime stateLifetime) stateLifetime.Attach(cancellationTokenSource);
+          state.Initialize();
+        }
+        catch
+        {
+          Release(state, cancellationTokenSource);
+          throw;
+        }
+
+        CancellationTokenSource = cancellationTokenSource;
+        LiveState = state;
+        CancellationToken cancellationToken = cancellationTokenSource.Token;
+        Task publication = store.PublishInitialization(new StateInitializedNotification(stateType));
+        if (ReferenceEquals(CancellationTokenSource, cancellationTokenSource)) Initialization = publication;
+        return (state, cancellationToken);
+      }
+    }
+
+    public Task? GetInitialization()
+    {
+      lock (Gate) return Initialization;
+    }
+
+    public IState? GetPrevious()
+    {
+      lock (Gate) return PreviousState;
+    }
+
+    public bool Commit(IState state, IState? expectedState = null, CancellationToken cancellationToken = default)
+    {
+      lock (Gate)
+      {
+        if (LiveState is null || (expectedState is not null && !ReferenceEquals(LiveState, expectedState))) return false;
+        if (cancellationToken.CanBeCanceled && cancellationToken != CancellationTokenSource!.Token) return false;
+        if (state is IStateLifetime stateLifetime) stateLifetime.Attach(CancellationTokenSource!);
+        PreviousState = LiveState;
+        LiveState = state;
+        return true;
+      }
+    }
+
+    public void Remove()
+    {
+      IState state;
+      CancellationTokenSource cancellationTokenSource;
+      lock (Gate)
+      {
+        if (LiveState is null) return;
+        state = LiveState;
+        cancellationTokenSource = CancellationTokenSource!;
+        LiveState = null;
+        CancellationTokenSource = null;
+        PreviousState = null;
+        Initialization = null;
+      }
+
+      Release(state, cancellationTokenSource);
+    }
+
+    private static void Release(IState state, CancellationTokenSource cancellationTokenSource)
+    {
+      using (cancellationTokenSource)
+      using (state as IDisposable)
+      {
+        cancellationTokenSource.Cancel();
+        state.CancelOperations();
+      }
     }
   }
 
-  private void SetState(string typeName, object newStateObject)
+  private async Task<StateInitializedNotification> PublishInitialization(StateInitializedNotification stateInitializedNotification)
   {
-    var newState = (IState)newStateObject;
-
-    if (States.TryGetValue(typeName, out var currentState))
+    try
     {
-      Logger.LogDebug
-      (
-        EventIds.Store_SetStateEventId,
-        "Assigning State. Type:{typeName}, Guid:{newState.Guid}",
-        typeName,
-        newState.Guid
-      );
-      PreviousStates[typeName] = currentState;
-      States[typeName] = newState;
+      await Publisher.Publish(stateInitializedNotification);
+      return stateInitializedNotification;
     }
-    else
+    catch (Exception exception)
     {
-      Logger.LogDebug("State was removed while processing. Type:{typeName}", typeName);
+      Logger.LogError(exception, "Error occurred while publishing state initialization notification.");
+      throw;
     }
   }
 }
