@@ -86,3 +86,9 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Round 2: Blocked — open M2
 - Round 3: Done
 - Round 4: Done
+
+## Parked
+
+2026-12-27 at merge: gh pr merge failed: GraphQL: refusing to allow an OAuth App to create or update workflow `.github/workflows/workflow.yml` without `workflow` scope (mergePullRequest)
+
+No failing command output.
