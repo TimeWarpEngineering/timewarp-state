@@ -19,6 +19,7 @@ Task 187 edits the same `assembly-extensions.cs`. Do one after the other.
 ## Session
 
 2026-12-27. Checked the claimed tree against the task 186 Plus review after tasks 187, 218 and 219.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:29:42Z
 
 ## Notes
 
