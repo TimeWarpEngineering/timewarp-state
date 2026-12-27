@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-02:** Debug symbols are built for every package and never published.
-- [ ] **RR-delivery-04:** Stop creating packages on every build.
-- [ ] **RR-delivery-09:** Keep local folder names out of the published packages.
+- [x] **RR-delivery-02:** Debug symbols are built for every package and never published.
+- [x] **RR-delivery-04:** Stop creating packages on every build.
+- [x] **RR-delivery-09:** Keep local folder names out of the published packages.
 
 ## What to do
 

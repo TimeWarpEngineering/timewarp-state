@@ -15,6 +15,7 @@
 // _content/TimeWarp.State.Plus. Either script alone is a failure.
 // JSON pairing reads static web asset manifests only: build/, buildTransitive/, and
 // names ending in .PackageAssets.json. contentFiles tsconfig is JSONC and is not parsed.
+// The embedded portable PDB is compressed, so its document names need a separate check.
 // Analyzer and source-generator assemblies are packed inside TimeWarp.State under analyzers/dotnet/cs.
 // The Blazor module is fingerprinted in the nupkg (a hash sits before .lib.module.js), so the
 // assertion is that suffix plus BasePath _content/TimeWarp.State on the same asset object.
@@ -54,6 +55,10 @@ public class NupkgContent_Should_
         .ToArray();
 
       AssertLayout(packageId, zipArchive, entries);
+      foreach (ZipArchiveEntry dllZipArchiveEntry in zipArchive.Entries.Where(zipArchiveEntry => zipArchiveEntry.FullName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+      {
+        AssertEmbeddedSymbols(dllZipArchiveEntry, repoRoot);
+      }
     }
   }
 
@@ -162,6 +167,33 @@ public class NupkgContent_Should_
 
       default:
         throw new InvalidOperationException($"no expected layout for {packageId}");
+    }
+  }
+
+  private static void AssertEmbeddedSymbols(ZipArchiveEntry dllZipArchiveEntry, string repoRoot)
+  {
+    using Stream stream = dllZipArchiveEntry.Open();
+    using MemoryStream memoryStream = new();
+    stream.CopyTo(memoryStream);
+    ReadOnlySpan<byte> bytes = memoryStream.GetBuffer().AsSpan(0, (int)memoryStream.Length);
+    foreach (string path in new[] { repoRoot, Normalize(repoRoot) }.Distinct(StringComparer.Ordinal))
+    {
+      bytes.IndexOf(Encoding.UTF8.GetBytes(path)).ShouldBe(-1, dllZipArchiveEntry.FullName);
+      bytes.IndexOf(Encoding.Unicode.GetBytes(path)).ShouldBe(-1, dllZipArchiveEntry.FullName);
+    }
+
+    memoryStream.Position = 0;
+    using PEReader peReader = new(memoryStream);
+    DebugDirectoryEntry debugDirectoryEntry = peReader.ReadDebugDirectory()
+      .SingleOrDefault(candidateDebugDirectoryEntry => candidateDebugDirectoryEntry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb);
+    debugDirectoryEntry.Type.ShouldBe(DebugDirectoryEntryType.EmbeddedPortablePdb, dllZipArchiveEntry.FullName);
+    using MetadataReaderProvider metadataReaderProvider = peReader.ReadEmbeddedPortablePdbDebugDirectoryData(debugDirectoryEntry);
+    MetadataReader metadataReader = metadataReaderProvider.GetMetadataReader();
+    metadataReader.Documents.Count.ShouldBeGreaterThan(0, dllZipArchiveEntry.FullName);
+    foreach (DocumentHandle documentHandle in metadataReader.Documents)
+    {
+      string name = metadataReader.GetString(metadataReader.GetDocument(documentHandle).Name);
+      Normalize(name).ShouldNotContain(Normalize(repoRoot), customMessage: dllZipArchiveEntry.FullName);
     }
   }
 
