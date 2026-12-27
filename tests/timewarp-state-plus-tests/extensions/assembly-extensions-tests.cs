@@ -1,5 +1,5 @@
 #region Purpose
-// Verify the version dialog receives the UTC commit time with either build metadata format.
+// Verify UTC commit times and abbreviated commit hashes for the version dialog.
 #endregion
 
 #region Design
@@ -22,5 +22,26 @@ public class CommitDate_Should_
 
     commitDate.ShouldBe(new DateTime(2026, 12, 23, 23, 45, 12, DateTimeKind.Utc));
     commitDate?.Kind.ShouldBe(DateTimeKind.Utc);
+  }
+}
+
+public class ShortHash_Should_
+{
+  [Input("1.0.0+0123456789abcdef", "0123456")]
+  [Input("1.0.0+abcd", "abcd")]
+  public static void Return_Up_To_Seven_Leading_Characters(string version, string expected) =>
+    ReadShortHash(version).ShouldBe(expected);
+
+  public static void Return_Null_Without_A_Commit() =>
+    ReadShortHash("1.0.0").ShouldBeNull();
+
+  private static string? ReadShortHash(string version)
+  {
+    Assembly assembly = A.Fake<Assembly>();
+    A.CallTo(() => assembly.GetCustomAttributes(typeof(AssemblyMetadataAttribute), A<bool>._)).Returns(Array.Empty<AssemblyMetadataAttribute>());
+    AssemblyInformationalVersionAttribute[] versions = [new(version)];
+    A.CallTo(() => assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), A<bool>._)).Returns(versions);
+
+    return assembly.GetAssemblyInfo().ShortHash;
   }
 }

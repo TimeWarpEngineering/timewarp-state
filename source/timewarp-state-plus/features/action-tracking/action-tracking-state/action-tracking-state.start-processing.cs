@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// An IInternalAction so tracking skips its own bookkeeping sends. Called by ActionTrackingBehavior around tracked
+// An IInternalAction so tracking skips its own bookkeeping sends. Called by ActiveActionBehavior around tracked
 // actions.
 #endregion
 

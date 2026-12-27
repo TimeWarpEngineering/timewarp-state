@@ -11,12 +11,7 @@
 // be the derived state itself by convention. StateInheritanceAnalyzer checks only classes that derive directly from
 // State<T>, so it allows this abstract intermediate and does not check classes that derive from it.
 
-// Checks if the cache is valid based on the current cache key and timestamp
-// The cache key to validate against
-// True if the cache is valid, otherwise false
-// overload IsCacheValid to take in an IAction and serialize it to use as the cache key
-// use System.Text.Json to serialize the action to a string
-// public bool IsCacheValid(IAction action) => IsCacheValid(JsonSerializer.Serialize(action));
+// Initialize invalidates the cache before InitializeState clears the data, so the next request reloads it.
 #endregion
 
 namespace TimeWarp.State.Plus.State;
@@ -28,6 +23,14 @@ where TState : TimeWarpCacheableState<TState>
   public DateTime? TimeStamp { get; private set; }
   public TimeSpan CacheDuration { get; protected set; }
   
+  public sealed override void Initialize()
+  {
+    InvalidateCache();
+    InitializeState();
+  }
+
+  protected abstract void InitializeState();
+
   protected bool IsCacheValid(string currentCacheKey)
   {
     return CacheKey == currentCacheKey &&

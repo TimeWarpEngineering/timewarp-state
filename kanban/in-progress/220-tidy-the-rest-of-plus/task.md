@@ -16,10 +16,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-plus-06:** `AssemblyInfo.ShortHash` returns the last six characters of the commit hash.
-- [ ] **RR-plus-13:** Constructed: clearing a cacheable state leaves its cache valid, unless each author remembers to invalidate it.
-- [ ] **RR-plus-17:** Delete code that nothing uses.
-- [ ] **RR-plus-18:** Correct documentation and comments that no longer match the code.
+- [x] **RR-plus-06:** `AssemblyInfo.ShortHash` returns the last six characters of the commit hash.
+- [x] **RR-plus-13:** Constructed: clearing a cacheable state leaves its cache valid, unless each author remembers to invalidate it.
+- [x] **RR-plus-17:** Delete code that nothing uses.
+- [x] **RR-plus-18:** Correct documentation and comments that no longer match the code.
 
 ## What to do
 

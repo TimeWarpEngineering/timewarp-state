@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// CacheDuration is 10 seconds so tests can observe expiry. Initialize clears the list and invalidates the cache. The
-// list is a private field exposed read-only.
+// CacheDuration is 10 seconds so tests can observe expiry. The base class invalidates the cache
+// before InitializeState clears the list.
 
 // Set this to short duration for testing
 #endregion
@@ -24,9 +24,8 @@ public sealed partial class CacheableWeatherState: TimeWarpCacheableState<Cachea
     CacheDuration = TimeSpan.FromSeconds(10);
   }
   
-  public override void Initialize()
+  protected override void InitializeState()
   {
     WeatherForecastListResponse = null;
-    InvalidateCache();
   }
 }

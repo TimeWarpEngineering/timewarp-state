@@ -32,6 +32,8 @@ TimeWarp.State.Plus extends the core functionality with additional features:
   - **Storage keys**: Save and load use only the state type’s `FullName` so types with the same simple name have separate keys. There is no migration framework.
   - **JSON**: Save and load use `TimeWarpStateOptions.JsonSerializerOptions` (the same options as `Store` and `JsonRequestHandler`). Configure converters there so persisted state round-trips.
   - **Sample**: [samples/05-persistence](../../samples/05-persistence/readme.md).
+- **ActiveActionBehavior** tracks actions marked with `[TrackAction]` in `ActionTrackingState` and skips internal actions.
+  - Register it in the client host with `[assembly: MediatorBehavior(typeof(ActiveActionBehavior<,>), order: 530, Scope = typeof(ClientPipeline))]`.
 - **MultiTimer System**: A flexible framework for managing multiple timers in your application.
   - It supports configurable timers
   - Activity-based resets.
@@ -48,7 +50,7 @@ TimeWarp.State.Plus extends the core functionality with additional features:
 ## Available Features
 - **ThemeState**
   - **Key Feature**: Manages the `CurrentTheme` of your application (Light, Dark, System).
-  - **Actions**: UpdateTheme 
+  - **Actions**: `Update`
   
 ## Give a Star! :star:
 

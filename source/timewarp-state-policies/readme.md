@@ -14,7 +14,7 @@
 
 # TimeWarp.State.Policies
 
-![TimeWarp Logo](https://raw.githubusercontent.com/TimeWarpEngineering/timewarp-state/master/Assets/Logo.svg)
+![TimeWarp Logo](https://raw.githubusercontent.com/TimeWarpEngineering/timewarp-state/master/assets/logo.svg)
 
 TimeWarp.State.Policies is a part of the TimeWarp.State project, providing policies for the TimeWarp State management library.
 
