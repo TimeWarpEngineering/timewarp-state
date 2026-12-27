@@ -57,3 +57,14 @@ Removed the obsolete per-dispatch render context, JSON request templates, unused
 - `dotnet publish tests/test-app/test-app-client -c Release --no-build` passed with trimming after removing the lists and again after removing the redundant attribute.
 - `tests/test-app/test-app-client/features/base/components/base-component.cs` — compiled as test app code. No standalone test runfile applies to this fix.
 - `ganda repo audit --fix` passed on both passes with 45 checks passed, 0 failures and 4 non-blocking advisories.
+
+#### Local CI fix pass 3
+
+No product change: restoring the local tools resolved the Fixie lookup failure in Verify Samples. The pack command already restores tools before invoking Fixie.
+
+- `dotnet tool restore` restored Fixie.Console 3.4.0. The resolver entry pointed into this worktree afterward.
+- `NUGET_PACKAGES="$PWD/artifacts/nuget-packages" dotnet tool run fixie timewarp-state-packaging-tests` passed all four cases in `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs`.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone Jaribu guard. CI runs it. Its ThrowingHandler deliberately throws the logged “inspector down” exception.
+- `./bin/dev verify-samples` passed, including the trimmed publish, all four package checks and the sample 00 auto build from the local feed.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
