@@ -21,6 +21,11 @@ Keep the route stack in step with the current page
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:48:52Z
 - Evidence gate: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:26:44Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8cafc7e0-fa69-4590-a212-4e7c069b685c, max-turns 120, artifacts verdict.json — 2026-12-27T11:30:27Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -31,6 +36,10 @@ Keep the route stack in step with the current page
 ## Results
 
 RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
+
+### Review
+
+- Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). A fix pass is needed. No disposition yet.
 
 ### How to validate
 
