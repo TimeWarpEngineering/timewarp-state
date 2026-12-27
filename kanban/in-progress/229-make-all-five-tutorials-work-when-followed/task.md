@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-consumers-01:** Following any of the five tutorials gives code that does not compile or does not start.
+- [x] **RR-consumers-01:** Following any of the five tutorials gives code that does not compile or does not start.
 
 ## What to do
 
