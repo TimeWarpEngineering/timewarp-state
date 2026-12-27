@@ -7,17 +7,36 @@
 - The collector sees only the end-to-end test assembly today, so the report says nothing about the product. Collect from the suites of task 223 instead.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+- M1 — Include `timewarp-state-plus.dll` and verify that the `timewarp-state-plus-tests` report contains the `timewarp-state-plus` package with covered lines.
 
 ## Session
 
 Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssembly=true and the workflow uploads artifacts/coverage.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:06:29Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c486b86d-8866-4c26-a36a-8243d0196a96, max-turns 80, artifacts verdict.json — 2026-12-27T11:08:42Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:14:47Z
 
 ## Results
 
 CI now collects Cobertura reports from the nine Fixie unit suites against the existing Release build. The collector follows child processes and filters to product assemblies. The runner rejects missing reports and runs with zero product lines covered. Playwright no longer collects coverage or resets the upload directory. Standalone unit runs keep their existing behavior unless coverage is enabled.
 
+### Review
+
+- Round 1, effort 1, roster `general`: 1 bug open (M1), 0 suggestions, 0 nits. Fixed in pass 2.
+- M1: `scripts/coverage.xml` now matches `timewarp-state-plus.dll` without changing its assembly name.
+- Files: `review/review-framework.md`, `review/round-1/`.
+
 ### How to validate
+
+- Fix pass 2 — `./bin/dev build` passed with zero warnings and errors.
+- Smoke — `dotnet tool run dotnet-coverage -- collect --settings scripts/coverage.xml --output-format cobertura --output artifacts/coverage/timewarp-state-plus-tests.cobertura.xml dotnet tool run fixie -- timewarp-state-plus-tests --configuration Release --no-build` passed 72 tests with 1 skipped.
+- Expect the `timewarp-state-plus` package to have covered lines. Parsed the Cobertura XML and confirmed 554 distinct source lines with hits in that package (65.84% line coverage).
+
+- The first `ganda repo audit --fix` updated package pins and failed verify-build. Amuru beta.19 requires `WithTarget(RunTarget.File(...))` and a numeric workflow run ID. After adapting those calls, `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build` passed with zero build warnings or errors.
+- `./bin/dev test --help` and `./bin/dev e2e --help` passed. No test file references TestCommand, E2eCommand or CiArtifactService.
+- Final `ganda repo audit --fix` passed 45 checks with zero failures and four warnings (build-code-style, ci-code-coverage, pull-request-id-token, written-paths). The coverage check still misses the Fixie wrapper.
+
+#### Initial implementation
 
 - `./bin/dev build` passed with zero warnings and errors.
 - `dotnet run --file scripts/test.cs -- --help` passed after moving a comment into Design to fix TWA0053.
@@ -28,3 +47,7 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Smoke — ran `COLLECT_UNIT_COVERAGE=true dotnet run --file scripts/test.cs --no-build` with a temporary dotnet wrapper stopping the second collection with exit 42. Client integration passed 74 tests with 1 skipped. Its report contains TimeWarp.State and TimeWarp.State.Blazor. The runner propagated the injected failure with a nonzero exit.
 - Expect the full CI pipeline to upload one XML file per unit suite under the coverage artifact, with no test assemblies. The full suite and Playwright run are left to CI.
 - `ganda repo audit --fix` passed 44 checks with zero failures and five warnings (build-code-style, ci-code-coverage, kanban-landed, pull-request-id-token, written-paths). The coverage check looked for an MTP invocation and did not recognize the Fixie wrapper. The three smoke reports above verified product hits.
+
+## Review
+
+- Round 1: Blocked — open M1
