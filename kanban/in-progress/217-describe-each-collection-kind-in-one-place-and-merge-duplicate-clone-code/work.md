@@ -61,8 +61,11 @@ M1 removed the redundant constructor branch. A parameterless constructor still w
 ### Review
 
 - Round 1, effort 2, roster general, at commit a141e0f2. No behavior change found. Zero bugs, one suggestion open (M1) and one nit open (M2).
-- Disposition: pending a fix pass for M1 and M2. Findings are in `review/round-1/merged.md`.
+- Round 2, effort 1, roster general, at commit a2673a9f. Reviewed the round 1 fix delta. M1 and M2 are fixed, with no new findings.
+- Final counts: zero open, two fixed (one suggestion, one nit), zero wontfix.
+- Disposition: clean. The framework is `review/review-framework.md`. Findings are in `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
