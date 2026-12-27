@@ -1,5 +1,5 @@
 #region Purpose
-// Opens every nupkg from dev pack and fails when a required layout entry is missing.
+// Opens every nupkg from dev pack and fails on missing required entries or forbidden entries.
 #endregion
 
 #region Design
@@ -9,6 +9,8 @@
 // forward slashes. Static web assets must pair the script with its BasePath on one element or
 // JSON object. A file that merely mentions both strings is not that pair. TimeWarp.State.Blazor
 // keeps _content/TimeWarp.State (the SDK default would be _content/TimeWarp.State.Blazor).
+// Blazor must not give consumers a tsconfig.json or ship TypeScript source or declaration files.
+// Its JavaScript maps embed the source text so browser debuggers can display it.
 // TimeWarp.State.Plus must pair both document-title.js and download-file.js with
 // _content/TimeWarp.State.Plus. Either script alone is a failure.
 // JSON pairing reads static web asset manifests only: build/, buildTransitive/, and
@@ -140,6 +142,7 @@ public class NupkgContent_Should_
       case "TimeWarp.State.Blazor":
         entries.ShouldNotContain(path => path.StartsWith("contentFiles/", StringComparison.OrdinalIgnoreCase));
         entries.ShouldNotContain(path => path.EndsWith(".ts", StringComparison.OrdinalIgnoreCase));
+        AssertBlazorSourceMaps(zipArchive);
         AssertStaticWebAsset(packageId, zipArchive, entries, BlazorModuleScript, BlazorContentBase);
         entries.ShouldContain("lib/net11.0/TimeWarp.State.Blazor.dll");
         break;
@@ -159,6 +162,29 @@ public class NupkgContent_Should_
 
       default:
         throw new InvalidOperationException($"no expected layout for {packageId}");
+    }
+  }
+
+  private static void AssertBlazorSourceMaps(ZipArchive zipArchive)
+  {
+    ZipArchiveEntry[] maps = zipArchive.Entries
+      .Where(zipArchiveEntry => zipArchiveEntry.FullName.EndsWith(".js.map", StringComparison.OrdinalIgnoreCase))
+      .ToArray();
+    maps.ShouldNotBeEmpty("Blazor scripts need source maps for debugging.");
+
+    foreach (ZipArchiveEntry mapZipArchiveEntry in maps)
+    {
+      using Stream stream = mapZipArchiveEntry.Open();
+      using JsonDocument jsonDocument = JsonDocument.Parse(stream);
+      JsonElement root = jsonDocument.RootElement;
+      root.TryGetProperty("sourcesContent", out JsonElement contents)
+        .ShouldBeTrue($"{mapZipArchiveEntry.FullName} must embed its TypeScript sources.");
+      contents.GetArrayLength().ShouldBeGreaterThan(0, mapZipArchiveEntry.FullName);
+      contents.GetArrayLength().ShouldBe(root.GetProperty("sources").GetArrayLength(), mapZipArchiveEntry.FullName);
+      foreach (JsonElement source in contents.EnumerateArray())
+      {
+        source.GetString().ShouldNotBeNullOrWhiteSpace(mapZipArchiveEntry.FullName);
+      }
     }
   }
 

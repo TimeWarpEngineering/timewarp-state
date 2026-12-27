@@ -24,18 +24,21 @@ Task 194 implementation in the claimed worktree, 2026-12-27.
 
 ## Notes
 
+Round 1 fix pass covers M1 (embed TypeScript in each JavaScript source map and verify the packed maps) and M2 (document forbidden package entries in Purpose and Design).
+
 On resume, corrected the screenshot coverage list to name only the four moved TypeScript files missing from the evidence report. The screenshot name covers timewarp-state.ts directly. Verified all five names against the branch diff. No product or test files changed on resume.
 
 Confirmed the removal target still runs after `CompileTypeScriptWithTSConfig`. The compiler reads five inputs under `wwwroot/typescript` and emits four declarations under `wwwroot/types`. The consumer workaround in timewarp-architecture is outside this repository and depends on consumption of a corrected package.
 
 ## Results
 
-The Blazor package now excludes `tsconfig.json` at project evaluation. The compiler reads TypeScript from outside `wwwroot` and no longer emits declarations. The runtime JavaScript stayed byte-for-byte unchanged. The package layout test now rejects any `contentFiles/` entry or `.ts` file, including declarations.
+The Blazor package now excludes `tsconfig.json` at project evaluation. The compiler reads TypeScript from outside `wwwroot` and no longer emits declarations. The runtime JavaScript stayed byte-for-byte unchanged. The package layout test now rejects any `contentFiles/` entry or `.ts` file, including declarations. All four JavaScript maps embed TypeScript text so debuggers can display the source without fetching separate files. The test requires nonempty text for every mapped source and documents why Blazor excludes the compiler config and standalone TypeScript files.
 
 ### How to validate
 
-- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting three TWA0023 variable names in the new assertion.
 - Smoke with `unzip -Z1 artifacts/packages/TimeWarp.State.Blazor.*.nupkg`. Expect the Blazor DLL, fingerprinted initializer, JavaScript and maps. Confirmed all were present in beta.27 with no `tsconfig.json`, `contentFiles/` or `.ts` entries.
+- Smoke by comparing each packed `.js.map` entry’s `sourcesContent` to the corresponding file under `source/timewarp-state-blazor/typescript`. Expect exact matches. Python zipfile and JSON checks confirmed all four.
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5194`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven per click. Playwright confirmed 3 → 10 → 17 in interactive server mode. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
 - `./bin/dev pack` verified seven packages and passed all four tests in `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs`. This Fixie file has no standalone Jaribu guard. The pack command runs it locally and in CI.
-- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on both the implementation and the evidence correction.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on the implementation, evidence correction and round 1 fix pass.

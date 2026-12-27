@@ -6,6 +6,7 @@
     "rootDir": "typescript",
     "moduleResolution": "bundler",
     "sourceMap": true,
+    "inlineSources": true,
     "outDir": "wwwroot/js",
     "removeComments": true,
     "noEmitOnError": true,
