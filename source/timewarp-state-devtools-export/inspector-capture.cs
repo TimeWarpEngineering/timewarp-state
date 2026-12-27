@@ -11,7 +11,7 @@
 // The constants on this type are the span wire contract between the State emitters in this repository and the
 // DevTools viewer (TimeWarp.DevTools.State in timewarp-dev-tools): ActivitySourceName, ActionTagName,
 // StateTypeTagName, InspectorTagName, SnapshotJsonTagName, SnapshotTruncatedTagName, SnapshotEventName,
-// DiffEventName, RemovedEventName, KindTagName, InitKind, StoreTagName, RenderTagName, PrerenderRender, InteractiveRender,
+// DiffEventName, RemovedEventName, KindTagName, InitKind, LoadKind, StoreTagName, RenderTagName, PrerenderRender, InteractiveRender,
 // RuntimeTagName, ServerRuntime, WasmRuntime. Callers use the constants and do not copy the strings. Renaming one
 // is a wire break and bumps IngestSchema.CurrentVersion. The public contract is the TimeWarp.State.DevTools.Export
 // package. TimeWarp.State.DevTools.Wasm (DEVTOOLS_WASM) and TimeWarp.State.Telemetry (INSPECTOR_CAPTURE_INTERNAL)
@@ -54,6 +54,8 @@ public static class InspectorCapture
   public const string KindTagName = "timewarp.state.kind";
 
   public const string InitKind = "init";
+
+  public const string LoadKind = "load";
 
   public const string StoreTagName = "timewarp.state.store";
 

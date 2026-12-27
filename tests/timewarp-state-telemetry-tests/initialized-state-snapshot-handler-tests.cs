@@ -25,6 +25,8 @@ public class InitializedStateSnapshotHandler_Should
 
     RecordedActivity recordedActivity = activityListenerHarness.Activities[1];
     recordedActivity.DisplayName.ShouldBe("TelemetryTestState.Loaded");
+    TagValue(recordedActivity, "timewarp.state.action").ShouldBe("load");
+    TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("load");
     ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
     activityEvent.Name.ShouldBe("state.snapshot");
     EventJson(activityEvent).ShouldContain("\"count\":7");

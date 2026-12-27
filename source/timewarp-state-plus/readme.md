@@ -29,8 +29,8 @@ TimeWarp.State.Plus extends the core functionality with additional features:
   - **Key Feature**: Automates the persistence of state in browser storage.
   - **Usage**: Annotate a top-level state with `[PersistentState(PersistentStateMethod.SessionStorage)]` or `LocalStorage`.
   - **Host**: `AddBlazoredSessionStorage` / `AddBlazoredLocalStorage`, `AddTimeWarpStatePersistence()`, and `[assembly: MediatorBehavior(typeof(PersistentStatePostProcessor<,>), order: 520, Scope = typeof(ClientPipeline))]`. Storage services are optional. Auto-load sends `LoadPersistentStateRequest`.
-  - **Storage keys**: New writes use the state's `FullName` so two types with the same simple name do not collide. Load tries `FullName` first, then the simple `Name`, so existing browser entries are not dropped. There is no migration framework.
-  - **JSON**: Save and load use `TimeWarpStateOptions.JsonSerializerOptions` (the same options as `Store` and `JsonRequestHandler`). Configure converters there so persisted state round-trips. Load is property-name case-insensitive so leftover PascalCase entries still hydrate.
+  - **Storage keys**: Save and load use only the state type’s `FullName` so types with the same simple name have separate keys. There is no migration framework.
+  - **JSON**: Save and load use `TimeWarpStateOptions.JsonSerializerOptions` (the same options as `Store` and `JsonRequestHandler`). Configure converters there so persisted state round-trips.
   - **Sample**: [samples/05-persistence](../../samples/05-persistence/readme.md).
 - **MultiTimer System**: A flexible framework for managing multiple timers in your application.
   - It supports configurable timers

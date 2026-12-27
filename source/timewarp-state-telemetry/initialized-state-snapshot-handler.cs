@@ -47,7 +47,7 @@ public sealed class InitializedStateSnapshotHandler :
   public ValueTask Handle(StateLoadedNotification notification, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(notification);
-    return Capture(notification.StateType, "Loaded", "load");
+    return Capture(notification.StateType, "Loaded", InspectorCapture.LoadKind);
   }
 
   private ValueTask Capture(Type stateType, string operation, string kind)

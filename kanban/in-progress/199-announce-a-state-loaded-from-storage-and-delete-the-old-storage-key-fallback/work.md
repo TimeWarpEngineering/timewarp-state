@@ -27,7 +27,9 @@ Sample 05 and the two persistence test pages gate their first displayed values a
 
 ## Results
 
-Successful automatic loads and explicit reloads publish one `StateLoadedNotification` after the store accepts the replacement. Blazor refreshes subscribers and Telemetry records a snapshot when enabled. Empty reads and rejected replacements stay silent. Persistence reads only full type names and uses the configured JSON options directly. Old short-key entries are ignored.
+Successful automatic loads and explicit reloads publish one `StateLoadedNotification` after the store accepts the replacement. Blazor refreshes subscribers and Telemetry records a snapshot when enabled. Empty reads and rejected replacements stay silent. Persistence reads only full type names and uses the configured JSON options directly. Old short-key entries are ignored. The DevTools contract exposes `InspectorCapture.LoadKind` for the action and kind tags on loaded snapshots.
+
+[Sample 05](evidence/page.png) · [Interactive Auto](evidence/persistence-test-page.png) · [Interactive Server](evidence/server-side-persistence-test-page.png) · [Evidence notes](evidence/readme.md)
 
 ### How to validate
 
@@ -38,7 +40,9 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `ganda repo audit --fix` passed 46 checks with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+- Fix pass Playwright smoke passed. Sample 05 showed the edited session draft after explicit reload and an empty draft after refresh with only the short key. Purple and blue counts survived refresh on Interactive Auto (16, 5) and Interactive Server (21, 8).
 
 ### Review
 
 - Round 1 (effort 2, roster: general, reviewed 93b8e036): 5 open findings, 2 bug (M1 and M3), 2 suggestion (M2 and M4) and 1 nit (M5). No disposition yet; a fix pass is needed. See `review/round-1/`.
+- Fix pass addressed M1–M5. Removed obsolete fallback guidance from sample 05 and Plus, clarified the initialization waits, documented loaded snapshots and added assertions for both reload tags. Searched samples, source and documentation for simple names, simple type names and leftover entries.
