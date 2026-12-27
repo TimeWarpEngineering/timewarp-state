@@ -11,9 +11,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-channel-08:** Constructed: a state is identified on the wire by its short name only.
-- [ ] **RR-inspector-06:** The page tells the user to turn on an option that may already be on.
-- [ ] **RR-x-01:** Asking the store for a removed state creates it again, and three callers do that by accident.
+- [x] **RR-channel-08:** Constructed: a state is identified on the wire by its short name only.
+- [x] **RR-inspector-06:** The page tells the user to turn on an option that may already be on.
+- [x] **RR-x-01:** Asking the store for a removed state creates it again, and three callers do that by accident.
 
 ## What to do
 
