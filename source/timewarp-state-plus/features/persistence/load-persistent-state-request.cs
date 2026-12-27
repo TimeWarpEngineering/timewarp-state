@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// TryRollback compares snapshot identity so a pending read cannot overwrite a newer action.
 // Hand-written rather than generated: the TimeWarp.Mediator generator cannot see other generators' output, so a
 // generated handler was never linked (NoHandlerException). States without [PersistentState] are skipped.
 // The generated mediator registers this handler in every Plus host, so Development validation requires
@@ -73,21 +74,16 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
       return;
     }
 
-    CancellationToken lifetimeCancellationToken = Store.GetForDispatch(stateType).Token;
-    PersistenceLoads.Entry? entry = PersistenceLoads?.Begin(stateType);
+    (IState initialState, CancellationToken lifetimeCancellationToken) = Store.GetForDispatch(stateType);
     PersistenceLoadResult persistenceLoadResult = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
     if (lifetimeCancellationToken.IsCancellationRequested) return;
 
     if (persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.Loaded && persistenceLoadResult.State is IState loadedState)
     {
-      Store.Commit(stateType, loadedState, lifetimeCancellationToken);
+      if (!Store.TryRollback(stateType, initialState, loadedState)) return;
     }
 
-    if (entry is not null)
-    {
-      entry.RawText = persistenceLoadResult.RawText;
-      entry.PersistenceLoadOutcome = persistenceLoadResult.PersistenceLoadOutcome;
-    }
+    PersistenceLoads?.Publish(stateType, lifetimeCancellationToken, persistenceLoadResult);
 
     Logger.LogTrace("Load of {StateType} finished with {PersistenceLoadOutcome}", stateType.Name, persistenceLoadResult.PersistenceLoadOutcome);
   }

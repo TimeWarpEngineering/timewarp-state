@@ -11,6 +11,24 @@ namespace ClientPageTests;
 [TestClass]
 public class ClientPageTests : PageTest
 {
+  [TestMethod]
+  public async Task RenderControlFiltersUnchangedTextAndUnrelatedBeats()
+  {
+    string url = Environment.GetEnvironmentVariable("RenderControlUrl") ?? "http://localhost:5296";
+    await Page.GotoAsync(url);
+    await Click("New wrapper, same text");
+    await Expect(Page.Locator("[data-qa=reference-filter-renders]")).ToHaveTextAsync("2");
+    await Expect(Page.Locator("[data-qa=text-filter-renders]")).ToHaveTextAsync("1");
+    await Click("Tick once");
+    await Expect(Page.Locator("[data-qa=every-change-beat]")).ToHaveTextAsync("1");
+    await Expect(Page.Locator("[data-qa=count-only-beat]")).ToHaveTextAsync("0");
+    await Click("Increment count");
+    await Expect(Page.Locator("[data-qa=count-only-count]")).ToHaveTextAsync("1");
+    await Expect(Page.Locator("[data-qa=count-only-beat]")).ToHaveTextAsync("1");
+
+    Task Click(string name) => Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true }).ClickAsync();
+  }
+
   private async Task OpenServerPage(string route)
   {
     await Page.GotoAsync(Configuration.GetSutBaseUrl() + route);

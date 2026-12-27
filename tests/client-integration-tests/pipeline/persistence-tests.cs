@@ -12,6 +12,34 @@ public class Persistence_Should
 {
   private static readonly string Key = typeof(PurpleState).FullName!;
 
+  public async Task Keep_An_Increment_While_Reloading()
+  {
+    using BrowserStorage browserStorage = new();
+    await browserStorage.Store.WaitForInitializationAsync<PurpleState>();
+    PurpleState purpleState = browserStorage.Store.GetState<PurpleState>();
+    TaskCompletionSource<string?> readTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    browserStorage.PendingRead = readTaskCompletionSource.Task;
+    Task reload = purpleState.Load();
+    reload.IsCompleted.ShouldBeFalse();
+    await browserStorage.Increment();
+    readTaskCompletionSource.SetResult(JsonSerializer.Serialize(purpleState));
+    await reload;
+    browserStorage.Store.GetState<PurpleState>().Count.ShouldBe(2);
+    using JsonDocument jsonDocument = JsonDocument.Parse(browserStorage.Items[Key]);
+    jsonDocument.RootElement.GetProperty("count").GetInt32().ShouldBe(2);
+  }
+
+  public async Task Keep_Saving_After_A_Failed_Reload()
+  {
+    using BrowserStorage browserStorage = new();
+    await browserStorage.Store.WaitForInitializationAsync<PurpleState>();
+    browserStorage.Unavailable = true;
+    await browserStorage.Store.GetState<PurpleState>().Load();
+    browserStorage.Unavailable = false;
+    await browserStorage.Increment();
+    browserStorage.Writes.ShouldBe([Key]);
+  }
+
   public async Task Wait_For_The_First_Load_Before_Cloning()
   {
     using BrowserStorage browserStorage = new();

@@ -72,9 +72,15 @@ public class PersistenceService : IPersistenceService
         serializedState = await ReadSerializedState(stateType.Name, persistentStateMethod);
       }
     }
+    catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains("statically rendered", StringComparison.OrdinalIgnoreCase) ||
+                                                      invalidOperationException.Message.Contains("prerender", StringComparison.OrdinalIgnoreCase))
+    {
+      Logger.LogDebug(invalidOperationException, "Storage unavailable for {StateType}", stateType);
+      return new(PersistenceLoadOutcome.StorageNotAvailable);
+    }
     catch (Exception exception)
     {
-      Logger.LogDebug(exception, "Storage unavailable for {StateType}", stateType);
+      Logger.LogWarning(exception, "Could not read storage for {StateType}. Without a prior successful load, changes will not be saved.", stateType);
       return new(PersistenceLoadOutcome.StorageNotAvailable);
     }
 

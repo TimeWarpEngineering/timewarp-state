@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Replace the slot on each load. A late completion from a removed lifetime can only update its own slot.
+// Keep the last usable outcome during a reload. A removed lifetime cannot replace a newer entry.
 // Keep only the backup text, never a reference to a superseded state.
 #endregion
 
@@ -13,13 +13,22 @@ public sealed class PersistenceLoads
 {
   private readonly ConcurrentDictionary<Type, Entry> Entries = new();
 
-  internal Entry Begin(Type stateType) => Entries[stateType] = new Entry();
+  internal void Publish(Type stateType, CancellationToken lifetimeCancellationToken, PersistenceLoadResult persistenceLoadResult)
+  {
+    Entry entry = new(lifetimeCancellationToken, persistenceLoadResult);
+    Entries.AddOrUpdate(stateType, entry, (_, previousEntry) =>
+      lifetimeCancellationToken.IsCancellationRequested ||
+      (previousEntry.LifetimeCancellationToken == lifetimeCancellationToken && persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.StorageNotAvailable)
+        ? previousEntry
+        : entry);
+  }
 
   internal Entry? Find(Type stateType) => Entries.GetValueOrDefault(stateType);
 
-  internal sealed class Entry
+  internal sealed class Entry(CancellationToken lifetimeCancellationToken, PersistenceLoadResult persistenceLoadResult)
   {
-    public volatile PersistenceLoadOutcome PersistenceLoadOutcome = PersistenceLoadOutcome.StorageNotAvailable;
-    public string? RawText;
+    public CancellationToken LifetimeCancellationToken { get; } = lifetimeCancellationToken;
+    public PersistenceLoadOutcome PersistenceLoadOutcome { get; } = persistenceLoadResult.PersistenceLoadOutcome;
+    public string? RawText = persistenceLoadResult.RawText;
   }
 }

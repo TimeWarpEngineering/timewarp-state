@@ -38,6 +38,7 @@ return await nuruApp.RunAsync(args);
 static partial class App
 {
   const string SutProjectPath = "./tests/test-app/test-app-server/test-app-server.csproj";
+  const string SampleProjectPath = "./samples/06-render-control/wasm/sample-06-wasm/sample-06-wasm.csproj";
   const string OutputPath = "./tests/test-app/output";
   const string TestProjectDir = "./tests/test-app-end-to-end-tests";
   const string TestProjectPath = TestProjectDir + "/test-app-end-to-end-tests.csproj";
@@ -81,6 +82,7 @@ static partial class App
       await RunStep("Build-Analyzer", () => BuildReleaseProject(AnalyzerProjectPath));
       await RunStep("Build-SourceGenerator", () => BuildReleaseProject(SourceGeneratorProjectPath));
       await RunStep("Build-And-Publish-Sut", () => BuildAndPublishSut(SutProjectPath, OutputPath));
+      await RunStep("Build-Render-Control", () => BuildReleaseProject(SampleProjectPath));
       await RunStep("Build-Test", () => BuildTest(TestProjectPath));
       await RunStep("Ensure-Browsers-Installed", async () =>
       {
@@ -107,33 +109,45 @@ static partial class App
     }
   }
 
+  static int GetFreePort()
+  {
+    using System.Net.Sockets.TcpListener tcpListener = new(System.Net.IPAddress.Loopback, 0);
+    tcpListener.Start();
+    return ((System.Net.IPEndPoint)tcpListener.LocalEndpoint).Port;
+  }
+
   static async Task<bool> RunTestsAgainstSut(bool useHttp, string coverageDirectory)
   {
     WriteStepHeader("Start-Sut");
-    int sutPort;
-    using (System.Net.Sockets.TcpListener tcpListener = new(System.Net.IPAddress.Loopback, 0))
-    {
-      tcpListener.Start();
-      sutPort = ((System.Net.IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
+    int sutPort = GetFreePort();
     string sutUrl = $"{(useHttp ? "http" : "https")}://localhost:{sutPort}";
     SutHost sutHost = SutHost.Start(OutputPath, sutUrl);
     WriteStepFooter("Start-Sut");
 
+    SutHost? sampleSutHost = null;
     bool testsPassed = false;
     try
     {
       await RunStep("Wait-For-Sut", () => sutHost.WaitUntilReadyAsync(ReadyTimeout));
 
+      string sampleUrl = $"http://localhost:{GetFreePort()}";
+      sampleSutHost = SutHost.StartSample(OutputPath, SampleProjectPath, sampleUrl);
+      await RunStep("Wait-For-Render-Control", () => sampleSutHost.WaitUntilReadyAsync(ReadyTimeout));
+
       WriteStepHeader("Run-Tests");
-      bool successful = await RunTests(TestProjectDir, useHttp, sutPort, coverageDirectory);
+      bool successful = await RunTests(TestProjectDir, useHttp, sutPort, sampleUrl, coverageDirectory);
+      sampleSutHost.ThrowIfExited();
       sutHost.ThrowIfExited();
       testsPassed = successful;
       WriteStepFooter("Run-Tests");
     }
     finally
     {
+      if (sampleSutHost is not null)
+      {
+        await sampleSutHost.DisposeAsync();
+        if (!testsPassed) await sampleSutHost.DisplayLogsAsync();
+      }
       await sutHost.DisposeAsync();
       if (testsPassed)
       {

@@ -1,1 +1,2 @@
 - evidence/nav-menu.png route /ServerSidePersistenceTestPage principal anonymous look at the navigation from Counter Page to JavaScript Interop Test and the Server Side Persistence link covers NavMenu
+- evidence/server-side-persistence-test-page.png route /ServerSidePersistenceTestPage principal anonymous look at the Server assertion and counts 6 and 5 after reloading covers ServerSidePersistenceTestPage

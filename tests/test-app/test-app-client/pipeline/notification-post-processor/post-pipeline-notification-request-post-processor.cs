@@ -30,7 +30,14 @@ internal class PostPipelineNotificationRequestPostProcessor<TRequest, TResponse>
     };
 
     Logger.LogDebug(nameof(PostPipelineNotificationRequestPostProcessor<TRequest, TResponse>));
-    await Publisher.Publish(postPipelineNotification, cancellationToken);
+    try
+    {
+      await Publisher.Publish(postPipelineNotification, cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      Logger.LogError(exception, "Could not publish the post-pipeline notification");
+    }
     return response;
   }
 }

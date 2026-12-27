@@ -76,13 +76,14 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     CancellationToken cancellationToken
   )
   {
+    PersistenceLoads.Entry? entry = EnclosingStateType is null ? null : PersistenceLoads?.Find(EnclosingStateType);
     TResponse response = await next(request, cancellationToken);
 
-    if (CachedPersistentStateAttribute is null || cancellationToken.IsCancellationRequested) return response;
+    if (entry is null || entry.LifetimeCancellationToken.IsCancellationRequested || entry.PersistenceLoadOutcome == PersistenceLoadOutcome.StorageNotAvailable) return response;
 
     try
     {
-      await SaveAsync(cancellationToken);
+      await SaveAsync(entry);
     }
     catch (Exception exception)
     {
@@ -92,12 +93,9 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     return response;
   }
 
-  private async Task SaveAsync(CancellationToken cancellationToken)
+  private async Task SaveAsync(PersistenceLoads.Entry entry)
   {
     if (EnclosingStateType is null || CachedPersistentStateAttribute is null) return;
-    PersistenceLoads.Entry? entry = PersistenceLoads?.Find(EnclosingStateType);
-    if (entry is null || entry.PersistenceLoadOutcome == PersistenceLoadOutcome.StorageNotAvailable) return;
-
     object state = Store.GetState(EnclosingStateType);
     string storageKey = PersistentStateStorageKey.ForWrite(EnclosingStateType);
 
@@ -118,7 +116,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
           entry,
           storageKey,
           state,
-          cancellationToken
+          CancellationToken.None
         );
         break;
       case PersistentStateMethod.LocalStorage:
@@ -136,7 +134,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
           entry,
           storageKey,
           state,
-          cancellationToken
+          CancellationToken.None
         );
         break;
       default:

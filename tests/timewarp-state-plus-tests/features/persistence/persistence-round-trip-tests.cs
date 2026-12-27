@@ -17,6 +17,47 @@ public class PersistenceRoundTrip_Should
 {
   private static readonly Guid SampleGuid = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
+  public async Task Save_A_Finished_Action_Despite_Caller_Cancellation()
+  {
+    StorageHarness storageHarness = new();
+    LocalWidgetState localWidgetState = new(SampleGuid, WidgetKind.Beta);
+    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor =
+      await CreateLocalProcessor(storageHarness, localWidgetState);
+    using CancellationTokenSource cancellationTokenSource = new();
+    await persistentStatePostProcessor.Handle
+    (
+      new LocalWidgetState.SaveAction(),
+      (_, _) =>
+      {
+        cancellationTokenSource.Cancel();
+        return ValueTask.FromResult(new object());
+      },
+      cancellationTokenSource.Token
+    );
+
+    A.CallTo(() => storageHarness.LocalStorageService.SetItemAsStringAsync(typeof(LocalWidgetState).FullName!, A<string>._, CancellationToken.None))
+      .MustHaveHappenedOnceExactly();
+  }
+
+  public async Task Warn_On_Storage_Failure_But_Only_Debug_On_Prerender()
+  {
+    await CheckReadFailure(new InvalidOperationException("JavaScript interop calls cannot be issued at this time. The component is being statically rendered."), LogLevel.Debug);
+    await CheckReadFailure(new TimeoutException(), LogLevel.Warning);
+    await CheckReadFailure(new InvalidOperationException("Storage blocked"), LogLevel.Warning);
+  }
+
+  private static async Task CheckReadFailure(Exception exception, LogLevel expectedLogLevel)
+  {
+    StorageHarness storageHarness = new();
+    ILogger<PersistenceService> logger = A.Fake<ILogger<PersistenceService>>();
+    A.CallTo(() => storageHarness.LocalStorageService.GetItemAsStringAsync(A<string>._, A<CancellationToken>._)).Throws(exception);
+    PersistenceService persistenceService = new(storageHarness.Sender, logger, storageHarness.TimeWarpStateOptions, localStorageService: storageHarness.LocalStorageService);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.StorageNotAvailable);
+    Fake.GetCalls(logger).Single(completedFakeObjectCall => completedFakeObjectCall.Method.Name == nameof(ILogger.Log) && ReferenceEquals(completedFakeObjectCall.Arguments[3], exception))
+      .Arguments[0].ShouldBe(expectedLogLevel);
+  }
+
   public async Task Round_Trip_Enum_As_String_Under_FullName_Key()
   {
     StorageHarness storageHarness = new();

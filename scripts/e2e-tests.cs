@@ -17,7 +17,7 @@
 
 static partial class App
 {
-  static async Task<bool> RunTests(string testProjectDir, bool useHttp, int sutPort, string coverageDirectory)
+  static async Task<bool> RunTests(string testProjectDir, bool useHttp, int sutPort, string sampleUrl, string coverageDirectory)
   {
     string preparedCoverageDirectory = PrepareCoverageDirectory(coverageDirectory);
     const string projectFile = "./test-app-end-to-end-tests.csproj";
@@ -38,6 +38,7 @@ static partial class App
       .WithWorkingDirectory(testProjectDir)
       .WithEnvironmentVariable("UseHttp", useHttpValue)
       .WithEnvironmentVariable("SutPort", sutPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
+      .WithEnvironmentVariable("RenderControlUrl", sampleUrl)
       .WithEnvironmentVariable("BROWSER", browserName)
       .RunAsync();
 
