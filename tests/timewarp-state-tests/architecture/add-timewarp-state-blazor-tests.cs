@@ -52,7 +52,6 @@ public class Should_
 
   private static void AssertBlazorServicesRegisteredOnce(ServiceCollection serviceCollection)
   {
-    Count<RenderSubscriptionContext>(serviceCollection).ShouldBe(1);
     Count<JsonRequestHandler>(serviceCollection).ShouldBe(1);
     Count<JavaScriptDispatchRegistry>(serviceCollection).ShouldBe(1);
     Count<IStateRenderKind>(serviceCollection).ShouldBe(1);

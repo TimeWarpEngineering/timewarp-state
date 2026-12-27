@@ -1,5 +1,5 @@
 #region Purpose
-// Base class for client integration tests: resolves the store, sender, subscriptions and render context.
+// Base class for client integration tests: resolves the store, sender and subscriptions.
 #endregion
 
 #region Design
@@ -15,7 +15,6 @@ public abstract class BaseTest
   private readonly ISender<ClientPipeline> Sender;
   protected readonly IStore Store;
   protected readonly Subscriptions Subscriptions;
-  protected readonly RenderSubscriptionContext RenderSubscriptionContext;
 
   protected BaseTest(ClientHost clientHost)
   {
@@ -25,7 +24,6 @@ public abstract class BaseTest
     Sender = ServiceProvider.GetService<ISender<ClientPipeline>>()!;
     Store = ServiceProvider.GetService<IStore>()!;
     Subscriptions = ServiceProvider.GetService<Subscriptions>()!;
-    RenderSubscriptionContext = ServiceProvider.GetService<RenderSubscriptionContext>()!;
   }
 
   protected IServiceProvider ServiceProvider { get; }

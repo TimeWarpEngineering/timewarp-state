@@ -4,7 +4,7 @@
 
 #region Design
 // Handle resolves names only against JavaScriptDispatchRegistry (never Type.GetType) and fails
-// closed: unknown names, non-action types and unconstructible payloads log a warning and throw
+// closed: unknown names and unconstructible payloads log a warning and throw
 // InvalidRequestTypeException. Warnings never log the caller-supplied JSON (Debug only) and cap
 // the caller-supplied name. See javascript-dispatch-registry.cs for the opt-in rationale.
 // InitAsync is idempotent so extra renders cannot leak JS interop roots.
@@ -96,18 +96,6 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
         "Request type is not allowed for JavaScript dispatch. Allow it with services.AddJavaScriptDispatch(b => b.Allow<TAction>()).",
         requestTypeAssemblyQualifiedName
       );
-    }
-
-    if (!typeof(IAction).IsAssignableFrom(requestType))
-    {
-      Logger.LogWarning
-      (
-        EventIds.JsonRequestOfInvalidTypeEventId,
-        "Rejected JavaScript dispatch of {requestTypeAssemblyQualifiedName}: {requestType} is not an action",
-        requestTypeAssemblyQualifiedName,
-        requestType.FullName
-      );
-      throw new InvalidRequestTypeException("Request type is not an action.", requestTypeAssemblyQualifiedName);
     }
 
     object instance = CreateRequest(requestTypeAssemblyQualifiedName, requestType, requestAsJson);
