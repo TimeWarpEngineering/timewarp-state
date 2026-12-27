@@ -1,7 +1,11 @@
 ## Session
 
+- Fix pass 2 investigated the local CI E2E failure on 2026-12-27.
+
 - Implementation: 01a2b55b-78d4-7d22-a08f-3cde052a1526 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:53:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 77adfc0b-ff9d-4e09-a22a-35b1894ea769, max-turns 120, artifacts verdict.json — 2026-12-27T02:57:00Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:17:13Z
 
 ## Goal (implementer restatement)
 
@@ -22,6 +26,10 @@ Check every state class, including those with an intermediate base
 - Change only what this card names. Stop before a release.
 - Building `timewarp-architecture` against a local package is a check only. Do not change that repository. Report new errors there in `work.md`.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 The store resolves each state through GetRequiredService in source/timewarp-state/store/store.cs. Both analyzers checked only the direct base. The old policy ran only for persistent states and allowed nonprimitive structs and enums. The JSON constructor policy remains separate.
@@ -40,6 +48,21 @@ TWS0009 checks every concrete state for a public constructor the store can use, 
 - `tests/timewarp-state-analyzer-tests/state-implementation-analyzer-tests.cs` compiled. No standalone JARIBU_MULTI guard. CI runs the Fixie cases.
 - `tests/timewarp-state-analyzer-tests/state-inheritance-analyzer-tests.cs` compiled. No standalone JARIBU_MULTI guard. CI runs the Fixie cases.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
+### Fix pass 2
+
+No product change: The failed E2E stage passed on the same product tree as the recorded build. Original coverage stopped at the first purple state GUID check after reload in TestPersistence. The host log omitted the assertion output, so the cause remains unconfirmed.
+
+- Smoke — Run `./bin/dev e2e`. Expect the purple state GUID to survive reload. All 12 Chromium tests passed with zero skips.
+- `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone JARIBU_MULTI guard. CI runs it. SwallowADownInspector deliberately throws the logged inspector-down exception to verify the exporter finishes successfully.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
+### Review
+
+- Round 1 (effort 2, roster `general`), reviewed at 2829d930: 0 bugs, 0 suggestions, 0 nits. Disposition: clean. Files are under `review/`.
+- The restated goal matches the task. No misread recorded.
+- Targeted check, because the record shows the new cases compiled but not run: `dotnet fixie timewarp-state-analyzer-tests --configuration Release --no-build --tests 'StateI*Analyzer_*'` from `tests/` passed all 11 cases.
+- Before release: the Copic check below is still outstanding. The release note should name the stricter TWS0009 and the removed public `HaveInjectableConstructor` rule.
 
 ### Consumer checks
 
