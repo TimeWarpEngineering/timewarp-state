@@ -4,7 +4,6 @@
 
 import {JsonRequestHandlerMethodName} from './constants.js';
 import {DotNetReference} from './dot-net-reference';
-import {log} from './logger.js';
 
 export class TimeWarpState {
 
@@ -19,13 +18,11 @@ export class TimeWarpState {
    */
   async DispatchRequest(requestTypeFullName: string, request: unknown) {
     if (!this.jsonRequestHandler) {
-      throw new Error('jsonRequestHandler is not initialized. Add ');
+      throw new Error('jsonRequestHandler is not initialized. Add <TimeWarpJavaScriptInterop /> and wait for its first interactive render to finish.');
     }
 
     // Convert the request payload to a JSON string
     const requestAsJson = JSON.stringify(request);
-
-    log("DispatchRequest", `Dispatching request of Type ${requestTypeFullName}: ${requestAsJson}`, "function",);
 
     // Invoke the .NET method to handle the request
     await this.jsonRequestHandler.invokeMethodAsync(JsonRequestHandlerMethodName, requestTypeFullName, requestAsJson);

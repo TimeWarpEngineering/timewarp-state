@@ -20,7 +20,7 @@
 // The request as JSON. Empty creates the request with its parameterless constructor.
 // The name is not allowed, the type is not dispatchable, or the payload is invalid.
 // Send returns ValueTask and throws before that for a null request or a missing handler.
-// AsTask keeps this JSInvokable method on Task, which is what the interop caller awaits.
+// Await the send so only successful dispatches emit the handled event.
 // Page script controls the name; cap what reaches Warning-level logs.
 // The circuit is already gone, so there is no page script to initialize.
 #endregion
@@ -67,7 +67,7 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
   }
 
   [JSInvokable]
-  public Task Handle(string requestTypeAssemblyQualifiedName, string? requestAsJson = null)
+  public async Task Handle(string requestTypeAssemblyQualifiedName, string? requestAsJson = null)
   {
     if (string.IsNullOrWhiteSpace(requestTypeAssemblyQualifiedName))
     {
@@ -112,9 +112,8 @@ public class JsonRequestHandler : IAsyncDisposable, IDisposable
 
     object instance = CreateRequest(requestTypeAssemblyQualifiedName, requestType, requestAsJson);
 
-    Task<object?> result = Sender.Send(instance).AsTask();
+    await Sender.Send(instance);
     Logger.LogDebug(EventIds.JsonRequestHandledEventId, "Request Handled");
-    return result;
   }
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "requestType is an action the host rooted with AddJavaScriptDispatch Allow<T>.")]
