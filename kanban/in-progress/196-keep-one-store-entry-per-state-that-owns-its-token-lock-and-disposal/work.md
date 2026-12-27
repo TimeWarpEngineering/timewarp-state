@@ -7,6 +7,8 @@
 - Fix pass 2 addressed M1 through M6 on 2026-12-27.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:15:44Z
 
+- Fix pass 3 investigated the local CI E2E failure on 2026-12-27.
+
 ## Goal (implementer restatement)
 
 - Keep one store entry per state that owns its token, lock and disposal
@@ -38,7 +40,14 @@ Each state type has one store entry that owns initialization, snapshots, locking
 
 The transaction behavior now uses GetForDispatch, Commit and TryRollback on IStore. Custom implementations must implement these three new methods. Store debug events are restored. Reset Store navigates with the fresh route token.
 
+No product change: The failed E2E stage passed unchanged on fix pass 3. The original coverage stopped at the first Go Back URL expectation in Server mode. The log omitted the actual URL. Task 191 saw a similar intermittent failure tracked by task 218 (RR-plus-04). The server exception in the log comes from the deliberate exception fixture.
+
 ### How to validate
+
+- Fix pass 3 smoke in `tests/test-app-end-to-end-tests` against the published HTTP server with UseHttp=true and SutPort set to its port. `dotnet vstest bin/Release/net11.0/test-app-end-to-end-tests.dll --Tests:GoBackPageTests.GoBackTests.TestGoBack --Settings:playwright-settings/chrome.runsettings` passed (`go-back-page-tests.cs`, MSTest). Expect JavaScriptInteropPage after one step back and CounterPage after two in both modes.
+- `UseHttp=true ./bin/dev e2e --skip-setup` passed all 12 Chromium tests with no skips. The product tree is unchanged since the recorded build.
+- Fix pass 3 `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
 
 Smoke with `./bin/dev build` (passed, zero warnings and errors). The test files have no standalone Jaribu guard. Run `dotnet fixie --no-build -c Release` in each of these test directories in sequence.
 
