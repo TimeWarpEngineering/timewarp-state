@@ -1,5 +1,7 @@
 ## Session
 
+- Rechecked local CI tool resolution on 2026-12-27.
+
 - Fix pass 2 investigated the local CI E2E failure on 2026-12-27.
 
 - Implementation: 01a2b55b-78d4-7d22-a08f-3cde052a1526 (2026-12-27)
@@ -55,6 +57,14 @@ No product change: The failed E2E stage passed on the same product tree as the r
 
 - Smoke — Run `./bin/dev e2e`. Expect the purple state GUID to survive reload. All 12 Chromium tests passed with zero skips.
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone JARIBU_MULTI guard. CI runs it. SwallowADownInspector deliberately throws the logged inspector-down exception to verify the exporter finishes successfully.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
+### Local CI retry after Fixie failed to start
+
+No product change: The local CI build passed with zero warnings and errors. The shared .NET resolver pointed Fixie 3.4.0 at a missing executable in task 194. Running `./bin/dev --capabilities` cleared that stale entry. Restoring Fixie from the local package cache repointed it to this claim. Another worktree can change the shared entry again.
+
+- Smoke — With `NUGET_PACKAGES="$PWD/artifacts/nuget-packages"`, run `dotnet tool run fixie timewarp-state-tests --no-build` against the existing CI build. Expect Fixie to start and the state suite to pass. 179 passed and the deliberate SkipExample was skipped.
+- `dotnet tool restore --configfile nuget.config` restored all seven manifest tools, including DocFX, which was missing from the offline cache.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
 
 ### Review
