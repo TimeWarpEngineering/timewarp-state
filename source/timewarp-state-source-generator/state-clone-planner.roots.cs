@@ -7,7 +7,7 @@
 
 // Only generic definitions marked [GenerateClone] need closed constructions, so only their names are bound.
 // Closed constructions of an ICloneable open generic state are nameable services. The open definition is not.
-// A value with nothing to copy is Share. A [GenerateClone] or state root still needs a Clone method.
+// Shared roots get their identity methods after planning so other slots can still share them.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -176,12 +176,6 @@ internal sealed partial class StateClonePlanner
     }
 
     Slot slot = Build(namedTypeSymbol);
-    if (slot.IsValueType && slot.KindSlotKind == SlotKind.Share)
-    {
-      slot.KindSlotKind = SlotKind.Clone;
-      slot.Statements = ["return source;"];
-    }
-
     if (slot.IsRoot)
     {
       slot.RegisterState |= isState;

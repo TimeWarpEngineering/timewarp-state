@@ -115,7 +115,10 @@ public class Should_Check_Metadata_Types
     const string BaseSource =
       """
       namespace Foreign;
-      public sealed record Dto(string Name, int Count);
+      public sealed record Dto(string Name, int Count)
+      {
+        private int Hidden = 1;
+      }
       """;
 
     const string DerivedSource =
@@ -127,6 +130,8 @@ public class Should_Check_Metadata_Types
     (GeneratorDriverRunResult generatorDriverRunResult, Compilation _) =
       StateCloneGeneratorTestDriver.RunWithMetadataBase(BaseSource, DerivedSource, referenceAssembly: true);
     generatorDriverRunResult.Diagnostics.ShouldBeEmpty();
+    StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull()
+      .ShouldContain("<Name>k__BackingField");
   }
 
   public static void Given_Reference_Assembly_Type_With_Computed_Property()
