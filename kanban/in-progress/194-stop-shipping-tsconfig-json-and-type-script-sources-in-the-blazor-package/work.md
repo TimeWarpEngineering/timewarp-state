@@ -36,7 +36,9 @@ Confirmed the removal target still runs after `CompileTypeScriptWithTSConfig`. T
 
 The Blazor package now excludes `tsconfig.json` at project evaluation. The compiler reads TypeScript from outside `wwwroot` and no longer emits declarations. The runtime JavaScript stayed byte-for-byte unchanged. The package layout test now rejects any `contentFiles/` entry or `.ts` file, including declarations. All four JavaScript maps embed TypeScript text so debuggers can display the source without fetching separate files. The test requires nonempty text for every mapped source and documents why Blazor excludes the compiler config and standalone TypeScript files.
 
-No product change: The local CI failure did not recur on the unchanged product and test tree. Original coverage reached the WebAssembly render-mode check in `cacheable-weather-page-tests.cs:95` but never reached line 97. The log omitted the actual render mode. The same SectionRegistry warnings appeared during the passing rerun.
+No product change: Both local CI failures passed on separate reruns of the unchanged E2E suite. The first run stopped in the weather test. Original coverage reached the WebAssembly render-mode check in `cacheable-weather-page-tests.cs:95` but never reached line 97. The log omitted the actual render mode. The same SectionRegistry warnings appeared during the passing rerun.
+
+The next failure on `c1b77222` occurred during server navigation. Coverage reached the first URL assertion at `go-back-page-tests.cs:71` after clicking Go Back, but never reached line 73. The log did not capture the actual URL. The exception-handling test completed and the weather test reached its final step. The two runs stopped in different tests, and neither identified a package defect.
 
 ### Review disposition
 
@@ -51,5 +53,7 @@ No product change: The local CI failure did not recur on the unchanged product a
 - Smoke by comparing each packed `.js.map` entry’s `sourcesContent` to the corresponding file under `source/timewarp-state-blazor/typescript`. Expect exact matches. Python zipfile and JSON checks confirmed all four.
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5194`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven per click. Playwright confirmed 3 → 10 → 17 in interactive server mode. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
 - `./bin/dev pack` verified seven packages and passed all four tests in `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs`. This Fixie file has no standalone Jaribu guard. The pack command runs it locally and in CI.
-- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on the implementation, evidence correction, round 1 fix pass and local CI fix pass 3.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings on the implementation, evidence correction, round 1 fix pass and the first local CI fix pass 3 run. The second run passed 46 checks with zero failures and three warnings.
 - Fix pass 3 smoke with `./bin/dev e2e --skip-setup` passed all 12 Chromium tests with zero skips. Expect `TestCacheableWeather` in `cacheable-weather-page-tests.cs` to validate WebAssembly mode before testing cache reuse and expiry. Coverage confirmed lines 97–101 ran on the retry.
+- On the second local CI retry, `./bin/dev build` passed with zero warnings and errors. Python zipfile and JSON checks reconfirmed the exclusions and all four embedded sources in the rebuilt beta.27.
+- Smoke with `./bin/dev e2e --skip-setup` passed all 12 Chromium tests with zero skips on the second retry. Expect `TestGoBack` in `go-back-page-tests.cs` to return to JavaScript Interop and then Counter in both Server and WebAssembly modes. Coverage confirmed every line of the test and its helper ran.
