@@ -2,6 +2,7 @@
 
 2026-12-27, task 223, implementer in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:36:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43205c27-3f3d-490e-ad53-8adbff75b314, max-turns 120, artifacts verdict.json — 2026-12-27T10:39:37Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - Leave the end-to-end clean step as it is.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -31,3 +36,10 @@ The CI pipeline now reuses its Release build for the nine unit suites and the pa
 - `dotnet tool run fixie -- timewarp-state-packaging-tests --configuration Release --no-build` passed all 4 tests against packages from the build.
 - Expect CI to run all nine suites after a single solution build and check package contents after pack. On a fresh checkout, expect standalone `dev test` to build Release before running Fixie. The full suite is left to CI.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`, reviewed at b3b8f63a. Files are under `review/` (`review-framework.md`, `round-1/merged.md`).
+- Counts: 0 bug, 1 suggestion open (M1), 0 nit. No disposition yet; a fix pass is needed for M1.
+- M1: `claude.md:22` still tells people to run `scripts/test.cs` directly, which no longer builds.
+- Targeted check: the inlining and garbage-collection tests in `timewarp-state-tests` (6 tests) pass in Release with `--no-build`.
