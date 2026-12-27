@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-plus-05:** When the store is reset while a tracked action runs, completing that action throws, and the error text is misleading.
+- [x] **RR-plus-05:** When the store is reset while a tracked action runs, completing that action throws, and the error text is misleading.
 
 ## What to do
 

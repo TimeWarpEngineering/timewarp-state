@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Reset inside next so the two bookkeeping sends straddle it without relying on timing.
 // Starts the test app's [TrackAction] two- and five-second tasks without awaiting, waits 100 ms, and asserts they are
 // tracked while running and cleared once they finish. These tests take real time (up to 5 seconds).
 
@@ -29,6 +30,8 @@
 #endregion
 
 namespace ActionTrackingTests;
+
+using TrackedAction = ApplicationState.TwoSecondTaskActionSet.Action;
 
 public class ActionTracking_Should : BaseTest
 {
@@ -61,6 +64,58 @@ public class ActionTracking_Should : BaseTest
     await actionTask;
     
     ActionTrackingState.IsActive.ShouldBeFalse();
+  }
+
+  public async Task IgnoreCompletion_WhenResetLeavesTrackingEmpty()
+  {
+    await RunAcrossReset(new TrackedAction(), restart: false);
+
+    ActionTrackingState.ActiveActions.ShouldBeEmpty();
+  }
+
+  public async Task PreserveNewStart_WhenSameActionRunsAgainAfterReset()
+  {
+    TrackedAction action = new();
+    await RunAcrossReset(action, restart: true);
+
+    ActionTrackingState.ActiveActions.Single().ShouldBeSameAs(action);
+    await Send(new ActionTrackingState.CompleteProcessingActionSet.Action(action));
+    ActionTrackingState.IsActive.ShouldBeFalse();
+  }
+
+  private async Task RunAcrossReset(TrackedAction action, bool restart)
+  {
+    var activeActionBehavior = ActivatorUtilities.CreateInstance<ActiveActionBehavior<TrackedAction, object>>(ServiceProvider);
+    await activeActionBehavior.Handle
+    (
+      action,
+      async (_, _) =>
+      {
+        ActionTrackingState.ActiveActions.Single().ShouldBeSameAs(action);
+        Store.Reset();
+        if (restart) await Send(new ActionTrackingState.StartProcessingActionSet.Action(action));
+        return new object();
+      },
+      CancellationToken.None
+    );
+  }
+
+  public async Task ReportMissingAction_WhenTrackingIsEmptyOrContainsAnotherAction()
+  {
+    TrackedAction otherAction = new();
+    await AssertMissingAction();
+    await Send(new ActionTrackingState.StartProcessingActionSet.Action(otherAction));
+    await AssertMissingAction();
+    ActionTrackingState.ActiveActions.Single().ShouldBeSameAs(otherAction);
+  }
+
+  private async Task AssertMissingAction()
+  {
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
+    (
+      () => Send(new ActionTrackingState.CompleteProcessingActionSet.Action(new TrackedAction()))
+    );
+    invalidOperationException.Message.ShouldBe("Action was not found in the active action list.");
   }
 
   public void ReturnFalse_ForUnknownActionType()
