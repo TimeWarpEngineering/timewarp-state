@@ -19,6 +19,7 @@ Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssem
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:14:47Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:21:12Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:51:31Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:09:22Z
 
 ## Results
 
@@ -38,6 +39,13 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`, `review/round-4/`.
 
 ### How to validate
+
+#### Resume after merging master
+
+- The product changes are already on [PR #749](https://github.com/TimeWarpEngineering/timewarp-state/pull/749) at `892e15a7`. The two newer commits on master touch only kanban files. No further product edits were needed.
+- The merged build and suite results are recorded above. The changed Playwright file remains a CI-only MSTest class.
+- Smoke — inspect the Cobertura packages and `lines-covered` in `artifacts/coverage`. Expect product assemblies with hits and no test assemblies. Verified State (1,056), Plus (1,290), telemetry (259) and client integration (675) covered lines across each report’s product packages.
+- `ganda repo audit --fix` passed 44 checks with zero failures and five warnings. The coverage warning looks for MTP and misses the Fixie wrapper. No files changed.
 
 #### Fix pass 4
 
