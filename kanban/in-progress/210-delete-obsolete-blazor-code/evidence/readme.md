@@ -1,0 +1,1 @@
+- evidence/render-mode-display.png route /CounterPage principal anonymous look at the interactive Server mode and matching counts after dispatch, covers RenderModeDisplay
