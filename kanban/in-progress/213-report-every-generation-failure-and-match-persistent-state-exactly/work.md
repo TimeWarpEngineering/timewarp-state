@@ -2,6 +2,8 @@
 
 - Implementation via ganda task work 213.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:30:50Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2ec3da9f-7387-4c68-abf3-d0b5672f83fd, max-turns 120, artifacts verdict.json — 2026-12-27T08:33:06Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:36:23Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +19,10 @@ Report every generation failure, and match `[PersistentState]` exactly.
 - Keep generating class overloads with a different signature.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -38,3 +44,14 @@ The generator now reports TWSG003 for failed dispatch generation across recogniz
 - `persistence-generator-test-driver.cs` compiled and checked output compilations with and without the Plus request fixture.
 - `persistence-state-source-generator-tests.cs` passed. Expect alias discovery, ignored lookalikes, TWSG001 on nested states and TWSG003 without broken persistence output on conflicts or missing Plus.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and four warnings.
+
+### Round 1 fix validation
+
+- M1 updated both diagnostic references to cover all recognized action shapes and both persistence failures. M2 corrected the diagnostic rationale, persistence contract and unbound attribute fixture notes. Generator behavior is unchanged.
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors.
+- `golden-sources.cs` has no standalone Jaribu guard. Ran `dotnet tests/timewarp-state-source-generator-tests/bin/Release/net11.0/timewarp-state-source-generator-tests.dll` and all 199 Fixie tests passed. Expect no generated source or diagnostic for the unbound attribute.
+- `ganda repo audit --fix` passed with 46 checks, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Review
+
+- Round 1 (effort 2, roster: general) reviewed 4060dedc. No bugs. Two findings are open for a fix pass: M1 (suggestion, TWSG003 docs contradict the new behavior) and M2 (nit, stale Design regions). Disposition is pending. See `review/round-1/`.
