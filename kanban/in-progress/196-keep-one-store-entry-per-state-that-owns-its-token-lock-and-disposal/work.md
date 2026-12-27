@@ -27,7 +27,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Done
 ## Notes
 
 The four dictionaries and per-instance token were still present. Generated dispatch reads the protected token before the transaction clones the state. A stable per-type entry keeps the lock across removal and gives each new lifetime a fresh source. Rollback checks identity under that lock without creating missing state. Replaced snapshots can share resources and remain rollback targets, so the store disposes only the live state. DI retains first instances until scope end as specified.
@@ -62,3 +62,4 @@ Smoke with `./bin/dev build` (passed, zero warnings and errors). The test files 
 
 - Round 1 (effort 2, roster `general`, reviewed 422dbcbe): not disposed, fix pass requested. Open: 3 bug, 2 suggestion, 1 nit (M1 to M6). See `review/round-1/`.
 - Targeted command: `dotnet fixie --no-build -c Release --tests 'GoldenParity_.*'` in `tests/timewarp-state-source-generator-tests`, to check whether ignoring `IsDisposed` changed the generated clones. Result: 2 passed, 4 failed (M1).
+- Round 2 (effort 2, roster `general`, reviewed 3ac3fd5f): clean. Final counts: 0 open, 6 fixed (3 bug, 2 suggestion, 1 nit), 0 wontfix. No new findings and no targeted command. See `review/round-2/`.
