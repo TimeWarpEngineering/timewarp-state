@@ -13,7 +13,7 @@ The inspector uses TimeWarp.State for its own filter, selection, and pause. That
 
 `TimeWarp.State.Telemetry` emits spans on ActivitySource `TimeWarp.State`. `AddTimeWarpStateDevToolsExporter()` copies those spans to `POST /ingest/spans` as a small JSON document (name, tags, snapshot or diff events, status, duration). It is not an OTLP collector. Aspire's OTLP endpoint is unchanged, so the dashboard still receives traces.
 
-Set `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` to the inspector origin on the inspected resource. When that variable is unset or blank, the exporter does nothing. A value that is not an absolute URI throws `InvalidOperationException`.
+Set `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` to the inspector origin on the inspected resource. When that variable is unset or blank, the exporter does nothing. A value that is not an absolute HTTP(S) URI throws `InvalidOperationException`.
 
 There is no time-travel, commit, or import/export channel. The browser-extension surface was removed in 12.0.0-beta.11.
 

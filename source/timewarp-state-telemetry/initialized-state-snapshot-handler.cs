@@ -84,31 +84,16 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
 
     string stateTypeName = stateType.Name;
     string logName = stateTypeName + ".Initialized";
-    JsonSerializerOptions? jsonSerializerOptions = StateSnapshotRecorder.ResolveOptions
+    JsonTypeInfo? jsonTypeInfo = StateSnapshotRecorder.ResolveTypeInfo
     (
+      stateType,
+      logName,
       TimeWarpStateTelemetryOptions,
-      TimeWarpStateOptions
+      TimeWarpStateOptions,
+      Logger
     );
-    if (jsonSerializerOptions is null)
+    if (jsonTypeInfo is null)
     {
-      Logger.LogDebug
-      (
-        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
-        "Skipping snapshot for {ActionType}: no JsonSerializerOptions",
-        logName
-      );
-      return;
-    }
-
-    if (StateSnapshotRecorder.ResolveTypeInfo(stateType, jsonSerializerOptions) is null)
-    {
-      Logger.LogDebug
-      (
-        EventIds.TelemetryBehavior_SnapshotSkippedEventId,
-        "Skipping snapshot for {ActionType}: no JsonTypeInfo for {StateType}",
-        logName,
-        stateTypeName
-      );
       return;
     }
 
@@ -127,19 +112,7 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     activity.SetTag(InspectorCapture.KindTagName, InspectorCapture.InitKind);
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);
 
-    if
-    (
-      !StateSnapshotRecorder.TryCaptureJson
-      (
-        Store,
-        stateType,
-        logName,
-        TimeWarpStateTelemetryOptions,
-        TimeWarpStateOptions,
-        Logger,
-        out string json
-      )
-    )
+    if (!StateSnapshotRecorder.TryCaptureJson(Store, stateType, logName, jsonTypeInfo, Logger, out string json))
     {
       activity.SetStatus(ActivityStatusCode.Error, "snapshot failed");
       return;

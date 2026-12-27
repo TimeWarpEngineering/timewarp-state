@@ -17,16 +17,6 @@ namespace TimeWarp.State.Telemetry;
 
 internal static class StateSnapshotRecorder
 {
-  internal static JsonSerializerOptions? ResolveOptions
-  (
-    TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
-    TimeWarpStateOptions? timeWarpStateOptions
-  ) =>
-    timeWarpStateTelemetryOptions?.JsonSerializerOptions ?? timeWarpStateOptions?.JsonSerializerOptions;
-
-  internal static JsonTypeInfo? ResolveTypeInfo(Type stateType, JsonSerializerOptions? jsonSerializerOptions) =>
-    jsonSerializerOptions?.TypeInfoResolver?.GetTypeInfo(stateType, jsonSerializerOptions);
-
   internal static bool TryRecord
   (
     Activity activity,
@@ -49,7 +39,8 @@ internal static class StateSnapshotRecorder
       return false;
     }
 
-    if (!TryCaptureJson(store, stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger, out string json))
+    JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
+    if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string json))
     {
       return false;
     }
@@ -80,19 +71,16 @@ internal static class StateSnapshotRecorder
     }
   }
 
-  internal static bool TryCaptureJson
+  internal static JsonTypeInfo? ResolveTypeInfo
   (
-    IStore store,
     Type stateType,
     string logName,
     TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions,
-    ILogger logger,
-    out string json
+    ILogger logger
   )
   {
-    json = "";
-    JsonSerializerOptions? jsonSerializerOptions = ResolveOptions(timeWarpStateTelemetryOptions, timeWarpStateOptions);
+    JsonSerializerOptions? jsonSerializerOptions = timeWarpStateTelemetryOptions.JsonSerializerOptions ?? timeWarpStateOptions?.JsonSerializerOptions;
     if (jsonSerializerOptions is null)
     {
       logger.LogDebug
@@ -101,10 +89,10 @@ internal static class StateSnapshotRecorder
         "Skipping snapshot for {ActionType}: no JsonSerializerOptions",
         logName
       );
-      return false;
+      return null;
     }
 
-    JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, jsonSerializerOptions);
+    JsonTypeInfo? jsonTypeInfo = jsonSerializerOptions.TypeInfoResolver?.GetTypeInfo(stateType, jsonSerializerOptions);
     if (jsonTypeInfo is null)
     {
       logger.LogDebug
@@ -114,9 +102,22 @@ internal static class StateSnapshotRecorder
         logName,
         stateType.Name
       );
-      return false;
     }
 
+    return jsonTypeInfo;
+  }
+
+  internal static bool TryCaptureJson
+  (
+    IStore store,
+    Type stateType,
+    string logName,
+    JsonTypeInfo jsonTypeInfo,
+    ILogger logger,
+    out string json
+  )
+  {
+    json = "";
     try
     {
       object state = store.GetState(stateType);

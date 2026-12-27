@@ -146,6 +146,7 @@ public class DevToolsWasmExporter_Should
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("  ");
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("not a uri");
     serviceCollection.AddTimeWarpStateDevToolsWasmExporter("ftp://localhost");
+    serviceCollection.AddTimeWarpStateDevToolsWasmExporter("localhost:5288");
     serviceCollection.Any(serviceDescriptor => serviceDescriptor.ServiceType == typeof(DevToolsWasmExporter)).ShouldBeFalse();
   }
 
@@ -351,13 +352,10 @@ public class DevToolsWasmExporter_Should
     });
   }
 
-  public static void ShareTheIngestUriTheDiscoveryPathAndTheEndpointVariable()
+  public static void KeepThePathBaseWhenBuildingTheSpanUri()
   {
-    Uri uri = new("http://localhost:5288");
-    TimeWarpStateDevToolsWasm.IngestUri(uri).ShouldBe(TimeWarpStateDevToolsExport.IngestUri(uri));
-    TimeWarpStateDevToolsWasm.DiscoveryPath.ShouldBe(TimeWarpStateDevToolsClientConfigEndpoint.Path);
-    TimeWarpStateDevToolsWasm.EndpointEnvironmentVariable
-      .ShouldBe(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable);
+    TimeWarpStateDevToolsWasm.IngestUri(new Uri("https://example.org/app")).AbsoluteUri
+      .ShouldBe("https://example.org/app/ingest/spans");
   }
 
   private static async Task WithEndpoint(string? value, Func<Task> action)

@@ -20,7 +20,6 @@ public class DevToolsSpanExporter_Should
   public static void ExportATimeWarpStateActivity()
   {
     using Activity activity = StartActivity("CounterState", "IncrementCount");
-    DevToolsSpanExporter.ShouldExport(activity).ShouldBeTrue();
     SpanIngestItem? spanIngestItem = DevToolsSpanExporter.BuildItem(activity);
     spanIngestItem.ShouldNotBeNull();
     spanIngestItem.Attributes[InspectorCapture.StateTypeTagName].ShouldBe("CounterState");
@@ -55,11 +54,9 @@ public class DevToolsSpanExporter_Should
   public static void DropInspectorStateActivities()
   {
     using Activity activity = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
-    DevToolsSpanExporter.ShouldExport(activity).ShouldBeFalse();
     DevToolsSpanExporter.BuildItem(activity).ShouldBeNull();
 
     using Activity taggedActivity = StartActivity("CounterState", "IncrementCount", inspector: true);
-    DevToolsSpanExporter.ShouldExport(taggedActivity).ShouldBeFalse();
     DevToolsSpanExporter.BuildItem(taggedActivity).ShouldBeNull();
   }
 
@@ -69,7 +66,7 @@ public class DevToolsSpanExporter_Should
     using ActivitySource activitySource = new("Other.Source");
     using Activity? activity = activitySource.StartActivity("Other");
     activity.ShouldNotBeNull();
-    DevToolsSpanExporter.ShouldExport(activity).ShouldBeFalse();
+    DevToolsSpanExporter.BuildItem(activity).ShouldBeNull();
   }
 
   public static void IgnoreNativeFrameworkActivitySources()
@@ -90,7 +87,6 @@ public class DevToolsSpanExporter_Should
       activity.ShouldNotBeNull();
       activity.SetTag(InspectorCapture.StateTypeTagName, "CounterState");
       activity.SetTag(InspectorCapture.ActionTagName, "IncrementCount");
-      DevToolsSpanExporter.ShouldExport(activity).ShouldBeFalse();
       DevToolsSpanExporter.BuildItem(activity).ShouldBeNull();
     }
   }
@@ -173,6 +169,17 @@ public class DevToolsSpanExporter_Should
         .AddTimeWarpStateDevToolsExporter()
         .Build();
       tracerProvider.ShouldNotBeNull();
+    });
+  }
+
+  public static void RejectAnEndpointWithoutAnHttpScheme()
+  {
+    WithEndpoint("localhost:5288", () =>
+    {
+      Should.Throw<InvalidOperationException>
+      (
+        () => OpenTelemetry.Sdk.CreateTracerProviderBuilder().AddTimeWarpStateDevToolsExporter()
+      );
     });
   }
 

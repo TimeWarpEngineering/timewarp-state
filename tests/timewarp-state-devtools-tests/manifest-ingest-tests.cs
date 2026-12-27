@@ -28,6 +28,16 @@ public class DevToolsManifestPublisher_Should
     });
   }
 
+  public static void RegisterNothingForAnInvalidEndpoint()
+  {
+    WithEndpoint("localhost:5288", () =>
+    {
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddTimeWarpStateDevToolsManifest(typeof(DevToolsManifestPublisher_Should).Assembly);
+      serviceCollection.Count.ShouldBe(0);
+    });
+  }
+
   public static void RegisterAHostedServiceWithTheEndpointVariable()
   {
     WithEndpoint("http://localhost:5288", () =>

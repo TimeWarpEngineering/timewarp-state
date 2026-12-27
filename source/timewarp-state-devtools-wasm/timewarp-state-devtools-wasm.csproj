@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\timewarp-state-devtools-export\dev-tools-endpoint.cs" Link="shared\dev-tools-endpoint.cs" />
     <Compile Include="..\timewarp-state-devtools-export\inspector-capture.cs" Link="shared\inspector-capture.cs" />
     <Compile Include="..\timewarp-state-devtools-export\ingest-schema.cs" Link="shared\ingest-schema.cs" />
     <Compile Include="..\timewarp-state-devtools-export\span-batches.cs" Link="shared\span-batches.cs" />

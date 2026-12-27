@@ -4,7 +4,7 @@
 
 #region Design
 // No-op when TIMEWARP_STATE_DEVTOOLS_ENDPOINT is unset, so a production host that references this
-// package by accident does not open a socket. A value that is set but not an absolute URI throws
+// package by accident does not open a socket. A value that is set but not an absolute HTTP(S) URI throws
 // InvalidOperationException: only the AppHost sets it, so a bad value is a wiring error to fail
 // fast. The batch delay is short so the inspector stays close to the click. Protocol is the dev-only JSON document, not OTLP.
 
@@ -15,9 +15,9 @@
 // The tracer provider builder.
 // The same builder.
 // builder is null.
-// EndpointEnvironmentVariable is set but is not an absolute URI.
+// EndpointEnvironmentVariable is set but is not an absolute HTTP(S) URI.
 // Posts the State manifest of each assembly in assemblies to DevTools in the background at startup.
-// Does nothing when EndpointEnvironmentVariable is unset or blank, or when its value is not an absolute
+// Does nothing when EndpointEnvironmentVariable is unset or blank, or when its value is not an absolute HTTP(S)
 // URI (no error is raised). A down inspector never fails the app. Startup retries are bounded.
 // The service collection.
 // Assemblies compiled with the State source generator. One without states contributes nothing.
@@ -30,7 +30,7 @@ namespace TimeWarp.State.DevTools.Export;
 
 public static class TimeWarpStateDevToolsExport
 {
-  public const string EndpointEnvironmentVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
+  public const string EndpointEnvironmentVariable = DevToolsEndpoint.EnvironmentVariable;
 
   public static TracerProviderBuilder AddTimeWarpStateDevToolsExporter(this TracerProviderBuilder tracerProviderBuilder)
   {
@@ -42,11 +42,11 @@ public static class TimeWarpStateDevToolsExport
       return tracerProviderBuilder;
     }
 
-    if (!Uri.TryCreate(endpoint.Trim(), UriKind.Absolute, out Uri? baseUri))
+    if (DevToolsEndpoint.Parse(endpoint) is not Uri baseUri)
     {
       throw new InvalidOperationException
       (
-        $"{EndpointEnvironmentVariable} must be an absolute URI. Value: '{endpoint}'."
+        $"{EndpointEnvironmentVariable} must be an absolute HTTP(S) URI. Value: '{endpoint}'."
       );
     }
 
@@ -61,29 +61,9 @@ public static class TimeWarpStateDevToolsExport
     );
   }
 
-  public static Uri IngestUri(Uri baseUri)
-  {
-    ArgumentNullException.ThrowIfNull(baseUri);
-    string text = baseUri.AbsoluteUri;
-    if (!text.EndsWith('/'))
-    {
-      text += "/";
-    }
+  public static Uri IngestUri(Uri baseUri) => DevToolsEndpoint.IngestUri(baseUri);
 
-    return new Uri(new Uri(text, UriKind.Absolute), "ingest/spans");
-  }
-
-  public static Uri ManifestIngestUri(Uri baseUri)
-  {
-    ArgumentNullException.ThrowIfNull(baseUri);
-    string text = baseUri.AbsoluteUri;
-    if (!text.EndsWith('/'))
-    {
-      text += "/";
-    }
-
-    return new Uri(new Uri(text, UriKind.Absolute), "ingest/manifest");
-  }
+  public static Uri ManifestIngestUri(Uri baseUri) => DevToolsEndpoint.ManifestIngestUri(baseUri);
 
   public static IServiceCollection AddTimeWarpStateDevToolsManifest(this IServiceCollection serviceCollection, params Assembly[] assemblies)
   {
@@ -91,7 +71,7 @@ public static class TimeWarpStateDevToolsExport
     ArgumentNullException.ThrowIfNull(assemblies);
 
     string? endpoint = Environment.GetEnvironmentVariable(EndpointEnvironmentVariable);
-    if (string.IsNullOrWhiteSpace(endpoint) || !Uri.TryCreate(endpoint.Trim(), UriKind.Absolute, out Uri? baseUri))
+    if (DevToolsEndpoint.Parse(endpoint) is not Uri baseUri)
     {
       return serviceCollection;
     }

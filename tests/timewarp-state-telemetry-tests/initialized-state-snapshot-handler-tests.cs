@@ -54,6 +54,21 @@ public class InitializedStateSnapshotHandler_Should
     recordingStore.GetStateCallCount.ShouldBe(2);
   }
 
+  public async Task Resolve_The_State_Type_Once_For_Initialization()
+  {
+    RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 });
+    CountingJsonTypeInfoResolver countingJsonTypeInfoResolver = new();
+    TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = SnapshotOptions();
+    timeWarpStateTelemetryOptions.JsonSerializerOptions!.TypeInfoResolver = countingJsonTypeInfoResolver;
+    InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, timeWarpStateTelemetryOptions, new StateSnapshotCache());
+
+    using ActivityListenerHarness activityListenerHarness = new();
+    await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
+
+    countingJsonTypeInfoResolver.StateLookups.ShouldBe(1);
+    activityListenerHarness.Activities.ShouldHaveSingleItem().StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
+  }
+
   public async Task Tag_Init_With_The_Render_Kind_When_The_Host_Supplies_One()
   {
     RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 });
@@ -202,6 +217,21 @@ public class InitializedStateSnapshotHandler_Should
     public string? Name { get; } = name;
 
     public void Observe(bool isInteractive) { }
+  }
+
+  private sealed class CountingJsonTypeInfoResolver : IJsonTypeInfoResolver
+  {
+    public int StateLookups { get; private set; }
+
+    public JsonTypeInfo? GetTypeInfo(Type type, JsonSerializerOptions options)
+    {
+      if (type == typeof(TelemetryTestState))
+      {
+        StateLookups++;
+      }
+
+      return ((IJsonTypeInfoResolver)TelemetryTestJsonContext.Default).GetTypeInfo(type, options);
+    }
   }
 
   private sealed class EmptyJsonTypeInfoResolver : IJsonTypeInfoResolver
