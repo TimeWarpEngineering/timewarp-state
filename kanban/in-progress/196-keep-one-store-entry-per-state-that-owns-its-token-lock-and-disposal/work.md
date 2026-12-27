@@ -2,6 +2,7 @@
 
 - Implementation by Codex under ganda task work 196 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:04:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9d66f336-f9ab-42d3-b7eb-70b887504ccc, max-turns 120, artifacts verdict.json — 2026-12-27T00:08:27Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@
 - Roll back if still expected. Nothing outside the entry touches its fields.
 - Test a new clone with equal data with the real store and an in-memory storage double.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 The four dictionaries and per-instance token were still present. Generated dispatch reads the protected token before the transaction clones the state. A stable per-type entry keeps the lock across removal and gives each new lifetime a fresh source. Rollback checks identity under that lock without creating missing state. Replaced snapshots can share resources and remain rollback targets, so the store disposes only the live state. DI retains first instances until scope end as specified.
@@ -35,3 +40,8 @@ Each state type now has one store entry that owns initialization, snapshots, loc
 - `store/store-get-or-add-tests.cs` passed 4 tests. Expect one initialization on parallel access and fresh state after reset or removal.
 - `store/store-lifetime-tests.cs` passed 6 tests. Expect cancellation without resurrection, shared tokens for equal-data clones, live clone disposal, and recovery from failed construction-time initialization or storage load.
 - `ganda repo audit --fix` passed 45 checks with 0 failures and 4 warnings.
+
+### Review disposition
+
+- Round 1 (effort 2, roster `general`, reviewed 422dbcbe): not disposed, fix pass requested. Open: 3 bug, 2 suggestion, 1 nit (M1 to M6). See `review/round-1/`.
+- Targeted command: `dotnet fixie --no-build -c Release --tests 'GoldenParity_.*'` in `tests/timewarp-state-source-generator-tests`, to check whether ignoring `IsDisposed` changed the generated clones. Result: 2 passed, 4 failed (M1).
