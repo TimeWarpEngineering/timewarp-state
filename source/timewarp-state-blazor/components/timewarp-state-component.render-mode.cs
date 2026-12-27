@@ -1,9 +1,9 @@
 #region Purpose
-// TimeWarpStateComponent's render bookkeeping: RenderCount, IsPreRendering and the per-render reset of lifecycle flags.
+// TimeWarpStateComponent's render bookkeeping: RenderCount, IsPreRendering and the per-render diagnostics.
 #endregion
 
 #region Design
-// OnAfterRender counts and trace-logs each render, then clears every tracking flag so the next cycle's render
+// OnAfterRender counts and trace-logs each render, then clears the diagnostics so the next cycle's render
 // reason starts clean. IsPreRendering is derived from RendererInfo.IsInteractive.
 #endregion
 
@@ -39,16 +39,10 @@ public partial class TimeWarpStateComponent
 
   private void ResetLifeCycleProperties()
   {
-    ParameterTriggered = false;
-    ReRenderWasCalled = false;
     RenderReason = RenderReasonCategory.None;
     RenderReasonDetail = null;
-    SetParametersAsyncWasCalled = false;
     SetParametersAsyncWasCalledBy = null;
-    ShouldReRenderWasCalled = false;
     ShouldRenderWasCalledBy = null;
-    StateHasChangedWasCalled = false;
     StateHasChangedWasCalledBy = null;
-    SubscriptionTriggered = false;
   }
 }

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// DeclaredOnly includes private cascading properties as we walk each intermediate base class.
 // property.GetValue(this) is the current (old) value: this runs before
 // base.SetParametersAsync. parameter.Value is the incoming value from ParameterView.
 // Virtual comparators take (current, incoming) in that order so directional
@@ -14,7 +15,7 @@
 // IQueryable is never enumerated; a different instance counts as changed.
 // Logger is property injected, so it is not available in the constructor.
 // When a derived class overrides none of the comparison methods, SetParametersAsync returns the base result at
-// once. ShouldRender then sees no SetParametersAsyncWasCalled flag and keeps the base Blazor behaviour.
+// once. The synchronous veto never spans an await, even when the initial render skips ShouldRender.
 // Two null values are no change. One null value and one non-null value are a change.
 // CheckCollectionParameterChanged compares the collection on the component before this parameter set with the
 // collection supplied by the parent. It copies the elements before it compares them, so a live collection
@@ -32,21 +33,30 @@ public abstract partial class TimeWarpStateComponent
 {
   private static readonly ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>> TypeParameterProperties = new();
   private static readonly ConcurrentDictionary<Type, bool> HasOverriddenMethods = new();
-  private bool ParameterTriggered;
-  private bool SetParametersAsyncWasCalled;
   public string? SetParametersAsyncWasCalledBy  { get; private set; }
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The component type is rooted by the render tree. Blazor keeps [Parameter] properties. Follow-up: a generated parameter map.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "The component type is rooted by the render tree. Blazor keeps [Parameter] properties. Follow-up: a generated parameter map.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "The component type is rooted by the render tree. Blazor keeps [Parameter] properties. Follow-up: a generated parameter map.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The component type is rooted by the render tree. Blazor keeps [Parameter] properties. Follow-up: a generated parameter map.")]
-  private Dictionary<string, PropertyInfo> ParameterProperties => 
-    TypeParameterProperties.GetOrAdd(GetType(), type => 
-      type.GetProperties()
-        .Where(propertyInfo => propertyInfo.GetCustomAttribute<ParameterAttribute>() != null || 
-          propertyInfo.GetCustomAttribute<CascadingParameterAttribute>() != null)
-        .ToDictionary(propertyInfo => propertyInfo.Name)
-    );
+  private Dictionary<string, PropertyInfo> ParameterProperties =>
+    TypeParameterProperties.GetOrAdd(GetType(), type =>
+    {
+      Dictionary<string, PropertyInfo> properties = new(StringComparer.OrdinalIgnoreCase);
+      for (Type? currentType = type; currentType != null; currentType = currentType.BaseType)
+      {
+        foreach (PropertyInfo propertyInfo in currentType.GetProperties
+          (BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+        {
+          if (propertyInfo.GetCustomAttribute<ParameterAttribute>() != null ||
+              propertyInfo.GetCustomAttribute<CascadingParameterAttribute>() != null)
+          {
+            properties.TryAdd(propertyInfo.Name, propertyInfo);
+          }
+        }
+      }
+      return properties;
+    });
 
   public override Task SetParametersAsync(ParameterView parameters)
   {
@@ -61,22 +71,34 @@ public abstract partial class TimeWarpStateComponent
     {
       return base.SetParametersAsync(parameters);
     }
-    SetParametersAsyncWasCalled = true;
     if (TimeWarpStateOptions is { CaptureRenderCaller: true })
     {
       SetParametersAsyncWasCalledBy = FormatRenderCaller(new StackTrace().GetFrame(1));
     }
-    foreach (ParameterValue parameterValue in parameters)
+    RenderReasonCategory previousRenderReasonCategory = PendingRenderReasonCategory;
+    bool previousVeto = VetoParameterRender;
+    try
     {
-      if (CheckParameterChanged(parameterValue))
+      bool changed = false;
+      foreach (ParameterValue parameterValue in parameters)
       {
-        ParameterTriggered = true;
-        break;
+        if (CheckParameterChanged(parameterValue))
+        {
+          changed = true;
+          break;
+        }
       }
+
+      VetoParameterRender = !changed;
+      return base.SetParametersAsync(parameters);
     }
-    return base.SetParametersAsync(parameters);
+    finally
+    {
+      VetoParameterRender = previousVeto;
+      PendingRenderReasonCategory = previousRenderReasonCategory;
+    }
   }
-  
+
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Looks up four virtual methods on this component type, which the render tree roots. Follow-up: a generated override flag.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Looks up four virtual methods on this component type, which the render tree roots. Follow-up: a generated override flag.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Looks up four virtual methods on this component type, which the render tree roots. Follow-up: a generated override flag.")]
@@ -120,7 +142,7 @@ public abstract partial class TimeWarpStateComponent
       bool unregisteredParameterChanged = HandleUnregisteredParameter(parameterValue);
       if (unregisteredParameterChanged)
       {
-        SetRenderReasonForParameterChange(parameterValue.Name, "Unregistered parameter");
+        SetRenderReasonForParameterChange(parameterValue.Name, "Unregistered parameter", RenderReasonCategory.UntrackedParameter);
       }
 
       return unregisteredParameterChanged;
@@ -172,9 +194,15 @@ public abstract partial class TimeWarpStateComponent
     return changed;
   }
 
-  private void SetRenderReasonForParameterChange(string parameterName, string detail = "")
-  { 
-    RenderReason = RenderReasonCategory.ParameterChanged;
+  private void SetRenderReasonForParameterChange
+  (
+    string parameterName,
+    string detail = "",
+    RenderReasonCategory renderReasonCategory = RenderReasonCategory.ParameterChanged
+  )
+  {
+    PendingRenderReasonCategory = renderReasonCategory;
+    RenderReason = renderReasonCategory;
     RenderReasonDetail = string.IsNullOrEmpty(detail) 
       ? $"Parameter '{parameterName}' changed" 
       : $"Parameter '{parameterName}' changed: {detail}";

@@ -41,7 +41,7 @@ The caller column is `Class.Method` for whoever called `ShouldRender`. On this p
 3. **New wrapper, same text.** The reference filter paints (`Event`). The text filter does not. Its `CheckComplexParameterChanged` compares `FilterModel.Text`. The arguments are the current value, then the incoming value.
 4. **Change filter text.** Both filter children paint. The text filter records `ParameterChanged` and names `Filter`. The reference filter records `Event`.
 5. **Schedule forced render.** The click yields, then calls `ReRender()`. This page's trace keeps a `Forced` line between `Event` lines from the handler.
-6. **Admit unknown parameter** (on the guarded card). The button builds a `ParameterView` that includes `Unknown`. `HandleUnregisteredParameter` returns true, so the trace records `ParameterChanged` and the detail `Parameter 'Unknown' changed: Unregistered parameter`. Blazor then throws because the card has no such property. The card catches that and shows it as the expected refusal. The base hook returns false.
+6. **Admit unknown parameter** (on the guarded card). The button builds a `ParameterView` that includes `Unknown`. `HandleUnregisteredParameter` returns true, so the check records `UntrackedParameter`. Blazor refuses the assignment before rendering. The click still renders as `Event`. The card catches that and shows it as the expected refusal. The base hook returns false.
 
 Parameter comparison runs when a derived type overrides `CheckPrimitiveParameterChanged`, `CheckCollectionParameterChanged`, `CheckComplexParameterChanged`, or `HandleUnregisteredParameter`. `GuardedComponent` overrides the primitive check and calls the base equality test, which is what names `Label`. `TextFilterChild` overrides the complex check. Without an override, `SetParametersAsync` does not mark the pass, and a delivered parameter change is `Event`.
 
@@ -50,7 +50,7 @@ Parameter comparison runs when a derived type overrides `CheckPrimitiveParameter
 `ActivityState` has `Count` and `Beat`. Both cards subscribe by calling `GetState<ActivityState>()` while they render. The page sends with `GetState<ActivityState>(placeSubscription: false)`, so the page is not a subscriber. Those cards inherit `GuardedComponent`, so a render of the page does not paint them.
 
 1. **Tick once** or **Tick 25 times.** The every-change card records `Subscription` once per action. The burst waits a millisecond between actions so Blazor does not fold those requests into one paint. The render figure climbs by 1, then by 25. `Beat` shows the new total. The count-only card registers `Count`. A `Beat` change makes `ShouldReRender` return false, so `ReRender` is not called. That card's `Beat` and render figure stay put.
-2. **Increment count.** Both cards render once. The count-only card's `Beat` catches up, because the render reads the current state. The category is `Subscription`. A trigger that allows the render does not surface as its own category.
+2. **Increment count.** Both cards render once. The count-only card's `Beat` catches up, because the render reads the current state. The every-change card reports `Subscription`. The count-only card reports `RenderTrigger`.
 
 Each action still clones `ActivityState` (`StateTransactionBehavior`). The trigger skips the component render, not the clone.
 
@@ -68,8 +68,8 @@ This host sets `TimeWarpStateOptions.CaptureRenderCaller`. Leave the flag false 
 - Override a primitive check when you want `ParameterChanged` and the parameter name. Without it, a delivered change is `Event`.
 - Call `ReRender()` for a pass that is not the event handler's own pass. The category is `Forced`. Yield first if the click would replace that line with `Event`.
 - Leave `CaptureRenderCaller` false except on a diagnostic host.
-- Return true from `HandleUnregisteredParameter` only when that extra name should count as a change. Blazor still assigns the `ParameterView` and throws if the name is not a property.
-- The enum includes `StateHasChanged`. A direct call made while the other flags are clear is still classified as `Event`, because that check runs first. This page does not bind a button to that category.
+- Return true from `HandleUnregisteredParameter` to record an extra name as `UntrackedParameter`. Blazor still assigns the `ParameterView` and throws if the name is not a property.
+- A direct call to `StateHasChanged()` records `StateHasChanged`. Blazor’s own event pass records `Event`.
 
 ## Host checklist
 
