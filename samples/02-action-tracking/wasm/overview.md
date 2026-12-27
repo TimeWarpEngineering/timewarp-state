@@ -74,6 +74,8 @@ using TimeWarp.Features.ActionTracking;
 
 Update your Program.cs — call `AddGeneratedMediator<ClientPipeline>()` **before** `AddTimeWarpState()`, and register both your application assembly and the TimeWarp.State.Plus assembly:
 
+Add `global using TimeWarp.State.Plus.Extensions;` to `global-usings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler provided by `AddTimeWarpStateRouting()`.
+
 ```csharp
 namespace Sample02Wasm;
 
@@ -101,6 +103,7 @@ public class Program
             }
         );
         builder.Services.AddTimeWarpStateBlazor();
+        builder.Services.AddTimeWarpStateRouting();
 
         await builder.Build().RunAsync();
     }

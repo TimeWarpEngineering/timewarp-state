@@ -11,6 +11,7 @@ global using Microsoft.AspNetCore.Components.Web;
 global using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 global using Microsoft.Extensions.DependencyInjection;
 global using TimeWarp.State;
+global using TimeWarp.State.Plus.Extensions;
 global using TimeWarp.Mediator;
 global using TimeWarp.Mediator.Generated;
 global using TimeWarp.Features.ActionTracking;

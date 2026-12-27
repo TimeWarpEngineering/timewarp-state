@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, fix pass 5. Confirmed the goal and each item above against task.md. M5 applies RR-plus-03 to sample 02 and the setup examples for samples 02 and 03.
 - 2026-12-27, fix pass 4. Rechecked the goal and all items above against task.md. Reproduced the missing reconciler in the Plus host that validates services without persistence (RR-plus-03).
 - 2026-12-27, M4. Rechecked the goal above against task.md. Validate that the Plus package ships the initializer needed to reject stale route titles.
 - 2026-12-27, resumed after the evidence gate. Confirmed that commit 189a0917 already addressed M1 through M3 and the product and test files are unchanged.
@@ -49,16 +50,20 @@ Keep the route stack in step with the current page
 
 ## Results
 
-RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. Browser reads wait for enhanced navigation to finish so the outgoing title cannot be paired with the destination address. CanGoBack, GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Packaging tests require the fingerprinted Plus initializer and its matching manifest entry. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
+RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. Browser reads wait for enhanced navigation to finish so the outgoing title cannot be paired with the destination address. CanGoBack, GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Packaging tests require the fingerprinted Plus initializer and its matching manifest entry. Sample 02 now registers routing, and both WebAssembly walkthroughs show how to register the reconciler when scanning Plus. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
 
 ### Review
 
 - Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). The fix pass addressed M1 with a Blazor initializer and a delayed Home regression, M2 with one back index shared across clones and navigation controls, and M3 with pending-read, unsubscription and step-count tests.
 - Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The verify fix brought origin/master 415b3083e into the task branch and retained both the Plus initializer checks and the embedded symbol checks for each DLL.
 - Round 3, effort 3, roster general: M4 fixed and no new findings. Final counts are 3 bugs and 1 suggestion fixed, 0 open, 0 wontfix. Disposition: clean. Records are in `review/review-framework.md` and `review/round-3/merged.md`. CI must still run the unit and end-to-end suites before merge.
-- Round 4, effort 3, roster general: the Plus host test fix is correct. 1 new bug open (M5): sample 02 scans the Plus assembly without calling AddTimeWarpStateRouting(), so it no longer starts in Development. Its overview and the sample 03 overview omit the call too. Counts are 1 bug open, 3 bugs and 1 suggestion fixed, 0 wontfix. Disposition: pending the M5 fix pass.
+- Round 4, effort 3, roster general: the Plus host test fix is correct. 1 new bug open (M5): sample 02 scans the Plus assembly without calling AddTimeWarpStateRouting(), so it no longer starts in Development. Its overview and the sample 03 overview omit the call too. Counts are 1 bug open, 3 bugs and 1 suggestion fixed, 0 wontfix. Fix pass 5 addressed M5 in the sample host and both setup examples.
 
 ### How to validate
+
+- Fix pass 5 (M5). `./bin/dev build` passed with zero warnings and errors after moving the extension import to global-usings.cs to resolve TW0007. No test file changed or targets Sample02Wasm. The finding calls for a browser check.
+- Smoke with `ASPNETCORE_ENVIRONMENT=Development dotnet run --project samples/02-action-tracking/wasm/sample-02-wasm --no-build -c Release --no-launch-profile -- --urls http://localhost:5992`. Open Home and then /demo in Chromium and start the two-second action. Expect Home to render, the action to become active and then idle, and the Blazor error bar to stay hidden. Playwright passed with no reconciler error. The existing Sample02Wasm.styles.css link returned 404.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings.
 
 - Fix pass 4. No product change: the Plus test host now registers routing because its assembly scan includes RouteState. Both files below lack a standalone JARIBU_MULTI guard, so the checks used the built Fixie assemblies. CI also runs them.
 - `./bin/dev build` passed with zero warnings and errors.
