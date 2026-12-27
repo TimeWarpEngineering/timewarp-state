@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-01:** Asking the store for a removed state creates it again, and three callers do that by accident.
+- [x] **RR-x-01:** Asking the store for a removed state creates it again, and three callers do that by accident.
 
 ## What to do
 

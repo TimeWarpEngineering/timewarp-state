@@ -1,0 +1,38 @@
+## Session
+
+2026-12-27 · Task 198 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:15:43Z
+
+## Goal (implementer restatement)
+
+- RR-x-01: Stop rollback, telemetry and saving from re-creating a removed state.
+- Check that each place still looks as described before changing it.
+- Add a store operation that finds a state and returns null when there is none.
+- Add one that replaces the live instance only if it is still the expected one, under the per-type lock.
+- Rollback uses the second.
+- Telemetry uses the first and records a removal. Task 205 sends the removal to the viewer.
+- Persistence uses the first and skips the save for a removed state.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The claimed branch already routes StateTransactionBehavior through Store.TryRollback. StateEntry.Commit checks the live reference under Gate and rejects an empty entry. The lifetime tests now check absence directly after the suspended handler resumes. The snapshot recorder and persistence post-processor still used GetState, including after the persistence lifetime check. FindState reads under the same gate without creating an entry or publishing initialization.
+
+## Results
+
+Telemetry and persistence now use IStore.FindState to read the live instance without initializing a missing state. When a snapshot lookup finds no state, telemetry records a state.removed activity event and clears the cached JSON so recreation starts with a full snapshot. Persistence skips the write. The existing conditional rollback remains in place. Task 205 covers delivery to the viewer.
+
+### How to validate
+
+- Smoke — Remove or reset a state during a suspended action, then resume it. Capture snapshots around removal and recreation. Complete a persistent action with no live state.
+- Expect — Rollback leaves the state absent, telemetry reports removal followed by a full snapshot on recreation, and storage receives no write for the missing state.
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-telemetry-tests/recording-store.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-telemetry-tests/telemetry-behavior-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-tests/pipeline/state-initialization-pre-processor-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-tests/pipeline/state-transaction-behavior-fakes.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-tests/store/store-lifetime-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `tests/timewarp-state-tests/timewarp-state-component/register-render-trigger-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
+- `ganda repo audit --fix` passed with 46 checks passed, 0 failed and 3 warnings (build-code-style, pull-request-id-token, written-paths).
