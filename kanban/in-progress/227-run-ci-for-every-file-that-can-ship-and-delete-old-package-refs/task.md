@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-08:** Use one rule for which paths can ship.
-- [ ] **RR-delivery-12:** Delete the package refs that `dev ci` leaves on the remote.
+- [x] **RR-delivery-08:** Use one rule for which paths can ship.
+- [x] **RR-delivery-12:** Delete the package refs that `dev ci` leaves on the remote.
 
 ## What to do
 
