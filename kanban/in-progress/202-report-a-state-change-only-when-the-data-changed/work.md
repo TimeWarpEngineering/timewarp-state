@@ -2,6 +2,7 @@
 
 - Implementation: Codex, 2026-12-27, task 202.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:15:58Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f1421aa0-35b1-402d-a893-ac3e31d9495d, max-turns 120, artifacts verdict.json — 2026-12-27T06:19:13Z
 
 ## Goal (implementer restatement)
 
@@ -18,6 +19,10 @@ Report a state change only when the data changed.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M2
+
 ## Notes
 
 The recorder still asked the resolver directly. The transaction requires a different Guid on every clone, and the cache compares full JSON. The real store discards a state when Initialize throws. A storage read failure lets dispatch continue but prevents saving over unread data.
@@ -33,3 +38,8 @@ Telemetry now caches a read-only copy of each caller's JSON options and uses Try
 - `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` — existing persistence cases passed. Both files are Fixie tests without a standalone JARIBU_MULTI guard. CI runs them. Local smoke with `dotnet tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll` passed 68 with one intentional example skip.
 - `dotnet tests/timewarp-state-telemetry-tests/bin/Release/net11.0/TimeWarp.State.Telemetry.Tests.dll` — 25 passed, including changed-data diffs and unsupported metadata.
 - `ganda repo audit --fix` — 45 passed, zero failed, four warnings reported.
+
+### Review
+
+- Round 1 (effort 2, roster `general`), commit c77d6f10. Open: M2 (suggestion), stale Design rules in the telemetry package. Wontfix: M1 (nit, constructed trigger), a state with invalid JSON metadata now throws from `ResolveTypeInfo` outside the snapshot `try`.
+- Disposition: pending the M2 fix pass. Files are under `review/`.
