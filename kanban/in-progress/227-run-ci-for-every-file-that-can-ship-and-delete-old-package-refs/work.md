@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Round 1 M1. Document when `dev ci` prunes package refs on origin and how expiry affects older pull requests.
@@ -30,6 +30,13 @@ The push list lacked all four inputs. ReleaseGuard.FindShippingPath stops at any
 ## Results
 
 Master CI now runs for changes to .editorconfig, BannedSymbols.txt, .config/** and .tools/**. The release error gives the manual CI/CD Pipeline command in merge mode. After publishing packages and the note, dev ci removes package refs older than 30 days across origin, preserving the current tree and using explicit Git leases to protect concurrent updates.
+
+### Review disposition
+
+- Two rounds, effort 1, reviewer roster: general.
+- Final counts: 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- Disposition: clean. M1 asked for the package ref cleanup to be documented; the command's Design section and step 6 of `documentation/dev-ops/local-ci.md` now cover it.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
