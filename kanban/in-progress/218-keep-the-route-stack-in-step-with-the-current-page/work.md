@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, fix pass for M1, M2 and M3. Confirmed the goal and all items above against task.md.
 - 2026-12-27, resumed to correct the route screenshot coverage. Removed the deleted notifier from the list and reused both original screenshots. No product or test files changed on resume.
 
 - 2026-12-27, task 218 implementation in the claimed worktree.
@@ -35,21 +36,25 @@ Keep the route stack in step with the current page
 
 ## Results
 
-RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
+RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. Browser reads wait for enhanced navigation to finish so the outgoing title cannot be paired with the destination address. CanGoBack, GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
 
 ### Review
 
-- Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). A fix pass is needed. No disposition yet.
+- Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). The fix pass addressed M1 with a Blazor initializer and a delayed Home regression, M2 with one back index shared across clones and navigation controls, and M3 with pending-read, unsubscription and step-count tests.
 
 ### How to validate
 
 - Smoke with `./bin/dev run --http -- --no-build --configuration Release --urls http://localhost:5218`. Visit Change Route, Counter, JavaScript Interop and Go Back. Expect four matching addresses and titles and Go Back 2 to reach Counter. Playwright passed. [Route stack](evidence/routes.png)
 - Smoke in the routing WASM sample by visiting Home, Counter and then `/counter?id=2` using Blazor.navigateTo. Expect the previous Counter address to be linked, the new one marked current and the Home link to collapse the trail. Playwright passed. [Breadcrumb](evidence/tw-breadcrumb.png)
-- `./bin/dev build` passed with zero warnings and errors on the evidence correction pass.
-- `./bin/dev --capabilities` shows no test files parameter. The following Fixie files built with the project and lack a standalone JARIBU_MULTI guard. CI runs them.
-- `go-back-navigation-commit-tests.cs` — CI for committed navigation, missing registration, pending pages and depth boundaries.
+- `./bin/dev build` passed with zero warnings and errors on the round 1 fix pass after correcting analyzer naming and comment diagnostics.
+- `./bin/dev --capabilities` shows no test files parameter. The following test files compiled with the build and have no standalone JARIBU_MULTI guard. CI runs them.
+- `go-back-navigation-commit-tests.cs` — CI for committed navigation, missing registration, pending pages, one-entry CanGoBack, clone behavior, breadcrumb steps and depth boundaries.
 - `go-back-navigation-commit-doubles.cs` — supporting doubles compiled with the suite.
 - `push-route-info-tests.cs` — CI for stale navigation and browser mismatches.
-- `route-render-tests.cs` — CI for URL, title and unchanged renders.
+- `route-render-tests.cs` — CI for URL, title, unchanged renders, disposal during a read, unsubscription and superseded reads.
 - `routes-state-clone-tests.cs` — CI for clone identity and ordering.
-- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings on the evidence correction pass.
+- `tw-breadcrumb-style-tests.cs` — CI for isolated markup and CSS.
+- `go-back-page-tests.cs` — CI for delayed Home and title/URL pairs across back navigation.
+- Smoke in WebAssembly with Playwright by visiting Counter, delaying Home by 500 or 650 ms and then opening Go Back. Expect Counter only at /CounterPage. Both runs passed. [Delayed Home](evidence/tw-page-title.png)
+- Smoke by visiting Counter then Services in a fresh app and clicking the menu back arrow. Expect it to be enabled and return to Counter. Playwright passed.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings after adding the initializer Purpose region.

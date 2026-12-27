@@ -21,7 +21,7 @@
   private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
   {
     // A query or fragment change can reuse the page without rendering its parent.
-    // Let the router dispose an outgoing title before requesting another render.
+    // Coalesce with queued renders. The browser read separately waits for enhanced navigation.
     _ = InvokeAsync(async () =>
     {
       await Task.Yield();

@@ -369,8 +369,18 @@ public partial class GoBackNavigationCommit_Should
   {
     World world = CreateWorld(UrlA);
     await PushAsync(world, UrlA, "A");
+    world.RouteState.CanGoBack.ShouldBeFalse();
+    world.RouteState.StepsBack(0).ShouldBe(0);
+    world.NavigationGuardingNavigationManager.SetUri(UrlC);
+    world.RouteState.CanGoBack.ShouldBeTrue();
+    world.RouteState.StepsBack(0).ShouldBe(1);
+    ((RouteState)world.RouteState.Clone()).CanGoBack.ShouldBeTrue();
+    await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
+    world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlA);
+
     await PushAsync(world, UrlB, "B");
     world.NavigationGuardingNavigationManager.SetUri(UrlC);
+    world.RouteState.StepsBack(1).ShouldBe(2);
     await world.GoBackHandler.Handle(new RouteState.GoBackActionSet.Action(), CancellationToken.None);
     world.NavigationGuardingNavigationManager.Uri.ShouldBe(UrlB);
     Urls(world.RouteState).ShouldBe([UrlB, UrlA]);

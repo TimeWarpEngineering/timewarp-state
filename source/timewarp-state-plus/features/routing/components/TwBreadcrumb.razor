@@ -11,7 +11,6 @@
   #endregion
 *@
 @namespace TimeWarp.Features.Routing
-@inject NavigationManager NavigationManager
 @inherits TimeWarp.State.TimeWarpStateComponent
 
 @code
@@ -59,7 +58,7 @@
       for (int i = 0; i < routesList.Count; i++)
       {
         RouteState.RouteInfo route = routesList[i];
-        int goBackSteps = routesList.Count - i - (routesList[^1].Url == NavigationManager.Uri ? 1 : 0);
+        int goBackSteps = RouteState.StepsBack(routesList.Count - 1 - i);
         bool isLastItem = goBackSteps == 0;
         string itemClass = isLastItem
           ? "tw-breadcrumb__item tw-breadcrumb__item--current"

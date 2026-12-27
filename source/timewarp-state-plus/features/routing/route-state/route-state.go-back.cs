@@ -47,7 +47,7 @@ public partial class RouteState
         if (action.Amount <= 0 || RouteState.IsRouteStackEmpty) return default;
 
         RouteInfo[] routes = RouteState.RouteStack.ToArray();
-        int firstStep = routes[0].Url == NavigationManager.Uri ? 1 : 0;
+        int firstStep = RouteState.FirstBackIndex;
         int index = Math.Min(firstStep + (action.Amount - 1), routes.Length - 1);
         if (index < firstStep) return default;
 

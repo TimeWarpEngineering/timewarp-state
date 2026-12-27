@@ -26,6 +26,8 @@ public class PushRouteInfo_Should
 
     public void SetUri(string uri) => Uri = uri;
 
+    public void RaiseLocationChanged() => NotifyLocationChanged(false);
+
     protected override void NavigateToCore(string uri, bool forceLoad) => Uri = uri;
   }
 
@@ -35,6 +37,7 @@ public class PushRouteInfo_Should
     public string Title { get; set; } = "";
 
     public string? BrowserUrl { get; set; }
+    public Task ReadDelay { get; set; } = Task.CompletedTask;
     public Action? OnRead { get; set; }
 
     public bool ThrowOnImport { get; set; }
@@ -54,15 +57,15 @@ public class PushRouteInfo_Should
         throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
       }
 
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(new RouteState.RouteInfo(BrowserUrl ?? navigationManager.Uri, Title), OnRead));
+      return new ValueTask<TValue>((TValue)(object)new TitleModule(new RouteState.RouteInfo(BrowserUrl ?? navigationManager.Uri, Title), OnRead, ReadDelay));
     }
 
-    private sealed class TitleModule(RouteState.RouteInfo routeInfo, Action? onRead) : IJSObjectReference
+    private sealed class TitleModule(RouteState.RouteInfo routeInfo, Action? onRead, Task readDelay) : IJSObjectReference
     {
       public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
         InvokeAsync<TValue>(identifier, CancellationToken.None, args);
 
-      public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+      public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
       {
         if (identifier != "getDocumentRoute")
         {
@@ -70,7 +73,8 @@ public class PushRouteInfo_Should
         }
 
         onRead?.Invoke();
-        return new ValueTask<TValue>((TValue)(object)routeInfo);
+        await readDelay;
+        return (TValue)(object)routeInfo;
       }
 
       public ValueTask DisposeAsync() => ValueTask.CompletedTask;

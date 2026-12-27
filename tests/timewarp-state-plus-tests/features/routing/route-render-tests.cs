@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// A leaked subscriber would try to dispatch through an unattached render handle.
 // Inject the browser doubles and exercise the render callback without a bUnit host.
 #endregion
 
@@ -34,6 +35,52 @@ public class RouteRender_Should
     await InvokeAfterRender(twPageTitle, firstRender: false);
     recordingSender.Sent.Count.ShouldBe(3);
     recordingSender.Sent.ShouldAllBe(sent => sent is RouteState.PushRouteInfoActionSet.Action);
+  }
+
+  private sealed class TestPageTitle : TwPageTitle
+  {
+    public void Subscribe() => OnInitialized();
+  }
+
+  public async Task Dispose_Unsubscribes_And_Drops_A_Pending_Read()
+  {
+    RecordingSender recordingSender = new();
+    MutableNavigationManager mutableNavigationManager = new();
+    TaskCompletionSource pendingTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TitleJsRuntime titleJsRuntime = new(mutableNavigationManager) { ReadDelay = pendingTaskCompletionSource.Task };
+    TestPageTitle testPageTitle = new();
+    SetNonPublic(testPageTitle, "Sender", recordingSender);
+    SetNonPublic(testPageTitle, "NavigationManager", mutableNavigationManager);
+    SetNonPublic(testPageTitle, "JsRuntime", titleJsRuntime);
+    testPageTitle.Subscribe();
+    Task renderTask = InvokeAfterRender(testPageTitle, firstRender: true);
+    renderTask.IsCompleted.ShouldBeFalse();
+    testPageTitle.Dispose();
+    mutableNavigationManager.RaiseLocationChanged();
+    pendingTaskCompletionSource.SetResult();
+    await renderTask;
+    recordingSender.Sent.ShouldBeEmpty();
+  }
+
+  public async Task Drop_A_Read_Superseded_By_A_Newer_Render()
+  {
+    RecordingSender recordingSender = new();
+    MutableNavigationManager mutableNavigationManager = new();
+    TaskCompletionSource pendingTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TitleJsRuntime titleJsRuntime = new(mutableNavigationManager) { ReadDelay = pendingTaskCompletionSource.Task, Title = "Old" };
+    TwPageTitle twPageTitle = new();
+    SetNonPublic(twPageTitle, "Sender", recordingSender);
+    SetNonPublic(twPageTitle, "NavigationManager", mutableNavigationManager);
+    SetNonPublic(twPageTitle, "JsRuntime", titleJsRuntime);
+    Task renderTask = InvokeAfterRender(twPageTitle, firstRender: true);
+    renderTask.IsCompleted.ShouldBeFalse();
+    titleJsRuntime.ReadDelay = Task.CompletedTask;
+    titleJsRuntime.Title = "New";
+    await InvokeAfterRender(twPageTitle, firstRender: false);
+    pendingTaskCompletionSource.SetResult();
+    await renderTask;
+    recordingSender.Sent.Single().ShouldBeOfType<RouteState.PushRouteInfoActionSet.Action>()
+      .SnapshotRouteInfo!.PageTitle.ShouldBe("New");
   }
 
   private static async Task InvokeAfterRender(object component, bool firstRender)
