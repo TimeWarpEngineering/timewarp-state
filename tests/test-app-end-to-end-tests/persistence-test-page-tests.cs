@@ -15,7 +15,7 @@
 // Click the increment buttons
 // Reload the page
 // Validate states after reload
-// Open a new tab and validate
+// On reload and in the new tab, wait for the GUID before timing assertions. Blazor renders it only after both states load.
 #endregion
 
 namespace PersistenceTestPageTests;
@@ -93,7 +93,9 @@ public class PersistenceTest : PageTest
     IPage newPage = await Context.NewPageAsync();
     await newPage.GotoAsync($"{SutBaseUrl}/PersistenceTestPage");
 
-    await ValidateState(newPage.Locator("[data-qa='purple-state-guid']"), initialPurpleStateGuid);
+    ILocator newPagePurpleGuidLocator = newPage.Locator("[data-qa='purple-state-guid']");
+    await newPagePurpleGuidLocator.WaitForAsync();
+    await ValidateState(newPagePurpleGuidLocator, initialPurpleStateGuid);
     await ValidateCount(newPage.Locator("[data-qa='purple-state-count']"), int.Parse(initialPurpleStateCount));
     await ValidateState(newPage.Locator("[data-qa='blue-state-guid']"), initialBlueStateGuid, false);
     await ValidateCount(newPage.Locator("[data-qa='blue-state-count']"), 2);
