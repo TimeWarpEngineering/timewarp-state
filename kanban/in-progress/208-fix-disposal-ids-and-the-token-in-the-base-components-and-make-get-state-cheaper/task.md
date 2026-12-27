@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-blazor-06:** Constructed: `TimeWarpStateInputComponent` skips the disposal of `InputBase`.
-- [ ] **RR-blazor-07:** Constructed: two generic inputs can share an `Id`, and the second never subscribes.
-- [ ] **RR-blazor-08:** Constructed: reading `CancellationToken` after disposal throws.
-- [ ] **RR-blazor-15:** `GetState` repeats work on every read, and its documentation has drifted.
+- [x] **RR-blazor-06:** Constructed: `TimeWarpStateInputComponent` skips the disposal of `InputBase`.
+- [x] **RR-blazor-07:** Constructed: two generic inputs can share an `Id`, and the second never subscribes.
+- [x] **RR-blazor-08:** Constructed: reading `CancellationToken` after disposal throws.
+- [x] **RR-blazor-15:** `GetState` repeats work on every read, and its documentation has drifted.
 
 ## What to do
 

@@ -4,7 +4,7 @@
 
 #region Design
 // Two indexes under one lock: state type → component id → Subscription, and component id → state types.
-// Add is TryAdd (O(1)); Remove walks only that component's types; ReRenderSubscribers snapshots one
+// Add checks for an existing id before allocating a weak reference; Remove walks only that component's types; ReRenderSubscribers snapshots one
 // state's values. lock covers mutations and the snapshot; ShouldReRender/ReRender run outside so a
 // renderer Dispose cannot deadlock a mediator thread. Dead WeakReferences are dropped after the
 // snapshot loop (same path as the old List.Remove). Plain lock, not ReaderWriterLockSlim — per-circuit
@@ -41,15 +41,10 @@ public class Subscriptions
   public Subscriptions Add(Type type, ITimeWarpStateComponent timeWarpStateComponent)
   {
     string componentId = timeWarpStateComponent.Id;
-    Subscription subscription = new(
-      type,
-      componentId,
-      new WeakReference<ITimeWarpStateComponent>(timeWarpStateComponent));
-
     bool added;
     lock (SyncRoot)
     {
-      added = TryAddSubscription(type, componentId, subscription);
+      added = TryAddSubscription(type, componentId, timeWarpStateComponent);
     }
 
     if (added)
@@ -152,7 +147,7 @@ public class Subscriptions
     }
   }
 
-  private bool TryAddSubscription(Type type, string componentId, Subscription subscription)
+  private bool TryAddSubscription(Type type, string componentId, ITimeWarpStateComponent timeWarpStateComponent)
   {
     if (!SubscriptionsByStateType.TryGetValue(type, out Dictionary<string, Subscription>? subscriptionsByComponentId))
     {
@@ -160,10 +155,13 @@ public class Subscriptions
       SubscriptionsByStateType[type] = subscriptionsByComponentId;
     }
 
-    if (!subscriptionsByComponentId.TryAdd(componentId, subscription))
+    if (subscriptionsByComponentId.ContainsKey(componentId))
     {
       return false;
     }
+
+    subscriptionsByComponentId[componentId] = new Subscription(
+      type, componentId, new WeakReference<ITimeWarpStateComponent>(timeWarpStateComponent));
 
     if (!StateTypesByComponentId.TryGetValue(componentId, out HashSet<Type>? stateTypes))
     {

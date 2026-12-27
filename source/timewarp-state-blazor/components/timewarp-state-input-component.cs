@@ -1,27 +1,18 @@
 #region Purpose
-// Optional base for Blazor input components (InputBase<TValue>) that subscribe to TimeWarp.State, plus the
-// InstanceCounter used to build their Ids.
+// Optional base for Blazor inputs that subscribe to TimeWarp.State.
 #endregion
 
 #region Design
-// Mirrors TimeWarpStateComponent's injection and GetState subscription, but derives from InputBase so form binding
-// and validation keep working. Ids come from a static counter keyed by TValue.
-
-// A non required Base Class that injects the store pipeline Sender and Store.
-// And exposes StateHasChanged
-// Implements ITimeWarpStateComponent by Injecting
+// Share subscription ids with TimeWarpStateComponent. InputBase owns form validation and IDisposable.
 #endregion
 
 namespace TimeWarp.State;
 
-public abstract class TimeWarpStateInputComponent<TValue> : InputBase<TValue>, IDisposable, ITimeWarpStateComponent
+public abstract class TimeWarpStateInputComponent<TValue> : InputBase<TValue>, ITimeWarpStateComponent
 {
   protected TimeWarpStateInputComponent()
   {
-    string name = GetType().Name;
-    InstanceCounter.IncrementCount<TValue>();
-    int count = InstanceCounter.GetCount<TValue>();
-    Id = $"{name}-{count}";
+    Id = ComponentId.Next(GetType().Name);
   }
 
   public string Id { get; }
@@ -46,22 +37,12 @@ public abstract class TimeWarpStateInputComponent<TValue> : InputBase<TValue>, I
   {
     Type stateType = typeof(TState);
     Subscriptions.Add(stateType, this);
-    StateRenderKindObserver.Observe(ServiceProvider, () => RendererInfo.IsInteractive);
     return Store.GetState<TState>();
   }
 
-  public void Dispose()
+  protected override void Dispose(bool disposing)
   {
-    Subscriptions.Remove(this);
-    GC.SuppressFinalize(this);
+    if (disposing) Subscriptions.Remove(this);
+    base.Dispose(disposing);
   }
-}
-
-public static class InstanceCounter
-{
-  private static readonly ConcurrentDictionary<Type, int> InstanceCounts = new();
-
-  public static int GetCount<T>() => InstanceCounts.GetOrAdd(typeof(T), 0);
-
-  public static void IncrementCount<T>() => InstanceCounts.AddOrUpdate(typeof(T), 1, (_, count) => count + 1);
 }
