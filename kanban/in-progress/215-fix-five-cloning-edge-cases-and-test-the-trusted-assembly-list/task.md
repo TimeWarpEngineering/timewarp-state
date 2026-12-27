@@ -6,12 +6,12 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-clone-01:** Constructed: the clone can call a copy constructor with null, and then every clone throws.
-- [ ] **RR-clone-02:** Constructed: a cycle through an immutable or frozen collection throws.
-- [ ] **RR-clone-03:** Constructed: state that a reference assembly leaves out is lost without a diagnostic.
-- [ ] **RR-clone-04:** Constructed: cloning a `ReadOnlyDictionary` drops the key comparer.
-- [ ] **RR-clone-05:** Constructed: event subscribers are not copied, although the Design region says they are.
-- [ ] **RR-clone-09:** The trusted assembly list has unused entries and no test guards its claim.
+- [x] **RR-clone-01:** Constructed: the clone can call a copy constructor with null, and then every clone throws.
+- [x] **RR-clone-02:** Constructed: a cycle through an immutable or frozen collection throws.
+- [x] **RR-clone-03:** Constructed: state that a reference assembly leaves out is lost without a diagnostic.
+- [x] **RR-clone-04:** Constructed: cloning a `ReadOnlyDictionary` drops the key comparer.
+- [x] **RR-clone-05:** Constructed: event subscribers are not copied, although the Design region says they are.
+- [x] **RR-clone-09:** The trusted assembly list has unused entries and no test guards its claim.
 
 ## What to do
 
