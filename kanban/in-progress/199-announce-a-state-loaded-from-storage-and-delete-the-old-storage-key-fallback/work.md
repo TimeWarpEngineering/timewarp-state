@@ -2,6 +2,7 @@
 
 - 2026-12-27 · Task 199 implementation
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:02:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e8d253fb-6503-489a-a4cd-3bae9ed8d677, max-turns 120, artifacts verdict.json — 2026-12-27T05:05:54Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@ Announce a state loaded from storage, and delete the old storage key fallback
 - **Fix:** read only the full name. Remove the case-insensitive JSON copy, which exists for the same old entries.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
@@ -33,3 +38,7 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `ganda repo audit --fix` passed 46 checks with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+
+### Review
+
+- Round 1 (effort 2, roster: general, reviewed 93b8e036): 5 open findings, 2 bug (M1 and M3), 2 suggestion (M2 and M4) and 1 nit (M5). No disposition yet; a fix pass is needed. See `review/round-1/`.
