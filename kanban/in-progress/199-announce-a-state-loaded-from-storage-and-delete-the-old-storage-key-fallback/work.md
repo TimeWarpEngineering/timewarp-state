@@ -21,7 +21,7 @@ Announce a state loaded from storage, and delete the old storage key fallback
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Blocked — open M6, M7
 ## Notes
 
 Sample 05 and the two persistence test pages gate their first displayed values and controls on initialization. All three waits serve that purpose. No refresh-only wait remained. The generated test app includes the load publication method and Blazor render handler.
@@ -47,3 +47,4 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 
 - Round 1 (effort 2, roster: general, reviewed 93b8e036): 5 open findings, 2 bug (M1 and M3), 2 suggestion (M2 and M4) and 1 nit (M5). No disposition yet; a fix pass is needed. See `review/round-1/`.
 - Fix pass addressed M1–M5. Removed obsolete fallback guidance from sample 05 and Plus, clarified the initialization waits, documented loaded snapshots and added assertions for both reload tags. Searched samples, source and documentation for simple names, simple type names and leftover entries.
+- Round 2 (effort 2, roster: general, reviewed 13602b34): M1–M5 fixed. 2 new open suggestions, both documentation drift: M6 (`samples/overview.md:45`) and M7 (`documentation/topics/persistence.md:66`). No disposition yet; a fix pass is needed. See `review/round-2/`.
