@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, resumed after the evidence gate. Confirmed that commit 189a0917 already addressed M1 through M3 and the product and test files are unchanged.
 - 2026-12-27, fix pass for M1, M2 and M3. Confirmed the goal and all items above against task.md.
 - 2026-12-27, resumed to correct the route screenshot coverage. Removed the deleted notifier from the list and reused both original screenshots. No product or test files changed on resume.
 
@@ -47,6 +48,8 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 
 ### How to validate
 
+- No product change: this resume corrects the existing delayed Home screenshot coverage. The full initializer filename matches the changed JavaScript file. The earlier build and browser checks apply to the same code.
+
 - Smoke with `./bin/dev run --http -- --no-build --configuration Release --urls http://localhost:5218`. Visit Change Route, Counter, JavaScript Interop and Go Back. Expect four matching addresses and titles and Go Back 2 to reach Counter. Playwright passed. [Route stack](evidence/routes.png)
 - Smoke in the routing WASM sample by visiting Home, Counter and then `/counter?id=2` using Blazor.navigateTo. Expect the previous Counter address to be linked, the new one marked current and the Home link to collapse the trail. Playwright passed. [Breadcrumb](evidence/tw-breadcrumb.png)
 - `./bin/dev build` passed with zero warnings and errors on the round 1 fix pass after correcting analyzer naming and comment diagnostics.
@@ -60,4 +63,4 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - `go-back-page-tests.cs` — CI for delayed Home and title/URL pairs across back navigation.
 - Smoke in WebAssembly with Playwright by visiting Counter, delaying Home by 500 or 650 ms and then opening Go Back. Expect Counter only at /CounterPage. Both runs passed. [Delayed Home](evidence/tw-page-title.png)
 - Smoke by visiting Counter then Services in a fresh app and clicking the menu back arrow. Expect it to be enabled and return to Counter. Playwright passed.
-- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings after adding the initializer Purpose region.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings after adding the initializer Purpose region. The evidence-only resume returned the same counts. All three screenshots exist and every coverage name matches an added or modified file.
