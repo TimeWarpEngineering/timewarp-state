@@ -5,7 +5,8 @@
 #region Design
 // WaitTillBlazorWasmIsDownloadedAsync polls localStorage for a blazor-resource-hash key (10 tries, 1 s apart) so a
 // reload comes up in WebAssembly mode. ValidateRenderModesAsync reads the data-qa render-mode spans every test page
-// shows.
+// shows. Enhanced navigation can update the URL while the previous page still displays the same mode.
+// WaitForDestinationAsync checks the new heading before reading that mode.
 
 // 1 second
 // Evaluate JavaScript to check for the key in local storage
@@ -81,6 +82,20 @@ public static class PageUtilities
       """,
       options: new PageWaitForFunctionOptions { Timeout = 10000 }
     );
+  }
+
+  public static async Task WaitForDestinationAsync
+  (
+    PlaywrightTest playwrightTest,
+    IPage page,
+    string url,
+    string heading,
+    string expectedCurrentMode
+  )
+  {
+    await playwrightTest.Expect(page).ToHaveURLAsync(url);
+    await playwrightTest.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+    await ValidateRenderModesAsync(playwrightTest, page, expectedCurrentMode);
   }
 
   public static Task ValidateRenderModesAsync(PlaywrightTest playwrightTest, IPage page, string expectedCurrentMode)

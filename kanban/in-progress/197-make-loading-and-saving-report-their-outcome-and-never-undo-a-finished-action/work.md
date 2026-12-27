@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 4 (2026-12-27) addresses round 3 M11 under the existing goal and checklist.
+
 - Fix pass 3 (2026-12-27) addresses local CI under the same goal and checklist below.
 - Fix pass 2 (2026-12-27) addresses round 1 findings M1 through M7 under the goal below.
 
@@ -27,6 +29,8 @@ Make loading and saving report their outcome, and never undo a finished action
 - Test removal during an action, a failed initialization, and a new clone with equal data. Do not add telemetry to test-app-client.
 - Decide per page. For render decisions, point a test at sample 06 or at these pages, and delete the other set. Delete the rest unless someone uses them.
 
+- M11. Wait for the destination heading and render mode, then verify the Route Stack entries in order before each Go Back click. Check with a delayed route response.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
@@ -50,7 +54,7 @@ Make loading and saving report their outcome, and never undo a finished action
 
 ## Results
 
-The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions.
+The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions. The Go Back test waits for each destination heading and render mode, then checks the route history before using either button.
 
 ### How to validate
 
@@ -81,6 +85,15 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed both navigation checks in both modes.
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone guard. From tests, `dotnet fixie timewarp-state-devtools-tests --configuration Release --no-build --tests '*DevToolsWasmExporter_Should*'` passed all 17 tests including the simulated inspector outage.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
+#### Fix pass 4 (M11)
+
+- Smoke — Run `./bin/dev e2e --skip-setup` with Chromium installed. All 19 tests passed with none skipped. Neither changed MSTest file has a standalone JARIBU_MULTI guard.
+- Expect — With Counter and Go Back responses delayed by 300 ms in Server mode, Go Back reaches JavaScript Interop and Go Back 2 reaches Counter. Repeat without delay in WebAssembly mode.
+- `./bin/dev build` passed with zero warnings and errors after fixing TWA0023 and TWA0053.
+- `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed in both modes. Cobertura recorded four executions of the delay. Both clicks waited for Go Back, JavaScript Interop, Counter and Change Route in newest-first order.
+- `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the Go Back test, checking each URL, exact heading and render mode.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings about build code style, pull request OIDC permissions and unmatched paths.
 
 ### Review
 

@@ -7,15 +7,8 @@
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. It builds the history by clicking
 // nav links (home, Change Route, Counter, JavaScript Interop, Go Back) and waits for each destination to become interactive.
 
-// Define the locators for the go back buttons
-// Validate Server Side
-// Reload
-// Validate in Wasm
-// Start from the home page
-// Navigate through the app using links or programmatic navigation
-// Click the go back button and validate the route
-// Navigate back to the Go Back page
-// Click the go back button 2 and validate the route
+// Delay responses in Server mode to exercise enhanced navigation while the old page is still visible.
+// RouteState records titles asynchronously, so check the displayed history before using either button.
 #endregion
 
 namespace GoBackPageTests;
@@ -40,7 +33,14 @@ public class GoBackTests : PageTest
   [TestMethod]
   public async Task TestGoBack()
   {
+    const string delayedRoutes = "**/{CounterPage,GoBackPage}";
+    await Page.RouteAsync(delayedRoutes, async route =>
+    {
+      await Task.Delay(300);
+      await route.ContinueAsync();
+    });
     await ValidateGoBack(RenderModes.Server);
+    await Page.UnrouteAsync(delayedRoutes);
 
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
@@ -52,25 +52,38 @@ public class GoBackTests : PageTest
   {
     await Page.GotoAsync($"{SutBaseUrl}/");
 
-    await Navigate("ChangeRoutePage");
-    await Navigate("CounterPage");
-    await Navigate("JavaScriptInteropPage");
-    await Navigate("GoBackPage");
+    await Navigate("ChangeRoutePage", "Change Route Page");
+    await Navigate("CounterPage", "Counter Page");
+    await Navigate("JavaScriptInteropPage", "JavaScript Interop Test");
+    await NavigateToGoBack();
 
     await GoBackButtonLocator.ClickAsync();
-    await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/JavaScriptInteropPage");
-
-    await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
-    await Navigate("GoBackPage");
+    await WaitForDestination("JavaScriptInteropPage", "JavaScript Interop Test");
+    await NavigateToGoBack();
 
     await GoBackButton2Locator.ClickAsync();
-    await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/CounterPage");
+    await WaitForDestination("CounterPage", "Counter Page");
 
-    async Task Navigate(string route)
+    Task WaitForDestination(string route, string heading) =>
+      PageUtilities.WaitForDestinationAsync(this, Page, $"{SutBaseUrl}/{route}", heading, expectedCurrentMode);
+
+    async Task Navigate(string route, string heading)
     {
       await Page.ClickAsync($"a[href='/{route}']");
-      await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/{route}");
-      await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
+      await WaitForDestination(route, heading);
+    }
+
+    async Task NavigateToGoBack()
+    {
+      await Navigate("GoBackPage", "Go Back Page");
+      ILocator routeStackLocator = Page.Locator("h4:text-is('Route Stack') ~ div");
+      await Expect(routeStackLocator).ToContainTextAsync(new[]
+      {
+        $"({SutBaseUrl}/GoBackPage)",
+        $"({SutBaseUrl}/JavaScriptInteropPage)",
+        $"({SutBaseUrl}/CounterPage)",
+        $"({SutBaseUrl}/ChangeRoutePage)"
+      });
     }
   }
 }
