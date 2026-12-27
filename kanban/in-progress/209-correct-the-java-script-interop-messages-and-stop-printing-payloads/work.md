@@ -9,11 +9,18 @@
 - Delete the log line that prints each payload, and rebuild the script. Keep `logger.js`, because two other repositories import it.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+- M1: Check that event 202 appears once after a successful send, never while pending or after a fault.
 
 ## Session
 
 - Implementation on 2026-12-27 in the task 209 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:47:54Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3689552c-a2c5-4212-9cf9-427fd5d14f6a, max-turns 80, artifacts verdict.json — 2026-12-27T04:49:23Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T04:51:34Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -26,12 +33,12 @@ The JavaScript error now tells callers to add `<TimeWarpJavaScriptInterop />` an
 ### How to validate
 
 - `./bin/dev build` passed with zero warnings and zero errors.
+- Smoke for M1 in `tests/timewarp-state-tests/javascript-interop/json-request-handler-dispatch-tests.cs` (no standalone Jaribu guard, also runs in CI). `FIXIE_TESTS_PATTERN='JsonRequestHandlerDispatchTests.Should_.*' dotnet tests/timewarp-state-tests/bin/Release/net11.0/timewarp-state-tests.dll` passed all 13 tests. Expect `Log_Handled_Only_After_Send_Completes` to find no event 202 while pending and exactly one “Request Handled” after success. Expect `Skip_Handled_Log_When_Send_Faults` to observe the original exception and no event 202. Both passed.
 - The following files have no `#if !JARIBU_MULTI` guard. CI runs them as part of their projects.
-  - `tests/timewarp-state-tests/javascript-interop/json-request-handler-dispatch-tests.cs`
   - `tests/timewarp-state-tests/javascript-interop/json-request-handler-tests.cs`
   - `tests/timewarp-state-tests/javascript-interop/json-request-handler-lifecycle-tests.cs`
   - `tests/timewarp-state-tests/architecture/add-timewarp-state-blazor-tests.cs`
   - `tests/test-app-end-to-end-tests/javascript-interop-page-tests.cs`
 - Smoke with `node --input-type=module` against the shipped script. Dispatch before initialization, then attach a recording handler and dispatch Counter with amount 7. Expect the component and render instructions, then one Handle call with unchanged JSON and no console.log. All assertions passed, including matching the map's embedded source to the TypeScript.
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5209`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven and no payload in the browser console. Playwright observed 3 → 10 in interactive server mode and only the test app's action name log. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
-- `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings.
+- `ganda repo audit --fix` passed with 46 checks passed, 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
