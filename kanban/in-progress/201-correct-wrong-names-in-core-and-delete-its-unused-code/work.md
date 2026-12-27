@@ -2,6 +2,7 @@
 
 - Implementation: ganda task work 201 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:34:57Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b2aed0f2-be2c-49e2-b191-8a5f20f9adf4, max-turns 120, artifacts verdict.json — 2026-12-27T05:36:50Z
 
 ## Goal (implementer restatement)
 
@@ -24,6 +25,10 @@ Correct wrong names in core and delete its unused code
 - `timewarp-state.csproj:34` and `global-usings.cs:12,21,27,31`: JetBrains.Annotations and three `System` namespaces with no use found by a name search. `global-suppressions.cs` is empty.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
