@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, fix pass 4. Rechecked the goal and all items above against task.md. Reproduced the missing reconciler in the Plus host that validates services without persistence (RR-plus-03).
 - 2026-12-27, M4. Rechecked the goal above against task.md. Validate that the Plus package ships the initializer needed to reject stale route titles.
 - 2026-12-27, resumed after the evidence gate. Confirmed that commit 189a0917 already addressed M1 through M3 and the product and test files are unchanged.
 - 2026-12-27, fix pass for M1, M2 and M3. Confirmed the goal and all items above against task.md.
@@ -55,6 +56,12 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - Round 3, effort 3, roster general: M4 fixed and no new findings. Final counts are 3 bugs and 1 suggestion fixed, 0 open, 0 wontfix. Disposition: clean. Records are in `review/review-framework.md` and `review/round-3/merged.md`. CI must still run the unit and end-to-end suites before merge.
 
 ### How to validate
+
+- Fix pass 4. No product change: the Plus test host now registers routing because its assembly scan includes RouteState. Both files below lack a standalone JARIBU_MULTI guard, so the checks used the built Fixie assemblies. CI also runs them.
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke for `plus-host-tests.cs` with `dotnet tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll`. Expect service validation to pass without persistence. All 70 passed, including ValidateOnBuild_Without_Persistence, which failed before the fix.
+- Smoke for `wasm-exporter-tests.cs` with `dotnet tests/timewarp-state-devtools-tests/bin/Release/net11.0/TimeWarp.State.DevTools.Tests.dll`. Expect the simulated inspector outage to log an exception. All 56 passed.
+- Fix pass 4 `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings.
 
 - After resolving the conflicts with 415b3083e, `./bin/dev build` passed with zero warnings and errors.
 - Smoke with `./bin/dev pack`. Expect the Plus initializer and embedded DLL symbols to pass together. All seven packages verified and all six tests passed.
