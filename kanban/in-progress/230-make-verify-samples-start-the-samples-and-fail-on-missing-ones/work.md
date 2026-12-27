@@ -41,7 +41,10 @@ Confirmed that the command returned success on missing inputs and stopped at bui
 
 - Round 1 (effort 2, roster `general`, reviewed 2db66bea): fix pass needed. Open: 1 bug (M1), 3 suggestions (M2, M3, M4), 1 nit (M5). No disposition yet. See `review/round-1/`.
 - Targeted check for M1: started the already-built `Sample00Auto.dll` in Production and fetched `/counter` with curl. `<h1>Counter</h1>` was in the response with no browser or WebAssembly running.
+- Round 2 (effort 2, roster `general`, reviewed 4994503e, scope the fix delta since 48459e6c): no new findings. Final counts: 1 bug, 3 suggestions and 1 nit, all fixed. 0 open, 0 wontfix.
+- Disposition: `clean` after 2 rounds. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done
