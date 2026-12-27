@@ -42,7 +42,3 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - `route-render-tests.cs` — CI for URL, title and unchanged renders.
 - `routes-state-clone-tests.cs` — CI for clone identity and ordering.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings.
-
-## Blocked
-
-2026-12-27: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
