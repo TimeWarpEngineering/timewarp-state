@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 ### Initial implementation
@@ -56,9 +56,12 @@ The five tutorials now build standalone .NET 11 apps from an empty directory. Ea
 ### Review disposition
 
 - Round 1, effort 3, roster `general` (Claude Opus 5.6). Not disposed: 4 findings open (2 bug, 2 suggestion), 0 fixed, 0 wontfix. Fix pass needed for M1 to M4.
-- Files: `review/review-framework.md`, and the host-written `review/round-1/`.
+- Round 2, effort 2, roster `general` (Claude Opus 5.6). Disposition: accepted-exceptions. Final counts: 0 open, 4 fixed (2 bug, 2 suggestion: M1 to M4), 2 wontfix (2 nit: M5, M6).
+- M5 wontfix: the guides pin State 12.0.0-beta.26 and Mediator 15.0.0-beta.13, and nothing bumps those versions at a release. The pins are the versions the guides were tested with. Bump them and drop the two Plus notes when beta.27 is on NuGet.org.
+- M6 wontfix: `documentation/docfx.json` still excludes `samples/**/ai.prompt.md`, and no such file is left. It has no effect on the site.
+- Files: `review/review-framework.md`, `review/disposition.md`, and the host-written `review/round-1/` and `review/round-2/`.
 
 ## Learnings
 
-- Misread (review round 1, M2): the restatement copies the card's lines and does not say what "take the code from the compiled samples" means. The implementation read it as "run the sample project". The review behind the card (task 186, `repo-review/boundaries/consumers/`, RR-consumers-01) says to include the sample code in the tutorial with DocFX `[!code-csharp[Name](path)]` and to correct the package install steps by hand. The guides now have no code and no package install step.
+- Misread (review round 1, M2): the restatement copies the card's lines and does not say what "take the code from the compiled samples" means. The implementation read it as "run the sample project". The review behind the card (task 186, `repo-review/boundaries/consumers/`, RR-consumers-01) says to include the sample code in the tutorial with DocFX `[!code-csharp[Name](path)]` and to correct the package install steps by hand. At round 1 the guides had no code and no package install step. The fix pass (7d8a01d9) restored both.
 - Files under `samples/**/*.md` are published by DocFX. A relative link that resolves on disk still fails on the site when the target is not in the `documentation/docfx.json` content or resource set (review round 1, M1).
