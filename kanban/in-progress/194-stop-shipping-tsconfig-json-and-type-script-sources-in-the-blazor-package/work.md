@@ -31,7 +31,3 @@ The Blazor package now excludes `tsconfig.json` at project evaluation. The compi
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5194`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven per click. Playwright confirmed 3 → 10 → 17 in interactive server mode. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
 - `./bin/dev pack` verified seven packages and passed all four tests in `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs`. This Fixie file has no standalone Jaribu guard. The pack command runs it locally and in CI.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
-
-## Blocked
-
-2026-12-26: parked at the evidence gate: 4 of 5 changed UI files are not covered yet: missing source/timewarp-state-blazor/typescript/TimeWarp.State.Blazor.lib.module.ts (evidence/time-warp-state-blazor-lib-module.png), missing source/timewarp-state-blazor/typescript/constants.ts (evidence/constants.png), missing source/timewarp-state-blazor/typescript/dot-net-reference.d.ts (evidence/dot-net-reference-d.png), missing source/timewarp-state-blazor/typescript/logger.ts (evidence/logger.png)
