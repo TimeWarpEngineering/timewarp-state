@@ -70,7 +70,7 @@ internal sealed class E2eCommand : ICommand<Unit>
       }
 
       int exitCode = await DotNet.Run()
-        .WithFile(e2eRunner)
+        .WithTarget(RunTarget.File(e2eRunner))
         .WithArguments([.. arguments])
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()

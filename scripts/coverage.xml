@@ -3,7 +3,7 @@
     <ModulePaths>
       <Include>
         <ModulePath>.*[\\/]TimeWarp\.State(\.[^.]+)*\.dll$</ModulePath>
-        <ModulePath>.*[\\/]timewarp-state-(analyzer|analyzer-code-fixes|source-generator)\.dll$</ModulePath>
+        <ModulePath>.*[\\/]timewarp-state-(analyzer|analyzer-code-fixes|plus|source-generator)\.dll$</ModulePath>
       </Include>
       <Exclude>
         <ModulePath>.*\.Tests\.dll$</ModulePath>
