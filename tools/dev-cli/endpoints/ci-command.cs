@@ -12,7 +12,7 @@
 // would leave a note for a tree nobody built), the package ref, then the note. The package ref is pushed
 // before the note so a note never points at packages the remote lacks.
 // Package ref: refs/ci-packages/<tree> is a parentless commit whose tree holds the *.nupkg files the
-// Packages-* upload takes (not the .snupkg files). It is built with git plumbing (hash-object, mktree,
+// Packages-* upload takes. It is built with git plumbing (hash-object, mktree,
 // commit-tree) so the worktree index is never touched, then force-pushed. The gate checks every sha256
 // against the note.
 // Exit codes follow timewarp-ganda local-ci.md, because task-work runs this as the repo's localCi:
