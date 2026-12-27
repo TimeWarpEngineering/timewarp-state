@@ -25,11 +25,13 @@ Report a state change only when the data changed.
 
 ## Notes
 
+The fix pass reconciles both Design regions with the recorder and keeps invalid JSON metadata from failing a successful action.
+
 The recorder still asked the resolver directly. The transaction requires a different Guid on every clone, and the cache compares full JSON. The real store discards a state when Initialize throws. A storage read failure lets dispatch continue but prevents saving over unread data.
 
 ## Results
 
-Telemetry now caches a read-only copy of each caller's JSON options and uses TryGetTypeInfo for initialization and action snapshots. The modifier excludes the Guid declared by State<T>, so equal-data clones produce no diff and storage retains the clone identity. An isolated Plus host exercises the generated mediator pipeline, real store and in-memory local storage without changing the browser test app.
+Telemetry now caches a read-only copy of each caller's JSON options and uses TryGetTypeInfo for initialization and action snapshots. The modifier excludes the Guid declared by State<T>, so equal-data clones produce no diff and storage retains the clone identity. An isolated Plus host exercises the generated mediator pipeline, real store and in-memory local storage without changing the browser test app. Invalid JSON metadata skips the snapshot and leaves a successful action intact.
 
 ### How to validate
 
@@ -39,7 +41,13 @@ Telemetry now caches a read-only copy of each caller's JSON options and uses Try
 - `dotnet tests/timewarp-state-telemetry-tests/bin/Release/net11.0/TimeWarp.State.Telemetry.Tests.dll` — 25 passed, including changed-data diffs and unsupported metadata.
 - `ganda repo audit --fix` — 45 passed, zero failed, four warnings reported.
 
+#### Fix pass 2
+
+- Smoke with `./bin/dev build` — passed with zero warnings and errors.
+- `tests/timewarp-state-telemetry-tests/telemetry-behavior-tests.cs` is a Fixie file without a standalone JARIBU_MULTI guard. CI runs it. Local smoke with `dotnet tests/timewarp-state-telemetry-tests/bin/Release/net11.0/TimeWarp.State.Telemetry.Tests.dll` passed all 26 tests. Expect colliding JSON property names to leave the activity successful with no event or state lookup.
+- `ganda repo audit --fix` — 46 passed, zero failed, three warnings for build code style, pull request OIDC scope and unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster `general`), commit c77d6f10. Open: M2 (suggestion), stale Design rules in the telemetry package. Wontfix: M1 (nit, constructed trigger), a state with invalid JSON metadata now throws from `ResolveTypeInfo` outside the snapshot `try`.
-- Disposition: pending the M2 fix pass. Files are under `review/`.
+- Fix pass 2 addressed M2 in both Design regions and documented the shared rule in StateSnapshotRecorder. It also covered M1 by moving metadata resolution inside the existing snapshot error handler. The round 1 record remains under `review/`.

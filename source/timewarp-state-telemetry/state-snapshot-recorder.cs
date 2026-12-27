@@ -5,7 +5,8 @@
 #region Design
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
 // the truncation rule, and the JsonTypeInfo lookup. Callers decide whether a missing type info
-// skips the activity. A weak key keeps the read-only telemetry copy alive only as long as its source options.
+// skips the activity. Only caller-supplied options can seed the cached read-only copy.
+// Its modifier omits State<T>.Guid from telemetry. A weak key ties the copy to its source.
 // State<T> declares only one Guid. Matching its owner preserves user IDs under any naming policy.
 // Tag and event names come from InspectorCapture, the wire contract the DevTools viewer reads. This assembly compiles
 // that file as an internal type, so the production package takes no reference on the dev-only Export package.
@@ -65,14 +66,14 @@ internal static class StateSnapshotRecorder
       return false;
     }
 
-    JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
-    if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string? json))
-    {
-      return false;
-    }
-
     try
     {
+      JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
+      if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string? json))
+      {
+        return false;
+      }
+
       string cacheKey = stateType.FullName ?? stateType.Name;
       if (json is null)
       {

@@ -319,6 +319,42 @@ public class Should_
     harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
+  public async Task Skip_Snapshot_When_Json_Property_Names_Collide()
+  {
+    TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = new()
+    {
+      IncludeSnapshots = true,
+      JsonSerializerOptions = new JsonSerializerOptions
+      {
+        TypeInfoResolver = TelemetryTestJsonContext.Default.WithAddedModifier
+        (
+          jsonTypeInfo =>
+          {
+            foreach (JsonPropertyInfo jsonPropertyInfo in jsonTypeInfo.Properties)
+            {
+              jsonPropertyInfo.Name = "collision";
+            }
+          }
+        )
+      }
+    };
+
+    Harness harness = CreateHarness(timeWarpStateTelemetryOptions);
+    using ActivityListenerHarness activityListenerHarness = new();
+
+    await harness.IncrementBehaviorTelemetryBehavior.Handle
+    (
+      new TelemetryTestState.IncrementAction(),
+      (_, _) => new ValueTask<Unit>(Unit.Value),
+      CancellationToken.None
+    );
+
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
+    recordedActivity.Events.ShouldBeEmpty();
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
+  }
+
   public async Task Skip_Snapshot_When_TypeInfoResolver_Cannot_Describe_The_State()
   {
     TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = new()

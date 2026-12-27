@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// IncludeSnapshots defaults false so the hot path never serializes. JsonSerializerOptions is
-// caller-supplied (or TimeWarpStateOptions after 065); this type never constructs options.
+// IncludeSnapshots defaults false so the hot path never serializes. StateSnapshotRecorder
+// requires caller options as the source for its cached read-only copy that omits State<T>.Guid.
 // MaxSnapshotChars caps the exported span-event payload. Cache and compare use the full JSON.
 
 // When true, attach state snapshots and later diffs as span events. Requires a listener,
@@ -13,7 +13,7 @@
 // Default is false: metadata-only spans with no payload.
 // Serializer used for opt-in snapshots. When null, TimeWarpStateOptions.JsonSerializerOptions
 // is used. The options must expose a JsonSerializerOptions.TypeInfoResolver that can
-// produce JsonTypeInfo for each state type. Never constructed by this package.
+// produce JsonTypeInfo for each state type.
 // Maximum characters written into a snapshot or diff span event. Cache and compare use the
 // full JSON; only the event payload is truncated. Truncated events set snapshot.truncated.
 #endregion
