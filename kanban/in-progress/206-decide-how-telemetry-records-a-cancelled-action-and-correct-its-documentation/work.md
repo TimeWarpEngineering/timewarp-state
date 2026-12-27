@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:47:27Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 493667eb-9505-4b03-87d4-821641f6424c, max-turns 80, artifacts verdict.json — 2026-12-27T07:50:24Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T07:54:42Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:09:36Z
 
 ## Goal (implementer restatement)
 
@@ -17,14 +18,17 @@ Decide how telemetry records a cancelled action, and correct its documentation
 
 - M1 — Document and test the linked token limit.
 - M2 — Document CancelledTagName and pin its wire value.
+- Fix the four cancellation tests that failed in local CI and verify that each rethrows the original exception.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Tasks 189 and 205 are done. Snapshot logging now lives in StateSnapshotRecorder. Its missing resolver and missing type information paths both use LogDebug. The old warning comment was already gone. The server and browser exporter readmes confirm the two routes and the browser ActivityListener.
+
+Fix pass 3 reproduced all four failures. Should.ThrowAsync returned a TaskCanceledException for the cancelled task. Awaiting Handle directly lets the tests check the original exception by reference before inspecting the span.
 
 ## Results
 
@@ -34,8 +38,8 @@ Telemetry now tags a cancelled request with `timewarp.state.cancelled=true` and 
 
 - Smoke — Dispatch actions that throw OperationCanceledException with the cancelled request token, a linked token, an independently cancelled timeout token, and no token. Check the exported cancellation tag name.
 - Expect — All four rethrow the original exception. Only request cancellation has the tag and an empty event list. The other cases have Error status and an exception event. InspectorCapture.CancelledTagName equals `timewarp.state.cancelled`.
-- `./bin/dev build` passed with zero warnings and zero errors on the M1 and M2 fix pass.
-- `tests/timewarp-state-telemetry-tests/telemetry-cancellation-tests.cs` compiled. This Fixie file has no `#if !JARIBU_MULTI` guard, so CI runs its four tests.
+- `./bin/dev build` passed with zero warnings and zero errors after moving the test rationale to the Design region (TWA0053).
+- `tests/timewarp-state-telemetry-tests/telemetry-cancellation-tests.cs` has no `#if !JARIBU_MULTI` guard. Ran `dotnet tests/timewarp-state-telemetry-tests/bin/Release/net11.0/TimeWarp.State.Telemetry.Tests.dll` and all 30 Fixie tests passed, including the four that failed in local CI.
 - `tests/timewarp-state-devtools-tests/inspector-capture-tests.cs` compiled. This Fixie file has no `#if !JARIBU_MULTI` guard, so CI runs the wire assertions.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings (build-code-style, kanban-landed for active task 212, pull-request-id-token, written-paths).
 
@@ -47,3 +51,7 @@ Telemetry now tags a cancelled request with `timewarp.state.cancelled=true` and 
 - The restated goal matches the task. No misread recorded.
 - The three new tests are recorded as compiled, not as run. CI has to run them.
 - Fix pass 2 addressed M1 in the Design region, telemetry readme and linked cancellation test. M2 added the wire constant to the Export readme and its literal to the contract test.
+- Round 2 (effort 1, roster `general`), reviewed the fix delta at 119396c6: M1 and M2 fixed, no new findings.
+- Final counts: 2 suggestions fixed, 0 open, 0 wontfix.
+- Disposition: `clean` after 2 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+- The four cancellation tests and the wire assertion are recorded as compiled, not as run. CI has to run them.
