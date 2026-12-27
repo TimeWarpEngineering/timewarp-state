@@ -2,6 +2,7 @@
 
 - Implementation via ganda task work 213.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:30:50Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2ec3da9f-7387-4c68-abf3-d0b5672f83fd, max-turns 120, artifacts verdict.json — 2026-12-27T08:33:06Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Report every generation failure, and match `[PersistentState]` exactly.
 - Keep generating class overloads with a different signature.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -38,3 +43,7 @@ The generator now reports TWSG003 for failed dispatch generation across recogniz
 - `persistence-generator-test-driver.cs` compiled and checked output compilations with and without the Plus request fixture.
 - `persistence-state-source-generator-tests.cs` passed. Expect alias discovery, ignored lookalikes, TWSG001 on nested states and TWSG003 without broken persistence output on conflicts or missing Plus.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and four warnings.
+
+### Review
+
+- Round 1 (effort 2, roster: general) reviewed 4060dedc. No bugs. Two findings are open for a fix pass: M1 (suggestion, TWSG003 docs contradict the new behavior) and M2 (nit, stale Design regions). Disposition is pending. See `review/round-1/`.
