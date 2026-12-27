@@ -5,7 +5,7 @@
 #region Design
 // MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. It builds the history by clicking
-// nav links (home, Change Route, Counter, JavaScript Interop, Go Back) and waits for network idle after each.
+// nav links (home, Change Route, Counter, JavaScript Interop, Go Back) and waits for each destination to become interactive.
 
 // Define the locators for the go back buttons
 // Validate Server Side
@@ -51,29 +51,26 @@ public class GoBackTests : PageTest
   private async Task ValidateGoBack(string expectedCurrentMode)
   {
     await Page.GotoAsync($"{SutBaseUrl}/");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-    await Page.ClickAsync("a[href='/ChangeRoutePage']");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-    await Page.ClickAsync("a[href='/CounterPage']");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-    await Page.ClickAsync("a[href='/JavaScriptInteropPage']");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-    await Page.ClickAsync("a[href='/GoBackPage']");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-    await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
+    await Navigate("ChangeRoutePage");
+    await Navigate("CounterPage");
+    await Navigate("JavaScriptInteropPage");
+    await Navigate("GoBackPage");
 
     await GoBackButtonLocator.ClickAsync();
     await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/JavaScriptInteropPage");
 
-    await Page.ClickAsync("a[href='/GoBackPage']");
-    await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
+    await Navigate("GoBackPage");
 
     await GoBackButton2Locator.ClickAsync();
     await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/CounterPage");
+
+    async Task Navigate(string route)
+    {
+      await Page.ClickAsync($"a[href='/{route}']");
+      await Expect(Page).ToHaveURLAsync($"{SutBaseUrl}/{route}");
+      await PageUtilities.ValidateRenderModesAsync(this, Page, expectedCurrentMode);
+    }
   }
 }

@@ -47,15 +47,7 @@ public class ClientPageTests : PageTest
     string purple = await Page.Locator("[data-qa=purple-state-guid]").InnerTextAsync();
     string blue = await Page.Locator("[data-qa=blue-state-guid]").InnerTextAsync();
 
-    await Page.WaitForFunctionAsync
-    (
-      """
-      ([purple, blue]) =>
-        JSON.parse(localStorage.getItem("Test.App.Client.Features.Purple.PurpleState"))?.guid === purple &&
-        JSON.parse(sessionStorage.getItem("Test.App.Client.Features.Blue.BlueState"))?.guid === blue
-      """,
-      new[] { purple, blue }
-    );
+    await PageUtilities.WaitForSavedCountersAsync(Page, purple, 6, blue, 5);
     await Page.ReloadAsync();
     await PageUtilities.ValidateRenderModesAsync(this, Page, RenderModes.Server);
     await Expect(Page.Locator("[data-qa=purple-state-count]")).ToHaveTextAsync("6");

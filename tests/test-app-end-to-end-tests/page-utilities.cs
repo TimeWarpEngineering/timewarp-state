@@ -54,6 +54,22 @@ public static class PageUtilities
     throw new Exception("Blazor WASM resource was not downloaded within the expected time.");
   }
 
+  public static async Task WaitForSavedCountersAsync(IPage page, string purple, int purpleCount, string blue, int blueCount)
+  {
+    await page.WaitForFunctionAsync
+    (
+      """
+      expected => {
+        const purple = JSON.parse(localStorage.getItem("Test.App.Client.Features.Purple.PurpleState"));
+        const blue = JSON.parse(sessionStorage.getItem("Test.App.Client.Features.Blue.BlueState"));
+        return purple?.guid === expected.purple && purple.count === expected.purpleCount &&
+          blue?.guid === expected.blue && blue.count === expected.blueCount;
+      }
+      """,
+      new { purple, purpleCount, blue, blueCount }
+    );
+  }
+
   public static async Task WaitForJavaScriptInteropReadyAsync(IPage page)
   {
     await page.WaitForFunctionAsync
