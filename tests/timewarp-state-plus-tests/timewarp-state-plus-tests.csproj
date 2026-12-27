@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\source\timewarp-state-telemetry\timewarp-state-telemetry.csproj" />
     <ProjectReference Include="..\..\source\timewarp-state-plus\timewarp-state-plus.csproj" />
     <ProjectReference Include="..\..\source\timewarp-state-policies\timewarp-state-policies.csproj" />
   </ItemGroup>

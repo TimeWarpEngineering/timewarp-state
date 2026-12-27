@@ -5,7 +5,8 @@
 #region Design
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
 // the truncation rule, and the JsonTypeInfo lookup. Callers decide whether a missing type info
-// skips the activity. This type never constructs JsonSerializerOptions and never reflects properties.
+// skips the activity. A weak key keeps the read-only telemetry copy alive only as long as its source options.
+// State<T> declares only one Guid. Matching its owner preserves user IDs under any naming policy.
 // Tag and event names come from InspectorCapture, the wire contract the DevTools viewer reads. This assembly compiles
 // that file as an internal type, so the production package takes no reference on the dev-only Export package.
 
@@ -17,6 +18,31 @@ namespace TimeWarp.State.Telemetry;
 
 internal static class StateSnapshotRecorder
 {
+  private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<JsonSerializerOptions, JsonSerializerOptions> SnapshotOptionsConditionalWeakTable = new();
+
+  private static JsonSerializerOptions CreateSnapshotOptions(JsonSerializerOptions sourceJsonSerializerOptions)
+  {
+    JsonSerializerOptions snapshotJsonSerializerOptions = new(sourceJsonSerializerOptions)
+    {
+      TypeInfoResolver = sourceJsonSerializerOptions.TypeInfoResolver!.WithAddedModifier(ExcludeCloneIdentity)
+    };
+    snapshotJsonSerializerOptions.MakeReadOnly();
+    return snapshotJsonSerializerOptions;
+  }
+
+  private static void ExcludeCloneIdentity(JsonTypeInfo jsonTypeInfo)
+  {
+    foreach (JsonPropertyInfo jsonPropertyInfo in jsonTypeInfo.Properties)
+    {
+      if (jsonPropertyInfo.PropertyType == typeof(Guid) &&
+          jsonPropertyInfo.DeclaringType is { IsGenericType: true } declaringType &&
+          declaringType.GetGenericTypeDefinition() == typeof(State<>))
+      {
+        jsonPropertyInfo.ShouldSerialize = static (_, _) => false;
+      }
+    }
+  }
+
   internal static bool TryRecord
   (
     Activity activity,
@@ -87,19 +113,19 @@ internal static class StateSnapshotRecorder
   )
   {
     JsonSerializerOptions? jsonSerializerOptions = timeWarpStateTelemetryOptions.JsonSerializerOptions ?? timeWarpStateOptions?.JsonSerializerOptions;
-    if (jsonSerializerOptions is null)
+    if (jsonSerializerOptions?.TypeInfoResolver is null)
     {
       logger.LogDebug
       (
         EventIds.TelemetryBehavior_SnapshotSkippedEventId,
-        "Skipping snapshot for {ActionType}: no JsonSerializerOptions",
+        "Skipping snapshot for {ActionType}: no JSON type info resolver",
         logName
       );
       return null;
     }
 
-    JsonTypeInfo? jsonTypeInfo = jsonSerializerOptions.TypeInfoResolver?.GetTypeInfo(stateType, jsonSerializerOptions);
-    if (jsonTypeInfo is null)
+    JsonSerializerOptions snapshotJsonSerializerOptions = SnapshotOptionsConditionalWeakTable.GetValue(jsonSerializerOptions, CreateSnapshotOptions);
+    if (!snapshotJsonSerializerOptions.TryGetTypeInfo(stateType, out JsonTypeInfo? jsonTypeInfo))
     {
       logger.LogDebug
       (
