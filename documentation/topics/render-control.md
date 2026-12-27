@@ -5,9 +5,9 @@ title: Render control
 
 # Control when a component renders
 
-`TimeWarpStateComponent` replaces `ShouldRender`. Blazor skips this check on the first render. The initial `RenderReason` is `None`.
+`TimeWarpStateComponent` replaces `ShouldRender`. Blazor skips this check on the first render. On that render, `RenderReason` is `None` unless parameter comparison has already recorded `ParameterChanged` or `UntrackedParameter`.
 
-| Category | When `ShouldRender` assigns it |
+| Category | When the component reports it |
 | --- | --- |
 | `Event` | Blazor requests a render without a pending reason, as it does after a click |
 | `ParameterChanged` | `SetParametersAsync` saw a changed parameter |
