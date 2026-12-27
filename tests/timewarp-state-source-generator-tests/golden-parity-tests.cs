@@ -1,10 +1,10 @@
 #region Purpose
-// Golden parity: the State generator emits exactly what the four pre-142 generators emitted for every case in
+// Pin the State generator output for every case in
 // GoldenSources, hint names, text and diagnostics included.
 #endregion
 
 #region Design
-// golden/<case>.verified.txt was written by the four pre-142 generators before the rewrite (task 142). Each file
+// The bare case has no bound persistence attribute and should produce nothing. Each file
 // lists every generated source in hint-name order, then every generator diagnostic in location order. The State
 // manifest is new output, so its hint name is left out here; manifest tests pin it.
 // Set TIMEWARP_STATE_UPDATE_GOLDEN=1 to rewrite the files. Do that only for an intended output change, and review the
@@ -66,7 +66,7 @@ internal static class Golden
   }
 
   public static string RunReferenced(string source) =>
-    Render(GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source, "Golden.Tests"), Generators()).Driver);
+    Render(GeneratorTestHost.Run(GeneratorTestHost.CreateCompilation(source, "Golden.Tests").AddSyntaxTrees(PersistenceGeneratorTestDriver.Request()), Generators()).Driver);
 
   public static string RunBare(string source)
   {
@@ -81,7 +81,7 @@ internal static class Golden
   }
 }
 
-public class Should_Match_Pre_142_Output
+public class Should_Match_Golden_Output
 {
   public static void Given_Counter() => Golden.Verify("counter", Golden.RunReferenced(GoldenSources.Cases["counter"]));
 

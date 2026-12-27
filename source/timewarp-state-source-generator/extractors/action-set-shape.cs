@@ -10,12 +10,9 @@
 // Anything else is not an action set: Analyze returns null and the method generator stays silent. That covers a nested
 // *ActionSet in a static docs class, which used to receive a `partial class Docs` that did not compile.
 //
-// When it is an action set but the generated method could not compile, Failure names the reason. What happens next
-// depends on ServedBefore, the shapes the pre-141 generator emitted a method for: a non-record class Action in a
-// non-record class state. For those, every Failure below used to surface as a compiler error in generated code, so
-// the method generator reports TWSG003 instead. For other shapes it silently omits the method.
+// Every recognized action set that fails dispatch generation reports TWSG003.
 // A correctly placed [CatalogAction] explicitly requests an entry. The catalog generator reports TWSG004
-// on that attribute when Analyze returns null or Failure prevents dispatch, regardless of ServedBefore (task 212).
+// on that attribute when Analyze returns null or Failure prevents dispatch.
 //
 // MethodDeclaredByUser: the state already has the method, so the generator emits nothing. UserMethodCallable says
 // whether that method also takes exactly the generated parameters with a trailing `externalCancellationToken` and
@@ -25,15 +22,8 @@
 // Generated method accessibility is public, except when the state is effectively public and a parameter type is only
 // internal. That used to be CS0051, so internal is the only form that compiles and nothing that compiled changes.
 
-// The shapes the pre-141 generator emitted a method for: its predicate matched a ClassDeclarationSyntax `Action`
-// inside a ClassDeclarationSyntax `*ActionSet` whose parent was a ClassDeclarationSyntax. A record is a
-// RecordDeclarationSyntax and a struct a StructDeclarationSyntax, so neither the Action nor the state may be one.
-// The state already declares the method by hand, so the generator emits nothing and the catalog calls the user's.
-// - A shape that was not served before got no generated method, so apps wrote their own (the test app's
-// ApplicationState.FiveSecondTask). Any user method with the name counts: adding a generated overload beside it
-// could make an existing call ambiguous (CS0121), which would break code that compiles today.
-// - A plain class Action in a class state always had a generated method, so only an identical parameter list
-// counts (that was CS0111).
+// Plain classes support distinct overloads. For records and structs a hand-written method owns the
+// name because adding a near overload can make existing calls ambiguous (CS0121).
 // The catalog executor calls `state.Method(arg0, ..., argN, externalCancellationToken: ct)` and returns the result
 // as a Task, omitting trailing parameters that have a default. A user method binds only when it is an instance
 // method reachable from the assembly, returns Task, names its last parameter externalCancellationToken, and has a
@@ -54,8 +44,7 @@ internal sealed record ActionSetAnalysis
   ActionConstruction ActionConstruction,
   string? Failure,
   bool MethodDeclaredByUser,
-  bool UserMethodCallable,
-  bool ServedBefore
+  bool UserMethodCallable
 );
 
 internal static class ActionSetShape
@@ -63,11 +52,7 @@ internal static class ActionSetShape
   public const string StateInterfaceMetadataName = "TimeWarp.State.IState";
   public const string ExternalCancellationTokenName = "externalCancellationToken";
 
-  public static bool IsCandidateSyntax(SyntaxNode syntaxNode) =>
-    syntaxNode is TypeDeclarationSyntax { Identifier.ValueText: "Action", Parent: ClassDeclarationSyntax classDeclarationSyntax }
-    && syntaxNode is not InterfaceDeclarationSyntax
-    && classDeclarationSyntax.Identifier.ValueText.EndsWith("ActionSet", StringComparison.Ordinal)
-    && classDeclarationSyntax.Parent is TypeDeclarationSyntax;
+  internal static string MethodName(string actionSetName) => actionSetName.Replace("ActionSet", "");
 
   public static ActionSetAnalysis? Analyze(INamedTypeSymbol namedTypeSymbol, Compilation compilation, CancellationToken cancellationToken)
   {
@@ -79,37 +64,36 @@ internal static class ActionSetShape
     INamedTypeSymbol? stateInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(StateInterfaceMetadataName);
     if (stateInterfaceNamedTypeSymbol is null || !stateNamedTypeSymbol.AllInterfaces.Contains(stateInterfaceNamedTypeSymbol, SymbolEqualityComparer.Default)) return null;
 
-    string methodName = actionSetNamedTypeSymbol.Name.Replace(oldValue: "ActionSet", newValue: "");
-    bool servedBefore = WasServedBefore(namedTypeSymbol, stateNamedTypeSymbol);
+    string methodName = MethodName(actionSetNamedTypeSymbol.Name);
     ActionConstruction actionConstruction = methodName.Length == 0 || IsGeneric(namedTypeSymbol, actionSetNamedTypeSymbol)
       ? new ActionConstruction(null, [], [])
       : ActionSetConstructorParser.Parse(namedTypeSymbol, cancellationToken);
 
-    List<IMethodSymbol> sameSignature = methodName.Length == 0 ? [] : FindSameSignature(stateNamedTypeSymbol, methodName, actionConstruction, compilation);
-    bool declaredByUser = methodName.Length > 0
-      && (sameSignature.Count > 0 || (!servedBefore && stateNamedTypeSymbol.GetMembers(methodName).OfType<IMethodSymbol>().Any()));
+    List<IMethodSymbol> sameSignature = methodName.Length == 0 ? [] : FindSameSignature(stateNamedTypeSymbol, methodName, actionConstruction.ParameterTypes, compilation);
+    bool allowOverloads = namedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false }
+      && stateNamedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false };
+    bool declaredByUser = sameSignature.Count > 0
+      || (!allowOverloads && methodName.Length > 0 && stateNamedTypeSymbol.GetMembers(methodName).OfType<IMethodSymbol>().Any());
     bool userMethodCallable = declaredByUser && sameSignature.Any(methodSymbol => IsCallableByCatalog(methodSymbol, actionConstruction, compilation));
     string accessibility = "public";
     string? failure = declaredByUser ? null : FindFailure(stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, actionConstruction, ref accessibility);
     return new ActionSetAnalysis
     (
-      stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, accessibility, actionConstruction, failure, declaredByUser, userMethodCallable, servedBefore
+      stateNamedTypeSymbol, actionSetNamedTypeSymbol, namedTypeSymbol, methodName, accessibility, actionConstruction, failure, declaredByUser, userMethodCallable
     );
   }
 
-  internal static bool WasServedBefore(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol stateNamedTypeSymbol) =>
-    namedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false } && stateNamedTypeSymbol is { TypeKind: TypeKind.Class, IsRecord: false };
-
-  private static List<IMethodSymbol> FindSameSignature(INamedTypeSymbol namedTypeSymbol, string methodName, ActionConstruction actionConstruction, Compilation compilation)
+  internal static List<IMethodSymbol> FindSameSignature(INamedTypeSymbol namedTypeSymbol, string methodName, List<ITypeSymbol> parameterTypes, Compilation compilation)
   {
     INamedTypeSymbol? nullableNamedTypeSymbol = compilation.GetSpecialType(SpecialType.System_Nullable_T) as INamedTypeSymbol;
     INamedTypeSymbol? tokenNamedTypeSymbol = compilation.GetTypeByMetadataName("System.Threading.CancellationToken");
     if (nullableNamedTypeSymbol is null || tokenNamedTypeSymbol is null) return [];
 
-    List<ITypeSymbol> generated = [.. actionConstruction.ParameterTypes, nullableNamedTypeSymbol.Construct(tokenNamedTypeSymbol)];
+    List<ITypeSymbol> generated = [.. parameterTypes, nullableNamedTypeSymbol.Construct(tokenNamedTypeSymbol)];
     return namedTypeSymbol.GetMembers(methodName)
       .OfType<IMethodSymbol>()
-      .Where(methodSymbol => methodSymbol.Parameters.Length == generated.Count
+      .Where(methodSymbol => methodSymbol.Arity == 0 && methodSymbol.Parameters.Length == generated.Count
+        && methodSymbol.Parameters.All(parameterSymbol => parameterSymbol.RefKind == RefKind.None)
         && methodSymbol.Parameters.Select(parameterSymbol => parameterSymbol.Type).SequenceEqual(generated, SymbolEqualityComparer.Default))
       .ToList();
   }

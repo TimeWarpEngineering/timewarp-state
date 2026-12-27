@@ -51,12 +51,13 @@ public class Should_Report_Catalog_Failure
       """;
 
     (GeneratorDriverRunResult generatorDriverRunResult, _) = ActionCatalogGeneratorTestDriver.Run(Source);
+    generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.Id).Order().ShouldBe(["TWSG003", "TWSG004"]);
     AssertCatalogFailure(generatorDriverRunResult, "is not partial");
   }
 
   private static void AssertCatalogFailure(GeneratorDriverRunResult generatorDriverRunResult, string reason)
   {
-    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.Single();
+    Diagnostic diagnostic = generatorDriverRunResult.Diagnostics.Single(candidateDiagnostic => candidateDiagnostic.Id == "TWSG004");
     diagnostic.Id.ShouldBe("TWSG004");
     diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
     diagnostic.GetMessage().ShouldContain(reason);

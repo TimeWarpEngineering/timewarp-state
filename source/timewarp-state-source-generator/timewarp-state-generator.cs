@@ -17,7 +17,7 @@
 //   State.Declared      CreateSyntaxProvider: DeclaredActionExtractor. ActionFacts (origin "declared") for the
 //                       requests a Mediator GeneratedRequestPattern declares under a state (task 160). Another
 //                       generator emits those Actions, so State cannot see them; it serves the declaration instead.
-//   State.Persistence   CreateSyntaxProvider: PersistenceFactExtractor. One PersistenceFact per [PersistentState].
+//   State.Persistence   ForAttributeWithMetadataName: PersistenceFactExtractor. One PersistenceFact per [PersistentState].
 //   State.States        CreateSyntaxProvider: StateFactExtractor. One StateFact per concrete IState type.
 //   State.Assembly      CompilationProvider.Select: assembly name and whether the manifest attribute exists.
 //   State.ClonePlan     CompilationProvider.Select: the clone planner, a semantic stage that reruns on every
@@ -26,9 +26,6 @@
 //   State.Emit.*        projections of the graph, one per emitter. Dispatch, Reducer and Persistence are SelectMany,
 //                       so each method, handler or Load is compared and emitted on its own. Catalog, Manifest and Clone are one value
 //                       each. Diagnostics are re-joined to the current compilation's trees when reported.
-// ForAttributeWithMetadataName is not used. Task 141 measured that it does not defeat caching here. The catalog is
-// now one more part of the action fact, so one transform analyzes each action once.
-// Output is identical to the old generators for every existing shape (golden-parity-tests). The manifest is new.
 // Analyzers stay in their own project and read the same per-symbol rules: facts/ is compiled into both projects as
 // linked source. There is one graph builder.
 #endregion
@@ -63,13 +60,12 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
       .WithTrackingName(TrackingNames.Declared);
 
     IncrementalValuesProvider<PersistenceFact> persistenceIncrementalValuesProvider = context.SyntaxProvider
-      .CreateSyntaxProvider
+      .ForAttributeWithMetadataName
       (
-        predicate: static (syntaxNode, _) => PersistenceFactExtractor.IsCandidateSyntax(syntaxNode),
-        transform: static (generatorSyntaxContext, cancellationToken) => PersistenceFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
+        PersistenceFactExtractor.AttributeMetadataName,
+        predicate: static (syntaxNode, _) => syntaxNode is ClassDeclarationSyntax,
+        transform: static (generatorAttributeSyntaxContext, cancellationToken) => PersistenceFactExtractor.Extract(generatorAttributeSyntaxContext, cancellationToken)
       )
-      .Where(static persistenceFact => persistenceFact is not null)
-      .Select(static (persistenceFact, _) => persistenceFact!)
       .WithTrackingName(TrackingNames.Persistence);
 
     IncrementalValuesProvider<StateFact> statesIncrementalValuesProvider = context.SyntaxProvider

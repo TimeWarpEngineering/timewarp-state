@@ -5,17 +5,8 @@
 #endregion
 
 #region Design
-// Before task 142 the ActionSet method generator and the catalog generator each discovered actions and each called
-// ActionSetShape.Analyze. Now one transform does it once and fills every part of the fact.
-// Candidates (IsCandidateSyntax): a non-interface type named Action directly inside a type whose name ends in
-// ActionSet, directly inside a type. That is the union of the two old discoveries. The method generator required the
-// ActionSet to be a class declaration (ActionSetShape.IsCandidateSyntax), and the catalog generator went by the
-// attribute on any type declaration. Only the first declaration of a partial Action produces a fact, so a partial
-// Action yields one method, one entry and one manifest row.
-// Parity rules, kept exactly:
-// - Method: only when the node also matches ActionSetShape.IsCandidateSyntax. A user-declared method suppresses it.
-//   A failure becomes TWSG003 only for shapes served before (ActionSetShape.WasServedBefore). Otherwise it is
-//   skipped silently (task 141, review M1).
+// Analyze determines which nested Actions are recognized. Only the first declaration of a partial Action
+// produces a fact. A user method can supply dispatch, otherwise every failure becomes TWSG003.
 // - Catalog: only with [CatalogAction] (CatalogActionFacts.FindAttribute), the shared placement rule, an analysis
 //   without failure, and a user-declared method only when the executor's call binds (UserMethodCallable).
 //   TWSG004 carries the reason on the attribute even when no state exists to receive an action fact.
@@ -26,9 +17,6 @@
 // name when there is an entry. Tracked means [TrackAction] is on the Action.
 // Known limit, shared with the old generators: the transform reruns only when the Action's own tree changes, so
 // [CatalogAction] added in another partial declaration's file shows up on that tree's next edit.
-
-// A partial Action has several declarations; only the first one produces the fact.
-// A shape the pre-141 generator ignored compiled before; an Error would break that build (task 141 review M1).
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -58,9 +46,8 @@ internal static class ActionFactExtractor
     CatalogEntryModel? catalogEntryModel = GetCatalogEntry(namedTypeSymbol, actionSetAnalysis, compilation, out GeneratorDiagnosticInfo? catalogGeneratorDiagnosticInfo);
     if (actionSetAnalysis is null) return (null, catalogGeneratorDiagnosticInfo);
 
-    (ActionSetMethodModel? actionSetMethodModel, GeneratorDiagnosticInfo? generatorDiagnosticInfo) = ActionSetShape.IsCandidateSyntax(generatorSyntaxContext.Node)
-      ? GetMethod(actionSetAnalysis, (TypeDeclarationSyntax)generatorSyntaxContext.Node)
-      : (null, null);
+    (ActionSetMethodModel? actionSetMethodModel, GeneratorDiagnosticInfo? generatorDiagnosticInfo) =
+      GetMethod(actionSetAnalysis, (TypeDeclarationSyntax)generatorSyntaxContext.Node);
 
     ActionFact actionFact = new
     (
@@ -83,8 +70,6 @@ internal static class ActionFactExtractor
     if (actionSetAnalysis.MethodDeclaredByUser) return (null, null);
 
     if (actionSetAnalysis.Failure is null) return (CreateMethodModel(actionSetAnalysis), null);
-
-    if (!actionSetAnalysis.ServedBefore) return (null, null);
 
     return
     (

@@ -1,26 +1,19 @@
 #region Purpose
-// Dispatch method failure shapes (TimeWarpStateGenerator): TWSG003 for shapes the pre-141 generator served (a plain class
-// Action in a class state), and silence for shapes it ignored, which compiled before (review round 1, M1).
+// Every recognized action set with a dispatch failure reports TWSG003.
 #endregion
 
 #region Design
-// Split from action-set-method-generator-tests.cs for the 500-line cap. Uses the same ActionSetSources prelude. A
-// TWSG003 case asserts one Error at a real tree location and no output; a silent case asserts no diagnostic and no
-// output, which is what master produced for it.
-
-// Review round 1, M1: before task 141 the generator matched only a class Action in a class state. A record or
-// struct Action, or an ActionSet in a record or struct state, got no generated code and compiled. A shape problem
-// there must not become a TWSG003 Error; the generator emits nothing, as before.
+// Assert one Error at a real tree location and no generated dispatch method.
 #endregion
 
 // ReSharper disable InconsistentNaming
 namespace ActionSetMethodSourceGenerator_;
 
-public class Should_Skip_Silently_Shapes_Not_Served_Before
+public class Should_Report_TWSG003_Instead_Of_Broken_Code
 {
   public static void Given_Record_Action_In_A_State_That_Is_Not_Partial()
   {
-    AssertSilent(
+    AssertSingleFailure(
       """
       namespace App;
 
@@ -32,12 +25,12 @@ public class Should_Skip_Silently_Shapes_Not_Served_Before
         public override void Initialize() { }
         public static class PingActionSet { public sealed record Action : IAction; }
       }
-      """);
+      """, "is not partial");
   }
 
   public static void Given_Record_Action_Named_Like_A_State_Property()
   {
-    AssertSilent(ActionSetSources.State(
+    AssertSingleFailure(ActionSetSources.State(
       """
         public int Tok { get; private set; }
 
@@ -45,45 +38,45 @@ public class Should_Skip_Silently_Shapes_Not_Served_Before
         {
           public sealed record Action(int Value) : IAction;
         }
-      """));
+      """), "property");
   }
 
   public static void Given_Record_Parameter_Named_Like_The_Generated_Token()
   {
-    AssertSilent(ActionSetSources.State(
+    AssertSingleFailure(ActionSetSources.State(
       """
         public static class WaitActionSet
         {
           public sealed record Action(System.Threading.CancellationToken externalCancellationToken) : IAction;
         }
-      """));
+      """), "externalCancellationToken");
   }
 
   public static void Given_Abstract_Record_Action()
   {
-    AssertSilent(ActionSetSources.State(
+    AssertSingleFailure(ActionSetSources.State(
       """
         public static class PingActionSet
         {
           public abstract record Action : IAction;
         }
-      """));
+      """), "abstract");
   }
 
   public static void Given_Private_Record_Action()
   {
-    AssertSilent(ActionSetSources.State(
+    AssertSingleFailure(ActionSetSources.State(
       """
         public static class PingActionSet
         {
           private sealed record Action : IAction;
         }
-      """));
+      """), "private or protected");
   }
 
   public static void Given_Record_With_A_Private_Parameter_Type()
   {
-    AssertSilent(ActionSetSources.State(
+    AssertSingleFailure(ActionSetSources.State(
       """
         private sealed class Secret;
 
@@ -92,12 +85,12 @@ public class Should_Skip_Silently_Shapes_Not_Served_Before
         {
           public sealed record Action(Secret Value) : IAction;
         }
-      """));
+      """), "parameter type");
   }
 
   public static void Given_Class_Action_In_A_Record_State_That_Is_Not_Partial()
   {
-    AssertSilent(
+    AssertSingleFailure(
       """
       namespace App;
 
@@ -109,20 +102,22 @@ public class Should_Skip_Silently_Shapes_Not_Served_Before
         public void Initialize() { }
         public static class PingActionSet { public sealed class Action : IAction; }
       }
-      """);
+      """, "is not partial");
   }
 
-  private static void AssertSilent(string source)
+  public static void Given_Class_Action_With_A_Distinct_Overload()
   {
-    (string text, ImmutableArray<Diagnostic> diagnostics, _) = ActionSetSources.Run(source);
+    (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
+      """
+        public void Ping(int value) { }
+        public static class PingActionSet { public sealed class Action : IAction; }
+      """));
 
     diagnostics.ShouldBeEmpty();
-    text.ShouldBeEmpty();
+    text.ShouldContain("Ping(");
+    GeneratorTestHost.ShouldCompile(compilation);
   }
-}
 
-public class Should_Report_TWSG003_Instead_Of_Broken_Code
-{
   public static void Given_State_That_Is_Not_Partial()
   {
     const string Source =
