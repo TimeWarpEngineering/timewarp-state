@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-channel-14:** Do not report a cancelled action as an error (evidence gap).
-- [ ] **RR-channel-16:** Correct documentation and comments that no longer match the code (documentation drift).
+- [x] **RR-channel-14:** Do not report a cancelled action as an error (evidence gap).
+- [x] **RR-channel-16:** Correct documentation and comments that no longer match the code (documentation drift).
 
 ## What to do
 
