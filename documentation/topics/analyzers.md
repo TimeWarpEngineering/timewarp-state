@@ -205,17 +205,19 @@ Reported by the clone stage of `TimeWarpStateGenerator` once, at the source memb
 - **Category:** Generation
 - **Message:** Cannot generate '{0}' for '{1}' because {2}
 
-Reported by `TimeWarpStateGenerator` for the `State.Method(...)` of each nested `*ActionSet` and for `Load()`, at the Action or the state. Each case used to emit generated code that failed to compile. For ActionSet methods that means a plain class Action in a class state, the only shape the generator served before 12.0.0-beta.17. A record or struct Action, or an ActionSet in a record or struct state, got no generated code before. If dispatch generation fails for one of those shapes, the method generator omits the method without TWSG003. An explicit `[CatalogAction]` request can still trigger TWSG004. TWSG003 names the reason for the failure.
+For every recognized `*ActionSet`, `TimeWarpStateGenerator` reports TWSG003 on the Action if it cannot generate the dispatch method. This applies to class, record and struct shapes for both the Action and the state. For persistence, the generator reports TWSG003 on the state if it cannot generate `Load(CancellationToken?)`. The diagnostic explains why the generator omitted the method. An explicit `[CatalogAction]` request can also trigger TWSG004.
 
 - The state, or a type that contains it, is not `partial`.
 - The `[PersistentState]` type does not derive from `State<T>`.
+- A state member or the dispatch method for `LoadActionSet` conflicts with the persistence method `Load(CancellationToken?)`.
+- The generator cannot find `LoadPersistentStateRequest`. Reference `TimeWarp.State.Plus` in the project that declares the state.
 - The ActionSet is named just `ActionSet`, or the Action or its ActionSet has its own type parameters.
 - The Action is abstract, or the Action or its chosen constructor is private or protected.
 - A parameter would be named `externalCancellationToken`, or a `required` member and a constructor parameter would get the same parameter name.
 - The state already has a field, property, event or nested type with the method's name.
 - A parameter type is private or protected.
 
-The ActionSet method generator reads the constructor like this. For a record or struct Action, it uses the positional record or primary constructor, else the first explicit constructor. For a plain class Action, it uses the first explicit constructor, else the primary constructor, so a class with both keeps the signature it had before. `required` members become parameters too. A state that already declares the method by hand keeps it, and nothing is generated. The method generator ignores an `*ActionSet` whose parent does not implement `IState`. A correctly placed `[CatalogAction]` in that set triggers TWSG004.
+The ActionSet method generator reads the constructor like this. For a record or struct Action, it uses the positional record or primary constructor, else the first explicit constructor. For a plain class Action, it uses the first explicit constructor, else the primary constructor, so a class with both keeps the signature it had before. `required` members become parameters too. A hand-written dispatch method takes precedence. For a plain class Action in a class state, the generator still emits an overload with a different signature. The method generator ignores an `*ActionSet` whose parent does not implement `IState`. A correctly placed `[CatalogAction]` in that set triggers TWSG004.
 
 ## TWSG004 — Action cannot be cataloged
 

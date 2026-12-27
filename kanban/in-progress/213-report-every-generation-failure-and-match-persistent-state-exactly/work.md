@@ -44,6 +44,13 @@ The generator now reports TWSG003 for failed dispatch generation across recogniz
 - `persistence-state-source-generator-tests.cs` passed. Expect alias discovery, ignored lookalikes, TWSG001 on nested states and TWSG003 without broken persistence output on conflicts or missing Plus.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and four warnings.
 
+### Round 1 fix validation
+
+- M1 updated both diagnostic references to cover all recognized action shapes and both persistence failures. M2 corrected the diagnostic rationale, persistence contract and unbound attribute fixture notes. Generator behavior is unchanged.
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors.
+- `golden-sources.cs` has no standalone Jaribu guard. Ran `dotnet tests/timewarp-state-source-generator-tests/bin/Release/net11.0/timewarp-state-source-generator-tests.dll` and all 199 Fixie tests passed. Expect no generated source or diagnostic for the unbound attribute.
+- `ganda repo audit --fix` passed with 46 checks, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 4060dedc. No bugs. Two findings are open for a fix pass: M1 (suggestion, TWSG003 docs contradict the new behavior) and M2 (nit, stale Design regions). Disposition is pending. See `review/round-1/`.

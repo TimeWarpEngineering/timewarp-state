@@ -9,7 +9,7 @@
 // an edit above it in the same file. ToLocation re-joins the real tree from the current compilation, so #pragma and
 // .editorconfig severities apply (the Ramani and Mediator pattern). When the tree is gone it falls back to an
 // external location with the same span.
-// TWSG003 is an Error because every case it reports used to emit generated code that did not compile.
+// TWSG003 is an Error because the generator cannot produce a requested state member.
 // TWSG004 is an Error because [CatalogAction] explicitly requests an entry, just as [Reducer] requests a
 // handler under TWS0014. Silently omitting it would leave the catalog incomplete.
 #endregion

@@ -1,14 +1,11 @@
 #region Purpose
-// Inputs for the golden parity tests: one source per case, covering every shape the four pre-142 generators emitted
-// for (dispatch methods, catalog, persistence Load, clone and registration) plus their diagnostics.
+// Inputs for golden tests of dispatch methods, catalog, persistence Load, clone, registration and diagnostics.
 #endregion
 
 #region Design
-// The verified files under golden/ were written by the four pre-142 generators (task 142, before the rewrite), so a
-// golden test that passes proves the single TimeWarpStateGenerator emits the same hint names, text and diagnostics.
-// Each case keeps to shapes the old generators already served; new output (the State manifest) is excluded from the
-// comparison and pinned by its own tests.
-// BareCompilation cases reference only System.Private.CoreLib, the way the old persistence test driver did.
+// The verified files under golden/ pin hint names, generated text and diagnostics. Separate tests cover the State manifest.
+// The persistence-bare case references only System.Private.CoreLib, so [PersistentState] is unbound.
+// Its golden file verifies that the generator emits no source or diagnostics for an unbound attribute.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator.Tests;

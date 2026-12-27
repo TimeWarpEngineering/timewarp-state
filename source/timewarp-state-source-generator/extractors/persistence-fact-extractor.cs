@@ -17,6 +17,8 @@
 // | the [PersistentState] type is top level                        | generator: TWSG001                              |
 // | the type is partial                                            | generator: TWSG003 (was CS0260)                 |
 // | the type derives from State<T> (Sender, CancellationToken)     | generator: TWSG003 when State<T> is referenced  |
+// | Load(CancellationToken?) has no member or action set conflict  | generator: TWSG003                              |
+// | TimeWarp.State.Plus provides LoadPersistentStateRequest         | generator: TWSG003                              |
 // | AttributeUsage(Class) keeps it off structs and records structs | the compiler (CS0592)                           |
 
 // The PersistentStateMethod member name (SessionStorage, LocalStorage) from the bound attribute's first argument.
