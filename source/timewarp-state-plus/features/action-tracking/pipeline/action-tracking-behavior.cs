@@ -47,7 +47,8 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
         "Start tracking Action of type {actionType}",
         action.GetType().FullName
       );
-      await Sender.Send(new StartProcessingActionSet.Action(action), cancellationToken);
+      StartProcessingActionSet.Action startAction = new(action);
+      await Sender.Send(startAction, cancellationToken);
       
       Logger.LogDebug
       (
@@ -72,7 +73,8 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
         
         try
         {
-          await Sender.Send(new CompleteProcessingActionSet.Action(action), CancellationToken.None);
+          CompleteProcessingActionSet.Action completionAction = new(action) { TrackingCancellationToken = startAction.TrackingCancellationToken };
+          await Sender.Send(completionAction, CancellationToken.None);
           Logger.LogDebug
           (
             State.Plus.EventIds.ActionTrackingBehavior_CompletedTrackingEventId,

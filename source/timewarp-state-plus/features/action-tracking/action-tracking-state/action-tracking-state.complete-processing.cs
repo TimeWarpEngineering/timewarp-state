@@ -6,7 +6,7 @@
 // An IInternalAction, so action tracking does not track its own bookkeeping. A missing action is logged with the
 // current active list and then throws, to surface start/complete mismatches.
 
-// I want to know if this ever happens
+// Store resets change the lifetime token. Check it before removal in case the same action was started again.
 #endregion
 
 namespace TimeWarp.Features.ActionTracking;
@@ -18,6 +18,7 @@ public partial class ActionTrackingState
     public sealed class Action : IInternalAction
     {
       public IAction TheAction { get; }
+      internal CancellationToken TrackingCancellationToken { get; init; }
       public Action(IAction theAction)
       {
         TheAction = theAction;
@@ -35,15 +36,16 @@ public partial class ActionTrackingState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        bool wasRemoved = ActionTrackingState.ActiveActionList.Remove(action.TheAction);
+        ActionTrackingState actionTrackingState = ActionTrackingState;
+        if (action.TrackingCancellationToken.CanBeCanceled && action.TrackingCancellationToken != actionTrackingState.CancellationToken) return default;
+
+        bool wasRemoved = actionTrackingState.ActiveActionList.Remove(action.TheAction);
         if (wasRemoved) return default;
 
         Logger.LogDebug
           (message: "Action {action} was not found in the active action list.", action.TheAction.GetType().FullName);
 
-        string? activeActions = ActionTrackingState.ActiveActionList
-          .Select(action => action.GetType().FullName)
-          .Aggregate((current, next) => $"{current}, {next}");
+        string activeActions = string.Join(", ", actionTrackingState.ActiveActionList.Select(activeAction => activeAction.GetType().FullName));
 
         Logger.LogDebug(message: "Active actions: {activeActions}", activeActions);
 

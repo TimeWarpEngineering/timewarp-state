@@ -20,6 +20,7 @@ public partial class ActionTrackingState
         TheAction = theAction;
       }
       public IAction TheAction { get; }
+      internal CancellationToken TrackingCancellationToken { get; set; }
     }
 
     public sealed class Handler : StateActionHandler<Action>
@@ -29,7 +30,9 @@ public partial class ActionTrackingState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        ActionTrackingState.ActiveActionList.Add(action.TheAction);
+        ActionTrackingState actionTrackingState = ActionTrackingState;
+        actionTrackingState.ActiveActionList.Add(action.TheAction);
+        action.TrackingCancellationToken = actionTrackingState.CancellationToken;
         return default;
       }
     }

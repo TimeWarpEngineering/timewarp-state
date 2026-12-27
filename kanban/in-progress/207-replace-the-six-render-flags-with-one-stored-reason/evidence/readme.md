@@ -1,0 +1,1 @@
+- evidence/page.png route / principal anonymous look at the guarded card showing the expected refusal, Event and no detail alongside the Subscription and RenderTrigger examples covers GuardedChild

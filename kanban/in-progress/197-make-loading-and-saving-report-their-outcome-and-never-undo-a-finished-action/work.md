@@ -13,6 +13,7 @@
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:36:09Z
 
 ## Goal (implementer restatement)
+- Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files. Commit the merge.
 
 Make loading and saving report their outcome, and never undo a finished action
 - **RR-x-04:** The save does not know that the load failed or was not possible.
@@ -95,6 +96,15 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed in both modes. Cobertura recorded four executions of the delay. Both clicks waited for Go Back, JavaScript Interop, Counter and Change Route in newest-first order.
 - `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the Go Back test, checking each URL, exact heading and render mode.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings about build code style, pull request OIDC permissions and unmatched paths.
+
+#### Fix pass 4 (branch conflict)
+
+- Smoke — Run the two filtered Fixie commands below in order. Neither file is a standalone JARIBU_MULTI runfile.
+- Expect — A failed completion leaves the handler response intact. Completion carries the original tracking token so an action started after reset stays active.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-state-plus-tests/features/action-tracking/active-action-behavior-tests.cs` — `dotnet fixie tests/timewarp-state-plus-tests -c Release --no-build -t 'ActiveActionBehavior_.*'` passed all 5 tests.
+- `tests/client-integration-tests/pipeline/action-tracking-tests.cs` — `dotnet fixie tests/client-integration-tests -c Release --no-build -t 'ActionTrackingTests.*'` passed all 7 tests.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
 
 ### Review
 
