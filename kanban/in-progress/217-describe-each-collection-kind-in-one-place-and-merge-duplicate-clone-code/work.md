@@ -16,6 +16,7 @@ Describe each collection kind in one place, and merge duplicate clone code.
 ## Session
 
 Verified the catalog, collection cases, construction paths and dispatch filters against the review findings in the claimed task 217 worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:03:22Z
 
 ## Results
 
