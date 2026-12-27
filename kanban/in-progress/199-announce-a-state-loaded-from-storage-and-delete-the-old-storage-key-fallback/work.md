@@ -25,6 +25,7 @@ Announce a state loaded from storage, and delete the old storage key fallback
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6, M7
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 Sample 05 and the two persistence test pages gate their first displayed values and controls on initialization. All three waits serve that purpose. No refresh-only wait remained. The generated test app includes the load publication method and Blazor render handler.
@@ -57,3 +58,4 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - Round 2 (effort 2, roster: general, reviewed 13602b34): M1–M5 fixed. 2 new open suggestions, both documentation drift: M6 (`samples/overview.md:45`) and M7 (`documentation/topics/persistence.md:66`). No disposition yet; a fix pass is needed. See `review/round-2/`.
 - Addressed M6 and M7. The sample index now describes the full-name key for both operations. The AOT guidance explains that persistence uses the configured options and resolver directly. Verified both statements against the persistence service and post-processor.
 - Round 3 (effort 1, roster: general, reviewed 3ea7d422): M6 and M7 fixed, no new findings. Final counts: 0 open, 7 fixed (2 bug, 4 suggestion, 1 nit), 0 wontfix. Disposition: clean. See `review/round-3/`.
+- Round 4 (effort 1, roster: general, reviewed 3d4b0f7b): the test fixture fix after the local CI failure is correct and weakens no assertion. No new findings. Final counts: 0 open, 7 fixed (2 bug, 4 suggestion, 1 nit), 0 wontfix. Disposition: clean. A full local CI pass after the fix is not recorded yet. See `review/round-4/`.
