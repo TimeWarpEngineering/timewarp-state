@@ -11,9 +11,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-generator-06:** State's copy of Mediator's request-pattern reader has fallen behind.
-- [ ] **RR-generator-09:** Design regions record a rerun limit that Roslyn does not have.
-- [ ] **RR-generator-11:** One owner for the action-set placement rule and for the partial type header.
+- [x] **RR-generator-06:** State's copy of Mediator's request-pattern reader has fallen behind.
+- [x] **RR-generator-09:** Design regions record a rerun limit that Roslyn does not have.
+- [x] **RR-generator-11:** One owner for the action-set placement rule and for the partial type header.
 
 ## What to do
 
