@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Even valid metadata may omit private fields. Field-like events have hidden storage in source too.
+// A recursive field reaches a pending slot, so only completed Share slots qualify.
 // A value type with nothing to copy is shared. CloneShared members are assigned by reference and are not classified. Ignored members keep the constructor value. Metadata types are checked before any field is copied.
 
 // Referenced assemblies do not expose <Prop>k__BackingField through GetMembers. The getter is still
@@ -39,8 +41,42 @@ internal sealed partial class StateClonePlanner
     }
   }
 
+  private bool CanShareSealedObject(INamedTypeSymbol namedTypeSymbol)
+  {
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || !namedTypeSymbol.IsSealed)
+    {
+      return false;
+    }
+
+    foreach (INamedTypeSymbol currentNamedTypeSymbol in EnumerateHierarchy(namedTypeSymbol, null))
+    {
+      if (!IsFromSource(currentNamedTypeSymbol) ||
+          currentNamedTypeSymbol.GetMembers().Any(symbol => symbol is IEventSymbol { IsStatic: false }))
+      {
+        return false;
+      }
+    }
+
+    foreach (IFieldSymbol fieldSymbol in EnumerateFields(namedTypeSymbol, null))
+    {
+      if (!fieldSymbol.IsReadOnly || IsIgnored(fieldSymbol) || IsCloneShared(fieldSymbol) ||
+          Build(fieldSymbol.Type).KindSlotKind != SlotKind.Share)
+      {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   private void ClassifyObject(Slot slot, INamedTypeSymbol namedTypeSymbol)
   {
+    if (CanShareSealedObject(namedTypeSymbol))
+    {
+      slot.KindSlotKind = SlotKind.Share;
+      return;
+    }
+
     List<string> lines = [];
     string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     if (!namedTypeSymbol.IsValueType)

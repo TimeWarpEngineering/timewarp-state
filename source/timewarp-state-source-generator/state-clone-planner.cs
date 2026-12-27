@@ -70,6 +70,15 @@ internal sealed partial class StateClonePlanner
     Report(diagnostics);
     PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
     MaterializeDispatches();
+    foreach (Slot rootSlot in Roots)
+    {
+      if (rootSlot.KindSlotKind == SlotKind.Share)
+      {
+        rootSlot.KindSlotKind = SlotKind.Clone;
+        rootSlot.Statements = ["return source;"];
+      }
+    }
+
     return Emit();
   }
 }
