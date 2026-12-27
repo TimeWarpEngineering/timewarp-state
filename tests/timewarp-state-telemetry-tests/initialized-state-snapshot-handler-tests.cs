@@ -97,7 +97,8 @@ public class InitializedStateSnapshotHandler_Should
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     ActivityEvent removalActivityEvent = recordedActivity.Events.ShouldHaveSingleItem();
     removalActivityEvent.Name.ShouldBe("state.removed");
-    removalActivityEvent.Tags.ShouldBeEmpty();
+    removalActivityEvent.Tags.ShouldHaveSingleItem().Key.ShouldBe("timewarp.state.state_full_name");
+    removalActivityEvent.Tags.Single().Value.ShouldBe(typeof(TelemetryTestState).FullName);
 
     recordingStore.CurrentState = new TelemetryTestState { Count = 1 };
     await Behavior(recordingStore, timeWarpStateTelemetryOptions, stateSnapshotCache).Handle

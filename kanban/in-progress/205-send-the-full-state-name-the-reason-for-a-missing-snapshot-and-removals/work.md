@@ -1,5 +1,8 @@
 ## Goal (implementer restatement)
 
+- Fix M1. Send an event when states are removed, naming each removed state on a store reset.
+- Fix M2. Describe the full name, snapshot reasons, sampled init and load spans, and removal events in the documentation.
+
 - Send the full state name, the reason for a missing snapshot, and removals
 - **RR-channel-08:** Constructed: a state is identified on the wire by its short name only.
 - **RR-inspector-06:** The page tells the user to turn on an option that may already be on.
@@ -31,13 +34,13 @@
 
 ## Results
 
-Schema 2 adds the full state type name alongside the short display name and explains missing snapshots on action, initialization and load spans. The shared recorder reports option_off, no_type_info, serialization_failed or unchanged, and emits state.removed when capture finds no live state. The server and browser exporters now keep application states named InspectorState. Deploy the schema 2 viewer before upgrading hosts.
+Schema 2 adds the full state type name alongside the short display name and explains missing snapshots on action, initialization and load spans. The shared recorder reports option_off, no_type_info, serialization_failed or unchanged, and emits a state.removed event tagged with the full name of each missing state. After successful actions it checks other cached types too, so a reset clears every captured state. The server and browser exporters now keep application states named InspectorState. Deploy the schema 2 viewer before upgrading hosts.
 
 ### How to validate
 
-Smoke with a listener attached and snapshots enabled. Initialize a state, dispatch a no-op, remove the state during an action, then recreate it. Repeat with snapshots disabled and with missing or invalid JSON metadata.
+Smoke with a listener attached and snapshots enabled. Initialize a state, dispatch a no-op, capture a second state, reset the store during an action, then recreate both states. Repeat with snapshots disabled and with missing or invalid JSON metadata.
 
-Expect the same full type name on each span, unchanged on the no-op, a payload-free removal followed by a fresh snapshot, and the corresponding reason on each skipped capture. Verify an InspectorState span reaches ingest. Both envelopes should carry version 2 and the reader should accept version 1.
+Expect the same full type name on each span, unchanged on the no-op, two named removal events without JSON followed by fresh snapshots for both types, and the corresponding reason on each skipped capture. Verify an InspectorState span reaches ingest. Both envelopes should carry version 2 and the reader should accept version 1.
 
 - `./bin/dev build` passed with zero warnings and errors.
 - The edited files are Fixie tests without a standalone `#if !JARIBU_MULTI` guard. CI runs them. Local checks ran the compiled assemblies sequentially.
@@ -48,9 +51,10 @@ Expect the same full type name on each span, unchanged on the no-op, a payload-f
 - `tests/timewarp-state-devtools-tests/ingest-schema-tests.cs` passed for schema 2 writers and version 1 compatibility.
 - `tests/timewarp-state-devtools-tests/inspector-capture-tests.cs` passed for wire constants.
 - `tests/timewarp-state-devtools-tests/span-exporter-tests.cs` passed for name and reason forwarding and source selection.
-- `dotnet tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll` passed 68 tests with one intentional example skipped, including the persistence and state lifetime checks.
+- `dotnet tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll` passed 69 tests with one intentional example skipped, including the persistence and state lifetime checks.
+- `tests/timewarp-state-plus-tests/features/persistence/state-lifetime-tests.cs` passed with a real store reset, both states absent, two named events and two fresh action snapshots.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
 
 ### Review
 
-- Round 1 (effort 2, roster: general, reviewed 79c46832): changes requested. Open: M1 (bug, a store reset reports only the action's own state as removed) and M2 (suggestion, documentation still describes the deleted filter and the old span rules). No disposition yet.
+- Round 1 (effort 2, roster: general, reviewed 79c46832): changes requested. Open: M1 (bug, a store reset reports only the action's own state as removed) and M2 (suggestion, documentation still describes the deleted filter and the old span rules). Fix pass 2 addressed M1 with typed cache entries, named removal events and the two-state regression test. M2 updated both package readmes and the telemetry and DevTools topics.

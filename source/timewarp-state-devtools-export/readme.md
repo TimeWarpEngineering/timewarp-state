@@ -26,7 +26,7 @@ A copied span with no `timewarp.state.runtime` tag is stamped `server`. A tag th
 
 The exporter keeps every state name, including `InspectorState`. Use `timewarp.state.state_full_name` for identity within a store and `timewarp.state.state_type` for display.
 
-Deploy a viewer that accepts schema 2 before upgrading the host. Schema 2 adds full state names and snapshot reasons and carries removals as payload-free `state.removed` events.
+Deploy a viewer that accepts schema 2 before upgrading the host. Schema 2 adds full state names and snapshot reasons and carries removals as `state.removed` events without JSON. Each event carries the removed type’s `timewarp.state.state_full_name` tag. Read the name from the event because a reset can remove several states on one action span.
 
 ## Browser discovery
 

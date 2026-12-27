@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Scan other types only after actions. Initialization runs under a per-state lock.
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
 // the truncation rule, and the JsonTypeInfo lookup. Initialization and load always refresh
 // the full snapshot. Only caller-supplied options can seed the cached read-only copy.
@@ -51,7 +52,7 @@ internal static class StateSnapshotRecorder
   (
     Activity activity,
     IStore store,
-    Type stateType,
+    Type? stateType,
     string logName,
     TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions,
@@ -64,12 +65,22 @@ internal static class StateSnapshotRecorder
 
     if (timeWarpStateTelemetryOptions is null || !timeWarpStateTelemetryOptions.IncludeSnapshots || stateSnapshotCache is null)
     {
-      activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotOptionOff);
+      if (stateType is not null) activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotOptionOff);
       return;
     }
 
     try
     {
+      if (!fullSnapshot)
+      {
+        foreach (string removedName in stateSnapshotCache.RemoveMissing(store, stateType))
+        {
+          AddRemoval(activity, removedName);
+        }
+      }
+
+      if (stateType is null) return;
+
       JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
       if (jsonTypeInfo is null)
       {
@@ -82,12 +93,12 @@ internal static class StateSnapshotRecorder
       if (state is null)
       {
         stateSnapshotCache.Remove(cacheKey);
-        activity.AddEvent(new ActivityEvent(InspectorCapture.RemovedEventName));
+        AddRemoval(activity, cacheKey);
         return;
       }
 
       string json = JsonSerializer.Serialize(state, jsonTypeInfo);
-      SnapshotChange snapshotChange = stateSnapshotCache.Record(cacheKey, json);
+      SnapshotChange snapshotChange = stateSnapshotCache.Record(cacheKey, json, stateType);
       if (!fullSnapshot && snapshotChange == SnapshotChange.Unchanged)
       {
         activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotUnchanged);
@@ -158,6 +169,16 @@ internal static class StateSnapshotRecorder
       activity.SetTag(InspectorCapture.RenderTagName, render);
     }
   }
+
+  private static void AddRemoval(Activity activity, string stateName) =>
+    activity.AddEvent
+    (
+      new ActivityEvent
+      (
+        InspectorCapture.RemovedEventName,
+        tags: new ActivityTagsCollection { { InspectorCapture.StateFullNameTagName, stateName } }
+      )
+    );
 
   private static void AddEvent(Activity activity, string eventName, string json, int maxSnapshotChars)
   {

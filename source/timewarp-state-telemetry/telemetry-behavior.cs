@@ -130,11 +130,6 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
 
   private void TryRecordSnapshot(Activity activity)
   {
-    if (EnclosingStateType is null)
-    {
-      return;
-    }
-
     StateSnapshotRecorder.TryRecord
     (
       activity,
