@@ -6,6 +6,7 @@
 // Scoped to match IStore (one Blazor Server circuit). Keys are Type.FullName, never
 // AssemblyQualifiedName. First JSON for a state type is the full snapshot; later unequal
 // JSON is a diff event; equal JSON emits nothing.
+// A removal clears the cached JSON for that type so the next capture starts with a full snapshot.
 #endregion
 
 namespace TimeWarp.State.Telemetry;

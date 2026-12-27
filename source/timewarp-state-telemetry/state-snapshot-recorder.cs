@@ -147,7 +147,7 @@ internal static class StateSnapshotRecorder
   internal static void RecordRemoval(Activity activity, StateSnapshotCache stateSnapshotCache, string cacheKey)
   {
     stateSnapshotCache.Remove(cacheKey);
-    activity.AddEvent(new ActivityEvent("state.removed"));
+    activity.AddEvent(new ActivityEvent(InspectorCapture.RemovedEventName));
   }
 
   internal static void TagOrigin(Activity activity, IStore store, IStateRenderKind? stateRenderKind)
