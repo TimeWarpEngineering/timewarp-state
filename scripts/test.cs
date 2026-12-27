@@ -5,18 +5,15 @@
 #:property EnablePreviewFeatures=true
 
 #region Purpose
-// Runfile behind dev test: builds and runs each Fixie test project in turn.
+// Run the Fixie unit suites against the Release build prepared by dev test or CI.
 #endregion
 
 #region Design
-// Sets NUGET_PACKAGES to artifacts/nuget-packages, restores local tools, then for each suite
-// (analyzer, source generator, state, plus, telemetry, devtools, devtools isolation, client
-// integration, architecture) builds the project and runs dotnet fixie. RunStep names the failing
-// suite and exits 1, whether Amuru throws or returns a non-zero code. Root nuget.config does
-// not list artifacts/packages, so this runfile does not create that folder.
-
-// Amuru throws CommandExecutionException on a non-zero child exit, so name the failing suite on both paths.
+// Discover projects in the solution that was built. Pack runs the packaging
+// suite separately once the nupkg files exist.
 #endregion
+
+using System.Xml.Linq;
 
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .Map("")
@@ -31,95 +28,37 @@ static class App
 {
   public static async Task RunTests()
   {
-  using var scriptContext = ScriptContext.FromRelativePath("..");
-  DevCli.NuGetPackageIsolation.Isolation isolation =
-    DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
-  WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
+    using var scriptContext = ScriptContext.FromRelativePath("..");
+    DevCli.NuGetPackageIsolation.Isolation isolation =
+      DevCli.NuGetPackageIsolation.Apply(Directory.GetCurrentDirectory());
+    WriteLine($"NUGET_PACKAGES={isolation.IsolatedPackagesFolder}");
 
-  await RunStep("Restore local tools", () => DotNet.Tool()
-    .Restore()
-    .RunAsync());
-
-  await RunStep("Build analyzer tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-analyzer-tests/timewarp-state-analyzer-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run analyzer tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-analyzer-tests")
-    .RunAsync());
-
-  await RunStep("Build source generator tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-source-generator-tests/timewarp-state-source-generator-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run source generator tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-source-generator-tests")
-    .RunAsync());
-
-  await RunStep("Build state tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-tests/timewarp-state-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run state tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-tests")
-    .RunAsync());
-
-  await RunStep("Build plus tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-plus-tests/timewarp-state-plus-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run plus tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-plus-tests")
-    .RunAsync());
-
-  await RunStep("Build telemetry tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-telemetry-tests/timewarp-state-telemetry-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run telemetry tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-telemetry-tests")
-    .RunAsync());
-
-  await RunStep("Build devtools tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-devtools-tests/timewarp-state-devtools-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run devtools tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-devtools-tests")
-    .RunAsync());
-
-  await RunStep("Build devtools isolation tests", () => DotNet.Build()
-    .WithProject("./tests/timewarp-state-devtools-isolation-tests/timewarp-state-devtools-isolation-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run devtools isolation tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("timewarp-state-devtools-isolation-tests")
-    .RunAsync());
-
-  await RunStep("Build client integration tests", () => DotNet.Build()
-    .WithProject("./tests/client-integration-tests/client-integration-tests.csproj")
-    .RunAsync());
-
-  await RunStep("Run client integration tests", () => DotNet.Tool()
-    .Run("fixie")
-    .WithArguments("client-integration-tests")
-    .RunAsync());
-
-  await RunStep("Build architecture tests", () => DotNet.Build()
-    .WithProject("./tests/test-app-architecture-tests/test-app-architecture-tests.csproj")
-    .RunAsync());
-
-    await RunStep("Run architecture tests", () => DotNet.Tool()
-      .Run("fixie")
-      .WithArguments("test-app-architecture-tests")
+    await RunStep("Restore local tools", () => DotNet.Tool()
+      .Restore()
       .RunAsync());
+
+    string[] suites = XDocument.Load("timewarp-state.slnx").Descendants("Project")
+      .Select(projectXElement => projectXElement.Attribute("Path")!.Value.Replace('\\', '/'))
+      .Where(path => path.StartsWith("tests/", StringComparison.Ordinal))
+      .Where(path => !path.EndsWith("/timewarp-state-packaging-tests.csproj", StringComparison.Ordinal))
+      .Where(path => XDocument.Load(path).Descendants("PackageReference")
+        .Any(referenceXElement => (string?)referenceXElement.Attribute("Include") == "TimeWarp.Fixie"))
+      .Select(path => Path.GetFileNameWithoutExtension(path))
+      .Order(StringComparer.Ordinal)
+      .ToArray();
+
+    if (suites.Length == 0)
+    {
+      throw new InvalidOperationException("No Fixie unit suites found in timewarp-state.slnx.");
+    }
+
+    foreach (string suite in suites)
+    {
+      await RunStep($"Run {suite}", () => DotNet.Tool()
+        .Run("fixie")
+        .WithArguments(suite, "--configuration", "Release", "--no-build")
+        .RunAsync());
+    }
   }
 
   static async Task RunStep(string name, Func<Task<int>> step)

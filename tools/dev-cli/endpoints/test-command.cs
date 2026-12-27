@@ -2,10 +2,8 @@
 // Run the TimeWarp.State test suite
 #endregion
 #region Design
-// Restores local tools (fixie.console from .config/dotnet-tools.json) so
-// `dotnet fixie` is available on a clean CI checkout. Then delegates to
-// scripts/test.cs for analyzer/generator/state/plus/client/architecture suites.
-// dev.cs sets NUGET_PACKAGES to artifacts/nuget-packages before the child run.
+// Standalone runs use the same Release build as the pipeline. scripts/test.cs
+// restores Fixie and runs the unit suites against that build.
 // E2E stays on scripts/e2e.cs (needs a running SUT).
 #endregion
 
@@ -14,6 +12,8 @@ namespace DevCli.Commands;
 [NuruRoute("test", Description = "Run the test suite")]
 internal sealed class TestCommand : ICommand<Unit>
 {
+  internal bool ReleaseBuilt { get; init; }
+
   internal sealed class Handler : IRequestHandler<TestCommand, Unit>
   {
     private readonly ITerminal Terminal;
@@ -41,20 +41,13 @@ internal sealed class TestCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      Terminal.WriteLine("Restoring local tools (fixie.console)...");
-      Terminal.WriteLine($"Working from: {repoRoot}");
-
-      int restoreExitCode = await DotNet.Tool()
-        .WithWorkingDirectory(repoRoot)
-        .WithNoValidation()
-        .Restore()
-        .RunAsync(ct);
-
-      if (restoreExitCode != 0)
+      if (!command.ReleaseBuilt)
       {
-        Terminal.WriteErrorLine("dotnet tool restore failed!".Red());
-        Environment.ExitCode = restoreExitCode;
-        return Unit.Value;
+        await new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), ct);
+        if (Environment.ExitCode != 0)
+        {
+          return Unit.Value;
+        }
       }
 
       Terminal.WriteLine("Running test suite...");

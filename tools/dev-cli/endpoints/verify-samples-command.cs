@@ -27,6 +27,8 @@ namespace DevCli.Commands;
 [NuruRoute("verify-samples", Description = "Verify code samples compile")]
 internal sealed class VerifySamplesCommand : ICommand<Unit>
 {
+  internal bool ReleaseBuilt { get; init; }
+
   private const string PackagedSampleMarker = "samples/00-state-action-handler/auto/";
 
   internal sealed class Handler : IRequestHandler<VerifySamplesCommand, Unit>
@@ -90,7 +92,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine("\nPacking so sample 00 auto can restore the local feed...");
-      await new PackCommand.Handler(Terminal, PackableProjectService).Handle(new PackCommand(), ct);
+      await new PackCommand.Handler(Terminal, PackableProjectService).Handle(new PackCommand { ReleaseBuilt = command.ReleaseBuilt }, ct);
       if (Environment.ExitCode != 0)
       {
         return Unit.Value;

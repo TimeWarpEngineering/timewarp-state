@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-05:** Test the Release build that ships, and build it once.
+- [x] **RR-delivery-05:** Test the Release build that ships, and build it once.
 
 ## What to do
 

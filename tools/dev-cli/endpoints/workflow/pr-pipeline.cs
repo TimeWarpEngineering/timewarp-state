@@ -43,9 +43,9 @@ internal sealed class PrPipeline
     [
       ("Clean", () => new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), cancellationToken).AsTask()),
       ("Build", () => new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), cancellationToken).AsTask()),
-      ("Test", () => new TestCommand.Handler(Terminal).Handle(new TestCommand(), cancellationToken).AsTask()),
+      ("Test", () => new TestCommand.Handler(Terminal).Handle(new TestCommand { ReleaseBuilt = true }, cancellationToken).AsTask()),
       ("E2E", () => new E2eCommand.Handler(Terminal).Handle(new E2eCommand(), cancellationToken).AsTask()),
-      ("Verify Samples", () => new VerifySamplesCommand.Handler(Terminal, PackableProjectService).Handle(new VerifySamplesCommand(), cancellationToken).AsTask())
+      ("Verify Samples", () => new VerifySamplesCommand.Handler(Terminal, PackableProjectService).Handle(new VerifySamplesCommand { ReleaseBuilt = true }, cancellationToken).AsTask())
     ];
 
     foreach ((string name, Func<Task> run) in steps)

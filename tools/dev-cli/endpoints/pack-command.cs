@@ -21,6 +21,8 @@ namespace DevCli.Commands;
 [NuruRoute("pack", Description = "Pack packable projects into artifacts/packages")]
 internal sealed class PackCommand : ICommand<Unit>
 {
+  internal bool ReleaseBuilt { get; init; }
+
   internal sealed class Handler : IRequestHandler<PackCommand, Unit>
   {
     private readonly ITerminal Terminal;
@@ -130,7 +132,7 @@ internal sealed class PackCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (!await NupkgContentMatchesAsync(repoRoot, ct))
+      if (!await NupkgContentMatchesAsync(repoRoot, command.ReleaseBuilt, ct))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
@@ -145,7 +147,7 @@ internal sealed class PackCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, CancellationToken cancellationToken)
+    private async Task<bool> NupkgContentMatchesAsync(string repoRoot, bool releaseBuilt, CancellationToken cancellationToken)
     {
       Terminal.WriteLine("Checking nupkg content...");
       int toolRestore = await DotNet.Tool()
@@ -159,27 +161,30 @@ internal sealed class PackCommand : ICommand<Unit>
         return false;
       }
 
-      string testProject = Path.Combine(
-        repoRoot,
-        "tests",
-        "timewarp-state-packaging-tests",
-        "timewarp-state-packaging-tests.csproj");
-      int buildExit = await DotNet.Build(testProject)
-        .WithConfiguration("Release")
-        .WithWorkingDirectory(repoRoot)
-        .WithNoValidation()
-        .RunAsync(cancellationToken);
-      if (buildExit != 0)
+      if (!releaseBuilt)
       {
-        Terminal.WriteErrorLine("nupkg content test project failed to build.".Red());
-        return false;
+        string testProject = Path.Combine(
+          repoRoot,
+          "tests",
+          "timewarp-state-packaging-tests",
+          "timewarp-state-packaging-tests.csproj");
+        int buildExit = await DotNet.Build(testProject)
+          .WithConfiguration("Release")
+          .WithWorkingDirectory(repoRoot)
+          .WithNoValidation()
+          .RunAsync(cancellationToken);
+        if (buildExit != 0)
+        {
+          Terminal.WriteErrorLine("nupkg content test project failed to build.".Red());
+          return false;
+        }
       }
 
       int testExit = await DotNet.Tool()
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .Run("fixie")
-        .WithArguments("timewarp-state-packaging-tests")
+        .WithArguments("timewarp-state-packaging-tests", "--configuration", "Release", "--no-build")
         .RunAsync(cancellationToken);
       if (testExit != 0)
       {
