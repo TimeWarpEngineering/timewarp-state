@@ -1,0 +1,3 @@
+- evidence/page.png route / principal anonymous look at the restored draft and the compact default in sample 05
+- evidence/persistence-test-page.png route /PersistenceTestPage principal anonymous look at the restored purple and blue counts and enabled buttons
+- evidence/server-side-persistence-test-page.png route /ServerSidePersistenceTestPage principal anonymous look at the restored counts after a server-side refresh

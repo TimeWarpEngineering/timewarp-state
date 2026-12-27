@@ -2,6 +2,8 @@
 
 - 2026-12-27 · Task 199 implementation
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:02:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e8d253fb-6503-489a-a4cd-3bae9ed8d677, max-turns 120, artifacts verdict.json — 2026-12-27T05:05:54Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:09:23Z
 
 ## Goal (implementer restatement)
 
@@ -16,13 +18,19 @@ Announce a state loaded from storage, and delete the old storage key fallback
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
+
 ## Notes
 
 Sample 05 and the two persistence test pages gate their first displayed values and controls on initialization. All three waits serve that purpose. No refresh-only wait remained. The generated test app includes the load publication method and Blazor render handler.
 
 ## Results
 
-Successful automatic loads and explicit reloads publish one `StateLoadedNotification` after the store accepts the replacement. Blazor refreshes subscribers and Telemetry records a snapshot when enabled. Empty reads and rejected replacements stay silent. Persistence reads only full type names and uses the configured JSON options directly. Old short-key entries are ignored.
+Successful automatic loads and explicit reloads publish one `StateLoadedNotification` after the store accepts the replacement. Blazor refreshes subscribers and Telemetry records a snapshot when enabled. Empty reads and rejected replacements stay silent. Persistence reads only full type names and uses the configured JSON options directly. Old short-key entries are ignored. The DevTools contract exposes `InspectorCapture.LoadKind` for the action and kind tags on loaded snapshots.
+
+[Sample 05](evidence/page.png) · [Interactive Auto](evidence/persistence-test-page.png) · [Interactive Server](evidence/server-side-persistence-test-page.png) · [Evidence notes](evidence/readme.md)
 
 ### How to validate
 
@@ -33,3 +41,9 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `ganda repo audit --fix` passed 46 checks with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+- Fix pass Playwright smoke passed. Sample 05 showed the edited session draft after explicit reload and an empty draft after refresh with only the short key. Purple and blue counts survived refresh on Interactive Auto (16, 5) and Interactive Server (21, 8).
+
+### Review
+
+- Round 1 (effort 2, roster: general, reviewed 93b8e036): 5 open findings, 2 bug (M1 and M3), 2 suggestion (M2 and M4) and 1 nit (M5). No disposition yet; a fix pass is needed. See `review/round-1/`.
+- Fix pass addressed M1–M5. Removed obsolete fallback guidance from sample 05 and Plus, clarified the initialization waits, documented loaded snapshots and added assertions for both reload tags. Searched samples, source and documentation for simple names, simple type names and leftover entries.
