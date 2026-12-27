@@ -17,6 +17,7 @@ Close the gaps in the action rules
 2026-12-27 — Implement task 212 in the claimed worktree.
 
 Verified all four findings against the claimed source. The generator already knows the dispatch failure and whether a hand-written method binds. Reporting TWSG004 there keeps that decision in one place and allows a diagnostic even when no state fact exists. Chose Error to match TWS0014. The previous catalog skip test moved into the failure fixture to keep the original file under 500 lines.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:53:57Z
 
 ## Results
 
