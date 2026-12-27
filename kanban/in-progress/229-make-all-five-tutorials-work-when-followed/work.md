@@ -24,6 +24,7 @@
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Blocked — open M7
 ## Notes
 
 ### Initial implementation
@@ -71,7 +72,9 @@ Integrated origin/master at 2063c2860 into the task branch to resolve both tutor
 - Round 2, effort 2, roster `general` (Claude Opus 5.6). Disposition: accepted-exceptions. Final counts: 0 open, 4 fixed (2 bug, 2 suggestion: M1 to M4), 2 wontfix (2 nit: M5, M6).
 - M5 wontfix: the guides pin State 12.0.0-beta.26 and Mediator 15.0.0-beta.13, and nothing bumps those versions at a release. The pins are the versions the guides were tested with. Bump them and drop the two Plus notes when beta.27 is on NuGet.org.
 - M6 wontfix: `documentation/docfx.json` still excludes `samples/**/ai.prompt.md`, and no such file is left. It has no effect on the site.
-- Files: `review/review-framework.md`, `review/disposition.md`, and the host-written `review/round-1/` and `review/round-2/`.
+- Round 3, effort 1, roster `general` (Claude Opus 5.6), on the master merge (aa85e7b9). Not disposed: 1 open (1 suggestion: M7), 4 fixed (M1 to M4), 2 wontfix (M5, M6). Fix pass needed for M7. `review/disposition.md` still describes round 2.
+- M7 open: `samples/03-routing/wasm/overview.md:55` says scanning the Plus assembly registers `RouteState`. The included `Program.cs` calls `AddTimeWarpState()` with no assemblies, so `AddTimeWarpStateRouting()` is what registers it.
+- Files: `review/review-framework.md`, `review/disposition.md`, and the host-written `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ## Learnings
 
