@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-clone-07:** One table row per collection kind.
-- [ ] **RR-clone-08:** Delete duplicated and redundant planner code.
+- [x] **RR-clone-07:** One table row per collection kind.
+- [x] **RR-clone-08:** Delete duplicated and redundant planner code.
 
 ## What to do
 

@@ -1,0 +1,45 @@
+## Goal (implementer restatement)
+
+Describe each collection kind in one place, and merge duplicate clone code.
+
+- RR-clone-07. One table row per collection kind, with required members.
+- Include its metadata name, whether it is a dictionary, whether it is immutable, how its comparer is read, how it is created, and how an item is added.
+- Derive the case lists and the predicates from the table.
+- RR-clone-08. Delete duplicated and redundant planner code.
+- Merge the two construction emitters, and keep the fallback to the constructor accessor.
+- Remove the redundant dispatch depth and two name checks.
+- Keep the Design sentences on output equality and history.
+- The golden file must not change.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Verified the catalog, collection cases, construction paths and dispatch filters against the review findings in the claimed task 217 worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:03:22Z
+
+## Results
+
+The clone planner uses one row per BCL collection type to drive recognition, dispatch order, sharing, comparer arguments, construction and insertion. Both constructor paths use the same emitter and preserve the ordinary constructor accessor fallback. Dispatch depth is computed during sorting and the planner checks ICloneable state names once. Generated golden files are unchanged.
+
+### How to validate
+
+Smoke — Build and run the clone generator and runtime fixtures in CI. Compare the generated clone text with `golden/clone.verified.txt` with golden updates disabled.
+
+Expect — Identical source and diagnostics, preserved comparer and stack order, one clone per cyclic collection, and compilable required-member and private constructor cases.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting identifier and comment diagnostics.
+- `./bin/dev --capabilities` lists no files parameter for test. The files below have no `#if !JARIBU_MULTI` guard. CI runs their Fixie suites.
+- Supplemental smoke via `TIMEWARP_STATE_UPDATE_GOLDEN=0 dotnet run --file /tmp/state217-smoke.fzxFff.cs` passed 55 invocations against the Release assemblies. The temporary harness included the test dependencies in the Roslyn reference set after the initial incomplete reference set failed the counter golden comparison.
+- `golden-parity-tests.cs` passed all six checks including Given_Clone.
+- `state-clone-shape-collections-tests.cs` passed all four inputs.
+- `state-clone-shape-constructors-tests.cs` passed all seven inputs.
+- `state-clone-correctness-tests.cs` passed seven nameability and two comparer checks.
+- `state-clone-correctness-record-tests.cs` awaits CI.
+- `state-clone-shape-metadata-tests.cs` awaits CI.
+- `generated-clone-collections-tests.cs` passed collection and polymorphic dispatch checks.
+- `generated-clone-constructors-tests.cs` passed constructor checks.
+- `generated-clone-edge-tests.cs` passed cycle, copy constructor and wrapped comparer checks.
+- `generated-clone-generics-tests.cs` passed generic and tuple checks.
+- `generated-clone-sharing-tests.cs` passed sharing checks.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings reported.
