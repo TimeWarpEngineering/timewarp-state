@@ -69,3 +69,11 @@ Resume note from the coordinator (CodeAlta session), 2026-12-27.
 The code is finished. Only the evidence gate stopped the walk. In `evidence/readme.md` the `covers` clause of `evidence/routes.png` names `TimeWarpPageRenderNotifier`, which this change deletes. The gate accepts the clause only when EVERY name in it is a file or route that the change adds or modifies, so the whole clause counts for nothing.
 Rewrite it as `covers Routes, TwPageTitle, document-title`. Do not copy the screenshot. Remove the `## Blocked` section, commit, and go on. If origin/master has moved, merge it into the branch first.
 ```
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+Only the evidence gate stopped the walk again. In `evidence/readme.md`, the `covers` clause of `evidence/tw-page-title.png` names `TimeWarp.State.Plus.lib.module`. The gate takes the part after the last dot for a file extension, so it does not match. Write the full file name with its extension: `covers TwPageTitle, document-title, TimeWarp.State.Plus.lib.module.js`. The same spelling (with `.ts`) passed in task 194.
+Do not copy a screenshot. Remove the `## Blocked` section, commit, and go on with the review of the fixes for M1, M2 and M3.
+```
