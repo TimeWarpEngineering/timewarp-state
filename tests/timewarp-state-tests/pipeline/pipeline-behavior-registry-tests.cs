@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Each test passes one JSON document to Read. Simple names drop the namespace and the generic argument list,
+// Reading another manifest leaves the first result intact. Simple names drop the namespace and the generic argument list,
 // and a behavior seen on an earlier request is not listed again.
 #endregion
 
@@ -43,14 +43,15 @@ public class Should_
       }
       """;
 
-    PipelineBehaviorRegistry.Read(ManifestJson);
+    PipelineBehaviorRegistry pipelineBehaviorRegistry = PipelineBehaviorRegistry.Read(ManifestJson);
+    PipelineBehaviorRegistry.Read("""{"version":2,"requests":[]}""").Requests.ShouldBeEmpty();
 
-    PipelineBehaviorRegistry.Requests.Count.ShouldBe(2);
-    PipelineBehaviorRegistry.Requests[0].Kind.ShouldBe("Action");
-    PipelineBehaviorRegistry.Requests[0].Scope.ShouldBe("ClientPipeline");
-    PipelineBehaviorRegistry.Requests[1].Kind.ShouldBe("Request");
-    PipelineBehaviorRegistry.Requests[1].Scope.ShouldBeNull();
-    PipelineBehaviorRegistry.BehaviorNames().ShouldBe
+    pipelineBehaviorRegistry.Requests.Count.ShouldBe(2);
+    pipelineBehaviorRegistry.Requests[0].Kind.ShouldBe("Action");
+    pipelineBehaviorRegistry.Requests[0].Scope.ShouldBe("ClientPipeline");
+    pipelineBehaviorRegistry.Requests[1].Kind.ShouldBe("Request");
+    pipelineBehaviorRegistry.Requests[1].Scope.ShouldBeNull();
+    pipelineBehaviorRegistry.BehaviorNames.ShouldBe
     (
       [
         "StateTransactionBehavior",

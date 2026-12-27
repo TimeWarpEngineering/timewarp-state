@@ -1,5 +1,5 @@
 #region Purpose
-// Configuration options for TimeWarp.State, their validator, and the configuration exception thrown on invalid options.
+// Configuration options for TimeWarp.State.
 #endregion
 
 #region Design
@@ -36,8 +36,6 @@ public class TimeWarpStateOptions
 
   public bool RethrowHandlerExceptions { get; set; }
 
-  public bool UseRouting { get; set; } = true;
-
   public bool CaptureRenderCaller { get; set; } = false;
 
   public JsonSerializerOptions JsonSerializerOptions { get; }
@@ -54,37 +52,3 @@ public class TimeWarpStateOptions
     };
   }
 }
-
-public class TimeWarpStateOptionsValidator
-{
-  public static void Validate(TimeWarpStateOptions timeWarpStateOptions)
-  {
-    if (timeWarpStateOptions.Assemblies == null || !timeWarpStateOptions.Assemblies.Any())
-    {
-      throw new TimeWarpStateConfigurationException(nameof(timeWarpStateOptions.Assemblies), "At least one assembly must be specified.");
-    }
-
-    if (timeWarpStateOptions.ServiceCollection == null)
-    {
-      throw new TimeWarpStateConfigurationException(nameof(timeWarpStateOptions.ServiceCollection), "ServiceCollection must be provided.");
-    }
-
-    if (timeWarpStateOptions.JsonSerializerOptions == null)
-    {
-      throw new TimeWarpStateConfigurationException(nameof(timeWarpStateOptions.JsonSerializerOptions), "JsonSerializerOptions must be initialized.");
-    }
-  }
-}
-
-
-public class TimeWarpStateConfigurationException : Exception
-{
-  public string PropertyName { get; }
-
-  public TimeWarpStateConfigurationException(string propertyName, string message)
-    : base($"{propertyName}: {message}")
-  {
-    PropertyName = propertyName;
-  }
-}
-

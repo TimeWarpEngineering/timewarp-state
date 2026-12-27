@@ -5,8 +5,7 @@
 #region Design
 // The generated MediatorManifest type is internal to the host assembly, so the library accepts the
 // public Json const as text. Version 2 has kind, scope, and Behaviors in pipeline order, and it has
-// no profile key. 15.0 does not register IPipelineBehavior<,> in the container, so this registry does
-// not match service descriptors. Read replaces the snapshot so a test can load one document at a time.
+// no profile key. Each Read returns an independent result for the calling host.
 // BehaviorNames walks requests in document order and keeps the first sighting of each simple name.
 
 // One request row from MediatorManifest.
@@ -14,35 +13,28 @@
 // Manifest kind: Action, Command, Query, IdempotentCommand, or Request.
 // Scope display name, or null when the request is unscoped.
 // Closed behavior display names in pipeline order.
-// Replaces the stored manifest with mediatorManifestJson.
-// MediatorManifest.Json from the host.
 // The document is not version 2, or it still has a profile key.
 #endregion
 
 namespace TimeWarp.State;
 
-public static class PipelineBehaviorRegistry
+public sealed class PipelineBehaviorRegistry
 {
-  private static readonly Snapshot EmptySnapshot = new([], []);
+  private PipelineBehaviorRegistry(IReadOnlyList<ManifestRequest> requests, IReadOnlyList<string> behaviorNames)
+  {
+    Requests = requests;
+    BehaviorNames = behaviorNames;
+  }
 
-  private static Snapshot CurrentSnapshot = EmptySnapshot;
+  public IReadOnlyList<ManifestRequest> Requests { get; }
+
+  public IReadOnlyList<string> BehaviorNames { get; }
 
   public readonly record struct ManifestRequest(
     string Request,
     string Kind,
     string? Scope,
     IReadOnlyList<string> Behaviors);
-
-  public static void Read(string mediatorManifestJson)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(mediatorManifestJson);
-    Snapshot snapshot = Parse(mediatorManifestJson);
-    Interlocked.Exchange(ref CurrentSnapshot, snapshot);
-  }
-
-  public static IReadOnlyList<ManifestRequest> Requests => Volatile.Read(ref CurrentSnapshot).Requests;
-
-  public static IReadOnlyList<string> BehaviorNames() => Volatile.Read(ref CurrentSnapshot).BehaviorNames;
 
   internal static string SimpleName(string behaviorDisplay)
   {
@@ -52,8 +44,9 @@ public static class PipelineBehaviorRegistry
     return lastDot < 0 ? withoutGeneric : withoutGeneric[(lastDot + 1)..];
   }
 
-  private static Snapshot Parse(string mediatorManifestJson)
+  public static PipelineBehaviorRegistry Read(string mediatorManifestJson)
   {
+    ArgumentException.ThrowIfNullOrWhiteSpace(mediatorManifestJson);
     using var jsonDocument = JsonDocument.Parse(mediatorManifestJson);
     JsonElement root = jsonDocument.RootElement;
     if (root.ValueKind != JsonValueKind.Object)
@@ -102,7 +95,7 @@ public static class PipelineBehaviorRegistry
       }
     }
 
-    return new Snapshot(requests, behaviorNames);
+    return new PipelineBehaviorRegistry(requests, behaviorNames);
   }
 
   private static IReadOnlyList<string> ReadBehaviors(JsonElement requestElement)
@@ -147,18 +140,5 @@ public static class PipelineBehaviorRegistry
     }
 
     return property.GetString()!;
-  }
-
-  private sealed class Snapshot
-  {
-    public Snapshot(IReadOnlyList<ManifestRequest> requests, IReadOnlyList<string> behaviorNames)
-    {
-      Requests = requests;
-      BehaviorNames = behaviorNames;
-    }
-
-    public IReadOnlyList<ManifestRequest> Requests { get; }
-
-    public IReadOnlyList<string> BehaviorNames { get; }
   }
 }

@@ -86,6 +86,8 @@ public partial class Should_
     harness.PublisherRecordingPublisher.Publications.Count.ShouldBe(1);
     ExceptionNotification exceptionNotification =
       harness.PublisherRecordingPublisher.Publications[0].Notification.ShouldBeOfType<ExceptionNotification>();
+    exceptionNotification.RequestType.ShouldBe(typeof(TransactionTestState.ThrowAction));
+    exceptionNotification.RequestName.ShouldBe(nameof(TransactionTestState.ThrowAction));
     exceptionNotification.Exception.Message.ShouldBe("handler failed");
     harness.LoggerRecordingLogger.Entries.ShouldContain(logEntry => logEntry.EventId == EventIds.StateTransactionBehavior_RestoringEventId);
   }

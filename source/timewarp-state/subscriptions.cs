@@ -8,7 +8,7 @@
 // state's values. lock covers mutations and the snapshot; ShouldReRender/ReRender run outside so a
 // renderer Dispose cannot deadlock a mediator thread. Dead WeakReferences are dropped after the
 // snapshot loop (same path as the old List.Remove). Plain lock, not ReaderWriterLockSlim — per-circuit
-// contention is low. Equals/GetHashCode stay reference-based on the indexes so they keep compiling.
+// contention is low.
 
 // Will iterate over all subscriptions for the given type and call ReRender on each.
 // If the target component no longer exists it will remove its subscription.
@@ -60,14 +60,6 @@ public class Subscriptions
 
     return this;
   }
-
-  public override bool Equals(object? aObject) =>
-    aObject is Subscriptions subscriptions &&
-    EqualityComparer<ILogger>.Default.Equals(Logger, subscriptions.Logger) &&
-    EqualityComparer<Dictionary<Type, Dictionary<string, Subscription>>>.Default.Equals(SubscriptionsByStateType, subscriptions.SubscriptionsByStateType) &&
-    EqualityComparer<Dictionary<string, HashSet<Type>>>.Default.Equals(StateTypesByComponentId, subscriptions.StateTypesByComponentId);
-
-  public override int GetHashCode() => HashCode.Combine(Logger, SubscriptionsByStateType, StateTypesByComponentId);
 
   public Subscriptions Remove(ITimeWarpStateComponent timeWarpStateComponent)
   {
@@ -262,7 +254,7 @@ public class Subscriptions
     subscription.StateType.Name
   );
 
-  private readonly struct Subscription : IEquatable<Subscription>
+  private readonly struct Subscription
   {
     public WeakReference<ITimeWarpStateComponent> ComponentWeakReference { get; }
 
@@ -276,18 +268,5 @@ public class Subscriptions
       ComponentId = componentId;
       ComponentWeakReference = weakReference;
     }
-
-    public static bool operator !=(Subscription leftSubscription, Subscription rightSubscription) => !(leftSubscription == rightSubscription);
-
-    public static bool operator ==(Subscription leftSubscription, Subscription rightSubscription) => leftSubscription.Equals(rightSubscription);
-
-    public bool Equals(Subscription subscription) =>
-      EqualityComparer<Type>.Default.Equals(StateType, subscription.StateType) &&
-      ComponentId == subscription.ComponentId &&
-      EqualityComparer<WeakReference<ITimeWarpStateComponent>>.Default.Equals(ComponentWeakReference, subscription.ComponentWeakReference);
-
-    public override bool Equals(object? aObject) => aObject is Subscription subscription && this.Equals(subscription);
-
-    public override int GetHashCode() => ComponentId.GetHashCode();
   }
 }

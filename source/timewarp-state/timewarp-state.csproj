@@ -25,13 +25,11 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput)</TargetsForTfmSpecificBuildOutput>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
     <PackageReleaseNotes>https://timewarpengineering.github.io/timewarp-state/Overview.html</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="JetBrains.Annotations" PrivateAssets="all"/>
     <!--
       The library references TimeWarp.Mediator (contracts plus the bundled TWM analyzer).
       It must NOT reference TimeWarp.Mediator.Generators: the generator emits a mediator into
@@ -60,7 +58,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Test.App.Client.Integration.Tests"/>
     <InternalsVisibleTo Include="Client.Integration.Tests"/>
     <InternalsVisibleTo Include="timewarp-state-tests"/>
     <InternalsVisibleTo Include="TimeWarp.State.Blazor"/>
@@ -75,12 +72,6 @@
     <None Include="$(ArtifactsDirectory)analyzers\$(Configuration)\netstandard2.0\timewarp-state-source-generator.dll" Pack="true" PackagePath="analyzers\dotnet\cs"/>
     <!-- Code fixes for the analyzer rules (TWS0013). Loaded by the IDE only. -->
     <None Include="$(ArtifactsDirectory)analyzers\$(Configuration)\netstandard2.0\timewarp-state-analyzer-code-fixes.dll" Pack="true" PackagePath="analyzers\dotnet\cs"/>
-  </ItemGroup>
-  
-  <ItemGroup>
-    <Content Include="build\**" Pack="false"/>
-    <Content Include="buildMultiTargeting\**" Pack="false"/>
-    <Content Include="buildTransitive\**" Pack="false"/>
   </ItemGroup>
 
 </Project>

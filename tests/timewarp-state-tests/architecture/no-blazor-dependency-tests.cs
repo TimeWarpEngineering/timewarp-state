@@ -3,9 +3,9 @@
 #endregion
 
 #region Design
-// GetReferencedAssemblies is the reference set written into the assembly manifest. A PackageReference
-// the compiler was given shows up here even when no type from it is used, so a leftover
-// Microsoft.AspNetCore.Components.Web reference fails the core check.
+// GetReferencedAssemblies sees only references emitted into the assembly manifest. An unused
+// package can be absent there. NuspecDependencyAllowList_Should_.AllowEachPublicPackageReferenceOfEveryPackableProject
+// checks public package references even when the compiler emits no reference.
 #endregion
 
 namespace TimeWarp.State.Architecture;

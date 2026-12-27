@@ -112,7 +112,6 @@ public partial class Should_
     (
       logger ?? NullLogger<Store>.Instance,
       serviceProvider,
-      new TimeWarpStateOptions(serviceCollection),
       recordingPublisher
     );
 

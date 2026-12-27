@@ -10,12 +10,12 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-06:** `ExceptionNotification.RequestName` never holds the request name.
-- [ ] **RR-core-07:** Two log event names are copies of another event's name.
-- [ ] **RR-core-08:** Constructed: catalog arguments can be changed without an error.
-- [ ] **RR-core-10:** Delete `GetComponentOrder` and the process-wide manifest it reads.
-- [ ] **RR-core-11:** Delete unreachable and unused code.
-- [ ] **RR-core-12:** The no-Blazor test claims to catch unused references and cannot.
+- [x] **RR-core-06:** `ExceptionNotification.RequestName` never holds the request name.
+- [x] **RR-core-07:** Two log event names are copies of another event's name.
+- [x] **RR-core-08:** Constructed: catalog arguments can be changed without an error.
+- [x] **RR-core-10:** Delete `GetComponentOrder` and the process-wide manifest it reads.
+- [x] **RR-core-11:** Delete unreachable and unused code.
+- [x] **RR-core-12:** The no-Blazor test claims to catch unused references and cannot.
 
 ## What to do
 
