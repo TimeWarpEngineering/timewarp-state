@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Only tests wrote per-instance flags. The post-processor still honors `[SuppressRender]` and awaits the handler before rendering. A failed handler propagates without rendering.
@@ -36,6 +36,8 @@ Removed the obsolete per-dispatch render context, JSON request templates, unused
 ### Review
 
 - Round 1, effort 2, roster `general`, commit `544d6dd3`. Findings: M1 nit (open), M2 suggestion (open), M3 suggestion (wontfix). The fix pass corrected the registration comment (M1) and removed the redundant `DynamicDependency` from `BaseComponent` (M2). The findings are in `review/round-1/`.
+- Round 2, effort 1, roster `general`, commit `b4ef714a`, on the fix delta since round 1. M1 and M2 are fixed. No new findings.
+- Final counts: nit 1 fixed; suggestion 1 fixed, 1 wontfix; 0 open. Disposition: `accepted-exceptions`. M3 is wontfix because the card asks for the move and the fix belongs in two other repositories. The round 2 record is in `review/round-2/`.
 - M3, for the next package bump: no package declares the `TimeWarp.Features.Developer` namespace after this change. `timewarp-architecture` and `timewarp-dev-tools-app` each import it at line 35 of `source/container-apps/web/projects/web-spa/_Imports.razor`. Neither uses a type from it. Delete that line in both repositories with the bump from 12.0.0-beta.26, or the build fails.
 
 ### How to validate
