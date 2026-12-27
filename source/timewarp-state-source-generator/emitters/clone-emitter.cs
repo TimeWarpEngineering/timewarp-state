@@ -18,7 +18,7 @@
 // Analyzer contract:
 // | Assumption                                                         | Guard                                       |
 // |--------------------------------------------------------------------|---------------------------------------------|
-// | a concrete State<T> has ICloneable or a constructor the clone calls | TWS0009 (analyzer); TWSG002 for members    |
+// | the store can construct concrete states through DI                  | TWS0009 (analyzer)                         |
 // | State<T>'s T is the deriving class                                  | TWS0010 (analyzer)                         |
 // | every reachable member can be cloned or is [CloneShared]            | generator: TWSG002                         |
 // | public state properties are read-only                               | TWS0012 (analyzer)                         |

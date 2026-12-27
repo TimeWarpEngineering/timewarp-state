@@ -102,7 +102,7 @@ The analyzer includes comprehensive tests covering various scenarios:
 - Invalid struct actions
 - Invalid descendant class actions
 
-See `TimeWarpStateActionAnalyser_Tests.cs` for specific test cases.
+See [the TWS0001 tests](../../tests/timewarp-state-analyzer-tests/timewarp-state-action-analyser-tests.cs) for specific cases.
 
 Related: [TWS0002 / TWS0003](readme.md) (`HandlerMustNotSendActionAnalyzer`) — handlers must not send actions.
 

@@ -1,11 +1,10 @@
 #region Purpose
-// Architecture policy for states: named *State, public and sealed, and [PersistentState] states have both a
-// [JsonConstructor] and a DI-injectable constructor.
+// Architecture policy for states: named *State, public and sealed, and [PersistentState] states have a [JsonConstructor].
 #endregion
 
 #region Design
 // public so states can ship in separate assemblies; sealed so extension goes through abstract bases. The
-// constructor rules keep persistence deserialization and DI construction working.
+// JSON constructor supports persistence deserialization. TWS0009 checks DI construction.
 #endregion
 
 namespace TimeWarp.State.Policies;
@@ -16,7 +15,6 @@ public static partial class Policies
   public static PolicyDefinition CreateStatePolicy(params Assembly[] assemblies)
   {
     HaveJsonConstructor haveJsonConstructor = new();
-    HaveInjectableConstructor haveInjectableConstructor = new();
     
     return Policy.Define("TimeWarp State Policy", "See https://timewarpengineering.github.io/timewarp-architecture/")
       .For(Types.InAssemblies(assemblies))
@@ -69,20 +67,6 @@ public static partial class Policies
           .MeetCustomRule(haveJsonConstructor),
         "PersistentState requires JsonConstructor",
         "States with [PersistentState] attribute must have a constructor marked with [JsonConstructor] for proper deserialization of persisted state."
-      )
-      .Add
-      (
-        types => types
-          .That()
-          .Inherit(typeof(State<>))
-          .And()
-          .AreNotAbstract()
-          .And()
-          .HaveCustomAttribute(typeof(PersistentStateAttribute))
-          .Should()
-          .MeetCustomRule(haveInjectableConstructor),
-        "PersistentState requires injectable constructor",
-        "States with [PersistentState] attribute must have an injectable constructor (with non-primitive parameters) for use by the DI container."
       );
   }
 }
