@@ -9,6 +9,7 @@
 - Change only what this card names. Stop before a release.
 - M1 — Include `timewarp-state-plus.dll` and verify that the `timewarp-state-plus-tests` report contains the `timewarp-state-plus` package with covered lines.
 - M2 — Pass the project through WithTarget, keep the launch-profile arguments working, and compile test.cs, e2e.cs with its included files, build.cs, clean.cs, package.cs and run-test-app.cs against Amuru beta.19.
+- CI run 52102635357 — fix TestPersistence failing to find purple-state-guid in the new WebAssembly tab.
 
 ## Session
 
@@ -17,6 +18,7 @@ Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssem
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c486b86d-8866-4c26-a36a-8243d0196a96, max-turns 80, artifacts verdict.json — 2026-12-27T11:08:42Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:14:47Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:21:12Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:51:31Z
 
 ## Results
 
@@ -33,6 +35,14 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`.
 
 ### How to validate
+
+#### Fix pass 4
+
+- [CI run 52102635357](https://github.com/TimeWarpEngineering/timewarp-state/actions/runs/52102635357/job/161109097876) failed only TestPersistence at line 96. The new WebAssembly tab missed the five-second assertion window, but the snapshot showed the expected GUID and counts. The new tab now waits for the same storage-dependent element as the reload before checking its value.
+- `./bin/dev build` passed with zero warnings and errors after moving the comment to Design and adding the Locator suffix to resolve TWA0053 and TWA0023.
+- `tests/test-app-end-to-end-tests/persistence-test-page-tests.cs` is an MSTest class without a `#if !JARIBU_MULTI` guard. CI runs it.
+- Smoke — run TestPersistence in the Playwright CI job. Expect the reloaded page to retain both counters and the new tab to retain only purple, with a fresh blue GUID and count 2.
+- `ganda repo audit --fix` passed 44 checks with zero failures and five warnings (build-code-style, ci-code-coverage, kanban-landed, pull-request-id-token, written-paths).
 
 #### Fix pass 3
 
