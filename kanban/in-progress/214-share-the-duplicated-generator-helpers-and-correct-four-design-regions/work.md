@@ -19,6 +19,7 @@ Share the duplicated generator helpers and correct four Design regions
 2026-12-27, implementer for task 214.
 
 Mediator's RequestPatternReader is internal to the analyzer. Ported its metadata lookup fallback after checking the current reader. The persistence scan also uses the suffix helper because it considers every nested type.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:07:07Z
 
 ## Results
 
