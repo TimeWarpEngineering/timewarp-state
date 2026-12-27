@@ -39,6 +39,13 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 
 ### How to validate
 
+#### Resume after merging master
+
+- The product changes are already on [PR #749](https://github.com/TimeWarpEngineering/timewarp-state/pull/749) at `892e15a7`. The two newer commits on master touch only kanban files. No further product edits were needed.
+- The merged build and suite results are recorded above. The changed Playwright file remains a CI-only MSTest class.
+- Smoke — inspect the Cobertura packages and `lines-covered` in `artifacts/coverage`. Expect product assemblies with hits and no test assemblies. Verified State (1,056), Plus (1,290), telemetry (259) and client integration (675) covered lines across each report’s product packages.
+- `ganda repo audit --fix` passed 44 checks with zero failures and five warnings. The coverage warning looks for MTP and misses the Fixie wrapper. No files changed.
+
 #### Fix pass 4
 
 - [CI run 52102635357](https://github.com/TimeWarpEngineering/timewarp-state/actions/runs/52102635357/job/161109097876) failed only TestPersistence at line 96. The new WebAssembly tab missed the five-second assertion window, but the snapshot showed the expected GUID and counts. The new tab now waits for the same storage-dependent element as the reload before checking its value.
