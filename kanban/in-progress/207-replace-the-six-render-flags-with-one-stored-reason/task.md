@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-blazor-11:** Replace six render flags with one stored reason and one narrow veto.
-- [ ] **RR-blazor-02:** Constructed: after a render trigger returns false, the component drops its next render.
-- [ ] **RR-blazor-03:** Constructed: a parameter-check override can lose the render after an async load, and misses private cascading values.
-- [ ] **RR-blazor-04:** `RenderReason` cannot report three of its eight values.
+- [x] **RR-blazor-11:** Replace six render flags with one stored reason and one narrow veto.
+- [x] **RR-blazor-02:** Constructed: after a render trigger returns false, the component drops its next render.
+- [x] **RR-blazor-03:** Constructed: a parameter-check override can lose the render after an async load, and misses private cascading values.
+- [x] **RR-blazor-04:** `RenderReason` cannot report three of its eight values.
 
 ## What to do
 
