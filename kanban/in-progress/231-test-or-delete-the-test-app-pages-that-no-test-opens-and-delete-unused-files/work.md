@@ -1,6 +1,7 @@
 ## Session
 
 - Implementation: 01a2b7c3-a5d9-7cd2-8b94-e2a1f0b83b18 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:54:57Z
 
 ## Goal (implementer restatement)
 
