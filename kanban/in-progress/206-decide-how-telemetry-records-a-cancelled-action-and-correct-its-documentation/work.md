@@ -26,7 +26,7 @@ Decide how telemetry records a cancelled action, and correct its documentation
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
 - Round 3: Done
-
+- Round 4: Done
 ## Notes
 
 On resume, the branch merged cleanly in a Git merge simulation against origin/master at 31c8e3ba. Clarified the token requirement and linked-token case in the telemetry topic to match the Design region and package readme.
@@ -59,6 +59,7 @@ Telemetry now tags a cancelled request with `timewarp.state.cancelled=true` and 
 - Round 2 (effort 1, roster `general`), reviewed the fix delta at 119396c6: M1 and M2 fixed, no new findings.
 - After round 2, local CI ran the four cancellation tests for the first time and all four failed. Fix pass 3 changed the test helper only.
 - Round 3 (effort 1, roster `general`), reviewed the fix delta at 277728cf: no new findings. The helper checks the same things as before, and the recorded run has all 30 telemetry tests passing.
+- Round 4 (effort 1, roster `general`), reviewed the resume delta at 8fb5a958: no new findings. The delta is one paragraph in `documentation/topics/telemetry.md`, and it matches `TelemetryBehavior`.
 - Final counts: 2 suggestions fixed, 0 open, 0 wontfix.
-- Disposition: `clean` after 3 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`.
+- Disposition: `clean` after 4 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`, `review/round-4/`.
 - The wire assertion was compiled at round 3 and passed locally on resume.
