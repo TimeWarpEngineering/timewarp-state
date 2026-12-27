@@ -58,6 +58,23 @@ public class CacheableState_Should : BaseTest
     CacheableWeatherState.TimeStamp!.Value.ShouldBeLessThanOrEqualTo(DateTime.UtcNow);
   }
 
+  public async Task Reload_After_Initialize_Clears_Fresh_Data()
+  {
+    Store.RemoveState<CacheableWeatherState>();
+    await Send(new CacheableWeatherState.FetchWeatherForecastsActionSet.Action());
+    CacheableWeatherState cacheableWeatherState = CacheableWeatherState;
+    cacheableWeatherState.CacheKey.ShouldNotBeNull();
+    cacheableWeatherState.WeatherForecasts.ShouldNotBeNull();
+
+    cacheableWeatherState.Initialize();
+
+    cacheableWeatherState.CacheKey.ShouldBeNull();
+    cacheableWeatherState.TimeStamp.ShouldBeNull();
+    cacheableWeatherState.WeatherForecasts.ShouldBeNull();
+    await Send(new CacheableWeatherState.FetchWeatherForecastsActionSet.Action());
+    CacheableWeatherState.WeatherForecasts.ShouldNotBeNull();
+  }
+
   public async Task ReturnCachedData_WhenCacheValid()
   {
     Store.RemoveState<CacheableWeatherState>();

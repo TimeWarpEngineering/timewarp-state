@@ -43,7 +43,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
     {
       Logger.LogDebug
       (
-        State.Plus.EventIds.ActionTrackingBehavior_StartTrackingEventId,
+        State.Plus.EventIds.ActiveActionBehavior_StartTrackingEventId,
         "Start tracking Action of type {actionType}",
         action.GetType().FullName
       );
@@ -52,7 +52,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
       
       Logger.LogDebug
       (
-        State.Plus.EventIds.ActionTrackingBehavior_StartProcessingEventId,
+        State.Plus.EventIds.ActiveActionBehavior_StartProcessingEventId,
         "Start processing Action of type {actionType}",
         action.GetType().FullName
       );
@@ -66,7 +66,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
       {
         Logger.LogDebug
         (
-          State.Plus.EventIds.ActionTrackingBehavior_CompletedProcessingEventId,
+          State.Plus.EventIds.ActiveActionBehavior_CompletedProcessingEventId,
           "Completed process Action of type {actionType}",
           action.GetType().FullName
         );
@@ -77,7 +77,7 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
           await Sender.Send(completionAction, CancellationToken.None);
           Logger.LogDebug
           (
-            State.Plus.EventIds.ActionTrackingBehavior_CompletedTrackingEventId,
+            State.Plus.EventIds.ActiveActionBehavior_CompletedTrackingEventId,
             "Completed tracking Action of type {actionType}",
             action.GetType().FullName
           );

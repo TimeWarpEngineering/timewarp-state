@@ -16,7 +16,7 @@
 // The value of the metadata attribute if found; otherwise, null.
 // Direct properties for common assembly attributes
 // Custom properties for commit and repository information
-// Last 6 characters of the commit hash
+// Git resolves abbreviated commits by prefix. Keep shorter build identifiers intact.
 // Gets the commit date stored in the assembly's metadata, if available.
 // The commit date in string format, or null if not available.
 #endregion
@@ -68,7 +68,7 @@ public class AssemblyInfo
 
   public string? CommitHash => InformationalVersion?.Split('+').Skip(1).FirstOrDefault();
 
-  public string? ShortHash => CommitHash?[^6..];
+  public string? ShortHash => CommitHash is { } hash ? hash[..Math.Min(7, hash.Length)] : null;
   public string? CommitUrl => !string.IsNullOrEmpty(CommitHash) && !string.IsNullOrEmpty(RepositoryUrl) ? $"{RepositoryUrl.TrimEnd('/')}/commit/{CommitHash}" : null;
 
   public DateTime? CommitDate

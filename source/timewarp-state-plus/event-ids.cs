@@ -18,10 +18,10 @@ namespace TimeWarp.State.Plus;
 
 internal class EventIds
 {
-  public static readonly EventId ActionTrackingBehavior_StartTrackingEventId = new(1000, "ActionTrackingBehavior_StartTracking");
-  public static readonly EventId ActionTrackingBehavior_StartProcessingEventId = new(1001, "ActionTrackingBehavior_StartProcessing");
-  public static readonly EventId ActionTrackingBehavior_CompletedProcessingEventId = new(1002, "ActionTrackingBehavior_CompletedProcessing");
-  public static readonly EventId ActionTrackingBehavior_CompletedTrackingEventId = new(1003, "ActionTrackingBehavior_CompletedTracking");
+  public static readonly EventId ActiveActionBehavior_StartTrackingEventId = new(1000, "ActiveActionBehavior_StartTracking");
+  public static readonly EventId ActiveActionBehavior_StartProcessingEventId = new(1001, "ActiveActionBehavior_StartProcessing");
+  public static readonly EventId ActiveActionBehavior_CompletedProcessingEventId = new(1002, "ActiveActionBehavior_CompletedProcessing");
+  public static readonly EventId ActiveActionBehavior_CompletedTrackingEventId = new(1003, "ActiveActionBehavior_CompletedTracking");
   
   public static readonly EventId PersistentStatePostProcessor_StartProcessingEventId = new(1100, "PersistentStatePostProcessor_StartProcessing");
   public static readonly EventId PersistentStatePostProcessor_SaveToSessionStorageEventId = new(1101, "PersistentStatePostProcessor_SaveToSessionStorage");
