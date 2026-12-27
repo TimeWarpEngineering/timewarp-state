@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-06:** The coverage report covers only the tests themselves.
+- [x] **RR-delivery-06:** The coverage report covers only the tests themselves.
 
 ## What to do
 
