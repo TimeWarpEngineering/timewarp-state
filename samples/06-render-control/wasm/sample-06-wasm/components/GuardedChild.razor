@@ -9,7 +9,7 @@
   private string? AdmitError { get; set; }
 
   // Razor rejects an attribute this component does not declare. The button builds a ParameterView
-  // so HandleUnregisteredParameter can accept the extra name. Returning true paints and sets the detail.
+  // so HandleUnregisteredParameter can accept the extra name. The click renders the caught error.
   private async Task AdmitUnknown()
   {
     AdmitError = null;
@@ -53,8 +53,8 @@
   </p>
   <p>
     Admit unknown parameter puts the name <code>Unknown</code> on a <code>ParameterView</code>.
-    The hook records the reason. Blazor then refuses to assign a property this card does not have.
-    The message under the button is that refusal, caught here.
+    The check records <code>UntrackedParameter</code>, but Blazor refuses the assignment before that
+    pass can render. The click renders as <code>Event</code> with no detail and shows the refusal below.
   </p>
   <div class="row">
     <button type="button" class="ghost" @onclick="AdmitUnknown">Admit unknown parameter</button>

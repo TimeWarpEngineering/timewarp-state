@@ -184,7 +184,8 @@
     Both cards read <code>ActivityState</code> and subscribe. This page sends with
     <code>GetState&lt;ActivityState&gt;(placeSubscription: false)</code>, so it is not a subscriber.
     Tick moves <strong>Beat</strong>. Increment moves <strong>Count</strong>.
-    Compare the render counts and the Beat figures. The store still clones
+    Increment records <code>Subscription</code> on the every-change card and <code>RenderTrigger</code>
+    on the count-only card. Compare the render counts and the Beat figures. The store still clones
     <code>ActivityState</code> on every action. The trigger skips the component render, not the clone.
   </p>
   <div class="row">
@@ -216,13 +217,13 @@
     </li>
     <li>
       <code>HandleUnregisteredParameter</code> is the hook for a <code>ParameterView</code> name that is not a
-      <code>[Parameter]</code> or <code>[CascadingParameter]</code>. Return true to count that name as a change.
+      <code>[Parameter]</code> or <code>[CascadingParameter]</code>. Return true to record <code>UntrackedParameter</code>.
       The base class sets the detail. Blazor still assigns parameters afterward and throws if the name is not a property.
       The guarded card catches that refusal.
     </li>
     <li>
-      The <code>StateHasChanged</code> category is on the enum. A direct call from an event handler is still
-      <code>Event</code> when the other flags are clear, because that check runs first. This page does not bind a button to that category.
+      A direct call to <code>StateHasChanged()</code> records <code>StateHasChanged</code>.
+      Blazor's own render after an event handler records <code>Event</code>.
     </li>
   </ul>
 </section>

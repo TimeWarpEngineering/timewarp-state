@@ -5,18 +5,9 @@
 
 #region Design
 // Partial class split by concern across timewarp-state-component.*.cs. Id is the type name plus a static per-name
-// instance count. ShouldRender classifies the render reason from flags set during the cycle, then resets them;
+// instance count. ShouldRender consumes one pending reason. Blazor's own requests default to Event.
+// Parameter comparison can veto only an unmarked request during the synchronous parameter pass.
 // Dispose removes subscriptions and cancels the component's CancellationTokenSource.
-// The component is an optional base class: it injects the Store, Subscriptions and the pipeline Sender, implements
-// ITimeWarpStateComponent, and exposes ReRender so custom logic can request a StateHasChanged.
-// ShouldRender sets RenderReason in this order:
-// 1. Event: none of ShouldReRender, SetParametersAsync, or ReRender ran, so an event handler most likely called
-//    Blazor's StateHasChanged directly.
-// 2. ParameterChanged: SetParametersAsync ran with a change from the parent and set ParameterTriggered.
-// 3. Subscription: a subscribed state changed and set SubscriptionTriggered.
-// 4. Forced: an explicit re-render request set ForceRender.
-// 5. StateHasChanged: ReRender ran, usually from custom logic.
-// The flags are reset after each render cycle.
 #endregion
 
 namespace TimeWarp.State;
@@ -85,6 +76,9 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
     Store.RemoveState<TState>();
   }
   
+  private RenderReasonCategory PendingRenderReasonCategory;
+  private bool VetoParameterRender;
+
   protected override bool ShouldRender()
   {
     if (TimeWarpStateOptions is { CaptureRenderCaller: true })
@@ -92,38 +86,16 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
       ShouldRenderWasCalledBy = FormatRenderCaller(new StackTrace().GetFrame(1));
     }
 
-    
-    bool shouldRender = false;
-
-    bool eventTriggered =
-      !SetParametersAsyncWasCalled &&
-      !ShouldReRenderWasCalled &&
-      !ReRenderWasCalled;
-
-    if (eventTriggered)
+    RenderReasonCategory renderReasonCategory = PendingRenderReasonCategory;
+    PendingRenderReasonCategory = RenderReasonCategory.None;
+    bool shouldRender = renderReasonCategory != RenderReasonCategory.None || !VetoParameterRender;
+    if (shouldRender)
     {
-      RenderReason = RenderReasonCategory.Event;
-      shouldRender = true;
-    }
-    else if (ParameterTriggered)
-    {
-      RenderReason = RenderReasonCategory.ParameterChanged;
-      shouldRender = true;
-    }
-    else if (SubscriptionTriggered)
-    {
-      RenderReason = RenderReasonCategory.Subscription;
-      shouldRender = true;
-    }
-    else if (ReRenderWasCalled)
-    {
-      RenderReason = RenderReasonCategory.Forced;
-      shouldRender = true;
-    }
-    else if (StateHasChangedWasCalled)
-    {
-      RenderReason = RenderReasonCategory.StateHasChanged;
-      shouldRender = true;
+      RenderReason = renderReasonCategory == RenderReasonCategory.None ? RenderReasonCategory.Event : renderReasonCategory;
+      if (renderReasonCategory is not (RenderReasonCategory.ParameterChanged or RenderReasonCategory.UntrackedParameter))
+      {
+        RenderReasonDetail = null;
+      }
     }
 
     Logger.LogTrace
@@ -131,26 +103,8 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
       EventIds.TimeWarpStateComponent_ShouldRenderEventId,
       "{ComponentId}: ShouldRender triggered: {RenderDetails}",
       Id,
-      new
-      {
-        EventTriggered = eventTriggered,
-        SetParametersAsyncWasCalled,
-        ShouldReRenderWasCalled,
-        ReRenderWasCalled,
-        ParameterTriggered,
-        SubscriptionTriggered,
-        StateHasChangedWasCalled,
-        RenderReason,
-        RenderReasonDetail,
-        ShouldRender = shouldRender
-      }
+      new { RenderReason, RenderReasonDetail, ShouldRender = shouldRender }
     );
-    
-    ShouldReRenderWasCalled = false;
-    SetParametersAsyncWasCalled = false;
-    ReRenderWasCalled = false;
-    ParameterTriggered = false;
-    SubscriptionTriggered = false;
 
     return shouldRender;
   }

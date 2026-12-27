@@ -7,7 +7,8 @@
 // Test components set the private injected options and logger by reflection and are driven through SetParametersAsync
 // with no renderer; the InvalidOperationException thrown after the parameter checks is ignored.
 // CheckedParameterComponent overrides the primitive hook and calls the base method, so comparison runs
-// while collection and value-type checks stay on the base implementation.
+// while collection and value-type checks stay on the base implementation. OnParametersSet probes ShouldRender
+// inside the synchronous pass. After the missing-renderer exception, the veto must already be gone.
 
 // No renderer in this unit test; parameter checks run before base.SetParametersAsync.
 #endregion
@@ -32,7 +33,7 @@ public class Should_
     recordingComplexParameterComponent.LastIncomingValue.ShouldBeSameAs(incomingModelSampleModel);
   }
 
-  public static void HandleUnregisteredParameter_True_Rerenders_Without_Throwing()
+  public static void Admitted_Unknown_Name_Is_Untracked_And_Assignment_Failure_Does_Not_Label_The_Next_Event()
   {
     AllowUnregisteredParameterComponent allowUnregisteredParameterComponent = new();
 
@@ -50,10 +51,32 @@ public class Should_
       )
     );
 
-    bool shouldRender = Should.NotThrow(() => allowUnregisteredParameterComponent.TriggerShouldRender());
-    shouldRender.ShouldBeTrue();
-    allowUnregisteredParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
+    allowUnregisteredParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.UntrackedParameter);
     allowUnregisteredParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
+    allowUnregisteredParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    allowUnregisteredParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.Event);
+    allowUnregisteredParameterComponent.RenderReasonDetail.ShouldBeNull();
+  }
+
+  public static void Render_With_The_Untracked_Name_When_Blazor_Captures_It()
+  {
+    CapturingParameterComponent capturingParameterComponent = new();
+    Apply(capturingParameterComponent, "Unknown", "value");
+
+    capturingParameterComponent.Attributes!["Unknown"].ShouldBe("value");
+    capturingParameterComponent.SynchronousDecision.ShouldBeTrue();
+    capturingParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.UntrackedParameter);
+    capturingParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
+  }
+
+  public static void End_The_Veto_When_Parameter_Assignment_Throws()
+  {
+    CheckedParameterComponent checkedParameterComponent = new();
+    Should.Throw<InvalidOperationException>(() =>
+      checkedParameterComponent.SetParametersAsync(ParameterView.FromDictionary(
+        new Dictionary<string, object?> { ["Missing"] = 1 })).GetAwaiter().GetResult());
+    checkedParameterComponent.AfterFailure().ShouldBeTrue();
+    checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.Event);
   }
 
   public static void SameCount_DifferentItems_Rerenders()
@@ -71,7 +94,7 @@ public class Should_
       }
     );
 
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
     checkedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Models' changed");
 
@@ -82,7 +105,7 @@ public class Should_
       new List<int> { 1, 3 }
     );
 
-    numbersCheckedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    numbersCheckedParameterComponent.SynchronousDecision.ShouldBeTrue();
     numbersCheckedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
   }
 
@@ -95,7 +118,7 @@ public class Should_
       new List<int> { 1, 2, 3 }
     );
 
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed");
   }
 
@@ -110,7 +133,7 @@ public class Should_
       new List<SampleModel> { sampleModel, secondItemSampleModel }
     );
 
-    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    checkedParameterComponent.SynchronousDecision.ShouldBeFalse();
 
     CheckedParameterComponent numbersCheckedParameterComponent = ApplyReplacement
     (
@@ -119,7 +142,7 @@ public class Should_
       new List<int> { 1, 2 }
     );
 
-    numbersCheckedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    numbersCheckedParameterComponent.SynchronousDecision.ShouldBeFalse();
     numbersCheckedParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Numbers' changed: Null value change");
   }
 
@@ -169,18 +192,18 @@ public class Should_
     ThrowingQuery throwingQuery = new();
 
     Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), throwingQuery);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
 
     ThrowingQuery replacementThrowingQuery = new();
     Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), replacementThrowingQuery);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReasonDetail.ShouldBe
     (
       $"Parameter '{nameof(CheckedParameterComponent.Queryable)}' changed"
     );
 
     Apply(checkedParameterComponent, nameof(CheckedParameterComponent.Queryable), replacementThrowingQuery);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    checkedParameterComponent.SynchronousDecision.ShouldBeFalse();
   }
 
   private static Task SetModel(RecordingComplexParameterComponent recordingComplexParameterComponent, SampleModel sampleModel)
@@ -212,7 +235,7 @@ public class Should_
   {
     CheckedParameterComponent checkedParameterComponent = new();
     Apply(checkedParameterComponent, parameterName, current);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
 
     Apply(checkedParameterComponent, parameterName, incoming);
@@ -223,16 +246,16 @@ public class Should_
   {
     CheckedParameterComponent checkedParameterComponent = new();
     Apply(checkedParameterComponent, parameterName, value);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.ParameterChanged);
     string? detailAfterChange = checkedParameterComponent.RenderReasonDetail;
 
     Apply(checkedParameterComponent, parameterName, value);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeFalse();
+    checkedParameterComponent.SynchronousDecision.ShouldBeFalse();
     checkedParameterComponent.RenderReasonDetail.ShouldBe(detailAfterChange);
 
     Apply(checkedParameterComponent, parameterName, different);
-    checkedParameterComponent.TriggerShouldRender().ShouldBeTrue();
+    checkedParameterComponent.SynchronousDecision.ShouldBeTrue();
     checkedParameterComponent.RenderReasonDetail.ShouldBe($"Parameter '{parameterName}' changed");
   }
 
@@ -321,6 +344,14 @@ public class AllowUnregisteredParameterComponent : TestTimeWarpStateComponent
 }
 
 [NotTest]
+public sealed class CapturingParameterComponent : CheckedParameterComponent
+{
+  [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+
+  protected override bool HandleUnregisteredParameter(ParameterValue parameter) => true;
+}
+
+[NotTest]
 public class CheckedParameterComponent : TestTimeWarpStateComponent
 {
   [Parameter] public List<SampleModel>? Models { get; set; }
@@ -341,7 +372,15 @@ public class CheckedParameterComponent : TestTimeWarpStateComponent
 
   [Parameter] public SamplePoint PointSamplePoint { get; set; }
 
-  public bool TriggerShouldRender() => ShouldRender();
+  public bool SynchronousDecision { get; private set; }
+
+  protected override void OnParametersSet()
+  {
+    base.OnParametersSet();
+    SynchronousDecision = ShouldRender();
+  }
+
+  public bool AfterFailure() => ShouldRender();
 
   protected override bool CheckPrimitiveParameterChanged(object? currentValue, object? newValue)
   {
