@@ -4,8 +4,9 @@
 
 #region Design
 // Reference equality, allocated by the caller for one clone and discarded with it. No pool and no lock: a clone
-// must stay non-blocking on single-threaded browser WebAssembly. The generated cloner inserts an instance before
-// copying its members.
+// must stay non-blocking on single-threaded browser WebAssembly. The cloner registers mutable instances before copying
+// their members. It builds immutable collections, frozen collections and ReadOnlyDictionary first, then checks
+// the map again in case a cycle already registered the clone.
 #endregion
 
 namespace TimeWarp.Features.Cloning;

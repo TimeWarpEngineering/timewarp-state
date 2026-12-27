@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// An element can point back to its collection and finish cloning it before the outer builder does.
 // Immutable collections with shared elements stay shared. A collection subclass passes source.Comparer when a constructor accepts it. Collection interfaces switch on known implementations and fall back to List, HashSet, or Dictionary.
 
 // Enumeration runs top to bottom, so push the copies back in reverse to keep the top on top.
@@ -125,15 +126,13 @@ internal sealed partial class StateClonePlanner
         lines.Add($"var builder = global::System.Collections.Immutable.{factory}.CreateBuilder<{keyName}, {valueName}>(source.KeyComparer, source.ValueComparer);");
         AppendForEachPair(lines, $"builder.Add({keyCopy}, {valueCopy});");
         lines.Add($"{name} clone = builder.ToImmutable();");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         break;
       case CollectionKind.FrozenDictionary:
         lines.Add($"{GenericDictionary}<{keyName}, {valueName}> items = new(source.Count, source.Comparer);");
         AppendForEachPair(lines, $"items.Add({keyCopy}, {valueCopy});");
         lines.Add($"{name} clone = global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(items, source.Comparer);");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         break;
       case CollectionKind.ReadOnlyDictionary:
         if (!exact)
@@ -142,11 +141,27 @@ internal sealed partial class StateClonePlanner
           return;
         }
 
-        lines.Add($"{GenericDictionary}<{keyName}, {valueName}> items = new(source.Count);");
-        lines.Add($"{name} clone = new(items);");
-        lines.Add("map.Add(source, clone);");
-        AppendForEachPair(lines, $"items.Add({keyCopy}, {valueCopy});");
-        lines.Add("return clone;");
+        IPropertySymbol? dictionaryPropertySymbol = namedTypeSymbol.GetMembers("Dictionary").OfType<IPropertySymbol>().FirstOrDefault();
+        Holder? holder = GetHolder(namedTypeSymbol.OriginalDefinition, out string? accessorProblem);
+        if (dictionaryPropertySymbol?.GetMethod is null || holder is null)
+        {
+          Fail(slot, accessorProblem ?? "the wrapped dictionary cannot be accessed", LocationOf(namedTypeSymbol));
+          return;
+        }
+
+        if (!holder.Methods.ContainsKey("get_Dictionary"))
+        {
+          holder.Methods.Add("get_Dictionary", "GetDictionary");
+          holder.Members.Add(
+            $"[{UnsafeAccessor}({UnsafeAccessorKind}.Method, Name = \"get_Dictionary\")] " +
+            $"internal static extern {TypeText(dictionaryPropertySymbol.OriginalDefinition.Type, holder.Map)} GetDictionary({holder.Self} target);");
+        }
+
+        Slot wrappedSlot = Build(dictionaryPropertySymbol.Type);
+        slot.Dependencies.Add(wrappedSlot);
+        lines.Add($"var items = {holder.Name}{HolderArguments(namedTypeSymbol)}.GetDictionary(source);");
+        lines.Add($"{name} clone = new({wrappedSlot.MethodName}(items, map));");
+        AppendDeferredRegistration(lines);
         break;
       default:
         if (exact)
@@ -184,6 +199,16 @@ internal sealed partial class StateClonePlanner
 
     slot.KindSlotKind = SlotKind.Clone;
     slot.Statements = lines;
+  }
+
+  private static void AppendDeferredRegistration(List<string> lines)
+  {
+    lines.Add("if (map.TryGet(source, out existing))");
+    lines.Add("{");
+    lines.Add("  return existing;");
+    lines.Add("}");
+    lines.Add("map.Add(source, clone);");
+    lines.Add("return clone;");
   }
 
   private static void AppendForEachPair(List<string> lines, string statement)
@@ -241,14 +266,12 @@ internal sealed partial class StateClonePlanner
         lines.Add($"var builder = global::System.Collections.Immutable.{factory};");
         AppendForEachItem(lines, $"builder.Add({copy});");
         lines.Add($"{name} clone = builder.ToImmutable();");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         return;
       case CollectionKind.ImmutableQueue:
         lines.Add($"{name} clone = {name}.Empty;");
         AppendForEachItem(lines, $"clone = clone.Enqueue({copy});");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         return;
       case CollectionKind.ImmutableStack:
         lines.Add($"{GenericList}<{elementName}> buffer = new();");
@@ -258,15 +281,13 @@ internal sealed partial class StateClonePlanner
         lines.Add("{");
         lines.Add("  clone = clone.Push(buffer[index]);");
         lines.Add("}");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         return;
       case CollectionKind.FrozenSet:
         lines.Add($"{GenericList}<{elementName}> items = new(source.Count);");
         AppendForEachItem(lines, $"items.Add({copy});");
         lines.Add($"{name} clone = global::System.Collections.Frozen.FrozenSet.ToFrozenSet(items, source.Comparer);");
-        lines.Add("map.Add(source, clone);");
-        lines.Add("return clone;");
+        AppendDeferredRegistration(lines);
         return;
       case CollectionKind.ReadOnlyCollection:
         if (!exact)

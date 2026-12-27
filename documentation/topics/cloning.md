@@ -31,7 +31,7 @@ The assembly that declares the states must be compiled with the TimeWarp.State s
 
 ## What is copied
 
-The clone assigns each instance field, including auto-property backing fields. A field or auto-property marked `[CloneShared]` (`TimeWarp.State.CloneSharedAttribute`) is assigned from the source. The generator does not walk that member's type, so the clone holds the same instance. Use it for an injected service (`ILogger<T>`, `HttpClient`, `NavigationManager`, `IJSRuntime`). On a property with a hand-written getter or setter the attribute has no effect, so put it on the backing field. Members marked `IgnoreDataMember`, `NonSerialized`, or `JsonIgnore` (any namespace, on the field or on the associated property or event) keep the value the constructor set. When a member has both `[CloneShared]` and an ignore attribute, `[CloneShared]` wins for cloning. The ignore attribute applies to serialization. `State<T>.Guid` stays unique. `Sender` and `CancellationTokenSource` are not shared. The behavior assigns `Sender` after the clone.
+The clone copies instance fields, including auto-property backing fields. It skips subscribers to field-like events. A field or auto-property marked `[CloneShared]` (`TimeWarp.State.CloneSharedAttribute`) is assigned from the source. The generator does not walk that member's type, so the clone holds the same instance. Use it for an injected service (`ILogger<T>`, `HttpClient`, `NavigationManager`, `IJSRuntime`). On a property with a hand-written getter or setter the attribute has no effect, so put it on the backing field. Members marked `IgnoreDataMember`, `NonSerialized`, or `JsonIgnore` (any namespace, on the field or on the associated property) keep the value the constructor set. When a member has both `[CloneShared]` and an ignore attribute, `[CloneShared]` wins for cloning. The ignore attribute applies to serialization. `State<T>.Guid` stays unique. `Sender` and `CancellationTokenSource` are not shared. The behavior assigns `Sender` after the clone.
 
 Primitives, enums, `string`, dates, `Guid`, `Uri`, `Version`, `BigInteger`, delegates, `Type`, `MemberInfo`, comparers, `IServiceProvider`, and types in `System.Threading` or `System.Threading.Tasks` are copied by reference or by value, matching the old shared-type list. A struct with no reference fields is copied by value. Cycles and repeated references inside one clone go through `CloneMap` (`ReferenceEqualityComparer`). The clone never waits, so it stays safe on single-threaded browser WebAssembly.
 
@@ -46,8 +46,10 @@ These are rebuilt element by element through their public API, and their compare
 - arrays of any rank (zero lower bound)
 - `List<T>`, `HashSet<T>`, `SortedSet<T>`, `LinkedList<T>`, `Stack<T>`, `Queue<T>`, `Collection<T>`, `ObservableCollection<T>`
 - `Dictionary<TKey,TValue>`, `SortedDictionary<TKey,TValue>`, `SortedList<TKey,TValue>`, `ConcurrentDictionary<TKey,TValue>`
-- `ReadOnlyCollection<T>` and `ReadOnlyDictionary<TKey,TValue>`, rebuilt around a new `List<T>` or `Dictionary<TKey,TValue>`
+- `ReadOnlyCollection<T>` rebuilt around a new `List<T>`
 - a subclass of one of the mutable collections above: its own fields are copied, then the items are added
+
+`ReadOnlyDictionary<TKey,TValue>` wraps a clone of its underlying dictionary. The generator clones it through `IDictionary<TKey,TValue>` dispatch, preserving the type and comparer of supported dictionaries.
 
 Immutable and frozen collections (`ImmutableArray`, `ImmutableList`, `ImmutableHashSet`, `ImmutableSortedSet`, `ImmutableQueue`, `ImmutableStack`, `ImmutableDictionary`, `ImmutableSortedDictionary`, `FrozenSet`, `FrozenDictionary`) are shared when their elements are shared. Otherwise they are rebuilt with a builder, in the same order. A stack keeps its top on top.
 
@@ -69,13 +71,11 @@ Known limitation: a runtime type declared in an assembly the project does not re
 
 ## Types from other assemblies
 
-A type declared in another assembly is cloned field by field only when the generator can prove it sees every field:
+The generator trusts the state bases in `TimeWarp.State` and `timewarp-state-plus`. For other assemblies it checks the implementation, including private fields. A hidden instance field must back a visible auto-property or a field-like event, or have an ignore attribute.
 
-- types from TimeWarp.State's own assemblies, such as `State<T>` and `TimeWarpCacheableState<TState>`
-- types from an implementation assembly (a NuGet `lib` assembly, or a project built with `ProduceReferenceAssembly=false`). The generator re-reads that assembly with private members. Every private field must be the backing field of a visible auto-property, an event backing field (subscribers are not copied), or ignored
-- types from a reference assembly (the default for a `ProjectReference`, and every framework reference pack) only when every instance property is an auto-property and every instance method is compiler-generated (records). A reference assembly drops private class fields, so anything else could hide state
+Reference assemblies omit private class fields. For a project reference under `obj`, the generator looks one directory above `ref` or `refint` for the matching implementation. For a NuGet reference in `ref/<tfm>`, it looks in `lib/<tfm>`. It applies the same private-field check when it finds the matching assembly.
 
-Other types from other assemblies are TWSG002. Set `<ProduceReferenceAssembly>false</ProduceReferenceAssembly>` in a project whose DTOs live in your states, or implement `ICloneable`. The test app does this for `test-app-contracts`.
+If the generator cannot inspect the implementation, a non-record class outside the framework triggers `TWSG002`. Framework types and records still qualify if their instance properties are auto-properties and their instance methods are compiler-generated. To expose a DTO project's implementation directly, set `<ProduceReferenceAssembly>false</ProduceReferenceAssembly>` as the test app does for `test-app-contracts`. A type can also implement `ICloneable` to supply its own clone.
 
 ## When the build fails
 
@@ -97,7 +97,7 @@ A state that is dispatched without a registration throws `InvalidOperationExcept
 
 ## Constructors
 
-The generated clone creates the new instance with a constructor so field initializers run:
+The generator skips any constructor whose only parameter has the same type as the class. If that leaves no constructor, it reports `TWSG002`. It chooses among the remaining constructors in this order so field initializers run:
 
 1. the parameterless constructor, at any accessibility (a private or protected one is called through `[UnsafeAccessor]`)
 2. otherwise the accessible constructor with the fewest parameters

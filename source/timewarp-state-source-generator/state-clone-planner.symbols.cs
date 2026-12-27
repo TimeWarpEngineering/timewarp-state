@@ -12,9 +12,9 @@
 // Reference assemblies keep EqualityContract as a compiler-generated get-only property with no backing field.
 // Copying <EqualityContract>k__BackingField throws at run time. A source compilation marks the same property
 // implicit, which IsAutoProperty already rejects.
-// Implicit fields are auto-property and field-like event backing fields. DeepCloner copies those.
-// Ignore attributes on the associated property or event still drop the field in IsIgnored.
-// Metadata assemblies omit those fields from GetMembers; EnumerateAutoProperties covers that case.
+// Roslyn exposes implicit auto-property fields in source. EnumerateAutoProperties covers metadata properties.
+// Field-like event subscribers stay with the original instance. Roslyn omits their fields in source and
+// the metadata check skips them too.
 // Parameterless [JsonIgnore] and JsonIgnoreCondition.Always skip the member. WhenWritingNull, WhenWritingDefault
 // and Never still clone: those conditions only affect the serializer.
 // Synchronization primitives, timers, tasks, cancellation tokens and sources are identity-bound.
