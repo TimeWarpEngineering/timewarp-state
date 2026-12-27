@@ -4,6 +4,7 @@
 
 #region Design
 // Cancel both sources before dispatch to reproduce a racing timeout without a timer.
+// Await Handle directly because Should.ThrowAsync returns a TaskCanceledException and loses the original exception identity.
 #endregion
 
 namespace TelemetryCancellationTests;
@@ -74,17 +75,21 @@ public class Should_
     using ActivityListenerHarness activityListenerHarness = new();
     OperationCanceledException operationCanceledException = new(exceptionCancellationToken);
 
-    OperationCanceledException thrownOperationCanceledException = await Should.ThrowAsync<OperationCanceledException>
-    (
-      async () => await telemetryBehavior.Handle
+    try
+    {
+      await telemetryBehavior.Handle
       (
         new TelemetryTestState.ThrowAction(),
         (_, _) => throw operationCanceledException,
         requestCancellationToken
-      )
-    );
+      );
+    }
+    catch (OperationCanceledException thrownOperationCanceledException)
+    {
+      thrownOperationCanceledException.ShouldBeSameAs(operationCanceledException);
+      return activityListenerHarness.Activities.ShouldHaveSingleItem();
+    }
 
-    thrownOperationCanceledException.ShouldBeSameAs(operationCanceledException);
-    return activityListenerHarness.Activities.ShouldHaveSingleItem();
+    throw new ShouldAssertException("Expected TelemetryBehavior to rethrow the cancellation.");
   }
 }
