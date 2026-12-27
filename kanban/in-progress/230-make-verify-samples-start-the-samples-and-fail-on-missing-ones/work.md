@@ -16,6 +16,7 @@ Make `verify-samples` start the samples and fail on missing ones
 
 Confirmed that the command returned success on missing inputs and stopped at build/publish. Both console entry points already return a status from their assertions. The telemetry client has no standalone document and uses /counter-wasm on the 04 host. The packaged Auto client uses /counter.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:07:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 266d86e8-34b5-42b7-beb3-5d2bcd64a27e, max-turns 120, artifacts verdict.json — 2026-12-27T13:10:24Z
 
 ## Results
 
@@ -30,3 +31,12 @@ Confirmed that the command returned success on missing inputs and stopped at bui
 - `./bin/dev verify-samples` passed on rerun after correcting an analyzer diagnostic in the smoke runfile. Six packaging checks passed, both consoles exited 0, all three Production hosts served the page and script, and seven routes rendered in Chromium.
 - `dotnet run --file scripts/e2e.cs -- --help` passed, confirming the existing runner compiles with the shared host.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
+
+### Review
+
+- Round 1 (effort 2, roster `general`, reviewed 2db66bea): fix pass needed. Open: 1 bug (M1), 3 suggestions (M2, M3, M4), 1 nit (M5). No disposition yet. See `review/round-1/`.
+- Targeted check for M1: started the already-built `Sample00Auto.dll` in Production and fetched `/counter` with curl. `<h1>Counter</h1>` was in the response with no browser or WebAssembly running.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
