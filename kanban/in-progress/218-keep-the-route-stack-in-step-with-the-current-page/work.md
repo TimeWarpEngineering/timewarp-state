@@ -16,6 +16,9 @@ Keep the route stack in step with the current page
 ## Session
 
 - 2026-12-27, task 218 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:48:10Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:48:52Z
+- Evidence gate: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
 
 ## Notes
 
@@ -39,3 +42,7 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - `route-render-tests.cs` — CI for URL, title and unchanged renders.
 - `routes-state-clone-tests.cs` — CI for clone identity and ordering.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings.
+
+## Blocked
+
+2026-12-27: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
