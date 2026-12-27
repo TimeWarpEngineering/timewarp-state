@@ -121,6 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UseHttp: "true"
+          COLLECT_UNIT_COVERAGE: "true"
           # dev workflow reads the key from NUGET_API_KEY so it stays off the dev argv. Empty outside release.
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
@@ -133,9 +134,7 @@ jobs:
           }
 
       - name: coverage
-        # Cobertura from the e2e dotnet test (--collect:"XPlat Code Coverage",
-        # results directory artifacts/coverage). Release and probe never reach this
-        # step. A missing file means that test run wrote nothing, so the job fails.
+        # scripts/test.cs writes one Cobertura report per Fixie unit suite.
         # A pull request the classifier skipped (requires_build=false) has no coverage.
         # The local CI fast path skips the pipeline, so it has no coverage either (RFC resolution 7).
         if: >-
@@ -147,7 +146,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: artifacts/coverage
+          path: artifacts/coverage/*.cobertura.xml
           if-no-files-found: error
 
       - name: Upload Artifacts

@@ -1,0 +1,29 @@
+## Goal (implementer restatement)
+
+- Collect coverage from the unit suites.
+- Depends on 223.
+- CI collects code coverage from the unit suites.
+- RR-delivery-06: The coverage report covers only the tests themselves.
+- The collector sees only the end-to-end test assembly today, so the report says nothing about the product. Collect from the suites of task 223 instead.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssembly=true and the workflow uploads artifacts/coverage.
+
+## Results
+
+CI now collects Cobertura reports from the nine Fixie unit suites against the existing Release build. The collector follows child processes and filters to product assemblies. The runner rejects missing reports and runs with zero product lines covered. Playwright no longer collects coverage or resets the upload directory. Standalone unit runs keep their existing behavior unless coverage is enabled.
+
+### How to validate
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `dotnet run --file scripts/test.cs -- --help` passed after moving a comment into Design to fix TWA0053.
+- `dotnet run --file scripts/e2e.cs -- --help` passed, including scripts/e2e-tests.cs. These are runners without a JARIBU_MULTI guard. No standalone test file changed.
+- Smoke — `dotnet tool restore` passed. Run `dotnet tool run dotnet-coverage -- collect --settings scripts/coverage.xml --output-format cobertura --output artifacts/coverage/<suite>.cobertura.xml dotnet tool run fixie -- <suite> --configuration Release --no-build` for each selected suite.
+- timewarp-state-telemetry-tests passed 26 tests and covered 259 product lines.
+- test-app-architecture-tests passed 7 tests with 1 skipped and covered 183 product lines.
+- Smoke — ran `COLLECT_UNIT_COVERAGE=true dotnet run --file scripts/test.cs --no-build` with a temporary dotnet wrapper stopping the second collection with exit 42. Client integration passed 74 tests with 1 skipped. Its report contains TimeWarp.State and TimeWarp.State.Blazor. The runner propagated the injected failure with a nonzero exit.
+- Expect the full CI pipeline to upload one XML file per unit suite under the coverage artifact, with no test assemblies. The full suite and Playwright run are left to CI.
+- `ganda repo audit --fix` passed 44 checks with zero failures and five warnings (build-code-style, ci-code-coverage, kanban-landed, pull-request-id-token, written-paths). The coverage check looked for an MTP invocation and did not recognize the Fixie wrapper. The three smoke reports above verified product hits.

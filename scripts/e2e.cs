@@ -17,7 +17,7 @@
 // trusts dev certs only over https, builds the analyzer and source generator, publishes the server
 // to tests/test-app/output, builds the tests, and ensures Chromium is installed.
 // It then starts the SUT on a free loopback port through SutHost, waits up to 30 seconds, runs dotnet test with
-// chrome.runsettings and XPlat Code Coverage into artifacts/coverage, and stops the SUT. A failed required step (E2eStepFailedException) or a failed test run sets
+// chrome.runsettings, and stops the SUT. A failed required step (E2eStepFailedException) or a failed test run sets
 // Environment.ExitCode to 1. The handler returns normally, so ScriptContext disposes; Environment.Exit is never called.
 // --skip-setup skips tool restore, dev certs, and the browser step for a box that is already set up; clean and the
 // builds still run. --with-deps asks for Playwright's system packages outside CI (CI always asks; see e2e-build.cs).
@@ -95,8 +95,7 @@ static partial class App
         await EnsureBrowsersInstalled(TestProjectPath, withDeps);
       });
 
-      string coverageDirectory = Path.GetFullPath(Path.Combine("artifacts", "coverage"));
-      if (!await RunTestsAgainstSut(useHttp, coverageDirectory))
+      if (!await RunTestsAgainstSut(useHttp))
       {
         WriteLine("E2E tests failed.");
         Environment.ExitCode = 1;
@@ -116,7 +115,7 @@ static partial class App
     return ((System.Net.IPEndPoint)tcpListener.LocalEndpoint).Port;
   }
 
-  static async Task<bool> RunTestsAgainstSut(bool useHttp, string coverageDirectory)
+  static async Task<bool> RunTestsAgainstSut(bool useHttp)
   {
     WriteStepHeader("Start-Sut");
     int sutPort = GetFreePort();
@@ -135,7 +134,7 @@ static partial class App
       await RunStep("Wait-For-Render-Control", () => sampleSutHost.WaitUntilReadyAsync(ReadyTimeout));
 
       WriteStepHeader("Run-Tests");
-      bool successful = await RunTests(TestProjectDir, useHttp, sutPort, sampleUrl, coverageDirectory);
+      bool successful = await RunTests(TestProjectDir, useHttp, sutPort, sampleUrl);
       sampleSutHost.ThrowIfExited();
       sutHost.ThrowIfExited();
       testsPassed = successful;

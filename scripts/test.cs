@@ -11,6 +11,8 @@
 #region Design
 // Discover projects in the solution that was built. Pack runs the packaging
 // suite separately once the nupkg files exist.
+// Fixie launches a child process, so CI collects across the process tree.
+// Check for product hits across the run since a suite may only inspect metadata.
 #endregion
 
 using System.Xml.Linq;
@@ -52,12 +54,39 @@ static class App
       throw new InvalidOperationException("No Fixie unit suites found in timewarp-state.slnx.");
     }
 
+    bool collectCoverage = Environment.GetEnvironmentVariable("COLLECT_UNIT_COVERAGE") == "true";
+    const string coverageDirectory = "artifacts/coverage";
+    if (collectCoverage)
+    {
+      Directory.CreateDirectory(coverageDirectory);
+    }
+
+    bool coveredProduct = false;
     foreach (string suite in suites)
     {
-      await RunStep($"Run {suite}", () => DotNet.Tool()
-        .Run("fixie")
-        .WithArguments(suite, "--configuration", "Release", "--no-build")
+      string[] arguments = [suite, "--configuration", "Release", "--no-build"];
+      if (!collectCoverage)
+      {
+        await RunStep($"Run {suite}", () => DotNet.Tool()
+          .Run("fixie")
+          .WithArguments(arguments)
+          .RunAsync());
+        continue;
+      }
+
+      string report = Path.Combine(coverageDirectory, $"{suite}.cobertura.xml");
+      File.Delete(report);
+      await RunStep($"Collect coverage for {suite}", () => DotNet.Tool()
+        .Run("dotnet-coverage")
+        .WithArguments(["collect", "--settings", "scripts/coverage.xml", "--output-format", "cobertura",
+          "--output", report, "dotnet", "tool", "run", "fixie", "--", .. arguments])
         .RunAsync());
+      coveredProduct |= (long?)XDocument.Load(report).Root?.Attribute("lines-covered") > 0;
+    }
+
+    if (collectCoverage && !coveredProduct)
+    {
+      throw new InvalidOperationException("The unit suites covered no product lines.");
     }
   }
 
