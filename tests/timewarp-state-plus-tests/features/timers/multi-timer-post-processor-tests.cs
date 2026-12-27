@@ -12,6 +12,19 @@ namespace MultiTimerPostProcessor_;
 
 public class MultiTimerPostProcessor_Should
 {
+  public async Task Keep_The_Response_When_Reset_Fails()
+  {
+    ProcessorHarness processorHarness = new();
+    processorHarness.SenderRecordingSender.OnSend = (_, _) => throw new InvalidOperationException();
+    object response = new();
+    object result = await processorHarness.UserProcessorMultiTimerPostProcessor.Handle
+    (
+      new UserRequest(), (_, _) => ValueTask.FromResult(response), CancellationToken.None
+    );
+    result.ShouldBeSameAs(response);
+    processorHarness.SenderRecordingSender.Sent.Count.ShouldBe(1);
+  }
+
   public async Task Dispatch_Reset_Once_For_User_Request_And_Skip_On_Internal()
   {
     ProcessorHarness processorHarness = new();

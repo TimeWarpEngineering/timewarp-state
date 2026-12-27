@@ -5,7 +5,9 @@
 #region Design
 // WaitTillBlazorWasmIsDownloadedAsync polls localStorage for a blazor-resource-hash key (10 tries, 1 s apart) so a
 // reload comes up in WebAssembly mode. ValidateRenderModesAsync reads the data-qa render-mode spans every test page
-// shows.
+// shows. Enhanced navigation can update the URL while the previous page still displays the same mode.
+// Home stays static. Its interactive menu signals when route tracking can observe the first click.
+// WaitForDestinationAsync checks the new heading before reading that mode.
 
 // 1 second
 // Evaluate JavaScript to check for the key in local storage
@@ -54,6 +56,22 @@ public static class PageUtilities
     throw new Exception("Blazor WASM resource was not downloaded within the expected time.");
   }
 
+  public static async Task WaitForSavedCountersAsync(IPage page, string purple, int purpleCount, string blue, int blueCount)
+  {
+    await page.WaitForFunctionAsync
+    (
+      """
+      expected => {
+        const purple = JSON.parse(localStorage.getItem("Test.App.Client.Features.Purple.PurpleState"));
+        const blue = JSON.parse(sessionStorage.getItem("Test.App.Client.Features.Blue.BlueState"));
+        return purple?.guid === expected.purple && purple.count === expected.purpleCount &&
+          blue?.guid === expected.blue && blue.count === expected.blueCount;
+      }
+      """,
+      new { purple, purpleCount, blue, blueCount }
+    );
+  }
+
   public static async Task WaitForJavaScriptInteropReadyAsync(IPage page)
   {
     await page.WaitForFunctionAsync
@@ -65,6 +83,25 @@ public static class PageUtilities
       """,
       options: new PageWaitForFunctionOptions { Timeout = 10000 }
     );
+  }
+
+  public static Task WaitForInteractiveNavMenuAsync(IPage page)
+  {
+    return page.Locator(".container-fluid[title*='RendererInfo.IsInteractive: True']").WaitForAsync();
+  }
+
+  public static async Task WaitForDestinationAsync
+  (
+    PlaywrightTest playwrightTest,
+    IPage page,
+    string url,
+    string heading,
+    string expectedCurrentMode
+  )
+  {
+    await playwrightTest.Expect(page).ToHaveURLAsync(url);
+    await playwrightTest.Expect(page.GetByRole(AriaRole.Heading, new() { Name = heading, Exact = true })).ToBeVisibleAsync();
+    await ValidateRenderModesAsync(playwrightTest, page, expectedCurrentMode);
   }
 
   public static Task ValidateRenderModesAsync(PlaywrightTest playwrightTest, IPage page, string expectedCurrentMode)

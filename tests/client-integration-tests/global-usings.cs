@@ -35,3 +35,8 @@ global using TestApp.Client.Integration.Tests.Infrastructure;
 global using TimeWarp.Features.ActionTracking;
 global using TimeWarp.Features.RenderSubscriptions;
 global using TimeWarp.Fixie;
+global using Blazored.LocalStorage;
+global using Blazored.SessionStorage;
+global using FakeItEasy;
+global using Microsoft.Extensions.Logging.Abstractions;
+global using Test.App.Client.Pipeline.NotificationPostProcessor;

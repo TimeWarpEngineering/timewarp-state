@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// TryRollback compares snapshot identity so a pending read cannot overwrite a newer action.
 // Hand-written rather than generated: the TimeWarp.Mediator generator cannot see other generators' output, so a
 // generated handler was never linked (NoHandlerException). States without [PersistentState] are skipped.
 // The generated mediator registers this handler in every Plus host, so Development validation requires
@@ -32,6 +33,7 @@ public class LoadPersistentStateRequest : IRequest
 public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentStateRequest>
 {
   private readonly IStore Store;
+  private readonly PersistenceLoads? PersistenceLoads;
   private readonly IPersistenceService? PersistenceService;
   private readonly ILogger<LoadPersistentStateRequestHandler> Logger;
 
@@ -39,10 +41,12 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
   (
     IStore store,
     ILogger<LoadPersistentStateRequestHandler> logger,
-    IPersistenceService? persistenceService = null
+    IPersistenceService? persistenceService = null,
+    PersistenceLoads? persistenceLoads = null
   )
   {
     Store = store;
+    PersistenceLoads = persistenceLoads;
     PersistenceService = persistenceService;
     Logger = logger;
   }
@@ -70,15 +74,17 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
       return;
     }
 
-    object? loaded = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
-    if (loaded is IState loadedState)
+    (IState initialState, CancellationToken lifetimeCancellationToken) = Store.GetForDispatch(stateType);
+    PersistenceLoadResult persistenceLoadResult = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
+    if (lifetimeCancellationToken.IsCancellationRequested) return;
+
+    if (persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.Loaded && persistenceLoadResult.State is IState loadedState)
     {
-      Store.SetState(loadedState);
-      Logger.LogTrace("Loaded persisted state {StateType}", stateType.Name);
+      if (!Store.TryRollback(stateType, initialState, loadedState)) return;
     }
-    else
-    {
-      Logger.LogTrace("No persisted state found for {StateType}", stateType.Name);
-    }
+
+    PersistenceLoads?.Publish(stateType, lifetimeCancellationToken, persistenceLoadResult);
+
+    Logger.LogTrace("Load of {StateType} finished with {PersistenceLoadOutcome}", stateType.Name, persistenceLoadResult.PersistenceLoadOutcome);
   }
 }

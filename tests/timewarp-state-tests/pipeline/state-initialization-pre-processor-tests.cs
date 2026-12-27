@@ -1,9 +1,9 @@
 #region Purpose
-// StateInitializationPreProcessor waits for an existing initialization task and does not create the state.
+// StateInitializationPreProcessor creates the state and waits for initialization.
 #endregion
 
 #region Design
-// A lookup store records FindInitializationTask and throws from GetState, so a create would fail the test.
+// The lookup store verifies creation precedes the initialization lookup.
 #endregion
 
 namespace StateInitializationPreProcessor_;
@@ -108,6 +108,7 @@ public class Should_
 
     public Task? FindInitializationTask(Type stateType)
     {
+      Created.ShouldBeTrue();
       FindCalls++;
       stateType.ShouldBe(typeof(ProbeState));
       return InitializationTask;
@@ -117,9 +118,16 @@ public class Should_
 
     public TState? GetPreviousState<TState>() where TState : IState => throw new NotSupportedException();
 
-    public IState GetState(Type stateType) => throw new NotSupportedException();
+    private bool Created;
 
-    public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => throw new NotSupportedException();
+    public IState GetState(Type stateType)
+    {
+      stateType.ShouldBe(typeof(ProbeState));
+      Created = true;
+      return new ProbeState();
+    }
+
+    public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => (GetState(stateType), default);
 
     public void Commit(Type stateType, IState state, CancellationToken cancellationToken) => throw new NotSupportedException();
 

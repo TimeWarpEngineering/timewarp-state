@@ -48,7 +48,14 @@ public sealed class MultiTimerPostProcessor<TRequest, TResponse> : IPipelineBeha
     }
 
     Logger.LogDebug(EventIds.MultiTimerPostProcessor_ProcessingRequestEventId, message: "Processing request and checking timers");
-    await Sender.Send(new ResetTimersOnActivityActionSet.Action(), cancellationToken);
+    try
+    {
+      await Sender.Send(new ResetTimersOnActivityActionSet.Action(), cancellationToken);
+    }
+    catch (Exception exception)
+    {
+      Logger.LogError(exception, "Could not reset activity timers");
+    }
     return response;
   }
 }

@@ -71,14 +71,21 @@ public class ActiveActionBehavior<TAction, TResponse> : IPipelineBehavior<TActio
           action.GetType().FullName
         );
         
-        CompleteProcessingActionSet.Action completionAction = new(action) { TrackingCancellationToken = startAction.TrackingCancellationToken };
-        await Sender.Send(completionAction, CancellationToken.None);
-        Logger.LogDebug
-        (
-          State.Plus.EventIds.ActionTrackingBehavior_CompletedTrackingEventId,
-          "Completed tracking Action of type {actionType}",
-          action.GetType().FullName
-        );
+        try
+        {
+          CompleteProcessingActionSet.Action completionAction = new(action) { TrackingCancellationToken = startAction.TrackingCancellationToken };
+          await Sender.Send(completionAction, CancellationToken.None);
+          Logger.LogDebug
+          (
+            State.Plus.EventIds.ActionTrackingBehavior_CompletedTrackingEventId,
+            "Completed tracking Action of type {actionType}",
+            action.GetType().FullName
+          );
+        }
+        catch (Exception exception)
+        {
+          Logger.LogError(exception, "Could not complete action tracking");
+        }
       }
 
       return response;

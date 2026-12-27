@@ -80,9 +80,11 @@ public class PersistenceTest : PageTest
     string initialBlueStateGuid = await BlueStateGuidLocator.TextContentAsync() ?? throw new InvalidOperationException("Blue state GUID is null.");
     string initialBlueStateCount = await BlueStateCountLocator.TextContentAsync() ?? throw new InvalidOperationException("Blue state count is null.");
 
+    await PageUtilities.WaitForSavedCountersAsync(Page, initialPurpleStateGuid, ExpectedPurpleCount, initialBlueStateGuid, ExpectedBlueCount);
     await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
     await Page.ReloadAsync();
 
+    await PurpleStateGuidLocator.WaitForAsync();
     await ValidateState(PurpleStateGuidLocator, initialPurpleStateGuid);
     await ValidateCount(PurpleStateCountLocator, int.Parse(initialPurpleStateCount));
     await ValidateState(BlueStateGuidLocator, initialBlueStateGuid);

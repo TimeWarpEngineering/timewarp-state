@@ -50,7 +50,6 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
       TResponse response = await next(request, cancellationToken);
 
       Type requestType = typeof(TRequest);
-      Type enclosingStateType = requestType.GetEnclosingStateType();
 
       try
       {
@@ -65,18 +64,17 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
         }
         else
         {
-          Subscriptions.ReRenderSubscribers(enclosingStateType);
+          Subscriptions.ReRenderSubscribers(requestType.GetEnclosingStateType());
         }
       }
       catch (Exception exception)
       {
-        Logger.LogDebug
+        Logger.LogError
         (
           EventIds.RenderSubscriptionsPostProcessor_ExceptionEventId,
           exception,
           "Error re-rendering subscriptions"
         );
-        throw;
       }
 
       return response;

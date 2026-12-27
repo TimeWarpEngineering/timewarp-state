@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Browser interop is unavailable during prerender. Never overwrite an entry we could not read.
 // Deserialize with a clone of TimeWarpStateOptions.JsonSerializerOptions (PropertyNameCaseInsensitive)
 // so leftover Blazored PascalCase payloads under the simple Name key still bind; do not mutate the shared Store options.
 // Key lookup is FullName then Name: new writes use FullName; leftover simple-name entries still load.
@@ -49,81 +50,70 @@ public class PersistenceService : IPersistenceService
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "stateType is a [PersistentState] state rooted by the generated StateCloneRegistry registration.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "stateType is a [PersistentState] state rooted by the generated StateCloneRegistry registration.")]
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = "stateType is a [PersistentState] state rooted by the generated StateCloneRegistry registration.")]
-  public async Task<object?> LoadState(Type stateType, PersistentStateMethod persistentStateMethod)
+  public async Task<PersistenceLoadResult> LoadState(Type stateType, PersistentStateMethod persistentStateMethod)
   {
     string writeKey = PersistentStateStorageKey.ForWrite(stateType);
 
     Logger.LogInformation(EventIds.PersistenceService_LoadStateEventId, message: "Loading State for {stateType}", stateType);
 
-    string? serializedState = await ReadSerializedState(writeKey, persistentStateMethod);
-    if (string.IsNullOrEmpty(serializedState))
+    if ((persistentStateMethod == PersistentStateMethod.SessionStorage && SessionStorageService is null) ||
+        (persistentStateMethod == PersistentStateMethod.LocalStorage && LocalStorageService is null))
     {
-      string nameKey = stateType.Name;
-      if (!string.Equals(nameKey, writeKey, StringComparison.Ordinal))
-      {
-        serializedState = await ReadSerializedState(nameKey, persistentStateMethod);
-      }
+      Logger.LogWarning(EventIds.PersistenceService_StorageNotRegisteredEventId, "Storage is not registered for {StateType}", stateType);
+      return new(PersistenceLoadOutcome.StorageNotAvailable);
     }
 
-    Logger.LogTrace
-    (
-      EventIds.PersistenceService_LoadState_SerializedStateEventId,
-      message: "Serialized State: {serializedState}",
-      serializedState
-    );
-
-    object? result = null;
-    if (!string.IsNullOrEmpty(serializedState))
+    string? serializedState;
+    try
     {
-      try
+      serializedState = await ReadSerializedState(writeKey, persistentStateMethod);
+      if (serializedState is null && stateType.Name != writeKey)
       {
-        result = JsonSerializer.Deserialize(serializedState, stateType, JsonSerializerOptions);
-      }
-      catch (JsonException jsonException)
-      {
-        Logger.LogError
-        (
-          EventIds.PersistenceService_LoadState_DeserializationErrorEventId,
-          jsonException,
-          message: "Error deserializing state for {stateType}",
-          stateType
-        );
-        throw;
+        serializedState = await ReadSerializedState(stateType.Name, persistentStateMethod);
       }
     }
-
-    if (result is IState state)
+    catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains("statically rendered", StringComparison.OrdinalIgnoreCase) ||
+                                                      invalidOperationException.Message.Contains("prerender", StringComparison.OrdinalIgnoreCase))
     {
+      Logger.LogDebug(invalidOperationException, "Storage unavailable for {StateType}", stateType);
+      return new(PersistenceLoadOutcome.StorageNotAvailable);
+    }
+    catch (Exception exception)
+    {
+      Logger.LogWarning(exception, "Could not read storage for {StateType}. Without a prior successful load, changes will not be saved.", stateType);
+      return new(PersistenceLoadOutcome.StorageNotAvailable);
+    }
+
+    if (serializedState is null) return new(PersistenceLoadOutcome.NothingStored);
+
+    try
+    {
+      if (JsonSerializer.Deserialize(serializedState, stateType, JsonSerializerOptions) is not IState state)
+      {
+        throw new JsonException("The stored value is not a state.");
+      }
+
       state.Sender = Sender;
+      return new(PersistenceLoadOutcome.Loaded, state);
     }
-
-    return result;
-  }
-
-  private async Task<string?> ReadSerializedState(string storageKey, PersistentStateMethod persistentStateMethod)
-  {
-    switch (persistentStateMethod)
+    catch (Exception exception)
     {
-      case PersistentStateMethod.SessionStorage when SessionStorageService is null:
-        LogMissingStorage<ISessionStorageService>();
-        return null;
-      case PersistentStateMethod.SessionStorage:
-        return await SessionStorageService!.GetItemAsStringAsync(storageKey);
-      case PersistentStateMethod.LocalStorage when LocalStorageService is null:
-        LogMissingStorage<ILocalStorageService>();
-        return null;
-      case PersistentStateMethod.LocalStorage:
-        return await LocalStorageService!.GetItemAsStringAsync(storageKey);
-      default:
-        return null;
+      Logger.LogError
+      (
+        EventIds.PersistenceService_LoadState_DeserializationErrorEventId,
+        exception,
+        "Error deserializing state for {StateType}",
+        stateType
+      );
+      return new(PersistenceLoadOutcome.Unreadable, RawText: serializedState);
     }
   }
 
-  private void LogMissingStorage<TService>() =>
-    Logger.LogWarning
-    (
-      EventIds.PersistenceService_StorageNotRegisteredEventId,
-      "No {ServiceName} is registered; skipping persistence load. Register it (for example AddBlazoredSessionStorage or AddBlazoredLocalStorage) in the host.",
-      typeof(TService).Name
-    );
+  private ValueTask<string?> ReadSerializedState(string storageKey, PersistentStateMethod persistentStateMethod) =>
+    persistentStateMethod switch
+    {
+      PersistentStateMethod.SessionStorage => SessionStorageService!.GetItemAsStringAsync(storageKey),
+      PersistentStateMethod.LocalStorage => LocalStorageService!.GetItemAsStringAsync(storageKey),
+      _ => throw new ArgumentOutOfRangeException(nameof(persistentStateMethod))
+    };
 }

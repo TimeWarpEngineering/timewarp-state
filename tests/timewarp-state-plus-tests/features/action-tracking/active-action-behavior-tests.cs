@@ -12,6 +12,22 @@ namespace ActiveActionBehavior_;
 
 public class ActiveActionBehavior_Should
 {
+  public async Task Keep_The_Response_When_Completion_Fails()
+  {
+    RecordingSender recordingSender = new() { FailCompletion = true };
+    ActiveActionBehavior<TrackedUserAction, object> activeActionBehavior = new
+    (
+      recordingSender, NullLogger<ActiveActionBehavior<TrackedUserAction, object>>.Instance
+    );
+    object response = new();
+    object result = await activeActionBehavior.Handle
+    (
+      new TrackedUserAction(), (_, _) => ValueTask.FromResult(response), CancellationToken.None
+    );
+    result.ShouldBeSameAs(response);
+    recordingSender.Sent.Count.ShouldBe(2);
+  }
+
   public async Task Skip_Tracking_When_Action_Is_Internal()
   {
     RecordingSender recordingSender = new();
@@ -129,6 +145,7 @@ public class ActiveActionBehavior_Should
 
   private sealed class RecordingSender : ISender<ClientPipeline>
   {
+    public bool FailCompletion { get; init; }
     public List<object> Sent { get; } = [];
     public List<CancellationToken> Tokens { get; } = [];
 
@@ -142,6 +159,7 @@ public class ActiveActionBehavior_Should
     public ValueTask Send<TRequest>(TRequest request, CancellationToken cancellationToken = default) where TRequest : IRequest
     {
       Sent.Add(request!);
+      if (FailCompletion && request is ActionTrackingState.CompleteProcessingActionSet.Action) throw new InvalidOperationException();
       Tokens.Add(cancellationToken);
       return ValueTask.CompletedTask;
     }

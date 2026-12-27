@@ -6,6 +6,7 @@
 // Enclosing state type and [PersistentState] are cached per closed generic so the hot path does not reflect on every IAction.
 // Serialize only after Session/Local storage is present. PreRender and Server are not enum values.
 // Serialize with TimeWarpStateOptions.JsonSerializerOptions and write the JSON string (SetItemAsStringAsync) under FullName.
+// Require a load outcome before saving. A failed backup leaves the primary key intact for retry.
 // Storage services stay optional: skip + warning when Blazored is not registered.
 
 // Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10),
@@ -33,6 +34,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
 
   private readonly ILogger Logger;
   private readonly IStore Store;
+  private readonly PersistenceLoads? PersistenceLoads;
   private readonly TimeWarpStateOptions TimeWarpStateOptions;
   private readonly ISessionStorageService? SessionStorageService;
   private readonly ILocalStorageService? LocalStorageService;
@@ -54,11 +56,13 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     ILogger<PersistentStatePostProcessor<TRequest, TResponse>> logger,
     TimeWarpStateOptions timeWarpStateOptions,
     ISessionStorageService? sessionStorageService = null,
-    ILocalStorageService? localStorageService = null
+    ILocalStorageService? localStorageService = null,
+    PersistenceLoads? persistenceLoads = null
   )
   {
     ArgumentNullException.ThrowIfNull(timeWarpStateOptions);
     Store = store;
+    PersistenceLoads = persistenceLoads;
     SessionStorageService = sessionStorageService;
     LocalStorageService = localStorageService;
     TimeWarpStateOptions = timeWarpStateOptions;
@@ -72,15 +76,26 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     CancellationToken cancellationToken
   )
   {
+    PersistenceLoads.Entry? entry = EnclosingStateType is null ? null : PersistenceLoads?.Find(EnclosingStateType);
     TResponse response = await next(request, cancellationToken);
 
-    if (CachedPersistentStateAttribute is null || EnclosingStateType is null)
+    if (entry is null || entry.LifetimeCancellationToken.IsCancellationRequested || entry.PersistenceLoadOutcome == PersistenceLoadOutcome.StorageNotAvailable) return response;
+
+    try
     {
-      return response;
+      await SaveAsync(entry);
+    }
+    catch (Exception exception)
+    {
+      Logger.LogError(exception, "Could not persist {StateType}", EnclosingStateType);
     }
 
-    Logger.LogTrace(EventIds.PersistentStatePostProcessor_StartProcessingEventId, "Start Processing: {FullName}", typeof(TRequest).FullName);
+    return response;
+  }
 
+  private async Task SaveAsync(PersistenceLoads.Entry entry)
+  {
+    if (EnclosingStateType is null || CachedPersistentStateAttribute is null) return;
     object state = Store.GetState(EnclosingStateType);
     string storageKey = PersistentStateStorageKey.ForWrite(EnclosingStateType);
 
@@ -98,9 +113,10 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
           SessionStorageService.SetItemAsStringAsync,
           EventIds.PersistentStatePostProcessor_SaveToSessionStorageEventId,
           "Session Storage",
+          entry,
           storageKey,
           state,
-          cancellationToken
+          CancellationToken.None
         );
         break;
       case PersistentStateMethod.LocalStorage:
@@ -115,16 +131,15 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
           LocalStorageService.SetItemAsStringAsync,
           EventIds.PersistentStatePostProcessor_SaveToLocalStorageEventId,
           "Local Storage",
+          entry,
           storageKey,
           state,
-          cancellationToken
+          CancellationToken.None
         );
         break;
       default:
         throw new InvalidOperationException($"The {CachedPersistentStateAttribute.PersistentStateMethod} is not supported.");
     }
-
-    return response;
   }
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "PersistentStateAttribute is on state types the clone generator roots. The attribute type is referenced by this assembly.")]
@@ -142,6 +157,7 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
     Func<string, string, CancellationToken, ValueTask> setItemAsStringAsync,
     EventId eventId,
     string storageKind,
+    PersistenceLoads.Entry entry,
     string storageKey,
     object state,
     CancellationToken cancellationToken
@@ -158,6 +174,12 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
         storageKind,
         serializedState
       );
+    }
+
+    if (entry.PersistenceLoadOutcome == PersistenceLoadOutcome.Unreadable && entry.RawText is string rawText)
+    {
+      await setItemAsStringAsync(storageKey + ".unreadable", rawText, cancellationToken);
+      entry.RawText = null;
     }
 
     await setItemAsStringAsync(storageKey, serializedState, cancellationToken);

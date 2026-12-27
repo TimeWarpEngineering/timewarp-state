@@ -17,12 +17,53 @@ public class PersistenceRoundTrip_Should
 {
   private static readonly Guid SampleGuid = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
+  public async Task Save_A_Finished_Action_Despite_Caller_Cancellation()
+  {
+    StorageHarness storageHarness = new();
+    LocalWidgetState localWidgetState = new(SampleGuid, WidgetKind.Beta);
+    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor =
+      await CreateLocalProcessor(storageHarness, localWidgetState);
+    using CancellationTokenSource cancellationTokenSource = new();
+    await persistentStatePostProcessor.Handle
+    (
+      new LocalWidgetState.SaveAction(),
+      (_, _) =>
+      {
+        cancellationTokenSource.Cancel();
+        return ValueTask.FromResult(new object());
+      },
+      cancellationTokenSource.Token
+    );
+
+    A.CallTo(() => storageHarness.LocalStorageService.SetItemAsStringAsync(typeof(LocalWidgetState).FullName!, A<string>._, CancellationToken.None))
+      .MustHaveHappenedOnceExactly();
+  }
+
+  public async Task Warn_On_Storage_Failure_But_Only_Debug_On_Prerender()
+  {
+    await CheckReadFailure(new InvalidOperationException("JavaScript interop calls cannot be issued at this time. The component is being statically rendered."), LogLevel.Debug);
+    await CheckReadFailure(new TimeoutException(), LogLevel.Warning);
+    await CheckReadFailure(new InvalidOperationException("Storage blocked"), LogLevel.Warning);
+  }
+
+  private static async Task CheckReadFailure(Exception exception, LogLevel expectedLogLevel)
+  {
+    StorageHarness storageHarness = new();
+    ILogger<PersistenceService> logger = A.Fake<ILogger<PersistenceService>>();
+    A.CallTo(() => storageHarness.LocalStorageService.GetItemAsStringAsync(A<string>._, A<CancellationToken>._)).Throws(exception);
+    PersistenceService persistenceService = new(storageHarness.Sender, logger, storageHarness.TimeWarpStateOptions, localStorageService: storageHarness.LocalStorageService);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.StorageNotAvailable);
+    Fake.GetCalls(logger).Single(completedFakeObjectCall => completedFakeObjectCall.Method.Name == nameof(ILogger.Log) && ReferenceEquals(completedFakeObjectCall.Arguments[3], exception))
+      .Arguments[0].ShouldBe(expectedLogLevel);
+  }
+
   public async Task Round_Trip_Enum_As_String_Under_FullName_Key()
   {
     StorageHarness storageHarness = new();
     LocalWidgetState localWidgetState = new(SampleGuid, WidgetKind.Beta);
     PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor =
-      CreateLocalProcessor(storageHarness, localWidgetState);
+      await CreateLocalProcessor(storageHarness, localWidgetState);
 
     await persistentStatePostProcessor.Handle(new LocalWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
 
@@ -31,9 +72,10 @@ public class PersistenceRoundTrip_Should
     storageHarness.Items[expectedKey].ShouldContain("\"kindWidgetKind\":\"Beta\"");
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
 
-    LocalWidgetState loadedStateLocalWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    LocalWidgetState loadedStateLocalWidgetState = persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>();
     loadedStateLocalWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Beta);
     loadedStateLocalWidgetState.Guid.ShouldBe(SampleGuid);
     loadedStateLocalWidgetState.Sender.ShouldBe(storageHarness.Sender);
@@ -51,9 +93,10 @@ public class PersistenceRoundTrip_Should
     storageHarness.Items[typeof(LocalWidgetState).Name] = legacyJson;
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
 
-    LocalWidgetState localWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    LocalWidgetState localWidgetState = persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>();
     localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
     localWidgetState.Guid.ShouldBe(SampleGuid);
   }
@@ -74,9 +117,10 @@ public class PersistenceRoundTrip_Should
     storageHarness.Items[typeof(LocalWidgetState).Name] = legacyJson;
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
 
-    LocalWidgetState localWidgetState = loaded.ShouldBeOfType<LocalWidgetState>();
+    LocalWidgetState localWidgetState = persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>();
     localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
     localWidgetState.Guid.ShouldBe(SampleGuid);
   }
@@ -99,9 +143,10 @@ public class PersistenceRoundTrip_Should
     );
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    object? loaded = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
 
-    loaded.ShouldBeOfType<LocalWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
+    persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
   }
 
   public async Task Validate_Without_Persistence_And_Warn_Only_For_Persistent_Loads()
@@ -168,7 +213,8 @@ public class PersistenceRoundTrip_Should
       store,
       NullLogger<PersistentStatePostProcessor<SessionWidgetState.SaveAction, object>>.Instance,
       storageHarness.TimeWarpStateOptions,
-      storageHarness.SessionStorageService
+      storageHarness.SessionStorageService,
+      persistenceLoads: await LoadEmptyStore(storageHarness, store, typeof(SessionWidgetState))
     );
 
     await persistentStatePostProcessor.Handle(new SessionWidgetState.SaveAction(), (_, _) => new ValueTask<object>(new object()), CancellationToken.None);
@@ -178,11 +224,12 @@ public class PersistenceRoundTrip_Should
     storageHarness.Items[expectedKey].ShouldContain("\"kindWidgetKind\":\"Beta\"");
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    object? loaded = await persistenceService.LoadState(typeof(SessionWidgetState), PersistentStateMethod.SessionStorage);
-    loaded.ShouldBeOfType<SessionWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
+    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(SessionWidgetState), PersistentStateMethod.SessionStorage);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
+    persistenceLoadResult.State.ShouldBeOfType<SessionWidgetState>().KindWidgetKind.ShouldBe(WidgetKind.Beta);
   }
 
-  private static PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> CreateLocalProcessor
+  private static async Task<PersistentStatePostProcessor<LocalWidgetState.SaveAction, object>> CreateLocalProcessor
   (
     StorageHarness storageHarness,
     LocalWidgetState localWidgetState
@@ -195,8 +242,23 @@ public class PersistenceRoundTrip_Should
       store,
       NullLogger<PersistentStatePostProcessor<LocalWidgetState.SaveAction, object>>.Instance,
       storageHarness.TimeWarpStateOptions,
-      localStorageService: storageHarness.LocalStorageService
+      localStorageService: storageHarness.LocalStorageService,
+      persistenceLoads: await LoadEmptyStore(storageHarness, store, typeof(LocalWidgetState))
     );
+  }
+
+  private static async Task<PersistenceLoads> LoadEmptyStore(StorageHarness storageHarness, IStore store, Type stateType)
+  {
+    PersistenceLoads persistenceLoads = new();
+    LoadPersistentStateRequestHandler loadPersistentStateRequestHandler = new
+    (
+      store,
+      NullLogger<LoadPersistentStateRequestHandler>.Instance,
+      CreatePersistenceService(storageHarness),
+      persistenceLoads
+    );
+    await loadPersistentStateRequestHandler.Handle(new LoadPersistentStateRequest(stateType), CancellationToken.None);
+    return persistenceLoads;
   }
 
   private static PersistenceService CreatePersistenceService(StorageHarness storageHarness) =>

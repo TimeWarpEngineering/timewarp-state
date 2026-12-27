@@ -28,15 +28,15 @@ sealed class SutHost : IAsyncDisposable
   readonly Task Pump;
   bool Disposed;
 
-  SutHost(string executablePath, string workingDirectory, string url)
+  SutHost(string executablePath, string workingDirectory, string url, string logPrefix, params string[] arguments)
   {
     Url = url;
-    OutputLogPath = Path.Combine(workingDirectory, "sut_output.log");
-    ErrorLogPath = Path.Combine(workingDirectory, "sut_error.log");
+    OutputLogPath = Path.Combine(workingDirectory, $"{logPrefix}_output.log");
+    ErrorLogPath = Path.Combine(workingDirectory, $"{logPrefix}_error.log");
     OutputWriterStreamWriter = new StreamWriter(OutputLogPath) { AutoFlush = true };
     ErrorWriterStreamWriter = new StreamWriter(ErrorLogPath) { AutoFlush = true };
     ServerCommandResult = Shell.Builder(executablePath)
-      .WithArguments("--urls", url)
+      .WithArguments(arguments)
       .WithWorkingDirectory(workingDirectory)
       .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
       .Build();
@@ -62,11 +62,15 @@ sealed class SutHost : IAsyncDisposable
     }
 
     WriteLine($"Starting SUT: {executablePath} --urls {url}");
-    SutHost sutHost = new(executablePath, workingDirectory, url);
+    SutHost sutHost = new(executablePath, workingDirectory, url, "sut", "--urls", url);
     WriteLine($"Output log: {sutHost.OutputLogPath}");
     WriteLine($"Error log: {sutHost.ErrorLogPath}");
     return sutHost;
   }
+
+  public static SutHost StartSample(string outputPath, string projectPath, string url) =>
+    new("dotnet", Path.GetFullPath(outputPath), url, "render-control",
+      "run", "--project", Path.GetFullPath(projectPath), "--no-build", "--configuration", "Release", "--no-launch-profile", "--", "--urls", url);
 
   public void ThrowIfExited()
   {

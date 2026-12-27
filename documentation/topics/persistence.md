@@ -65,7 +65,18 @@ builder.Services.AddTimeWarpState(options =>
 
 Persistence copies these options, resolver included. Once the project declares a context, analyzer **TWS0013** warns on each `[PersistentState]` state the context does not list, and its code fix adds the line. See [Analyzers](xref:TimeWarpState:Analyzers.md).
 
-The write key is `Type.FullName`. Load tries the full name, then the simple name. There is no migration framework: a new constructor parameter needs a CLR default if older payloads omit it, and a payload that does not bind throws `JsonException`.
+The write key is `Type.FullName`. Load tries the full name, then the simple name. Give a new constructor parameter a CLR default if older payloads omit it.
+
+## Load outcomes and saving
+
+The first action waits for initialization to finish. `IPersistenceService.LoadState` returns a `PersistenceLoadResult` with one of four outcomes.
+
+- **Loaded** restores the snapshot. Subsequent actions save normally.
+- **NothingStored** keeps the initial values. The first action writes a new entry.
+- **StorageNotAvailable** skips saving when the initial read is unavailable. Prerender is expected. Other read failures log a warning. A failed reload preserves a previous usable outcome.
+- **Unreadable** logs an error and keeps the current values. Before the first save, the original text is copied to the full key plus `.unreadable`. If the copy fails, the original stays intact and the next save retries.
+
+A failed save logs an error and leaves the completed action in memory. A reload cannot replace a snapshot that an action changed during the read.
 
 Neither store is a secret store. Any script on the origin can read it. Each action rewrites the whole state, so keep the persisted type small.
 
