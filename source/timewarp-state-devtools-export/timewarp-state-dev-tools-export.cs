@@ -16,14 +16,13 @@
 // The same builder.
 // builder is null.
 // EndpointEnvironmentVariable is set but is not an absolute URI.
-// Posts the State manifest of each assembly in assemblies to DevTools once, when the host starts.
+// Posts the State manifest of each assembly in assemblies to DevTools in the background at startup.
 // Does nothing when EndpointEnvironmentVariable is unset or blank, or when its value is not an absolute
-// URI (no error is raised). A down inspector never fails the app. The post is not retried: when DevTools starts or
-// restarts after the app, its Manifest tab stays empty until the app restarts.
+// URI (no error is raised). A down inspector never fails the app. Startup retries are bounded.
 // The service collection.
 // Assemblies compiled with the State source generator. One without states contributes nothing.
 // The same collection.
-// services or assemblies is null.
+// serviceCollection or assemblies is null.
 // A factory, not an instance, so the container owns the publisher and disposes it and its HttpClient.
 #endregion
 
@@ -52,12 +51,11 @@ public static class TimeWarpStateDevToolsExport
     }
 
     Uri ingestUri = IngestUri(baseUri);
-    DevToolsSpanExporter devToolsSpanExporter = new(ingestUri);
     return tracerProviderBuilder.AddProcessor
     (
-      new BatchActivityExportProcessor
+      serviceProvider => new DevToolsBatchProcessor
       (
-        devToolsSpanExporter,
+        new DevToolsSpanExporter(ingestUri, serviceProvider.GetService<ILogger<DevToolsSpanExporter>>()),
         scheduledDelayMilliseconds: 200
       )
     );
@@ -100,7 +98,8 @@ public static class TimeWarpStateDevToolsExport
 
     Uri ingestUri = ManifestIngestUri(baseUri);
     Assembly[] manifestAssemblies = [.. assemblies];
-    serviceCollection.AddSingleton<IHostedService>(_ => new DevToolsManifestPublisher(ingestUri, manifestAssemblies));
+    serviceCollection.AddSingleton<IHostedService>(serviceProvider =>
+      new DevToolsManifestPublisher(ingestUri, manifestAssemblies, serviceProvider.GetService<ILogger<DevToolsManifestPublisher>>()));
     return serviceCollection;
   }
 }

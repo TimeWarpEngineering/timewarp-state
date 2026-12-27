@@ -81,6 +81,37 @@ public class DevToolsWasmExporter_Should
     spanIngestItem.Attributes[InspectorCapture.RuntimeTagName].ShouldBe(InspectorCapture.WasmRuntime);
   }
 
+  public static async Task ReportOneConsoleFailureAndRecoveryAcrossRepeatedRefusals()
+  {
+    TimeWarp.Terminal.ITerminal previousTerminal = TimeWarp.Terminal.Terminal.Instance;
+    TimeWarp.Terminal.TestTerminal testTerminal = new();
+    try
+    {
+      TimeWarp.Terminal.Terminal.Instance = testTerminal;
+      using RecoveringHandler recoveringHandler = new();
+      using DevToolsWasmExporter devToolsWasmExporter = new(SpanIngestHandler.EndpointUri, recoveringHandler, TimeSpan.Zero);
+      using ActivitySource activitySource = new(InspectorCapture.ActivitySourceName);
+      for (int index = 0; index < 4; index++)
+      {
+        using Activity activity = activitySource.StartActivity("CounterState.Go")!;
+        activity.SetTag(InspectorCapture.StateTypeTagName, "CounterState");
+        activity.SetTag(InspectorCapture.ActionTagName, "Go");
+        activity.Stop();
+        await recoveringHandler.PostedSemaphoreSlim.WaitAsync().WaitAsync(TimeSpan.FromSeconds(2));
+      }
+
+      devToolsWasmExporter.Dispose();
+      await devToolsWasmExporter.FlushTask.WaitAsync(TimeSpan.FromSeconds(2));
+      testTerminal.ErrorOutput.Split("failed.").Length.ShouldBe(2);
+      testTerminal.ErrorOutput.ShouldContain("HTTP 503");
+      testTerminal.Output.Split("recovered.").Length.ShouldBe(2);
+    }
+    finally
+    {
+      TimeWarp.Terminal.Terminal.Instance = previousTerminal;
+    }
+  }
+
   public static async Task SwallowADownInspector()
   {
     using ThrowingHandler throwingHandler = new();
@@ -364,6 +395,29 @@ public class DevToolsWasmExporter_Should
         Content = new StringContent(Body, Encoding.UTF8, "application/json")
       };
       return Task.FromResult(httpResponseMessage);
+    }
+  }
+
+  private sealed class RecoveringHandler : HttpMessageHandler
+  {
+    public SemaphoreSlim PostedSemaphoreSlim { get; } = new(0);
+    private int Calls;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      HttpStatusCode httpStatusCode = ++Calls <= 2 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK;
+      PostedSemaphoreSlim.Release();
+      return Task.FromResult(new HttpResponseMessage(httpStatusCode));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+      if (disposing)
+      {
+        PostedSemaphoreSlim.Dispose();
+      }
+
+      base.Dispose(disposing);
     }
   }
 

@@ -53,6 +53,7 @@ internal static class NuspecDependencyAllowList
       ["TimeWarp.State.DevTools.Wasm"] = new HashSet<string>(StringComparer.Ordinal)
       {
         "Microsoft.AspNetCore.Components.WebAssembly",
+        "TimeWarp.Terminal",
       },
     };
 

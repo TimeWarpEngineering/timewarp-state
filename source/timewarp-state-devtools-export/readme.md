@@ -38,13 +38,15 @@ In Development that maps `GET /_timewarp/state-devtools`. A set variable returns
 
 ## Manifest
 
-The State source generator adds a manifest of each assembly's states and actions. Send it to DevTools once, at host start, so the inspector knows them before any span arrives:
+The State source generator adds a manifest of each assembly's states and actions. Publish it in the background at host start:
 
 ```csharp
 builder.Services.AddTimeWarpStateDevToolsManifest(typeof(CounterState).Assembly);
 ```
 
-It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute URI, the call does nothing and raises no error. If DevTools is down, the post fails quietly and the app starts as usual. The post happens once and is not retried. If DevTools starts or restarts after the app, the Manifest tab stays empty until the app restarts.
+It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
+
+Both server senders suppress OpenTelemetry instrumentation around their posts. Each reports the first failure and the next recovery. Span requests are capped at 1 MiB of encoded JSON. A single span above the limit is skipped and its neighbors can still be delivered.
 
 This package now references `TimeWarp.State` to read `StateManifestAttribute`. Dispatching actions from DevTools is not implemented yet. The manifest carries the catalog names and parameters that a later dispatch channel will use.
 

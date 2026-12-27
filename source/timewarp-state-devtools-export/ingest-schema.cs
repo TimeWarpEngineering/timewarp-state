@@ -24,6 +24,8 @@ internal static class IngestSchema
 public static class IngestSchema
 #endif
 {
+  public const int MaxBodyBytes = 1024 * 1024;
+
   public const int CurrentVersion = 1;
 
   public const int MissingVersion = 0;

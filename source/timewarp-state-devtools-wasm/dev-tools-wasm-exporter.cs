@@ -7,8 +7,9 @@
 // Browser WebAssembly has one thread and rejects that synchronous send. This type listens with
 // ActivityListener, copies the span on ActivityStopped, and posts with HttpClient.SendAsync from an
 // async loop started on the caller. The loop coalesces for a short delay, matching the server batch
-// window. A full queue drops the oldest span. Every network and HTTP failure is swallowed, including
-// cancellation, so a stopped inspector cannot throw into the app. The last queued batch can be lost
+// window. A full queue drops the oldest span. The exporter catches network and HTTP failures
+// so a stopped inspector cannot throw into the app. It logs the first failure and recovery.
+// Shutdown logs nothing. The last queued batch can be lost
 // when the page goes away: there is no background thread to finish it, and sendBeacon is not used.
 // The listener accepts only TimeWarp.State. Framework component spans on
 // Microsoft.AspNetCore.Components stay in the browser activity tree and are not posted.
@@ -35,7 +36,7 @@ namespace TimeWarp.State.DevTools.Wasm;
 public sealed class DevToolsWasmExporter : IDisposable
 {
   private readonly HttpClient HttpClient;
-  private readonly bool DisposeHandler;
+  private readonly IngestLog IngestLog;
   private readonly Uri IngestUri;
   private readonly TimeSpan CoalesceDelay;
   private readonly Channel<SpanIngestItem> QueueChannel;
@@ -60,7 +61,7 @@ public sealed class DevToolsWasmExporter : IDisposable
 
     IngestUri = ingestUri;
     CoalesceDelay = delay;
-    DisposeHandler = httpMessageHandler is null;
+    IngestLog = new(ingestUri);
     HttpClient = httpMessageHandler is null
       ? new HttpClient { Timeout = TimeSpan.FromSeconds(2) }
       : new HttpClient(httpMessageHandler, disposeHandler: false)
@@ -103,10 +104,7 @@ public sealed class DevToolsWasmExporter : IDisposable
     ListenerActivityListener.Dispose();
     StopCancellationTokenSource.Cancel();
     QueueChannel.Writer.TryComplete();
-    if (DisposeHandler)
-    {
-      HttpClient.Dispose();
-    }
+    HttpClient.Dispose();
 
     GC.SuppressFinalize(this);
   }
@@ -164,23 +162,42 @@ public sealed class DevToolsWasmExporter : IDisposable
 
   private async Task PostAsync(List<SpanIngestItem> spans)
   {
-    try
+    CancellationToken cancellationToken = StopCancellationTokenSource.Token;
+    foreach (byte[]? body in SpanBatches.Encode(spans))
     {
-      SpanIngestDocument spanIngestDocument = new()
+      if (cancellationToken.IsCancellationRequested)
       {
-        SchemaVersion = IngestSchema.CurrentVersion,
-        Spans = spans
-      };
-      string json = JsonSerializer.Serialize(spanIngestDocument, SpanIngestJsonContext.Default.SpanIngestDocument);
-      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
+        break;
+      }
+
+      if (body is null)
       {
-        Content = new StringContent(json, Encoding.UTF8, "application/json")
-      };
-      HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, StopCancellationTokenSource.Token).ConfigureAwait(false);
-      httpResponseMessage.Dispose();
-    }
-    catch (Exception exception) when (exception is not OutOfMemoryException)
-    {
+        IngestLog.Failure("A single span exceeds the ingest byte limit.");
+        continue;
+      }
+
+      try
+      {
+        using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, IngestUri)
+        {
+          Content = new ByteArrayContent(body)
+        };
+        httpRequestMessage.Content.Headers.ContentType = new("application/json");
+        using HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+        if (cancellationToken.IsCancellationRequested)
+        {
+          break;
+        }
+
+        IngestLog.Record(httpResponseMessage);
+      }
+      catch (Exception exception) when (exception is not OutOfMemoryException)
+      {
+        if (!cancellationToken.IsCancellationRequested)
+        {
+          IngestLog.Failure("Span post failed.", exception);
+        }
+      }
     }
   }
 }

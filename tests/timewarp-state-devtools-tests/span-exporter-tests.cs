@@ -139,6 +139,32 @@ public class DevToolsSpanExporter_Should
     exportResult.ShouldBe(ExportResult.Failure);
   }
 
+  public static void DrainQueuedSpansSilentlyWhenTheViewerHasStopped()
+  {
+    Uri endpointUri = new($"http://127.0.0.1:{FreePort()}/ingest/spans");
+    using StringWriter stringWriter = new();
+    using TextWriterTraceListener textWriterTraceListener = new(stringWriter);
+    Trace.Listeners.Add(textWriterTraceListener);
+    try
+    {
+      using TracerProvider tracerProvider = Sdk.CreateTracerProviderBuilder()
+        .AddSource(InspectorCapture.ActivitySourceName)
+        .AddProcessor(new DevToolsBatchProcessor(new DevToolsSpanExporter(endpointUri), scheduledDelayMilliseconds: 60000))
+        .Build()!;
+      using ActivitySource activitySource = new(InspectorCapture.ActivitySourceName);
+      using Activity activity = activitySource.StartActivity("CounterState.Go")!;
+      activity.SetTag(InspectorCapture.StateTypeTagName, "CounterState");
+      activity.SetTag(InspectorCapture.ActionTagName, "Go");
+      activity.Stop();
+      tracerProvider.Shutdown().ShouldBeTrue();
+      stringWriter.ToString().ShouldNotContain(endpointUri.AbsoluteUri);
+    }
+    finally
+    {
+      Trace.Listeners.Remove(textWriterTraceListener);
+    }
+  }
+
   public static void SkipRegistrationWhenTheEndpointIsUnset()
   {
     WithEndpoint(null, () =>

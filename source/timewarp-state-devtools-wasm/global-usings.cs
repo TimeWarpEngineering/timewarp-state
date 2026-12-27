@@ -15,5 +15,6 @@ global using System.Text.Json.Serialization;
 global using System.Threading.Channels;
 global using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Logging;
 global using TimeWarp.State.DevTools.Export;
 global using TimeWarp.State.DevTools.Wasm;

@@ -2,7 +2,7 @@
 
 Dev-only browser exporter for the TimeWarp DevTools inspector. A Blazor WebAssembly host posts completed `TimeWarp.State` activities to `POST /ingest/spans`.
 
-This package does not reference OpenTelemetry. The browser has one thread, so the server exporter's blocking `HttpClient.Send` cannot run here. `DevToolsWasmExporter` listens with `ActivityListener` and posts with `HttpClient.SendAsync`. A stopped inspector or a network error is swallowed. The last queued batch can be lost when the page goes away: there is no `sendBeacon` flush.
+This package does not reference OpenTelemetry. The browser has one thread, so the server exporter's blocking `HttpClient.Send` cannot run here. `DevToolsWasmExporter` listens with `ActivityListener` and posts with `HttpClient.SendAsync`. Requests are split at 1 MiB of encoded JSON. A span too large to fit alone is skipped. The browser console shows the first failure on standard error and the next recovery on standard output. The last queued batch can be lost when the page goes away: there is no `sendBeacon` flush.
 
 Each posted span is stamped `timewarp.state.runtime=wasm`. The wire document is the same JSON document the server exporter posts. It is not OTLP.
 
