@@ -58,6 +58,17 @@ public class Should_
     allowUnregisteredParameterComponent.RenderReasonDetail.ShouldBeNull();
   }
 
+  public static void Render_With_The_Untracked_Name_When_Blazor_Captures_It()
+  {
+    CapturingParameterComponent capturingParameterComponent = new();
+    Apply(capturingParameterComponent, "Unknown", "value");
+
+    capturingParameterComponent.Attributes!["Unknown"].ShouldBe("value");
+    capturingParameterComponent.SynchronousDecision.ShouldBeTrue();
+    capturingParameterComponent.RenderReason.ShouldBe(TimeWarpStateComponent.RenderReasonCategory.UntrackedParameter);
+    capturingParameterComponent.RenderReasonDetail.ShouldBe("Parameter 'Unknown' changed: Unregistered parameter");
+  }
+
   public static void End_The_Veto_When_Parameter_Assignment_Throws()
   {
     CheckedParameterComponent checkedParameterComponent = new();
@@ -328,6 +339,14 @@ public class RecordingComplexParameterComponent : TestTimeWarpStateComponent
 public class AllowUnregisteredParameterComponent : TestTimeWarpStateComponent
 {
   public bool TriggerShouldRender() => ShouldRender();
+
+  protected override bool HandleUnregisteredParameter(ParameterValue parameter) => true;
+}
+
+[NotTest]
+public sealed class CapturingParameterComponent : CheckedParameterComponent
+{
+  [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
 
   protected override bool HandleUnregisteredParameter(ParameterValue parameter) => true;
 }

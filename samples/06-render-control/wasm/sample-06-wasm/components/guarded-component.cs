@@ -5,8 +5,8 @@
 #region Design
 // Parameter comparison runs only when a derived type overrides CheckPrimitiveParameterChanged,
 // CheckCollectionParameterChanged, CheckComplexParameterChanged, or HandleUnregisteredParameter.
-// Without that override, SetParametersAsync leaves its flag clear and ShouldRender treats the
-// parent render as Event, so the child paints every time the parent does.
+// Without an override, SetParametersAsync skips comparison. ShouldRender reports Event
+// when Blazor requests a render after assigning the parameters.
 // This type overrides the primitive check and keeps the base equality test.
 
 // Skips a render when primitive parameters are unchanged.

@@ -5,16 +5,19 @@ title: Render control
 
 # Control when a component renders
 
-`TimeWarpStateComponent` replaces `ShouldRender`. Each pass that returns true has a `RenderReason`.
+`TimeWarpStateComponent` replaces `ShouldRender`. Blazor skips this check on the first render. The initial `RenderReason` is `None`.
 
 | Category | When `ShouldRender` assigns it |
 | --- | --- |
-| `Event` | The pass is not a parameter set, a subscription check, or `ReRender` |
+| `Event` | Blazor requests a render without a pending reason, as it does after a click |
 | `ParameterChanged` | `SetParametersAsync` saw a changed parameter |
-| `Subscription` | A subscribed state changed and `ShouldReRender` returned true |
-| `Forced` | `ReRender()` requested the pass |
+| `Subscription` | A subscribed state changed with no trigger registered for it |
+| `UntrackedParameter` | The comparison hook admitted an unregistered name and Blazor accepted the assignment |
+| `RenderTrigger` | A registered trigger accepted a change to the subscribed state |
+| `StateHasChanged` | Component code called the protected `StateHasChanged()` method directly |
+| `Forced` | Component code called `ReRender()` without a pending subscription or trigger reason |
 
-`RenderReasonDetail` names the parameter when the category is `ParameterChanged`. An unregistered name uses the detail `Parameter 'Unknown' changed: Unregistered parameter` when `HandleUnregisteredParameter` returns true.
+`RenderReasonDetail` names the parameter for both `ParameterChanged` and `UntrackedParameter`. An unregistered name uses the detail `Parameter 'Unknown' changed: Unregistered parameter` when `HandleUnregisteredParameter` returns true.
 
 ## Subscribe where you read
 
@@ -30,7 +33,7 @@ protected override void OnInitialized()
 }
 ```
 
-A `Beat` change then returns false from `ShouldReRender`, and this component does not render. A `Count` change still renders, and `ShouldRender` reports `Subscription`. The store still clones the state for the action. The trigger skips the component render, not the clone.
+A `Beat` change then returns false from `ShouldReRender`, and this component does not render. A `Count` change still renders, and `ShouldRender` reports `RenderTrigger`. The store still clones the state for the action. The trigger skips the component render, not the clone.
 
 ## Parameters
 
@@ -40,7 +43,7 @@ Override the primitive check and call the base method when the category should b
 
 `decimal`, `DateTime`, `Guid`, enums, and other value types use `Equals`, the same comparison as primitives. A collection uses `SequenceEqual` on a snapshot of its elements, so a new list of the same length with different items is a change and a new list of the same items is not. An `IQueryable` is not enumerated; a different instance counts as changed.
 
-`HandleUnregisteredParameter` is the hook for a `ParameterView` entry that is not a `[Parameter]` or `[CascadingParameter]`. Return true to count that name as a change. The base class sets `RenderReasonDetail`. Blazor still assigns the view and throws if the name is not a property. The base hook returns false.
+`HandleUnregisteredParameter` is the hook for a `ParameterView` entry that is not a `[Parameter]` or `[CascadingParameter]`. The base hook returns false. Return true to record `UntrackedParameter` and name the parameter in `RenderReasonDetail`. A property marked `[Parameter(CaptureUnmatchedValues = true)]` lets Blazor capture the extra value and proceed to render. Without one, Blazor rejects the unknown name before that pass renders.
 
 ## Render mode
 
