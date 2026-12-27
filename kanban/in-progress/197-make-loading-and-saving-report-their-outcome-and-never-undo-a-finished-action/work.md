@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 5 (2026-12-27) addresses round 4 M12.
+
 - Fix pass 4 (2026-12-27) addresses round 3 M11 under the existing goal and checklist.
 
 - Fix pass 3 (2026-12-27) addresses local CI under the same goal and checklist below.
@@ -13,6 +15,7 @@
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:36:09Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:39:44Z
 - Conflict: verify found origin/master (3e135ad72) conflicting in source/timewarp-state-plus/features/action-tracking/pipeline/action-tracking-behavior.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:36:14Z
+- Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:51:21Z
 
 ## Goal (implementer restatement)
 - Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files. Commit the merge.
@@ -35,11 +38,14 @@ Make loading and saving report their outcome, and never undo a finished action
 
 - M11. Wait for the destination heading and render mode, then verify the Route Stack entries in order before each Go Back click. Check with a delayed route response.
 
+- M12. Wait until the page is interactive before the first click. Put the wait in a PageUtilities helper beside WaitForDestinationAsync, and repeat TestGoBack several times when validating. Keep the ChangeRoutePage entry in the history check.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 - Round 2: Done
 - Round 3: Blocked — open M11
+- Round 4: Blocked — open M12
 ## Notes
 
 - The current store already logs publication failures and completes initialization. Order 200 now creates the entry through GetForDispatch, waits for its publication, and checks its lifetime before order 300 clones it. Removal during the wait cancels that dispatch. The load checks the lifetime token and uses TryRollback to replace only the same live snapshot.
@@ -58,7 +64,7 @@ Make loading and saving report their outcome, and never undo a finished action
 
 ## Results
 
-The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions. The Go Back test waits for each destination heading and render mode, then checks the route history before using either button.
+The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions. The Go Back test waits for the home navigation menu to become interactive before the first click. It waits for each destination heading and render mode, then checks the route history before using either button.
 
 ### How to validate
 
@@ -108,10 +114,20 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `tests/client-integration-tests/pipeline/action-tracking-tests.cs` — `dotnet fixie tests/client-integration-tests -c Release --no-build -t 'ActionTrackingTests.*'` passed all 7 tests.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
 
+#### Fix pass 5 (M12)
+
+- Smoke — With the existing published test app on http://localhost:17197, run `SutPort=17197 UseHttp=true BROWSER=chromium dotnet vstest bin/Release/net11.0/test-app-end-to-end-tests.dll --Settings:playwright-settings/chrome.runsettings --Tests:GoBackTests.TestGoBack` six times in sequence from `tests/test-app-end-to-end-tests`. Neither file is a standalone JARIBU_MULTI runfile.
+- Expect — The first click waits for the interactive menu. Both route stack checks retain /ChangeRoutePage in fourth position in Server and WebAssembly modes.
+- `./bin/dev build` passed with zero warnings and errors after moving the comment into Design to resolve TWA0053.
+- `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed six consecutive runs in both modes with no skips.
+- `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the same six runs, including the menu wait on each home visit.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
+
 ### Review
 
 - Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. The goal restatement matches the task, so no misread is recorded.
 - Round 2, effort 2, roster general, reviewed 30d119a0. M1 to M7 are fixed. Three new nits (M8 to M10) have constructed triggers and are wontfix. M8: a reload can still overwrite an action whose async handler was already running when the reload began. M9: a prerender in a WebAssembly-only host logs a warning instead of a debug line. M10: the test app's EventStreamBehavior sends after next without a catch.
 - Round 3, roster general, reviewed 747c9a66 (delta since 30d119a0, tests only). M1 to M7 stay fixed and M8 to M10 stay wontfix. The saved counter wait is correct. One new bug is open. M11: the Go Back test's route wait can pass on the page being left, so a slow page response still fails the test. One targeted browser check confirmed it with responses delayed by 150 ms or more.
-- Counts after round 3: 1 open (M11, bug), 7 fixed (2 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
-- Disposition: pending a fix pass for M11. review/disposition.md still describes round 2.
+- Round 4, effort 3, roster general, reviewed 894df412 (delta since 747c9a66: the M11 fix and the merge of master). M11 is fixed and the merge keeps both changes. One new bug is open. M12: the Go Back test leaves the home page before its Blazor circuit has started, so the route history can record Change Route Page under the home URL and the new history check fails. Running only TestGoBack six times on the busy machine failed twice.
+- Counts after round 4: 1 open (M12, bug), 8 fixed (3 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
+- Disposition: pending a fix pass for M12. review/disposition.md still describes round 2.
