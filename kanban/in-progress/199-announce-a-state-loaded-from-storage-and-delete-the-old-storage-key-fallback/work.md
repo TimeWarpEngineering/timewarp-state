@@ -42,9 +42,12 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
-- `ganda repo audit --fix` passed 46 checks on both the earlier pass and the round 2 fixes with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+- `ganda repo audit --fix` passed 46 checks on the earlier pass, the round 2 fixes and fix pass 4 with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
 - Fix pass Playwright smoke passed. Sample 05 showed the edited session draft after explicit reload and an empty draft after refresh with only the short key. Purple and blue counts survived refresh on Interactive Auto (16, 5) and Interactive Server (21, 8).
 - After round 2, `./bin/dev build` passed again with zero warnings and errors. The documentation fixes touched no tests and neither finding named a test file.
+- Fix pass 4 reproduced the local CI failure in `Wait_For_The_First_Load_Before_Cloning`. The pending reads used PascalCase JSON. All three now serialize with the client’s configured options so the fixture matches saved data. The assertions still require a previous count of 40 and an incremented count of 41.
+- Fix pass 4 `./bin/dev build` passed with zero warnings and errors after correcting the helper parameter name (TWA0023).
+- `tests/client-integration-tests/pipeline/persistence-tests.cs` has no standalone runfile guard. `dotnet fixie client-integration-tests -c Release --no-build --tests 'PersistenceTests.*'` passed all 7 cases. CI runs this file with the client suite.
 
 ### Review
 
