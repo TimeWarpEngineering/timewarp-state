@@ -96,7 +96,8 @@ public sealed class PersistentStatePostProcessor<TRequest, TResponse> : IPipelin
   private async Task SaveAsync(PersistenceLoads.Entry entry)
   {
     if (EnclosingStateType is null || CachedPersistentStateAttribute is null) return;
-    object state = Store.GetState(EnclosingStateType);
+    IState? state = Store.FindState(EnclosingStateType);
+    if (state is null) return;
     string storageKey = PersistentStateStorageKey.ForWrite(EnclosingStateType);
 
     switch (CachedPersistentStateAttribute.PersistentStateMethod)

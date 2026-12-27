@@ -76,6 +76,7 @@ Events (not span attributes):
 - First JSON for a state type that was not initialized under snapshots: `state.snapshot` with tag `snapshot.json`
 - Later unequal JSON: `state.diff` with the new JSON (string compare of the full JSON, no reflection property walk)
 - Equal JSON: no event
+- If snapshot capture finds no live state, it emits `state.removed` without a payload and clears the cached JSON. The next capture with a live state emits a full `state.snapshot`, even if the JSON matches the removed state.
 - `MaxSnapshotChars` truncates only the event payload and sets boolean tag `snapshot.truncated`
 
 ## Performance

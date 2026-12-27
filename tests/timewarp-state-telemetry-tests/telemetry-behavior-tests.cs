@@ -32,7 +32,7 @@ public class Should_
 
     nextCalled.ShouldBeTrue();
     unit.ShouldBe(Unit.Value);
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Activity_With_Action_And_State_Tags_On_Success()
@@ -56,7 +56,7 @@ public class Should_
     TagValue(recordedActivity, "timewarp.state.store").ShouldBe(harness.StoreRecordingStore.Guid.ToString("D"));
     recordedActivity.Tags.Any(keyValuePair => keyValuePair.Key == "timewarp.state.render").ShouldBeFalse();
     recordedActivity.Events.ShouldBeEmpty();
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Nested_ActionSet_Display_Name()
@@ -131,7 +131,7 @@ public class Should_
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
     recordedActivity.StatusDescription.ShouldBe("handler failed");
     recordedActivity.HasExceptionEvent.ShouldBeTrue();
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Record_Error_When_Transaction_Swallows_Handler_Exception()
@@ -187,7 +187,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldBeEmpty();
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Emit_Snapshot_Then_Diff_Through_Caller_JsonTypeInfo()
@@ -219,7 +219,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.Count.ShouldBe(3);
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(3);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(3);
 
     ActivityEvent activityEvent = activityListenerHarness.Activities[0].Events.ShouldHaveSingleItem();
     activityEvent.Name.ShouldBe("state.snapshot");
@@ -232,6 +232,28 @@ public class Should_
     EventTag(diffEventActivityEvent, "snapshot.truncated").ShouldBe(false);
 
     activityListenerHarness.Activities[2].Events.ShouldBeEmpty();
+  }
+
+  public async Task Record_Removal_And_Start_A_Fresh_Snapshot_After_Recreation()
+  {
+    Harness harness = CreateHarness(includeSnapshots: true);
+    using ActivityListenerHarness activityListenerHarness = new();
+    ValueTask<Unit> DispatchAction() => harness.IncrementBehaviorTelemetryBehavior.Handle
+    (
+      new TelemetryTestState.IncrementAction(),
+      (_, _) => new ValueTask<Unit>(Unit.Value),
+      CancellationToken.None
+    );
+
+    await DispatchAction();
+    harness.StoreRecordingStore.RemoveState<TelemetryTestState>();
+    await DispatchAction();
+    harness.StoreRecordingStore.CurrentState.ShouldBeNull();
+    harness.StoreRecordingStore.SetState(new TelemetryTestState { Count = 1 });
+    await DispatchAction();
+
+    activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem().Name.ShouldBe("state.removed");
+    activityListenerHarness.Activities[2].Events.ShouldHaveSingleItem().Name.ShouldBe("state.snapshot");
   }
 
   public async Task Truncate_Event_Payload_After_Cache_Compare()
@@ -294,7 +316,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Skip_Snapshot_When_TypeInfoResolver_Cannot_Describe_The_State()
@@ -319,7 +341,7 @@ public class Should_
     );
 
     activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
-    harness.StoreRecordingStore.GetStateCallCount.ShouldBe(0);
+    harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   private static async Task Dispatch(RecordingStore recordingStore, IStateRenderKind? stateRenderKind)

@@ -120,6 +120,8 @@ public class Should_
 
     private bool Created;
 
+    public IState? FindState(Type stateType) => throw new NotSupportedException();
+
     public IState GetState(Type stateType)
     {
       stateType.ShouldBe(typeof(ProbeState));

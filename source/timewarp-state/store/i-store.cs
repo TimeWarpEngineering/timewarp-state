@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// FindState returns the live instance or null and never creates a state.
 // GetForDispatch reads the state and its lifetime token together. Commit rejects a token from
 // a removed lifetime with OperationCanceledException. TryRollback restores the original only
 // when the expected instance is still live, without creating a missing state.
@@ -25,6 +26,8 @@ public interface IStore
   TState? GetPreviousState<TState>() where TState : IState;
 
   IState GetState(Type stateType);
+
+  IState? FindState(Type stateType);
 
   (IState State, CancellationToken Token) GetForDispatch(Type stateType);
 

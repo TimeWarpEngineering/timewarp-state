@@ -38,6 +38,9 @@ internal sealed partial class Store : IStore, IDisposable
 
   public IState GetState(Type stateType) => GetForDispatch(stateType).State;
 
+  public IState? FindState(Type stateType) =>
+    Entries.TryGetValue(stateType, out StateEntry? stateEntry) ? stateEntry.GetLive() : null;
+
   public (IState State, CancellationToken Token) GetForDispatch(Type stateType) =>
     Entries.GetOrAdd(stateType, static (_, logger) => new StateEntry(logger), Logger).GetOrCreate(this, stateType);
 
@@ -148,6 +151,11 @@ internal sealed partial class Store : IStore, IDisposable
     public Task? GetInitialization()
     {
       lock (Gate) return Initialization;
+    }
+
+    public IState? GetLive()
+    {
+      lock (Gate) return LiveState;
     }
 
     public IState? GetPrevious()

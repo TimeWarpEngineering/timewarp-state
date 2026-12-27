@@ -274,6 +274,8 @@ public class TestStore : IStore
   private IState State { get; set; } = null!;
   private IState PreviousState { get; set; } = null!;
   
+  public IState? FindState(Type stateType) => State;
+
   public IState GetState(Type stateType) => State;
   public TState GetState<TState>() where TState : IState => (TState)State;
   public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => throw new NotSupportedException();

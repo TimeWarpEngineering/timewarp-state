@@ -112,13 +112,20 @@ public sealed class InitializedStateSnapshotHandler : INotificationHandler<State
     activity.SetTag(InspectorCapture.KindTagName, InspectorCapture.InitKind);
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);
 
-    if (!StateSnapshotRecorder.TryCaptureJson(Store, stateType, logName, jsonTypeInfo, Logger, out string json))
+    if (!StateSnapshotRecorder.TryCaptureJson(Store, stateType, logName, jsonTypeInfo, Logger, out string? json))
     {
       activity.SetStatus(ActivityStatusCode.Error, "snapshot failed");
       return;
     }
 
     string cacheKey = stateType.FullName ?? stateType.Name;
+    if (json is null)
+    {
+      StateSnapshotRecorder.RecordRemoval(activity, StateSnapshotCache, cacheKey);
+      activity.SetStatus(ActivityStatusCode.Ok);
+      return;
+    }
+
     StateSnapshotCache.Record(cacheKey, json);
     StateSnapshotRecorder.AddEvent
     (
