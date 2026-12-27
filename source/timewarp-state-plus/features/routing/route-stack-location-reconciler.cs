@@ -37,6 +37,8 @@ public sealed class RouteStackLocationReconciler : IDisposable
     NavigationManager.LocationChanged += OnLocationChanged;
   }
 
+  internal string CurrentUri => NavigationManager.Uri;
+
   public void Dispose()
   {
     if (Disposed)

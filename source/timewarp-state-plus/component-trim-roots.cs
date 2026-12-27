@@ -22,7 +22,6 @@ internal static class ComponentTrimRoots
   {
     Root<global::TimeWarp.Features.Routing.TwPageTitle>();
     Root<global::TimeWarp.Features.Routing.TwBreadcrumb>();
-    Root<global::TimeWarp.Features.Routing.TimeWarpPageRenderNotifier>();
   }
 
   private static void Root<

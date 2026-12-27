@@ -22,6 +22,7 @@ public class Should_
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
     serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpStateRouting();
 
     using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider
     (

@@ -52,8 +52,8 @@ internal sealed class TestCommand : ICommand<Unit>
 
       Terminal.WriteLine("Running test suite...");
 
-      int exitCode = await DotNet.Run()
-        .WithFile(testRunner)
+      int exitCode = await DotNet.Builder()
+        .WithArguments("run", "--file", testRunner)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .RunAsync(ct);

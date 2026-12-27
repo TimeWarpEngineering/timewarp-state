@@ -56,7 +56,9 @@ Register the services at startup and connect the UI to the store.
 
 [!code-csharp[Program.cs](sample-02-wasm/program.cs)]
 
-**For Plus 12.0.0-beta.26**, add `webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();` immediately before `await webAssemblyHostBuilder.Build().RunAsync();`. The published package requires `IPersistenceService` when the host validates its handlers, even though this example uses no browser storage. Add `using TimeWarp.State.Plus.Extensions;` above the namespace in `Program.cs` to make the extension method available.
+Keep `AddTimeWarpStateRouting()` in `Program.cs` and the `TimeWarp.State.Plus.Extensions` import in `GlobalUsings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler supplied by the routing extension.
+
+**For Plus 12.0.0-beta.26**, add `webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();` immediately before `await webAssemblyHostBuilder.Build().RunAsync();`. The published package requires `IPersistenceService` when the host validates its handlers, even though this example uses no browser storage.
 
 ### `Pages/Demo.razor`
 

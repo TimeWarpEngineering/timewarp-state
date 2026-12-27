@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, resumed after round 5. Both evidence corrections were already pushed and no open finding remained.
 - 2026-12-27, fix pass 5. Confirmed the goal and each item above against task.md. M5 applies RR-plus-03 to sample 02 and the setup examples for samples 02 and 03.
 - 2026-12-27, fix pass 4. Rechecked the goal and all items above against task.md. Reproduced the missing reconciler in the Plus host that validates services without persistence (RR-plus-03).
 - 2026-12-27, M4. Rechecked the goal above against task.md. Validate that the Plus package ships the initializer needed to reject stale route titles.
@@ -36,6 +37,7 @@ Keep the route stack in step with the current page
 - Conflict: verify found origin/master (415b3083e) conflicting in tests/timewarp-state-packaging-tests/nupkg-content-tests.cs, tests/timewarp-state-packaging-tests/package-files.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T11:50:21Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:04:06Z
 - Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:10:14Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:33:23Z
 
 ## Review
 
@@ -43,6 +45,7 @@ Keep the route stack in step with the current page
 - Round 2: Blocked — open M4
 - Round 3: Done
 - Round 4: Blocked — open M5
+- Round 5: Done
 ## Notes
 
 - Confirmed the findings against the claimed tree. Task 186 assigns the two template suites to Plus and test-app architecture. Kept the download script, theme, absence test and timers. Moved the repro boundaries and clone setup onto real pushes.
@@ -59,6 +62,7 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The verify fix brought origin/master 415b3083e into the task branch and retained both the Plus initializer checks and the embedded symbol checks for each DLL.
 - Round 3, effort 3, roster general: M4 fixed and no new findings. Final counts are 3 bugs and 1 suggestion fixed, 0 open, 0 wontfix. Disposition: clean. Records are in `review/review-framework.md` and `review/round-3/merged.md`. CI must still run the unit and end-to-end suites before merge.
 - Round 4, effort 3, roster general: the Plus host test fix is correct. 1 new bug open (M5): sample 02 scans the Plus assembly without calling AddTimeWarpStateRouting(), so it no longer starts in Development. Its overview and the sample 03 overview omit the call too. Counts are 1 bug open, 3 bugs and 1 suggestion fixed, 0 wontfix. Fix pass 5 addressed M5 in the sample host and both setup examples.
+- Round 5, effort 1, roster general: M5 fixed. 1 new nit recorded as wontfix (M6): the Design region in the sample 02 program.cs does not mention the new routing call. Final counts are 4 bugs and 1 suggestion fixed, 1 nit wontfix, 0 open. Disposition: accepted-exceptions. The overview explains the call, so the omission does not hold the walk. Local CI has not been repeated since the round 3 failure and must pass before merge.
 
 ### How to validate
 
@@ -100,3 +104,7 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - Smoke in WebAssembly with Playwright by visiting Counter, delaying Home by 500 or 650 ms and then opening Go Back. Expect Counter only at /CounterPage. Both runs passed. [Delayed Home](evidence/tw-page-title.png)
 - Smoke by visiting Counter then Services in a fresh app and clicking the menu back arrow. Expect it to be enabled and return to Counter. Playwright passed.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings after adding the initializer Purpose region. The evidence-only resume returned the same counts. All three screenshots exist and every coverage name matches an added or modified file.
+
+- No product change: the product and tests match e8c9ab72. The build and targeted checks above still apply.
+- Smoke checked the coverage names against added and modified UI paths in the branch diff. Expect all five paths to match and all three linked PNGs to exist. Both checks passed.
+- After round 5, `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings. It changed no files.

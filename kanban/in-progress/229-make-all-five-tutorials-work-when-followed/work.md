@@ -53,6 +53,16 @@ The five tutorials now build standalone .NET 11 apps from an empty directory. Ea
 - Documentation only. No test files changed or named by findings, so no file-specific test gate applied.
 - `ganda repo audit --fix` passed with 44 checks passed, zero failures and four advisories. No files changed.
 
+### Fix pass 3 validation
+
+Integrated origin/master at 2063c2860 into the task branch to resolve both tutorial conflicts. The includes supply the Plus extensions import and routing registration. Both guides explain why the reconciler is needed and retain the separate persistence step for beta.26.
+
+- `./bin/dev build` passed with zero warnings and errors after refreshing the CLI.
+- `docfx build documentation/docfx.json` (2.82.0) rendered both guides with the routing calls. Only the three unrelated link warnings above remain. No standalone test files cover these guides.
+- Smoke — repeated both setup blocks in empty folders, copied the included files, added persistence and ran `dotnet run --launch-profile http` for each app with Playwright in Chromium.
+- Expect — tracking passed. Only FiveSecond remained after 2.5 seconds and the list then cleared. Routing passed. Weather loaded its table and the Counter breadcrumb returned to the counter.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings about code style, OIDC scope and unmatched paths. No files changed.
+
 ### Review disposition
 
 - Round 1, effort 3, roster `general` (Claude Opus 5.6). Not disposed: 4 findings open (2 bug, 2 suggestion), 0 fixed, 0 wontfix. Fix pass needed for M1 to M4.

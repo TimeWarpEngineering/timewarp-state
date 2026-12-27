@@ -12,6 +12,7 @@ namespace TimeWarp.State.Packaging.Tests;
 internal static class PackageFiles
 {
   internal const string BlazorModuleScript = ".lib.module.js";
+  private const string PlusModulePrefix = "staticwebassets/TimeWarp.State.Plus.";
   internal const string PlusDocumentTitleScript = "document-title.js";
   internal const string PlusDownloadFileScript = "download-file.js";
 
@@ -96,7 +97,8 @@ internal static class PackageFiles
     return packageId switch
     {
       "TimeWarp.State.Blazor" => Matches("staticwebassets/js/TimeWarp.State.Blazor.", BlazorModuleScript),
-      "TimeWarp.State.Plus" => Matches("staticwebassets/TimeWarp.State.Plus.", ".bundle.scp.css"),
+      "TimeWarp.State.Plus" => Matches(PlusModulePrefix, ".bundle.scp.css")
+        || Matches(PlusModulePrefix, BlazorModuleScript),
       _ => false
     };
 

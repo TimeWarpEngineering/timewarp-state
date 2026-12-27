@@ -12,6 +12,8 @@
 
 namespace GoBackNavigationCommit_;
 
+using static PushRouteInfo_.PushRouteInfo_Should;
+
 public partial class GoBackNavigationCommit_Should
 {
   private sealed class World
@@ -126,56 +128,6 @@ public partial class GoBackNavigationCommit_Should
 
       Uri = ToAbsoluteUri(uri).ToString();
       NotifyLocationChanged(isInterceptedLink: false);
-    }
-  }
-
-  private sealed class TitleJsRuntime : IJSRuntime
-  {
-    public string Title { get; set; } = "";
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-    {
-      if (identifier != "import")
-      {
-        throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-      }
-
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(Title));
-    }
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-    {
-      if (identifier != "import")
-      {
-        throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-      }
-
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(Title));
-    }
-
-    private sealed class TitleModule(string title) : IJSObjectReference
-    {
-      public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-      {
-        if (identifier != "getDocumentTitle")
-        {
-          throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-        }
-
-        return new ValueTask<TValue>((TValue)(object)title);
-      }
-
-      public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
-      {
-        if (identifier != "getDocumentTitle")
-        {
-          throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
-        }
-
-        return new ValueTask<TValue>((TValue)(object)title);
-      }
-
-      public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
   }
 
