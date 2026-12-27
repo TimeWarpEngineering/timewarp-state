@@ -37,6 +37,38 @@ public class Should_
     recordingSender.Sent[1].ShouldBeOfType<IncrementAction>().Amount.ShouldBe(0);
   }
 
+  public async Task Log_Handled_Only_After_Send_Completes()
+  {
+    TaskCompletionSource<object?> taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    RecordingSender recordingSender = new(taskCompletionSource.Task);
+    RecordingLogger<JsonRequestHandler> recordingLogger = new();
+    using JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()), recordingLogger);
+
+    Task dispatch = jsonRequestHandler.Handle(IncrementWireName, "{}");
+
+    recordingSender.Sent.ShouldHaveSingleItem();
+    dispatch.IsCompleted.ShouldBeFalse();
+    recordingLogger.Entries.ShouldNotContain(logEntry => logEntry.EventId.Id == 202);
+
+    taskCompletionSource.SetResult(null);
+    await dispatch;
+
+    recordingLogger.Entries.Where(logEntry => logEntry.EventId.Id == 202).ShouldHaveSingleItem().Message.ShouldBe("Request Handled");
+  }
+
+  public async Task Skip_Handled_Log_When_Send_Faults()
+  {
+    InvalidOperationException expectedInvalidOperationException = new("Dispatch failed");
+    RecordingSender recordingSender = new(Task.FromException<object?>(expectedInvalidOperationException));
+    RecordingLogger<JsonRequestHandler> recordingLogger = new();
+    using JsonRequestHandler jsonRequestHandler = CreateHandler(recordingSender, serviceCollection => serviceCollection.AddJavaScriptDispatch(javaScriptDispatchBuilder => javaScriptDispatchBuilder.Allow<IncrementAction>()), recordingLogger);
+
+    InvalidOperationException actualInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(() => jsonRequestHandler.Handle(IncrementWireName, "{}"));
+
+    actualInvalidOperationException.ShouldBeSameAs(expectedInvalidOperationException);
+    recordingLogger.Entries.ShouldNotContain(logEntry => logEntry.EventId.Id == 202);
+  }
+
   public static void Reject_An_Unknown_Name()
   {
     RecordingSender recordingSender = new();
@@ -126,7 +158,12 @@ public class Should_
     javaScriptDispatchRegistry.TryResolve(typeof(OtherAction).FullName!, out _).ShouldBeFalse();
   }
 
-  private static JsonRequestHandler CreateHandler(RecordingSender recordingSender, Action<IServiceCollection> configure)
+  private static JsonRequestHandler CreateHandler
+  (
+    RecordingSender recordingSender,
+    Action<IServiceCollection> configure,
+    ILogger<JsonRequestHandler>? logger = null
+  )
   {
     ServiceCollection serviceCollection = new();
     configure(serviceCollection);
@@ -136,7 +173,7 @@ public class Should_
 
     return new
     (
-      NullLogger<JsonRequestHandler>.Instance,
+      logger ?? NullLogger<JsonRequestHandler>.Instance,
       recordingSender,
       new NullJsRuntime(),
       serviceProvider.GetRequiredService<TimeWarpStateOptions>(),
@@ -171,14 +208,14 @@ public class Should_
     public int Amount { get; set; }
   }
 
-  private sealed class RecordingSender : ISender<ClientPipeline>
+  private sealed class RecordingSender(Task<object?>? completion = null) : ISender<ClientPipeline>
   {
     public List<object> Sent { get; } = [];
 
     public ValueTask<object?> Send(object request, CancellationToken cancellationToken = default)
     {
       Sent.Add(request);
-      return ValueTask.FromResult<object?>(null);
+      return completion is null ? default : new ValueTask<object?>(completion);
     }
 
     public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default) =>
