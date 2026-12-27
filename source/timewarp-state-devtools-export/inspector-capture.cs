@@ -24,6 +24,8 @@ public static class InspectorCapture
 
   public const string ActionTagName = "timewarp.state.action";
 
+  public const string CancelledTagName = "timewarp.state.cancelled";
+
   public const string StateTypeTagName = "timewarp.state.state_type";
 
   public const string StateFullNameTagName = "timewarp.state.state_full_name";

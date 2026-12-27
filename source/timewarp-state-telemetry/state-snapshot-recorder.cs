@@ -9,6 +9,7 @@
 // the full snapshot. Only caller-supplied options can seed the cached read-only copy.
 // Its modifier omits State<T>.Guid from telemetry. A weak key ties the copy to its source.
 // State<T> declares only one Guid. Matching its owner preserves user IDs under any naming policy.
+// Missing resolver or JsonTypeInfo skips the snapshot and logs at Debug level.
 // Tag and event names come from InspectorCapture, the wire contract the DevTools viewer reads. This assembly compiles
 // that file as an internal type, so the production package takes no reference on the dev-only Export package.
 #endregion

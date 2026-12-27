@@ -10,7 +10,7 @@
 // When true, attach state snapshots and later diffs as span events. Requires a listener,
 // a sampled span (IsAllDataRequested), and JsonTypeInfo for the state
 // type from JsonSerializerOptions (or TimeWarpStateOptions.JsonSerializerOptions).
-// Default is false: metadata-only spans with no payload.
+// Default is false. Failed actions still record exception details.
 // Serializer used for opt-in snapshots. When null, TimeWarpStateOptions.JsonSerializerOptions
 // is used. The options must expose a JsonSerializerOptions.TypeInfoResolver that can
 // produce JsonTypeInfo for each state type.

@@ -5,7 +5,7 @@ title: TimeWarp.State Telemetry
 
 # Observe actions with OpenTelemetry
 
-`TimeWarp.State.Telemetry` instruments the mediator pipeline. Each dispatched action is a span (type names, duration, success/failure) on ActivitySource `TimeWarp.State`. View the timeline in the Aspire dashboard or any OTel backend.
+`TimeWarp.State.Telemetry` instruments the mediator pipeline. Each dispatched action is a span (type names, duration, outcome) on ActivitySource `TimeWarp.State`. View the timeline in the Aspire dashboard or any OTel backend.
 
 This is the **observation** half of Redux DevTools (action log, timing, optional snapshots). Time-travel, commit, and import/export need a control channel and stay out of this package.
 
@@ -31,7 +31,9 @@ builder.Services.AddOpenTelemetry()
 
 On .NET 11 the shared framework emits those four sources and stamps HTTP semantic tags on `Microsoft.AspNetCore`. Subscribing with `AddSource` is the trace setup. The [telemetry sample](../../samples/04-telemetry/overview.md) lists each span.
 
-Default spans have **no payload**. Snapshots are opt-in, sampled, and serialized only through caller `JsonSerializerOptions` / `JsonTypeInfo` (the same options as `TimeWarpStateOptions` after task 065). A sampled listener receives `{StateTypeName}.Initialized` (kind `init`) before the first action and `{StateTypeName}.Loaded` (kind `load`) after a successful automatic load or explicit reload. Each successful capture adds a `state.snapshot` event and sets the baseline for later diffs.
+Failed actions include the exception message and stack trace even with snapshots off. Telemetry recognizes request cancellation only when an `OperationCanceledException` carries the request token and that token is cancelled. It leaves the span status unset and adds `timewarp.state.cancelled=true` without an exception event. An exception carrying a linked token or an independent timeout token still counts as an error, even if the request was also cancelled.
+
+Snapshots are opt-in, sampled, and serialized only through caller `JsonSerializerOptions` / `JsonTypeInfo` (the same options as `TimeWarpStateOptions` after task 065). A sampled listener receives `{StateTypeName}.Initialized` (kind `init`) before the first action and `{StateTypeName}.Loaded` (kind `load`) after a successful automatic load or explicit reload. Each successful capture adds a `state.snapshot` event and sets the baseline for later diffs.
 
 The `timewarp.state.state_full_name` tag identifies the state on action, initialization and load spans. When capture skips JSON, `timewarp.state.snapshot_reason` reports `option_off`, `no_type_info`, `serialization_failed` or `unchanged`. A failed action skips capture entirely. A reset can emit several `state.removed` events, each tagged with the removed state's full name.
 
@@ -58,7 +60,7 @@ In a project that references `TimeWarp.State.Telemetry`, analyzer **TWS0013** wa
 
 ## Blazor WebAssembly
 
-WASM uses the JS OpenTelemetry SDK (Aspire dashboard browser telemetry: OTLP/HTTP + CORS). When the AppHost launches both the app and the dashboard, CORS is automatic. A standalone dashboard needs `DASHBOARD__OTLP__CORS__ALLOWEDORIGINS`. See [Enable browser telemetry](https://aspire.dev/dashboard/enable-browser-telemetry/).
+In Blazor WebAssembly, `TimeWarp.State.DevTools.Wasm` exports .NET action spans to the inspector. Separate browser instrumentation can use the JS OpenTelemetry SDK (Aspire dashboard browser telemetry: OTLP/HTTP + CORS). When the AppHost launches both the app and the dashboard, CORS is automatic. A standalone dashboard needs `DASHBOARD__OTLP__CORS__ALLOWEDORIGINS`. See [Enable browser telemetry](https://aspire.dev/dashboard/enable-browser-telemetry/).
 
 ## DevTools app
 

@@ -12,6 +12,7 @@ public class InspectorCapture_Should
 {
   public static void DefineTheVersionTwoTagsAndReasons()
   {
+    InspectorCapture.CancelledTagName.ShouldBe("timewarp.state.cancelled");
     InspectorCapture.StateFullNameTagName.ShouldBe("timewarp.state.state_full_name");
     InspectorCapture.SnapshotReasonTagName.ShouldBe("timewarp.state.snapshot_reason");
     InspectorCapture.SnapshotOptionOff.ShouldBe("option_off");

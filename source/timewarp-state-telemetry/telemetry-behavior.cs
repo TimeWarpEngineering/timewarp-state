@@ -5,7 +5,7 @@
 #region Design
 // Hot path: ActivitySource.HasListeners() then StartActivity. No GetState, no JSON, no snapshot
 // cache when there is no listener or the span is unsampled.
-// Default tags: nested DeclaringType action name, state type name, store Guid, success/failure.
+// Default tags: nested DeclaringType action name, state type name, store Guid.
 // timewarp.state.render is set only when the host registered IStateRenderKind and Observe ran.
 // The Activity measures duration. Snapshots require IncludeSnapshots, IsAllDataRequested and
 // JsonTypeInfo from StateSnapshotRecorder's cached read-only copy of caller options. It omits
@@ -18,7 +18,14 @@
 // Pipeline behavior that records one OpenTelemetry Activity per TimeWarp.State action.
 // Woven at compile time by [assembly: MediatorBehavior] into ClientPipeline.
 // Order 350 sits inside StateTransactionBehavior so handler failures are Error before
-// the transaction swallows them. Default spans carry nested type names, duration, and status only.
+// the transaction swallows them. Failures include the exception message and exception event even
+// with snapshots off. Only an OperationCanceledException carrying the cancelled request token
+// gets timewarp.state.cancelled=true, Unset status and no exception event. An independent timeout
+// stays an error even if the request token was also cancelled. Both paths rethrow.
+// GetFromJsonAsync can throw with a linked token while reading the response body. Telemetry
+// cannot distinguish that token from an independent timeout token, so it records an error.
+// To give request cancellation precedence, a handler can catch OperationCanceledException
+// and call cancellationToken.ThrowIfCancellationRequested() before rethrowing.
 // State JSON is a span event, and only when the host opts in and supplies JsonTypeInfo.
 // The action type.
 // The handler response type.
@@ -119,6 +126,12 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
       activity.SetStatus(ActivityStatusCode.Ok);
       TryRecordSnapshot(activity);
       return response;
+    }
+    catch (OperationCanceledException operationCanceledException) when
+      (cancellationToken.IsCancellationRequested && operationCanceledException.CancellationToken == cancellationToken)
+    {
+      activity.SetTag(InspectorCapture.CancelledTagName, true);
+      throw;
     }
     catch (Exception exception)
     {
