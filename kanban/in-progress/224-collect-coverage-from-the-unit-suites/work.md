@@ -24,6 +24,8 @@ Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssem
 
 CI now collects Cobertura reports from the nine Fixie unit suites against the existing Release build. The collector follows child processes and filters to product assemblies. The runner rejects missing reports and runs with zero product lines covered. Playwright no longer collects coverage or resets the upload directory. Standalone unit runs keep their existing behavior unless coverage is enabled.
 
+- Merged origin/master (2026-12-27): kept task 228's deletion of scripts/build.cs and scripts/run-test-app.cs and its `DotNet.Builder` calls in e2e-command.cs and test-command.cs, which replace this branch's equivalent Amuru beta.19 fixes; the coverage changes are unchanged. `./bin/dev build` passed with zero warnings, timewarp-state-tests passed 192 (1 skipped) and timewarp-state-plus-tests passed 70, both with product lines covered.
+
 ### Review
 
 - Round 1, effort 1, roster `general`: 1 bug open (M1), 0 suggestions, 0 nits. Fixed in pass 2.
@@ -86,9 +88,3 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Round 2: Blocked — open M2
 - Round 3: Done
 - Round 4: Done
-
-## Parked
-
-2026-12-27 at merge: gh pr merge failed: GraphQL: refusing to allow an OAuth App to create or update workflow `.github/workflows/workflow.yml` without `workflow` scope (mergePullRequest)
-
-No failing command output.
