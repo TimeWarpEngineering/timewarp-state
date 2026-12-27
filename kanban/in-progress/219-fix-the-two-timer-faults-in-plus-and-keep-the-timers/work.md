@@ -15,6 +15,7 @@ Do not delete the feature, its tests or its public API.
 ## Session
 
 - Implementation: Codex task 219 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:55:42Z
 
 ## Notes
 
