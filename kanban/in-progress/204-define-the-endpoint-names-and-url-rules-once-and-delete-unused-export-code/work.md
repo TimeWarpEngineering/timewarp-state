@@ -43,6 +43,13 @@ Export and Wasm now share endpoint names, HTTP(S) validation and URL constructio
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. No `#if !JARIBU_MULTI` guard. CI runs this Fixie test file.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
 
+#### Round 1 fixes
+
+- M1. The DevTools topic now specifies an absolute HTTP(S) URI for server span export.
+- M2. The Wasm design notes now describe the discovery call skipped outside Development. The server notes document HTTP 204 for an unset or invalid endpoint.
+- `./bin/dev build` passed with zero warnings and errors. This prose-only pass changed no test files and the findings named none. The Fixie files listed above run in CI.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
+
 ### Review
 
 - Round 1 (effort 2, roster `general`), reviewed at bc724be8: 2 nits open (M1, M2), 1 nit wontfix (M3). No bugs or suggestions. No disposition yet. A fix pass is needed for M1 and M2.

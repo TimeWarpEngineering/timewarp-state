@@ -5,9 +5,9 @@
 #region Design
 // TIMEWARP_STATE_DEVTOOLS_ENDPOINT is process environment. The browser never sees it. The server
 // that hosts the WASM app maps GET /_timewarp/state-devtools only in Development and returns that
-// origin. Outside Development the route is not mapped. An unset variable is 204, not an empty
-// origin, so the client stays idle. The body is camelCase JSON, separate from the span ingest
-// document. A bad or missing value does not throw: the client treats that as opt-out.
+// origin. Outside Development the route is not mapped. If the variable is unset or invalid,
+// the route returns HTTP 204 so the client stays idle. A successful response uses camelCase
+// JSON, separate from the span ingest document.
 // MapTimeWarpStateDevToolsClientConfig maps Path for the WASM exporter only when webApplication runs in
 // Development, does nothing in every other environment, and returns the same webApplication. A null
 // webApplication throws ArgumentNullException.

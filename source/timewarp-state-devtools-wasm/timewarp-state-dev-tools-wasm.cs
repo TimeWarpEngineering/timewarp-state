@@ -4,7 +4,7 @@
 
 #region Design
 // Opt-in is the call, and a missing origin is a no-op: no listener and no socket. Outside
-// Development the call returns without reading configuration or calling the discovery route.
+// Development the call returns without calling the discovery route.
 // Resolution order is configuration TimeWarp:State:DevTools:Endpoint, then
 // TIMEWARP_STATE_DEVTOOLS_ENDPOINT (empty in the browser), then GET {base}/_timewarp/state-devtools.
 // The base address is given a trailing slash before the relative path is applied, so a path base
