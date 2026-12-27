@@ -81,7 +81,7 @@ static class App
       await DotNet.Build()
         .WithProject(project)
         .WithConfiguration(configuration)
-        .WithVerbosity("minimal")
+        .WithVerbosity(Verbosity.Minimal)
         .RunAsync();
 
       WriteLine($"✅ Built {Path.GetFileNameWithoutExtension(project)}");

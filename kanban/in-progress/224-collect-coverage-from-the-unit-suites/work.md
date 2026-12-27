@@ -8,6 +8,7 @@
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
 - M1 — Include `timewarp-state-plus.dll` and verify that the `timewarp-state-plus-tests` report contains the `timewarp-state-plus` package with covered lines.
+- M2 — Pass the project through WithTarget, keep the launch-profile arguments working, and compile test.cs, e2e.cs with its included files, build.cs, clean.cs, package.cs and run-test-app.cs against Amuru beta.19.
 
 ## Session
 
@@ -24,11 +25,26 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 
 - Round 1, effort 1, roster `general`: 1 bug open (M1), 0 suggestions, 0 nits. Fixed in pass 2.
 - M1: `scripts/coverage.xml` now matches `timewarp-state-plus.dll` without changing its assembly name.
-- Round 2, effort 1, roster `general`: M1 confirmed fixed. 1 new bug open (M2), 0 suggestions, 0 nits. Disposition is pending the fix pass.
-- M2: `scripts/run-test-app.cs:49` does not compile with Amuru beta.19 (CS1061, `DotNetRunBuilder` has no `WithProject`). The results record no compile of any `scripts/` runfile after the bump.
+- Round 2, effort 1, roster `general`: M1 confirmed fixed. 1 new bug open (M2), 0 suggestions, 0 nits. Fixed in pass 3.
+- M2: `scripts/run-test-app.cs:49` does not compile with Amuru beta.19 (CS1061, `DotNetRunBuilder` has no `WithProject`). Pass 3 uses RunTarget.Project and WithLaunchProfile. Rebuilding all six runfiles also exposed CS1503 in scripts/build.cs, fixed with Verbosity.Minimal.
 - Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
+
+#### Fix pass 3
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke — rebuilt each runfile serially. All six compiler logs reference both TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.19. These scripts have no JARIBU_MULTI guard. CI runs the suites.
+- `dotnet build scripts/run-test-app.cs --no-incremental -v:normal` passed.
+- `dotnet build scripts/test.cs --no-incremental -v:normal` passed.
+- `dotnet build scripts/e2e.cs --no-incremental -v:normal` passed with e2e-build.cs, e2e-dev-certs.cs, e2e-sut-host.cs and e2e-tests.cs.
+- `dotnet build scripts/build.cs --no-incremental -v:normal` passed after replacing the string verbosity argument with the enum.
+- `dotnet build scripts/clean.cs --no-incremental -v:normal` passed.
+- `dotnet build scripts/package.cs --no-incremental -v:normal` passed.
+- Smoke — `dotnet run --file ./scripts/run-test-app.cs`. Expect the http profile in Development. Confirmed HTTP 200 at http://localhost:5058/ and stopped the app.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings (build-code-style, ci-code-coverage, pull-request-id-token, written-paths).
+
+#### Fix pass 2
 
 - Fix pass 2 — `./bin/dev build` passed with zero warnings and errors.
 - Smoke — `dotnet tool run dotnet-coverage -- collect --settings scripts/coverage.xml --output-format cobertura --output artifacts/coverage/timewarp-state-plus-tests.cobertura.xml dotnet tool run fixie -- timewarp-state-plus-tests --configuration Release --no-build` passed 72 tests with 1 skipped.

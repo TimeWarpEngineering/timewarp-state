@@ -46,8 +46,8 @@ static class App
     if (exitCode != 0) Environment.Exit(1);
 
     exitCode = await DotNet.Run()
-        .WithProject("./tests/test-app/test-app-server/test-app-server.csproj")
-        .WithArguments("--launch-profile", "http")
+        .WithTarget(RunTarget.Project("./tests/test-app/test-app-server/test-app-server.csproj"))
+        .WithLaunchProfile("http")
         .RunAsync();
 
     if (exitCode != 0)
