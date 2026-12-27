@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 204 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:31:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session aa9cef10-6001-4784-b815-6cb5bcfd5f62, max-turns 120, artifacts verdict.json — 2026-12-27T00:33:52Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@
 - **Final wording:** The wasm convenience registration and the assembly marker are unused, and two checks run twice. The environment fallback and the project registration are in use on purpose. Fix: Delete the first two. Keep the filter in the span mapping and drop the one in the server exporter. Resolve type information once.
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -37,3 +42,10 @@ Export and Wasm now share endpoint names, HTTP(S) validation and URL constructio
 - `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` compiled. No `#if !JARIBU_MULTI` guard. CI runs this Fixie test file.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. No `#if !JARIBU_MULTI` guard. CI runs this Fixie test file.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
+
+### Review
+
+- Round 1 (effort 2, roster `general`), reviewed at bc724be8: 2 nits open (M1, M2), 1 nit wontfix (M3). No bugs or suggestions. No disposition yet. A fix pass is needed for M1 and M2.
+- M3 is wontfix because dropping the package reference changes the package dependencies, the allow-list and the central versions, and the card says to change only what it names.
+- The restated goal matches the task. No misread recorded.
+- The new and changed tests are recorded as compiled, not as run. CI has to run them.
