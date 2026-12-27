@@ -10,9 +10,9 @@ The repository review found two faults in the timers of `TimeWarp.State.Plus`, a
 
 ## Checklist
 
-- [ ] **RR-plus-09:** Constructed: actions sent by a timer handler count as user activity, so a warning can postpone the timeout it warns about.
-- [ ] **RR-plus-10:** Constructed: `TimerState` replaces its synchronization context each time it is cloned.
-- [ ] **RR-plus-18, the timers part:** the timers readme does not match the code.
+- [x] **RR-plus-09:** Constructed: actions sent by a timer handler count as user activity, so a warning can postpone the timeout it warns about.
+- [x] **RR-plus-10:** Constructed: `TimerState` replaces its synchronization context each time it is cloned.
+- [x] **RR-plus-18, the timers part:** the timers readme does not match the code.
 
 ## What to do
 
