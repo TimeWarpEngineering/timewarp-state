@@ -66,6 +66,15 @@ Integrated origin/master at 2063c2860 into the task branch to resolve both tutor
 - Expect — tracking passed. Only FiveSecond remained after 2.5 seconds and the list then cleared. Routing passed. Weather loaded its table and the Counter breadcrumb returned to the counter.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings about code style, OIDC scope and unmatched paths. No files changed.
 
+### Fix pass 4 validation
+
+M7. Corrected the routing guide to match the sample's startup code. The tracking guide still describes its explicit Plus assembly scan.
+
+- `./bin/dev build` passed with zero warnings and errors. This prose change touched no test files and M7 named none.
+- Smoke — ran `docfx build documentation/docfx.json` and inspected the rendered routing guide beside the sample's `Program.cs` and the Plus extension method.
+- Expect — the paragraph below startup code credits `AddTimeWarpStateRouting()` with registering both `RouteState` and the reconciler. Confirmed in HTML. DocFX reported three unrelated link warnings and no errors.
+- `ganda repo audit --fix` passed with 44 checks passed, zero failures and four notices covering code style, task 224, OIDC scope and unmatched paths. No files changed.
+
 ### Review disposition
 
 - Round 1, effort 3, roster `general` (Claude Opus 5.6). Not disposed: 4 findings open (2 bug, 2 suggestion), 0 fixed, 0 wontfix. Fix pass needed for M1 to M4.

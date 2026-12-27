@@ -52,7 +52,7 @@ Register the services at startup and connect the UI to the store.
 
 [!code-csharp[Program.cs](sample-03-wasm/program.cs)]
 
-Keep `AddTimeWarpStateRouting()` in `Program.cs` and the `TimeWarp.State.Plus.Extensions` import in `GlobalUsings.cs`. Scanning the Plus assembly registers `RouteState`, which needs the reconciler supplied by the routing extension.
+Keep `AddTimeWarpStateRouting()` in `Program.cs` and the `TimeWarp.State.Plus.Extensions` import in `GlobalUsings.cs`. `AddTimeWarpStateRouting()` registers `RouteState` and the reconciler that keeps the route stack in sync with the browser address.
 
 **For Plus 12.0.0-beta.26**, add `webAssemblyHostBuilder.Services.AddTimeWarpStatePersistence();` immediately before `await webAssemblyHostBuilder.Build().RunAsync();`. The published package requires `IPersistenceService` when the host validates its handlers, even though this example uses no browser storage.
 
