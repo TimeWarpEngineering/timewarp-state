@@ -16,6 +16,11 @@ Do not delete the feature, its tests or its public API.
 
 - Implementation: Codex task 219 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:55:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d2ab2fea-a3f5-4816-b566-2eb6db294b37, max-turns 80, artifacts verdict.json — 2026-12-27T09:57:52Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -24,6 +29,10 @@ Confirmed the processor skipped only internal requests, the clone recaptured the
 ## Results
 
 Timer handlers can send an `INonActivityAction` without extending a session. Ordinary requests still reset activity timers. TimerState clones preserve the original synchronization context and share the running timers. Updated the readme to explain the opt-out, generated handler registration and one-shot timers, and added regression coverage for both faults.
+
+### Review
+
+- Round 1, effort 1, roster `general`: 1 bug, 2 suggestions, 1 nit, all open. A fix pass is requested, so there is no final disposition yet. Files: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 
