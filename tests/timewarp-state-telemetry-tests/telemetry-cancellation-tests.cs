@@ -37,6 +37,21 @@ public class Should_
     recordedActivity.Tags.Any(keyValuePair => keyValuePair.Key == "timewarp.state.cancelled").ShouldBeFalse();
   }
 
+  public async Task Record_Linked_Token_As_Error_When_Request_Is_Cancelled()
+  {
+    using CancellationTokenSource requestCancellationTokenSource = new();
+    using CancellationTokenSource linkedCancellationTokenSource =
+      CancellationTokenSource.CreateLinkedTokenSource(requestCancellationTokenSource.Token);
+    await requestCancellationTokenSource.CancelAsync();
+    linkedCancellationTokenSource.IsCancellationRequested.ShouldBeTrue();
+
+    RecordedActivity recordedActivity = await RecordCancellation(requestCancellationTokenSource.Token, linkedCancellationTokenSource.Token);
+
+    recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
+    recordedActivity.HasExceptionEvent.ShouldBeTrue();
+    recordedActivity.Tags.Any(keyValuePair => keyValuePair.Key == "timewarp.state.cancelled").ShouldBeFalse();
+  }
+
   public async Task Record_Tokenless_Cancellation_As_Error_When_Request_Has_No_Token()
   {
     RecordedActivity recordedActivity = await RecordCancellation(CancellationToken.None, CancellationToken.None);

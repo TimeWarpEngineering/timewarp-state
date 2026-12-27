@@ -22,6 +22,10 @@
 // with snapshots off. Only an OperationCanceledException carrying the cancelled request token
 // gets timewarp.state.cancelled=true, Unset status and no exception event. An independent timeout
 // stays an error even if the request token was also cancelled. Both paths rethrow.
+// GetFromJsonAsync can throw with a linked token while reading the response body. Telemetry
+// cannot distinguish that token from an independent timeout token, so it records an error.
+// To give request cancellation precedence, a handler can catch OperationCanceledException
+// and call cancellationToken.ThrowIfCancellationRequested() before rethrowing.
 // State JSON is a span event, and only when the host opts in and supplies JsonTypeInfo.
 // The action type.
 // The handler response type.

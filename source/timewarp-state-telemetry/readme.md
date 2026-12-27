@@ -53,6 +53,8 @@ With snapshots off, failed actions still include exception data.
 
 Telemetry treats an `OperationCanceledException` as request cancellation only when it carries the request token and that token is cancelled. It records no exception event in that case. A timeout with a different token still counts as a failure even if the request was cancelled too.
 
+If the exception carries a token linked to the request token, telemetry records an error. It cannot distinguish a linked token from an independent timeout token. For example, `HttpClient.GetFromJsonAsync` can throw with a linked token when the request is cancelled while it reads the response body. To give request cancellation precedence, catch `OperationCanceledException` in the handler and call `cancellationToken.ThrowIfCancellationRequested()` before rethrowing. If the request is still active, `throw;` preserves the original exception.
+
 An action that triggers HTTP is the parent of that HTTP span when the handler runs under `Activity.Current`.
 
 ## Opt-in snapshots
