@@ -23,7 +23,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 203 already removed Hosting. The Wasm marker and builder extension had no code callers. The Export marker still has isolation-test consumers. The Wasm package guide now uses the resolver and service registration directly. Public endpoint constants and URL helpers forward to the linked implementation. Browser configuration still resolves to an authority and discovery retains the app path base.
@@ -57,3 +57,7 @@ Export and Wasm now share endpoint names, HTTP(S) validation and URL constructio
 - M3 is wontfix because dropping the package reference changes the package dependencies, the allow-list and the central versions, and the card says to change only what it names.
 - The restated goal matches the task. No misread recorded.
 - The new and changed tests are recorded as compiled, not as run. CI has to run them.
+- Round 2 (effort 1, roster `general`), reviewed the fix delta bc724be8..2b91f137: M1 and M2 fixed, M3 still wontfix, no new findings. The delta changes one documentation sentence and two Design regions, and no executable code.
+- Final counts: bug 0, suggestion 0, nit 2 fixed and 1 wontfix, 0 open.
+- Disposition: `accepted-exceptions`, for M3 as explained above. Decided by reviewer-claude.
+- Files: `review/review-framework.md`, and `merged.md` and `verdict.json` under `review/round-1/` and `review/round-2/`.
