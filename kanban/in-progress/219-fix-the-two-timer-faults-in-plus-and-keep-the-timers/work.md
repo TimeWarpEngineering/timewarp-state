@@ -22,7 +22,7 @@ Do not delete the feature, its tests or its public API.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Fix pass 2 addressed M1–M4. The warning action now lives inside a SessionState action set. The examples use the generated TimerState methods again. The processor explains why it sends directly, and troubleshooting points to generated handler discovery.
@@ -35,7 +35,9 @@ Timer handlers can send an `INonActivityAction` without extending a session. Ord
 
 ### Review
 
-- Round 1, effort 1, roster `general`: 1 bug, 2 suggestions, 1 nit, all open. A fix pass is requested, so there is no final disposition yet. Files: `review/review-framework.md`, `review/round-1/`.
+- Round 1, effort 1, roster `general`: 1 bug, 2 suggestions, 1 nit, all sent to a fix pass. Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 1, roster `general`: M1, M2, M3 and M4 fixed, no new findings. Files: `review/round-2/`.
+- Disposition: `clean`. Final counts: 0 open, 4 fixed (1 bug, 2 suggestions, 1 nit), 0 wontfix.
 
 ### How to validate
 
