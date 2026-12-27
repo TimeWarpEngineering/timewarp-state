@@ -43,7 +43,7 @@ dotnet watch --project ./tests/test-app/test-app-server/test-app-server.csproj
 ./bin/dev pack
 
 # Build individual project
-dotnet build --project <ProjectPath> --configuration Release
+dotnet build <ProjectPath> --configuration Release
 ```
 
 ### Release Process
@@ -63,6 +63,9 @@ dotnet build --project <ProjectPath> --configuration Release
 - **TimeWarp.State**: Store, state, actions, handlers, state-initialization and state-transaction behaviors. No Blazor reference. Embeds Analyzer and SourceGenerator as analyzers (not separate packages)
 - **TimeWarp.State.Blazor**: Components, JavaScript interop, render subscriptions, wwwroot assets. Static web assets stay under `_content/TimeWarp.State/`
 - **TimeWarp.State.Plus**: ActionTracking, Routing, persistence. Package id unchanged. Depends on TimeWarp.State.Blazor
+- **TimeWarp.State.Telemetry** emits OpenTelemetry action spans and optional state snapshots.
+- **TimeWarp.State.DevTools.Export** sends server spans to the external TimeWarp DevTools inspector.
+- **TimeWarp.State.DevTools.Wasm** sends spans from the browser to the same inspector.
 - **TimeWarp.State.Analyzer**: Roslyn analyzers (embedded in main package)
 - **TimeWarp.State.SourceGenerator**: Code generation (embedded in main package). One `TimeWarpStateGenerator`: fact extractors, one `StateGraph`, emitters for dispatch methods, `[Reducer]` handlers, catalog, persistence `Load`, clones and registration, and the State manifest. `facts/` is shared with the analyzer as linked source
 - **TimeWarp.State.Policies**: NetArchTest rules for architecture validation
@@ -77,7 +80,7 @@ dotnet build --project <ProjectPath> --configuration Release
 ### Key Patterns
 - **CQRS/Flux**: Unidirectional data flow with Actions/StateActionHandlers
 - **Action authoring**: Prefer the short shape: `[Reducer]` on the nested `Action` of a `static partial` `*ActionSet` plus `private static void Reduce(TState state, Action action)`; the generator emits the `Handler`. Hand-write `Handler : StateActionHandler<Action>` (long shape) for async work, injected services, or anything beyond a synchronous state change. Both get the same dispatch method, catalog entry and manifest entry. See `documentation/topics/actions.md`; TWS0014 reports a `[Reducer]` the generator cannot serve.
-- **TimeWarp.Mediator 15.0.0-beta.10**: One package (`TimeWarp.Mediator`, contracts plus the bundled analyzer) and `TimeWarp.Mediator.Generators` on hosts. Generated `AddGeneratedMediator<TScope>()` lives in `TimeWarp.Mediator.Generated` (or `TimeWarpMediatorNamespace`); import that namespace. `ISender<ClientPipeline>` / `ISender<ServerPipeline>`. Handler and behavior methods return `ValueTask`.
+- **TimeWarp.Mediator**: One package (`TimeWarp.Mediator`, contracts plus the bundled analyzer) and `TimeWarp.Mediator.Generators` on hosts. Generated `AddGeneratedMediator<TScope>()` lives in `TimeWarp.Mediator.Generated` (or `TimeWarpMediatorNamespace`); import that namespace. `ISender<ClientPipeline>` / `ISender<ServerPipeline>`. Handler and behavior methods return `ValueTask`.
 - **Async-First**: All operations are async by design
 - **TypeScript Integration**: Strong typing for JavaScript interop
 
@@ -157,17 +160,21 @@ Follow structured task workflow using Kanban approach:
 
 ## Package Structure
 
-**Published NuGet Packages:**
-- **TimeWarp.State**: Main package (includes embedded Analyzer/SourceGenerator)
-- **TimeWarp.State.Plus**: Extended features package
-- **TimeWarp.State.Policies**: Architecture testing rules
+**Packable NuGet projects**
+- **TimeWarp.State** for the core store, analyzer and source generator
+- **TimeWarp.State.Blazor** for Blazor components, interop and render subscriptions
+- **TimeWarp.State.Plus** for routing, persistence and action tracking
+- **TimeWarp.State.Telemetry** for OpenTelemetry instrumentation
+- **TimeWarp.State.DevTools.Export** for server-side development
+- **TimeWarp.State.DevTools.Wasm** for browser-side development
+- **TimeWarp.State.Policies** for architecture testing rules
 
 **Note**: Analyzer and SourceGenerator projects are **NOT** published as separate packages - they are embedded in the main TimeWarp.State package as analyzers.
 
 ## Essential Dependencies
 
 - **Blazor**: UI framework (Server/WebAssembly)
-- **TimeWarp.Mediator 15.0.0-beta.10**: CQRS/mediator via `TimeWarp.Mediator` plus generated `AddGeneratedMediator<TScope>()` / named pipelines (`ISender<ClientPipeline>`, `ISender<ServerPipeline>`). There is no Contracts package and no Analyzers package.
+- **TimeWarp.Mediator**: CQRS/mediator via `TimeWarp.Mediator` plus generated `AddGeneratedMediator<TScope>()` / named pipelines (`ISender<ClientPipeline>`, `ISender<ServerPipeline>`). There is no Contracts package and no Analyzers package.
 - **Microsoft.JSInterop**: JavaScript interop for browser features
 - **Fixie**: Testing framework
 - **NetArchTest**: Architecture testing

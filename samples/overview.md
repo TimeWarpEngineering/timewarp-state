@@ -59,6 +59,9 @@ Dispatches one action with `TimeWarp.State` and no Blazor package:
 - `AddGeneratedMediator<ClientPipeline>` and `AddTimeWarpState`
 - Prints `Count=5` and exits 0
 
+### [08-Notifications](08-notifications/readme.md)
+This guide points to the notification implementation in TimeWarp Architecture. It shows how one host displays messages from `NotificationState`. There is no local sample project.
+
 ### [09-DeclaredActions](09-declared-actions/overview.md)
 Actions another source generator emits, declared with TimeWarp.Mediator's `GeneratedRequestPattern`:
 - A sibling generator emits `AddRoleActionSet` and `RemoveRoleActionSet` in `RoleState`

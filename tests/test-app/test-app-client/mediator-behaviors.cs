@@ -5,7 +5,8 @@
 #region Design
 // Behaviors are fixed at compile time by assembly attributes: pre notification 500, post notification 510, persistence
 // 520, active action tracking 530, event stream 540. Lower order is outermost, so they run inside the library's own
-// behaviors at orders 100 through 400.
+// initialization at 200, transaction at 300 and render subscriptions at 400.
+// Hosts that reference TimeWarp.State.Telemetry also get the telemetry behavior at 350.
 
 // Every action/handler in this app is a ClientPipeline member; behaviors are woven only into
 // that pipeline.
