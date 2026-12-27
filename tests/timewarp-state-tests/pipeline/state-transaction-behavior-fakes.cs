@@ -31,6 +31,17 @@ public partial class Should_
 
     public Task? FindInitializationTask(Type stateType) => null;
 
+    public (IState State, CancellationToken Token) GetForDispatch(Type stateType) => (CurrentState, CancellationToken.None);
+
+    public void Commit(Type stateType, IState state, CancellationToken cancellationToken) => SetState(state);
+
+    public bool TryRollback(Type stateType, IState expectedState, IState originalState)
+    {
+      if (!ReferenceEquals(CurrentState, expectedState)) return false;
+      SetState(originalState);
+      return true;
+    }
+
     public void SetState(IState newState)
     {
       CurrentState = newState;

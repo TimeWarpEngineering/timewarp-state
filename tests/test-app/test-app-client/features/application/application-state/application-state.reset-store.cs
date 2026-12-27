@@ -4,7 +4,7 @@
 
 #region Design
 // The handler is a plain IRequestHandler rather than StateActionHandler because it acts on the IStore itself, not on
-// one state. It calls Store.Reset() and then RouteState.ChangeRoute("/").
+// one state. Reset cancels the running action, so ChangeRoute uses the fresh RouteState token.
 #endregion
 
 namespace Test.App.Client.Features.Application;
@@ -25,7 +25,7 @@ public partial class ApplicationState
       public async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         Store.Reset();
-        await Store.GetState<RouteState>().ChangeRoute(newRoute: "/", cancellationToken);
+        await Store.GetState<RouteState>().ChangeRoute(newRoute: "/");
       }
     }
   }

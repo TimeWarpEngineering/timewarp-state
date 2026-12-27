@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// GetState(Type) returns IState. Callers wait with WaitForInitializationAsync. The task dictionary stays on
-// the store implementation. There is no public per-state semaphore.
+// GetForDispatch reads the state and its lifetime token together. Commit rejects a token from
+// a removed lifetime with OperationCanceledException. TryRollback restores the original only
+// when the expected instance is still live, without creating a missing state.
 
 // Ensures TState exists and returns the task that completes when its
 // StateInitializedNotification has finished. The task is already completed when initialization
@@ -24,6 +25,12 @@ public interface IStore
   TState? GetPreviousState<TState>() where TState : IState;
 
   IState GetState(Type stateType);
+
+  (IState State, CancellationToken Token) GetForDispatch(Type stateType);
+
+  void Commit(Type stateType, IState state, CancellationToken cancellationToken);
+
+  bool TryRollback(Type stateType, IState expectedState, IState originalState);
 
   void SetState(IState newState);
 

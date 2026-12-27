@@ -17,12 +17,34 @@
 
 namespace TimeWarp.State;
 
-public abstract class State<TState> : IState<TState>, IDisposable
+internal interface IStateLifetime
+{
+  void Attach(CancellationTokenSource cancellationTokenSource);
+}
+
+public abstract class State<TState> : IState<TState>, IDisposable, IStateLifetime
 where TState : State<TState>
 {
   [IgnoreDataMember]
-  private CancellationTokenSource CancellationTokenSource { get; } = new();
-  protected CancellationToken CancellationToken => CancellationTokenSource.Token;
+  private CancellationTokenSource? StandaloneCancellationTokenSource;
+
+  [IgnoreDataMember]
+  private CancellationTokenSource? EntryCancellationTokenSource;
+
+  [IgnoreDataMember]
+  private CancellationToken EntryCancellationToken;
+
+  protected CancellationToken CancellationToken => EntryCancellationToken.CanBeCanceled
+    ? EntryCancellationToken
+    : LazyInitializer.EnsureInitialized(ref StandaloneCancellationTokenSource).Token;
+
+  void IStateLifetime.Attach(CancellationTokenSource cancellationTokenSource)
+  {
+    EntryCancellationToken = cancellationTokenSource.Token;
+    EntryCancellationTokenSource = cancellationTokenSource;
+  }
+
+  [IgnoreDataMember]
   protected bool IsDisposed;
 
   #region JsonIgnore
@@ -68,9 +90,10 @@ where TState : State<TState>
 
   public void CancelOperations()
   {
-    if (!CancellationTokenSource.IsCancellationRequested)
+    CancellationTokenSource cancellationTokenSource = EntryCancellationTokenSource ?? LazyInitializer.EnsureInitialized(ref StandaloneCancellationTokenSource);
+    if (!cancellationTokenSource.IsCancellationRequested)
     {
-      CancellationTokenSource.Cancel();
+      cancellationTokenSource.Cancel();
     }
   }
 
@@ -80,7 +103,7 @@ where TState : State<TState>
     if (disposing)
     {
       CancelOperations();
-      CancellationTokenSource.Dispose();
+      StandaloneCancellationTokenSource?.Dispose();
     }
 
     IsDisposed = true;

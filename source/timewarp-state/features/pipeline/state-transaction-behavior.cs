@@ -81,7 +81,13 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
     if (!Enabled) return await next(request, cancellationToken);
 
     Type enclosingStateType = typeof(TRequest).GetEnclosingStateType();
-    IState originalState = (IState)Store.GetState(enclosingStateType);
+    (IState originalState, CancellationToken entryCancellationToken) = Store.GetForDispatch(enclosingStateType);
+    using CancellationTokenSource? linkedCancellationTokenSource =
+      entryCancellationToken.CanBeCanceled && cancellationToken.CanBeCanceled && entryCancellationToken != cancellationToken
+      ? CancellationTokenSource.CreateLinkedTokenSource(entryCancellationToken, cancellationToken)
+      : null;
+    CancellationToken actionCancellationToken = linkedCancellationTokenSource?.Token
+      ?? (entryCancellationToken.CanBeCanceled ? entryCancellationToken : cancellationToken);
     IState newState = originalState is ICloneable cloneable
       ? (IState)cloneable.Clone()
       : StateCloneRegistry.Clone(originalState);
@@ -107,11 +113,11 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
       newState.Guid
     );
 
-    Store.SetState(newState);
+    Store.Commit(enclosingStateType, newState, entryCancellationToken);
 
     try
     {
-      TResponse response = await next(request, cancellationToken);
+      TResponse response = await next(request, actionCancellationToken);
       return response;
     }
     catch (Exception exception)
@@ -129,16 +135,14 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
         );
       }
 
-      if (ReferenceEquals(Store.GetState(enclosingStateType), newState))
+      if (Store.TryRollback(enclosingStateType, newState, originalState))
       {
         Logger.LogInformation
         (
           EventIds.StateTransactionBehavior_RestoringEventId,
-          message: "Attempting to restore State of type: {enclosingStateType}",
+          message: "Restored State of type: {enclosingStateType}",
           enclosingStateType
         );
-
-        Store.SetState(originalState);
       }
       else
       {
