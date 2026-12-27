@@ -223,7 +223,7 @@ internal sealed class ReleasePipeline
         return OutputPipelineConsole.Abort("gh run list failed");
       case LocateRunStatus.NoMatchingRun:
         string walkDetail = locateRunOutcome.Detail is null ? "" : $" {locateRunOutcome.Detail}";
-        Terminal.WriteErrorLine($"Release gate failed: no successful CI run of workflow.yml exists for commit {locateRunOutcome.HeadSha}, or for a commit it is only kanban-only commits past.{walkDetail} Only tested CI artifacts are published — this commit must pass CI first. If a run failed, fix and re-run it (gh run rerun <run-id>).");
+        Terminal.WriteErrorLine($"Release gate failed: no successful CI run of workflow.yml exists for commit {locateRunOutcome.HeadSha}, or for a commit it is only kanban-only commits past.{walkDetail} Only tested CI artifacts are published — this commit must pass CI first. If a run failed, fix and re-run it (gh run rerun <run-id>). If no run started, run CI/CD Pipeline manually on master (gh workflow run workflow.yml --ref master -f mode=merge) and release from the tested commit.");
         return OutputPipelineConsole.Abort("no successful CI run found");
       default:
         return OutputPipelineConsole.AbortUnhandled("locate-run", locateRunOutcome.LocateRunStatus);

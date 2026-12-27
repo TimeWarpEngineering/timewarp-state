@@ -6,6 +6,7 @@
 #endregion
 
 #region Design
+// For retention tests the temporary repository doubles as origin, so the real remote stays untouched.
 // Runs the real rule: pwsh dot-sources scripts/ci-fast-path-tree.ps1 (the file the workflow gate dot-sources)
 // inside a throwaway git repository built in the temp folder. Trees come from `git write-tree`; the walk tests
 // build commits with `git commit-tree --no-gpg-sign` and fixed author and committer variables, and put notes on
@@ -143,6 +144,12 @@ public class Should_
       $"miss pr-head {head}: no CI note for tree {await tempRepository.TreeOfAsync(head)}; pr-head: no CI note down to the root commit at ancestor 1");
   }
 
+  public static async Task Prune_Only_Old_Remote_Package_Refs_Across_Trees()
+  {
+    using TempRepository tempRepository = await TempRepository.CreateAsync();
+    await tempRepository.CheckPackageRetentionAsync();
+  }
+
   private sealed class TempRepository : IDisposable
   {
     private const string NotesRef = "refs/notes/ganda-ci";
@@ -165,6 +172,30 @@ public class Should_
       await tempRepository.WriteFileAsync("readme.md", "# Repo\n");
       await tempRepository.WriteFileAsync("kanban/to-do/001-task/task.md", "# Task\n");
       return tempRepository;
+    }
+
+    public async Task CheckPackageRetentionAsync()
+    {
+      await RunAsync("git", "remote", "add", "origin", root);
+      await RunAsync("git", "config", "uploadpack.allowFilter", "true");
+      string tree = await WriteTreeAsync();
+      string old = await RunAsync("pwsh", "-NoProfile", "-NonInteractive", "-Command",
+        $"$env:GIT_COMMITTER_DATE='2020-01-01T00:00:00Z'; git commit-tree --no-gpg-sign -m old {tree}");
+      string fresh = await CommitAsync(null);
+      string current = new('c', 40);
+      foreach (string name in new[] { new string('a', 40), new string('b', 40), current, "other" })
+      {
+        await RunAsync("git", "update-ref", $"refs/ci-packages/{name}", old);
+      }
+
+      await RunAsync("git", "update-ref", $"refs/ci-packages/{tree}", fresh);
+      await RunAsync("git", "update-ref", NotesRef, old);
+      await RunAsync("pwsh", "-NoProfile", "-NonInteractive", "-File",
+        Path.Combine(FindRepoRoot(), "scripts", "prune-ci-packages.ps1"), "-CurrentTree", current);
+
+      string refs = await RunAsync("git", "for-each-ref", "--format=%(refname)");
+      refs.Split('\n', StringSplitOptions.TrimEntries).Order(StringComparer.Ordinal).ShouldBe(
+        new[] { $"refs/ci-packages/{tree}", $"refs/ci-packages/{current}", "refs/ci-packages/other", NotesRef }.Order(StringComparer.Ordinal));
     }
 
     public async Task WriteFileAsync(string relativePath, string content)

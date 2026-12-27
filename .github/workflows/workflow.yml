@@ -18,6 +18,10 @@ on:
     # Keep the push filter: a kanban-only or docs-only merge to master must not
     # rebuild and upload a Packages-* artifact that release would promote.
     paths:
+      - '.editorconfig'
+      - 'BannedSymbols.txt'
+      - '.config/**'
+      - '.tools/**'
       - 'source/**'
       - 'tests/**'
       - 'samples/**'

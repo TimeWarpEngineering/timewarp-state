@@ -4,6 +4,8 @@
 #endregion
 
 #region Design
+// ReleaseGuard stops at anything outside kanban/. Check the push filter against the build inputs,
+// including the package assets the PR classifier opts in.
 // CiNoteInput is the same file `dev ci` compiles. The stage list is pinned here and in
 // scripts/ci-fast-path-gate.ps1 ($RequiredStages); the test reads that script so the two cannot drift.
 // The namespace nests under DevCli.Commands so the linked internal types resolve without a using.
@@ -96,6 +98,39 @@ public class Should_
       .Select(stage => stage.Trim('\''))];
 
     gateStages.ShouldBe(CiNoteInput.StageIds);
+  }
+
+  public static void Trigger_Master_CI_For_Release_Inputs()
+  {
+    string root = FindRepoRoot();
+    string[] patterns = [.. File.ReadLines(Path.Combine(root, ".github", "workflows", "workflow.yml"))
+      .SkipWhile(line => line != "  push:")
+      .TakeWhile(line => !line.StartsWith("  release:", StringComparison.Ordinal))
+      .SkipWhile(line => line != "    paths:")
+      .Skip(1)
+      .Where(line => line.StartsWith("      - ", StringComparison.Ordinal))
+      .Select(line => line[8..].Trim('\''))];
+
+    using JsonDocument jsonDocument = JsonDocument.Parse(
+      File.ReadAllText(Path.Combine(root, ".tools", "timewarp", "dev-cli", "dev.jsonc")),
+      new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
+    string[] paths = [
+      ".editorconfig", "BannedSymbols.txt", ".config/dotnet-tools.json", ".tools/timewarp/dev-cli/dev.jsonc",
+      "source/lib/a.cs", "tests/unit/a.cs", "samples/demo/a.cs", "scripts/e2e.cs", "tools/dev-cli/dev.cs",
+      "msbuild/build.targets", ".github/workflows/workflow.yml", "timewarp-state.slnx", "Directory.Build.props",
+      "Directory.Packages.props", "Directory.Build.targets", "global.json", "nuget.config", "kanban/task.md",
+      .. jsonDocument.RootElement.GetProperty("pullRequestBuild").GetProperty("buildPaths").EnumerateArray()
+        .Select(element => element.GetString()!)
+    ];
+    foreach (string path in paths)
+    {
+      bool triggers = patterns.Any(pattern => pattern.EndsWith("/**", StringComparison.Ordinal)
+        ? path.StartsWith(pattern[..^2], StringComparison.Ordinal)
+        : !path.Contains('/') && pattern.StartsWith('*')
+          ? path.EndsWith(pattern[1..], StringComparison.Ordinal)
+          : path == pattern);
+      triggers.ShouldBe(ReleaseGuard.FindShippingPath([path]) is not null, path);
+    }
   }
 
   private static string FindRepoRoot()
