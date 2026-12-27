@@ -1,9 +1,9 @@
 #region Purpose
-// SutHost: starts the published test-app server, waits for its listening announcement, stops it, and prints its logs.
+// SutHost: starts the published test app or a Release sample, waits for its listening announcement, stops it, and prints its logs.
 #endregion
 
 #region Design
-// scripts/e2e.cs names this file with #:include. The server runs through Amuru StreamCombinedAsync on a background
+// scripts/e2e.cs and scripts/sample-smoke.cs include this file. The server runs through Amuru StreamCombinedAsync on a background
 // pump task that writes each line to sut_output.log or sut_error.log. The host owns the cancellation source, the
 // pump, and both writers. DisposeAsync cancels the token, which makes CliWrap kill the process tree. It then waits a
 // bounded time for the pump and closes the writers only once the pump has finished. It never throws, so callers can

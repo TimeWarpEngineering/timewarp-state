@@ -2,6 +2,8 @@
 // Verify sample projects compile, pack, restore the packaged consumer and exercise the running apps.
 #endregion
 #region Design
+// scripts/sample-smoke.cs runs the Release consoles, checks Production servers and opens
+// WebAssembly routes in Chromium. Run E2E first to install the matching browser.
 // Nine samples ProjectReference source, so they build with no local feed.
 // Sample 00 auto (server host and WebAssembly client) is the packaged consumer:
 // this command packs, then restores that folder with a config file whose
@@ -105,22 +107,6 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       {
         if (!await BuildPackagedSampleAsync(project, repoRoot, configPath, ct))
         {
-          return Unit.Value;
-        }
-      }
-
-      foreach (string project in sourceProjects.Where(path => Path.GetFileName(path).EndsWith("-console.csproj", StringComparison.Ordinal)))
-      {
-        Terminal.WriteLine($"Running {Path.GetRelativePath(repoRoot, project)}...");
-        int result = await DotNet.Builder()
-          .WithArguments(["run", "--project", project, "--no-build", "--configuration", "Release", "--no-launch-profile"])
-          .WithWorkingDirectory(repoRoot)
-          .WithNoValidation()
-          .RunAsync(ct);
-        if (result != 0)
-        {
-          Terminal.WriteErrorLine($"{project} exited with {result}.".Red());
-          Environment.ExitCode = result;
           return Unit.Value;
         }
       }

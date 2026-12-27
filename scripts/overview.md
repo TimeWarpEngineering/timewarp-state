@@ -6,6 +6,8 @@ Use `dev build`, `dev build --clean`, and `dev pack` for builds and packaging. `
 
 Root `nuget.config` does not list `artifacts/packages`. A missing folder does not fail restore. `dev pack` writes that folder and opens each `.nupkg` to check its layout. Sample 00 auto is the only `PackageReference` consumer of those packages. `verify-samples` builds the other samples as project references, packs, deletes each packable id's version folder under `artifacts/nuget-packages`, then restores sample 00 auto with `--force` and a config file that maps `TimeWarp.State` and `TimeWarp.State.*` to that folder. A same-version extract would otherwise win over the nupkg just packed. `RestorePackagesPath` names the isolated folder and wins over `NUGET_PACKAGES`. The other samples do not use the feed.
 
+Run `dev e2e` first to install Chromium. After building, `dev verify-samples` uses `scripts/sample-smoke.cs` to run consoles 07 and 09, check each Production server's page and Blazor script, and open standalone and hosted WebAssembly routes. The Auto counter must respond to a click with the server circuit blocked.
+
 Restores in this repo use `artifacts/nuget-packages` and do not write the packed version into `~/.nuget/packages`:
 
 - `nuget.config` sets `globalPackagesFolder` to `artifacts/nuget-packages` (relative to the config file).
