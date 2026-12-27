@@ -204,6 +204,8 @@ internal sealed partial class StateClonePlanner
   {
     string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     List<IMethodSymbol> candidates = namedTypeSymbol.InstanceConstructors
+      .Where(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length != 1
+        || !SymbolEqualityComparer.Default.Equals(constructorMethodSymbol.Parameters[0].Type, namedTypeSymbol))
       .Where(constructorMethodSymbol => constructorMethodSymbol.Parameters.All(parameterSymbol => parameterSymbol.RefKind == RefKind.None && CanNameDeep(parameterSymbol.Type)))
       .ToList();
     IMethodSymbol? methodSymbol = candidates.FirstOrDefault(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length == 0);

@@ -12,6 +12,47 @@ namespace StateCloneSourceGenerator_;
 
 public class Should_Check_Metadata_Types
 {
+  public static void Trust_Only_Assemblies_With_Audited_State_Bases() =>
+    StateClonePlanner.TimeWarpStateAssemblies.SetEquals(["TimeWarp.State", "timewarp-state-plus"]).ShouldBeTrue();
+
+  private static (GeneratorDriverRunResult, Compilation) RunWithImplementation(string source, string holder, bool referenceAssembly)
+  {
+    DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+    try
+    {
+      return StateCloneGeneratorTestDriver.RunWithMetadataBase(source, holder, referenceAssembly,
+        implementationDirectory: referenceAssembly ? directoryInfo.FullName : null);
+    }
+    finally
+    {
+      directoryInfo.Delete(recursive: true);
+    }
+  }
+
+  public static void Given_Reference_With_Only_Visible_Auto_Property_Check_Implementation()
+  {
+    const string Source = """
+      namespace Foreign;
+      public sealed class Dto
+      {
+        private readonly int Hidden;
+        public Dto() => Hidden = 1;
+        public int Count { get; set; }
+      }
+      """;
+    const string Holder = """
+      using TimeWarp.State;
+      [GenerateClone] public class Holder { public Foreign.Dto? Dto { get; set; } }
+      """;
+
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = RunWithImplementation(Source, Holder, true);
+    generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem().GetMessage().ShouldContain("private field 'Hidden'");
+
+    (GeneratorDriverRunResult missingGeneratorDriverRunResult, _) =
+      StateCloneGeneratorTestDriver.RunWithMetadataBase(Source, Holder, referenceAssembly: true);
+    missingGeneratorDriverRunResult.Diagnostics.ShouldHaveSingleItem().GetMessage().ShouldContain("implementation assembly could not be inspected");
+  }
+
   public static void Given_Implementation_Base_With_Private_Field()
   {
     const string BaseSource =
@@ -155,7 +196,7 @@ public class Should_Check_Metadata_Types
   public static void Given_Metadata_Hierarchy_Dispatches_To_Its_Subtypes(bool referenceAssembly)
   {
     (GeneratorDriverRunResult generatorDriverRunResult, Compilation outputCompilation) =
-      StateCloneGeneratorTestDriver.RunWithMetadataBase(HierarchySource, HierarchyHolder, referenceAssembly);
+      RunWithImplementation(HierarchySource, HierarchyHolder, referenceAssembly);
     generatorDriverRunResult.Diagnostics.Select(diagnostic => diagnostic.ToString()).ShouldBeEmpty();
     string source = StateCloneGeneratorTestDriver.CloneSource(generatorDriverRunResult).ShouldNotBeNull();
     source.ShouldContain("case global::Foreign.Circle ");

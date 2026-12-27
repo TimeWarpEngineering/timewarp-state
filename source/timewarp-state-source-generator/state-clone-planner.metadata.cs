@@ -3,20 +3,10 @@
 #endregion
 
 #region Design
-// TimeWarp.State assemblies are trusted. An implementation assembly is re-imported with MetadataImportOptions.All. A reference assembly is accepted only when every instance property is an auto-property and every instance method is a constructor, an accessor, or compiler-generated.
-
-// A type from another assembly is cloned field by field only when its full field list is known. TimeWarp.State's
-// own bases are trusted. An implementation assembly is re-imported with private members to check for hidden state.
-// A reference assembly strips private class fields, and only keeps placeholders for struct fields, so its classes
-// and managed structs are accepted only when nothing visible could hold hidden state (ReferenceAssemblyProblem:
-// auto-properties, constructors, accessors and compiler-generated record members); the rest are TWSG002.
-// The generated clone never enumerates a hidden field, so CloneShared on it cannot be honored. Report that
-// instead of dropping it silently (CloneShared wins over an ignore attribute) or advising CloneShared again.
-// TimeWarp.State's own bases (State<T>, TimeWarpCacheableState<T>, ...) keep only ignored private state.
-// A reference assembly (a project reference, or a framework reference pack) hides private class fields. A type is
-// accepted only when nothing visible could hold or use hidden state: every instance property is an auto-property and
-// every instance method is a constructor, an accessor, or compiler-generated (records).
-// Synthesized record EqualityContract has a compiler-generated getter and no backing field.
+// Inspect private fields using MetadataImportOptions.All. For project and package references use the
+// corresponding implementation image when available. Only the two state bases have a tested field inventory.
+// Hidden fields must be ignored or represented by visible auto-properties. CloneShared requires visibility.
+// Keep the reference-only shape check for framework types and synthesized record members.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -48,14 +38,17 @@ internal sealed partial class StateClonePlanner
       return null;
     }
 
-    if (StateCloneTypeCatalog.HasReferenceAssemblyAttribute(assemblySymbol))
-    {
-      return ReferenceAssemblyProblem(namedTypeSymbol, assemblySymbol);
-    }
-
-    INamedTypeSymbol? fullNamedTypeSymbol = FullView(namedTypeSymbol);
+    bool reference = StateCloneTypeCatalog.HasReferenceAssemblyAttribute(assemblySymbol);
+    INamedTypeSymbol? fullNamedTypeSymbol = reference
+      ? ImplementationView(namedTypeSymbol)
+      : FullView(namedTypeSymbol);
     if (fullNamedTypeSymbol is null)
     {
+      if (reference)
+      {
+        return ReferenceAssemblyProblem(namedTypeSymbol, assemblySymbol);
+      }
+
       return $"the fields of '{namedTypeSymbol.ToDisplayString()}' in '{assemblySymbol.Name}' could not be inspected";
     }
 
@@ -105,15 +98,8 @@ internal sealed partial class StateClonePlanner
     return null;
   }
 
-  private static readonly HashSet<string> TimeWarpStateAssemblies = new(StringComparer.Ordinal)
-  {
-    "TimeWarp.State",
-    "TimeWarp.State.Blazor",
-    "TimeWarp.State.Plus",
-    "TimeWarp.State.Policies",
-    "TimeWarp.State.Telemetry",
-    "timewarp-state-plus"
-  };
+  internal static readonly ImmutableHashSet<string> TimeWarpStateAssemblies =
+    ImmutableHashSet.Create(StringComparer.Ordinal, "TimeWarp.State", "timewarp-state-plus");
 
   private static bool IsTimeWarpStateAssembly(IAssemblySymbol assemblySymbol) => TimeWarpStateAssemblies.Contains(assemblySymbol.Name);
 
@@ -146,6 +132,11 @@ internal sealed partial class StateClonePlanner
       }
     }
 
+    if (offending is null && !namedTypeSymbol.IsRecord && !IsFrameworkAssembly(assemblySymbol))
+    {
+      offending = "its implementation assembly could not be inspected";
+    }
+
     if (offending is null)
     {
       return null;
@@ -156,6 +147,65 @@ internal sealed partial class StateClonePlanner
     return IsFrameworkAssembly(assemblySymbol)
       ? problem
       : problem + $" (build '{assemblySymbol.Name}' with ProduceReferenceAssembly=false so the generator can inspect its fields)";
+  }
+
+  private readonly Dictionary<IAssemblySymbol, IAssemblySymbol?> Implementations = new(SymbolEqualityComparer.Default);
+
+  private INamedTypeSymbol? ImplementationView(INamedTypeSymbol namedTypeSymbol)
+  {
+    IAssemblySymbol referenceAssemblySymbol = namedTypeSymbol.ContainingAssembly;
+    if (!Implementations.TryGetValue(referenceAssemblySymbol, out IAssemblySymbol? implementationAssemblySymbol))
+    {
+      implementationAssemblySymbol = ReadImplementation(referenceAssemblySymbol);
+      Implementations.Add(referenceAssemblySymbol, implementationAssemblySymbol);
+    }
+
+    return implementationAssemblySymbol?.GetTypeByMetadataName(MetadataName(namedTypeSymbol));
+  }
+
+  private IAssemblySymbol? ReadImplementation(IAssemblySymbol referenceAssemblySymbol)
+  {
+    if (Compilation.GetMetadataReference(referenceAssemblySymbol) is not PortableExecutableReference { FilePath: { } path } portableExecutableReference)
+    {
+      return null;
+    }
+
+    if (!System.IO.Path.IsPathRooted(path))
+    {
+      return null;
+    }
+
+    string directory = System.IO.Path.GetDirectoryName(path);
+    string parent = System.IO.Path.GetDirectoryName(directory);
+    string file = System.IO.Path.GetFileName(path);
+    string candidate;
+    if (System.IO.Path.GetFileName(directory) is "ref" or "refint")
+    {
+      candidate = System.IO.Path.Combine(parent, file);
+    }
+    else if (System.IO.Path.GetFileName(parent) == "ref")
+    {
+      candidate = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(parent), "lib", System.IO.Path.GetFileName(directory), file);
+    }
+    else
+    {
+      return null;
+    }
+
+    try
+    {
+      PortableExecutableReference imagePortableExecutableReference = MetadataReference.CreateFromFile(candidate, portableExecutableReference.Properties);
+      FullCompilation ??= Compilation.WithOptions(Compilation.Options.WithMetadataImportOptions(MetadataImportOptions.All));
+      Compilation inspectionCompilation = FullCompilation.ReplaceReference(portableExecutableReference, imagePortableExecutableReference);
+      return inspectionCompilation.GetAssemblyOrModuleSymbol(imagePortableExecutableReference) is IAssemblySymbol assemblySymbol
+        && assemblySymbol.Identity.Equals(referenceAssemblySymbol.Identity)
+        && !StateCloneTypeCatalog.HasReferenceAssemblyAttribute(assemblySymbol)
+        ? assemblySymbol : null;
+    }
+    catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or BadImageFormatException)
+    {
+      return null;
+    }
   }
 
   private INamedTypeSymbol? FullView(INamedTypeSymbol namedTypeSymbol)
