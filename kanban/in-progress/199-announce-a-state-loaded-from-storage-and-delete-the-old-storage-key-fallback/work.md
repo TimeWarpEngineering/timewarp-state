@@ -5,6 +5,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e8d253fb-6503-489a-a4cd-3bae9ed8d677, max-turns 120, artifacts verdict.json — 2026-12-27T05:05:54Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:09:23Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:13:16Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:28:04Z
 
 ## Goal (implementer restatement)
 
@@ -23,6 +24,7 @@ Announce a state loaded from storage, and delete the old storage key fallback
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6, M7
+- Round 3: Done
 ## Notes
 
 Sample 05 and the two persistence test pages gate their first displayed values and controls on initialization. All three waits serve that purpose. No refresh-only wait remained. The generated test app includes the load publication method and Blazor render handler.
@@ -41,9 +43,12 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` compiled. CI runs this Fixie file without a standalone runfile guard.
-- `ganda repo audit --fix` passed 46 checks on both the earlier pass and the round 2 fixes with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+- `ganda repo audit --fix` passed 46 checks on the earlier pass, the round 2 fixes and fix pass 4 with no failures and three warnings (build-code-style, pull-request-id-token and written-paths).
 - Fix pass Playwright smoke passed. Sample 05 showed the edited session draft after explicit reload and an empty draft after refresh with only the short key. Purple and blue counts survived refresh on Interactive Auto (16, 5) and Interactive Server (21, 8).
 - After round 2, `./bin/dev build` passed again with zero warnings and errors. The documentation fixes touched no tests and neither finding named a test file.
+- Fix pass 4 reproduced the local CI failure in `Wait_For_The_First_Load_Before_Cloning`. The pending reads used PascalCase JSON. All three now serialize with the client’s configured options so the fixture matches saved data. The assertions still require a previous count of 40 and an incremented count of 41.
+- Fix pass 4 `./bin/dev build` passed with zero warnings and errors after correcting the helper parameter name (TWA0023).
+- `tests/client-integration-tests/pipeline/persistence-tests.cs` has no standalone runfile guard. `dotnet fixie client-integration-tests -c Release --no-build --tests 'PersistenceTests.*'` passed all 7 cases. CI runs this file with the client suite.
 
 ### Review
 
@@ -51,3 +56,4 @@ Successful automatic loads and explicit reloads publish one `StateLoadedNotifica
 - Fix pass addressed M1–M5. Removed obsolete fallback guidance from sample 05 and Plus, clarified the initialization waits, documented loaded snapshots and added assertions for both reload tags. Searched samples, source and documentation for simple names, simple type names and leftover entries.
 - Round 2 (effort 2, roster: general, reviewed 13602b34): M1–M5 fixed. 2 new open suggestions, both documentation drift: M6 (`samples/overview.md:45`) and M7 (`documentation/topics/persistence.md:66`). No disposition yet; a fix pass is needed. See `review/round-2/`.
 - Addressed M6 and M7. The sample index now describes the full-name key for both operations. The AOT guidance explains that persistence uses the configured options and resolver directly. Verified both statements against the persistence service and post-processor.
+- Round 3 (effort 1, roster: general, reviewed 3ea7d422): M6 and M7 fixed, no new findings. Final counts: 0 open, 7 fixed (2 bug, 4 suggestion, 1 nit), 0 wontfix. Disposition: clean. See `review/round-3/`.
