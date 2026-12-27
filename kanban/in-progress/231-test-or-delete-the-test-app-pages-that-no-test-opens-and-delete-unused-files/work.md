@@ -26,9 +26,12 @@ Test or delete the test app pages that no test opens, and delete unused files.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+- M1 — Delete both imports left behind by the unused types and rebuild.
+- M2 — Remove `analysis/` from the release guide example and keep `documentation/`.
+
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1: M1 and M2 fixed in the second implementation pass.
 
 ## Notes
 
@@ -49,17 +52,17 @@ Commit 5ae32bfa removed the server project's UseHttp default. The runtime enviro
 
 ## Results
 
-Removed four disabled analyzer fixtures, the unused InputColor and PurpleCounter components, the Color.Components import, BasicObjectWithIgnore and two obsolete analysis reports. Kept the six routes exercised by the existing browser tests. Sample 06 already covers both render decisions, and the duplicate pages and unused UseHttp project property were already gone.
+Removed four disabled analyzer fixtures, the unused InputColor and PurpleCounter components, their unused imports, BasicObjectWithIgnore and two obsolete analysis reports. Updated the release guide to use the existing `documentation/` folder as its example. Kept the six routes exercised by the existing browser tests. Sample 06 already covers both render decisions, and the duplicate pages and unused UseHttp project property were already gone.
 
 ### Review
 
-- Round 1, effort 2, roster general: 0 bugs, 0 suggestions, 2 open nits. M1 is two namespace imports that only the deleted types used. M2 is a mention of the deleted `analysis/` folder in `documentation/dev-ops/releasing.md`. Disposition waits for the fix pass.
+- Round 1, effort 2, roster general: 0 bugs, 0 suggestions, 2 nits fixed. M1 removed the unused System.Text.RegularExpressions and System.Runtime.Serialization imports. M2 removed the obsolete `analysis/` example from `documentation/dev-ops/releasing.md`.
 - Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
 - Smoke — Start `./bin/dev run --http -- --no-build --configuration Release --urls http://127.0.0.1:5231`, open `/ServerSidePersistenceTestPage` in a fresh browser, increment Purple once and reload.
 - Expect — The interactive server page shows Purple 6 and Blue 2. Verified with Playwright CLI in the [reload screenshot](evidence/server-side-persistence-test-page.png) and [evidence index](evidence/readme.md).
-- `./bin/dev build` passed with zero warnings and zero errors.
-- `tests/test-app-end-to-end-tests/client-page-tests.cs` is an existing MSTest file without a Jaribu runfile guard. `./bin/dev e2e --skip-setup` passed all 20 Chromium tests with none skipped, including the six pages and sample 06. No test files were added or edited.
-- `ganda repo audit --fix` passed 45 checks with no failures and four warnings covering build code style, CI coverage, pull request OIDC permissions and written paths.
+- `./bin/dev build` passed with zero warnings and zero errors on both the initial and fixed trees.
+- `tests/test-app-end-to-end-tests/client-page-tests.cs` is an existing MSTest file without a Jaribu runfile guard. `./bin/dev e2e --skip-setup` passed all 20 Chromium tests with none skipped, including the six pages and sample 06. The fix pass reran the seven tests in this file with `VSTestTestCaseFilter='FullyQualifiedName~ClientPageTests' ./bin/dev e2e --skip-setup`. All seven passed with none skipped.
+- `ganda repo audit --fix` reported 45 passes and four warnings initially. The fix pass reported 44 passes, zero failures and five warnings, including an informational entry for the separate live task 232 alongside build code style, CI coverage, pull request OIDC permissions and written paths.

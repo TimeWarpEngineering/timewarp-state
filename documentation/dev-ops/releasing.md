@@ -47,7 +47,7 @@ HEAD c8908d6 is 6 kanban-only commit(s) past 640ea95; promoting the artifact bui
 
 No `gh workflow run` dispatch is needed to create a run at a kanban-only HEAD.
 
-Only `kanban/` is exempt. Other paths the push filter leaves out (`documentation/`, `analysis/`, and so on) still end the walk. If a release refuses because of one of those commits, dispatch CI on master (`gh workflow run workflow.yml --ref master`) and wait for the run before you release.
+Only `kanban/` is exempt. Other paths the push filter leaves out (such as `documentation/`) still end the walk. If a release refuses because of one of those commits, dispatch CI on master (`gh workflow run workflow.yml --ref master`) and wait for the run before you release.
 
 ## When a release refuses
 
