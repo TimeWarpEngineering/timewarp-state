@@ -1,5 +1,5 @@
 #region Purpose
-// Recursion: MultiTimerPostProcessor skips IInternalAction so ResetTimersOnActivity is sent once.
+// Only user activity resets timers. Internal actions and opted-out warning actions skip the reset.
 #endregion
 
 #region Design
@@ -12,6 +12,44 @@ namespace MultiTimerPostProcessor_;
 
 public class MultiTimerPostProcessor_Should
 {
+  public async Task Keep_The_Session_Deadline_When_The_Warning_Handler_Sends_An_Action()
+  {
+    MultiTimerOptions multiTimerOptions = new();
+    multiTimerOptions.Timers["ActivityWarningTimer"] = new TimerConfig { Duration = 300_000, ResetOnActivity = true };
+    multiTimerOptions.Timers["SessionExpirationTimer"] = new TimerConfig { Duration = 600_000, ResetOnActivity = true };
+    RecordingSender recordingSender = new();
+    MultiTimerPostProcessor<ShowWarning, object> multiTimerPostProcessor = new
+    (
+      NullLogger<MultiTimerPostProcessor<ShowWarning, object>>.Instance, recordingSender
+    );
+    bool warningShown = false;
+    recordingSender.OnSend = async (request, cancellationToken) =>
+    {
+      if (request is ShowWarning showWarning)
+      {
+        await multiTimerPostProcessor.Handle(showWarning, (_, _) =>
+        {
+          warningShown = true;
+          return ValueTask.FromResult(new object());
+        }, cancellationToken);
+      }
+    };
+
+    IPublisher<ClientPipeline> publisher = A.Fake<IPublisher<ClientPipeline>>();
+    A.CallTo(() => publisher.Publish(A<TimerElapsedNotification>._, A<CancellationToken>._))
+      .ReturnsLazily((TimerElapsedNotification timerElapsedNotification, CancellationToken cancellationToken) =>
+        timerElapsedNotification.TimerName == "ActivityWarningTimer" ? recordingSender.Send(new ShowWarning(), cancellationToken) : default);
+
+    using TimerState timerState = new(Options.Create(multiTimerOptions), NullLogger<TimerState>.Instance, publisher);
+    timerState.Initialize();
+    await timerState.PublishElapsedAsync("ActivityWarningTimer");
+
+    warningShown.ShouldBeTrue();
+    recordingSender.Sent.ShouldHaveSingleItem().ShouldBeOfType<ShowWarning>();
+  }
+
+  private sealed class ShowWarning : INonActivityAction;
+
   public async Task Keep_The_Response_When_Reset_Fails()
   {
     ProcessorHarness processorHarness = new();
