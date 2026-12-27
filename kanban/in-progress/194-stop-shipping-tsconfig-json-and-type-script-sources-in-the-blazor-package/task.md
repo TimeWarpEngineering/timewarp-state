@@ -42,3 +42,13 @@ The repository review found the problems below. This task fixes them together.
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T5 of the repository review in task 186. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The code is finished. Only the evidence gate stopped the walk. The readme line of `evidence/timewarp-state.png` ends with a `covers` clause, but the gate accepts the clause only when EVERY name in it is a file (or route) this change adds or modifies. The clause also names declaration files that the change deletes, so the whole clause counts for nothing.
+Rewrite the clause so that it names only the files the gate reports as missing: `covers TimeWarp.State.Blazor.lib.module.ts, constants.ts, dot-net-reference.d.ts, logger.ts`. Leave out every deleted file. The rule is in the walk's own evidence instructions: one line per screenshot, the names after the last `covers`. If the gate still refuses these names, write them the way its message names the pictures (`time-warp-state-blazor-lib-module`, `constants`, `dot-net-reference-d`, `logger`). Do not make copies of the screenshot. Remove the `## Blocked` section, commit, and go on.
+```
