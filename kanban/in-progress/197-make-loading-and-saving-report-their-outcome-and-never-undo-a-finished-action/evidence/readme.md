@@ -1,0 +1,1 @@
+- evidence/nav-menu.png route /ServerSidePersistenceTestPage principal anonymous look at the navigation from Counter Page to JavaScript Interop Test and the Server Side Persistence link covers NavMenu

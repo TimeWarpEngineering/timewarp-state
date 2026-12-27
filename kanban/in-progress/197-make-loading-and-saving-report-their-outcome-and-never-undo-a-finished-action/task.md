@@ -11,11 +11,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-04:** The save does not know that the load failed or was not possible.
-- [ ] **RR-x-02:** Work that runs after a successful handler can undo what the handler did.
-- [ ] **RR-core-05:** Constructed: first action on an unread persistent state runs before its load finishes.
-- [ ] **RR-x-07:** Test the store's lifetime rules with the real store.
-- [ ] **RR-consumers-04:** Eight test app pages are opened by no test.
+- [x] **RR-x-04:** The save does not know that the load failed or was not possible.
+- [x] **RR-x-02:** Work that runs after a successful handler can undo what the handler did.
+- [x] **RR-core-05:** Constructed: first action on an unread persistent state runs before its load finishes.
+- [x] **RR-x-07:** Test the store's lifetime rules with the real store.
+- [x] **RR-consumers-04:** Eight test app pages are opened by no test.
 
 ## What to do
 
