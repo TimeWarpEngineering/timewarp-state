@@ -1,0 +1,55 @@
+## Session
+
+- Implementation: 01a2b7c3-a5d9-7cd2-8b94-e2a1f0b83b18 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:54:57Z
+
+## Goal (implementer restatement)
+
+Test or delete the test app pages that no test opens, and delete unused files.
+
+- RR-consumers-04: Eight test app pages are opened by no test.
+- Task 197 covers `ServerSidePersistenceTestPage`.
+- Decide the other seven one by one.
+- `should-render-test-page/` and `should-render-state-triggers-test-page/` — for render decisions, test either these pages or sample 06, and delete the other set.
+- `ActiveActionsPage.razor` — delete unless someone uses it.
+- `CustomInputExamplePage.razor` — delete unless someone uses it.
+- `WasmWeatherForecastsPage.razor` — delete unless someone uses it.
+- `ServicesPage.razor` — delete unless someone uses it.
+- `features/clone-test/pages/ClonablePage.razor` — delete unless someone uses it.
+- RR-consumers-05: Delete code and files that nothing uses.
+- Delete the four analyzer fixtures.
+- Delete the three unused types with their import.
+- Delete the unread `UseHttp` property.
+- Delete the old reports.
+- Keep the JavaScript bridge in sample 03, the Bootstrap files and the documentation images.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The review used 3f8af2846. Task 197 already resolved RR-consumers-04 in `tests/test-app-end-to-end-tests/client-page-tests.cs`. Keep the six pages that file exercises.
+
+| Page | Decision and assertion |
+| --- | --- |
+| ServerSidePersistenceTestPage | Keep. Reload preserves counters and a new tab separates session state. |
+| ActiveActionsPage | Keep. The running action becomes active and then inactive. |
+| CustomInputExamplePage | Keep. Blurring Amount binds 27. |
+| ClonablePage | Keep. The custom clone produces count 43. |
+| WasmWeatherForecastsPage | Keep. Weather rows load in WebAssembly. |
+| ServicesPage | Keep. The service list contains TimeWarp.State.IStore. |
+| should-render-test-page | Already deleted. Sample 06 checks equal text with a new wrapper. |
+| should-render-state-triggers-test-page | Already deleted. Sample 06 checks that unrelated beats skip the count-only view. |
+
+Commit 5ae32bfa removed the server project's UseHttp default. The runtime environment setting still selects the E2E scheme. Searches outside kanban found no consumers of the four ANALYZER_TEST fixtures, InputColor, PurpleCounter, BasicObjectWithIgnore or the two reports under analysis. InputColor was the only member of the imported Color.Components namespace. Neither deleted component had a route or a rendering parent.
+
+## Results
+
+Removed four disabled analyzer fixtures, the unused InputColor and PurpleCounter components, the Color.Components import, BasicObjectWithIgnore and two obsolete analysis reports. Kept the six routes exercised by the existing browser tests. Sample 06 already covers both render decisions, and the duplicate pages and unused UseHttp project property were already gone.
+
+### How to validate
+
+- Smoke — Start `./bin/dev run --http -- --no-build --configuration Release --urls http://127.0.0.1:5231`, open `/ServerSidePersistenceTestPage` in a fresh browser, increment Purple once and reload.
+- Expect — The interactive server page shows Purple 6 and Blue 2. Verified with Playwright CLI in the [reload screenshot](evidence/server-side-persistence-test-page.png) and [evidence index](evidence/readme.md).
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `tests/test-app-end-to-end-tests/client-page-tests.cs` is an existing MSTest file without a Jaribu runfile guard. `./bin/dev e2e --skip-setup` passed all 20 Chromium tests with none skipped, including the six pages and sample 06. No test files were added or edited.
+- `ganda repo audit --fix` passed 45 checks with no failures and four warnings covering build code style, CI coverage, pull request OIDC permissions and written paths.

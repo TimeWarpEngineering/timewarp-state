@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-consumers-04:** Eight test app pages are opened by no test.
-- [ ] **RR-consumers-05:** Delete code and files that nothing uses.
+- [x] **RR-consumers-04:** Eight test app pages are opened by no test.
+- [x] **RR-consumers-05:** Delete code and files that nothing uses.
 
 ## What to do
 
