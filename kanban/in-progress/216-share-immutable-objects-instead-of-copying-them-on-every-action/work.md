@@ -15,6 +15,8 @@ Task 216 implementation in the claimed worktree, 2026-12-27.
 - Measure first. The filter box in `timewarp-dev-tools` copies its whole repository map on every keystroke.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+- M1. Explain when sealed classes and records keep their identity and when they still clone.
+- M2. Give Clock a mutable member so the runtime test depends on [field: CloneShared].
 
 ## Review
 
@@ -38,3 +40,15 @@ Smoke the two Fixie groups below from their respective Release net11.0 output di
 - `generated-clone-sharing-tests.cs` — `FIXIE_TESTS_PATTERN='GeneratedCloneShapeTests.Should_.*' dotnet timewarp-state-tests.dll` passed.
 - `state-clone-shape-metadata-tests.cs` — `FIXIE_TESTS_PATTERN='StateCloneSourceGenerator_.Should_Check_Metadata_Types.*' dotnet timewarp-state-source-generator-tests.dll` passed all 11 cases.
 - `ganda repo audit --fix` passed with 45 checks, zero failures and four warnings.
+
+#### Round 1 fixes
+
+M1 documents the source and field requirements for automatic sharing and when to use explicit sharing. M2 makes the clock mutable so automatic sharing cannot mask a missing field attribute.
+
+Smoke the following Fixie group in `tests/timewarp-state-tests/bin/Release/net11.0`. Expect the annotated clock to retain identity and the ignored clock to be absent. These files have no standalone Jaribu guard and also run in CI.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `generated-clone-shape-fixtures.cs` — compiled with the test assembly and exercised by the constructor tests.
+- `generated-clone-constructors-tests.cs` — `FIXIE_TESTS_PATTERN='GeneratedCloneShapeTests.Should_.*' dotnet timewarp-state-tests.dll` passed all 29 cases in the group, including the field-targeted attribute test.
+- `generated-clone-sharing-tests.cs` — the same run passed the immutable, hidden state and recursive link assertions.
+- `ganda repo audit --fix` passed with 46 checks, zero failures and three warnings (build code style, pull request OIDC and unmatched paths).
