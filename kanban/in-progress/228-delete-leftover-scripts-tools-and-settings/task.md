@@ -15,9 +15,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-03:** Four leftover scripts duplicate `dev` commands, and three of them do the wrong thing.
-- [ ] **RR-delivery-10:** Remove the local tools that nothing uses.
-- [ ] **RR-delivery-13:** Delete settings, code and files that have no effect.
+- [x] **RR-delivery-03:** Four leftover scripts duplicate `dev` commands, and three of them do the wrong thing.
+- [x] **RR-delivery-10:** Remove the local tools that nothing uses.
+- [x] **RR-delivery-13:** Delete settings, code and files that have no effect.
 
 ## What to do
 

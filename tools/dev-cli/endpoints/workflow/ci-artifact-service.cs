@@ -150,7 +150,7 @@ internal sealed class CiArtifactService
       Terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} ({ciRunSummary.Event})...");
 
       int exitCode = await Gh.Run()
-        .Download(ciRunSummary.DatabaseId.ToString(CultureInfo.InvariantCulture))
+        .Download(ciRunSummary.DatabaseId)
         .WithName(runArtifact.Name)
         .WithDirectory(artifactsDir)
         .WithWorkingDirectory(repoRoot)

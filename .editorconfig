@@ -290,52 +290,12 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 # TWA0004 is error on this library. TWA0023 (type-stem naming) stays at the package default
 # (warning). TWA0038 keeps the package default (warning, 500 lines); this file does not lower it.
 # The other ids target TimeWarp.Architecture apps
-# (FluentValidation, FastEndpoints, Aspire ServiceNames, slices, the dotnet-new template)
-# and stay none, matching tasks 099-001 and 132. Those Architecture-app ids stay none
-# but are inert now that State no longer references TimeWarp.Architecture.Analyzers (task 153).
-# TWA0022 found no hits (the test app's direct Sender.Send calls are deliberate).
-# TWA0005 is retired upstream (reserved id, never reported), so it has no entry.
-# TimeWarp.Architecture.Analyzers 2.0.0-beta.29 added TWA0025, TWA0026, TWA0027, TWA0028,
-# TWA0032, TWA0033, TWA0034, TWA0035, TWA0036, and TWA0037. They stay off for the same
-# reason. TWA0036 (ISO 8601 dates) warns on
-# sample and test-app weather dates and one DevTools timestamp; those displays are unchanged
-# (task 132). Razor C# is a source-generator tree, and that tree does not carry EditorConfig
-# diagnostic severities: sample 00 Weather.razor still reported TWA0036 while this file set
-# it to none under [*.cs] and [*.razor]. The global entries in
-# msbuild/external-sources.globalconfig are what silence it. There is no [*.razor] block.
 # Files outside the repo (a NuGet cache that is not under this worktree) get TWA0004 = none
 # from msbuild/external-sources.globalconfig, since this file cannot reach them. The isolated
 # cache artifacts/nuget-packages is inside the worktree and is excluded below.
 # TWA0004: every source file carries a #region Purpose block (task 099 backfilled all of them).
 # Design regions are not analyzer-enforced; reviewers enforce them.
 dotnet_diagnostic.TWA0004.severity = error
-dotnet_diagnostic.TWA0002.severity = none
-dotnet_diagnostic.TWA0003.severity = none
-dotnet_diagnostic.TWA0006.severity = none
-dotnet_diagnostic.TWA0007.severity = none
-dotnet_diagnostic.TWA0008.severity = none
-dotnet_diagnostic.TWA0009.severity = none
-dotnet_diagnostic.TWA0010.severity = none
-dotnet_diagnostic.TWA0011.severity = none
-dotnet_diagnostic.TWA0012.severity = none
-dotnet_diagnostic.TWA0013.severity = none
-dotnet_diagnostic.TWA0014.severity = none
-dotnet_diagnostic.TWA0015.severity = none
-dotnet_diagnostic.TWA0016.severity = none
-dotnet_diagnostic.TWA0020.severity = none
-dotnet_diagnostic.TWA0021.severity = none
-dotnet_diagnostic.TWA0022.severity = none
-dotnet_diagnostic.TWA0024.severity = none
-dotnet_diagnostic.TWA0025.severity = none
-dotnet_diagnostic.TWA0026.severity = none
-dotnet_diagnostic.TWA0027.severity = none
-dotnet_diagnostic.TWA0028.severity = none
-dotnet_diagnostic.TWA0032.severity = none
-dotnet_diagnostic.TWA0033.severity = none
-dotnet_diagnostic.TWA0034.severity = none
-dotnet_diagnostic.TWA0035.severity = none
-dotnet_diagnostic.TWA0036.severity = none
-dotnet_diagnostic.TWA0037.severity = none
 
 # TWA0053 and TWA0054 stay at the package default (warning). A set allowed_prefixes replaces
 # the default, so the auto-generated prefix stays in the list. ReSharper suppressions have to
@@ -354,11 +314,6 @@ dotnet_diagnostic.TWA0055.exempt_methods = Microsoft.AspNetCore.Components.Navig
 package-pin-currency.ceiling = Microsoft.CodeAnalysis.*=sdk-roslyn
 # GitHub requires .github/PULL_REQUEST_TEMPLATE/ (exact basename) for PR templates.
 kebab-path-names.prune = PULL_REQUEST_TEMPLATE
-
-# .githooks/*.cs are owned byte for byte by ganda's repo-baseline template (no #region blocks;
-# `ganda hooks install attest` overwrites any edit), so they can never carry a Purpose region.
-[.githooks/**.cs]
-dotnet_diagnostic.TWA0004.severity = none
 
 # Isolated restore cache. Package-injected sources such as Fixie.Main.cs live here, inside the
 # repo tree, so [*.cs] would otherwise require a Purpose region on files this repo does not own.

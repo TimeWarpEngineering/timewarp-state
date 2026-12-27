@@ -195,13 +195,6 @@ internal static class NuGetPackageIsolation
     return string.IsNullOrWhiteSpace(value) ? null : value;
   }
 
-  internal static string? ReadPackageId(string projectPath)
-  {
-    System.Xml.Linq.XDocument documentXDocument = System.Xml.Linq.XDocument.Load(projectPath);
-    string? packageId = documentXDocument.Descendants("PackageId").FirstOrDefault()?.Value.Trim();
-    return string.IsNullOrWhiteSpace(packageId) ? null : packageId;
-  }
-
   internal static string FormatFailure(PoisonedCacheEntry poisonedCacheEntry)
   {
     return

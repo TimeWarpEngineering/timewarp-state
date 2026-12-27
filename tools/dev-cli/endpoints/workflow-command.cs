@@ -11,7 +11,7 @@
 // Packages-* uploads skip too. Packed root files (readme.md, assets/logo.png) are
 // declared in .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild.buildPaths, not here.
 // verify-samples packs, then restores sample 00 auto from artifacts/packages.
-// The other samples ProjectReference source and are part of the build filter.
+// The other samples ProjectReference source and are part of timewarp-state.slnx.
 // Release: ReleasePipeline (workflow/release-pipeline.cs) promotes the CI Packages-* artifact — no rebuild.
 // source/Directory.Build.props <Version> is the one version literal (pack / check-version / release).
 // msbuild/repository.props derives TimeWarpStateVersion (CPM / sample 00 auto) from it;
