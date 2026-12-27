@@ -4,7 +4,7 @@
 
 #region Design
 // Sealed partial, split by action set. Implements ICloneable to copy the stack directly, because the former AnyClone
-// path threw on the mutating stack. Routes is public so it serializes for DevTools; Initialize(Stack) is test-only.
+// path threw on the mutating stack. Routes is public so it serializes for DevTools.
 // The DI constructor takes RouteStackLocationReconciler, so the first resolution subscribes to committed navigations.
 // Clone and the sender-only constructor do not subscribe again. JSON uses the parameterless constructor.
 
@@ -19,7 +19,7 @@ namespace TimeWarp.Features.Routing;
 public sealed partial class RouteState : State<RouteState>, ICloneable
 {
   private readonly Stack<RouteInfo> RouteStack = new();
-  public RouteState(ISender<ClientPipeline> sender) : base(sender) {}
+  private RouteState(ISender<ClientPipeline> sender) : base(sender) {}
 
   public RouteState
   (
@@ -31,7 +31,7 @@ public sealed partial class RouteState : State<RouteState>, ICloneable
   }
 
   [JsonConstructor]
-  public RouteState() {}
+  private RouteState() {}
 
   private bool IsRouteStackEmpty => RouteStack.Count == 0;
   public bool CanGoBack => RouteStack.Count > 1;
@@ -45,23 +45,13 @@ public sealed partial class RouteState : State<RouteState>, ICloneable
 
   public object Clone()
   {
-    var routeState = new RouteState(Sender);
+    RouteState routeState = new RouteState(Sender);
     foreach (RouteInfo routeInfo in RouteStack.Reverse())
     {
       routeState.RouteStack.Push(routeInfo);
     }
 
     return routeState;
-  }
-  
-  internal void Initialize(Stack<RouteInfo> routeStack)
-  {
-    ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());
-    RouteStack.Clear();
-    foreach (RouteInfo routeInfo in routeStack)
-    {
-      RouteStack.Push(routeInfo);
-    }
   }
 
   public class RouteInfo

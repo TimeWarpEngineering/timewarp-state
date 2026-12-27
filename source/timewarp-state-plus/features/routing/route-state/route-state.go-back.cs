@@ -1,17 +1,14 @@
 #region Purpose
-// GoBack action set: navigates to the entry `amount` steps below the top without changing the stack.
+// GoBack action set: navigates to the entry `amount` steps behind the current address without changing the stack.
 #endregion
 
 #region Design
-// The destination is the entry at that depth, clamped to Count - 1 so the root page stays (matches CanGoBack).
+// Until the new page records its title, the top entry is already one step back.
 // The stack is not popped here. NavigateTo can return while a location-changing handler is still running, and
 // PreventNavigation does not fail the action, so a pop here would commit a stack that no longer matches the page
 // when the user stays. RouteStackLocationReconciler truncates to the committed URL when that URL is already on
 // the stack. A URL that is not on the stack is left for PushRouteInfo.
 // A prevented navigation does not raise LocationChanged, so the stack stays as it was. This handler does not throw.
-
-// The current page occupies the top. The destination must remain, so clamp to Count - 1 (CanGoBack is Count > 1).
-// ToArray is top-first. Index amountToGoBack is the entry that would be on top after that many pops.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -47,14 +44,14 @@ public partial class RouteState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (RouteState.IsRouteStackEmpty || action.Amount == 0) return default;
-
-        int amountToGoBack = Math.Min(action.Amount, RouteState.RouteStack.Count - 1);
-        if (amountToGoBack <= 0) return default;
+        if (action.Amount <= 0 || RouteState.IsRouteStackEmpty) return default;
 
         RouteInfo[] routes = RouteState.RouteStack.ToArray();
-        RouteInfo routeInfo = routes[amountToGoBack];
-        NavigationManager.NavigateTo(routeInfo.Url);
+        int firstStep = routes[0].Url == NavigationManager.Uri ? 1 : 0;
+        int index = Math.Min(firstStep + (action.Amount - 1), routes.Length - 1);
+        if (index < firstStep) return default;
+
+        NavigationManager.NavigateTo(routes[index].Url);
         return default;
       }
     }

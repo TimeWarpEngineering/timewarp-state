@@ -6,7 +6,7 @@
 // The reset test uses the real store and generated dispatch with a fake sender. Register only the test
 // assembly with the store so AddTimeWarpStateRouting supplies RouteState.
 // Stack tests call the PushRouteInfo handler directly with a fake store, a NavigationManager whose Uri can be set,
-// and an IJSRuntime that answers "import" with a module exporting getDocumentTitle.
+// and an IJSRuntime that answers "import" with a module exporting getDocumentRoute.
 
 // BL0016: this class is a test double for the JS runtime; its own calls are not real interop to guard.
 #endregion
@@ -20,7 +20,7 @@ public class PushRouteInfo_Should
   private const string UrlB = "http://localhost/b";
   private const string UrlC = "http://localhost/c";
 
-  private sealed class MutableNavigationManager : NavigationManager
+  internal sealed class MutableNavigationManager : NavigationManager
   {
     public MutableNavigationManager() => Initialize("http://localhost/", "http://localhost/");
 
@@ -30,9 +30,12 @@ public class PushRouteInfo_Should
   }
 
 #pragma warning disable BL0016
-  private sealed class TitleJsRuntime : IJSRuntime
+  internal sealed class TitleJsRuntime(NavigationManager navigationManager) : IJSRuntime
   {
     public string Title { get; set; } = "";
+
+    public string? BrowserUrl { get; set; }
+    public Action? OnRead { get; set; }
 
     public bool ThrowOnImport { get; set; }
 
@@ -51,22 +54,23 @@ public class PushRouteInfo_Should
         throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
       }
 
-      return new ValueTask<TValue>((TValue)(object)new TitleModule(Title));
+      return new ValueTask<TValue>((TValue)(object)new TitleModule(new RouteState.RouteInfo(BrowserUrl ?? navigationManager.Uri, Title), OnRead));
     }
 
-    private sealed class TitleModule(string title) : IJSObjectReference
+    private sealed class TitleModule(RouteState.RouteInfo routeInfo, Action? onRead) : IJSObjectReference
     {
       public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
         InvokeAsync<TValue>(identifier, CancellationToken.None, args);
 
       public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
       {
-        if (identifier != "getDocumentTitle")
+        if (identifier != "getDocumentRoute")
         {
           throw new InvalidOperationException($"Unexpected JS identifier: {identifier}");
         }
 
-        return new ValueTask<TValue>((TValue)(object)title);
+        onRead?.Invoke();
+        return new ValueTask<TValue>((TValue)(object)routeInfo);
       }
 
       public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -84,13 +88,16 @@ public class PushRouteInfo_Should
     CreateHandler()
   {
     ISender<ClientPipeline> sender = A.Fake<ISender<ClientPipeline>>();
-    RouteState routeState = new(sender);
+    MutableNavigationManager mutableNavigationManager = new();
+    RouteState routeState = new(sender, new RouteStackLocationReconciler
+    (
+      mutableNavigationManager, sender, NullLogger<RouteStackLocationReconciler>.Instance
+    ));
 
     IStore store = A.Fake<IStore>();
     A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
 
-    MutableNavigationManager mutableNavigationManager = new();
-    TitleJsRuntime titleJsRuntime = new();
+    TitleJsRuntime titleJsRuntime = new(mutableNavigationManager);
     RouteState.PushRouteInfoActionSet.Handler handler = new(mutableNavigationManager, titleJsRuntime, store);
     return (handler, mutableNavigationManager, titleJsRuntime, routeState);
   }
@@ -107,6 +114,23 @@ public class PushRouteInfo_Should
     mutableNavigationManager.SetUri(url);
     titleJsRuntime.Title = title;
     await handler.Handle(new RouteState.PushRouteInfoActionSet.Action(), CancellationToken.None);
+  }
+
+  public async Task Discard_A_Read_That_Would_Truncate_Newer_Routes()
+  {
+    (RouteState.PushRouteInfoActionSet.Handler handler, MutableNavigationManager mutableNavigationManager, TitleJsRuntime titleJsRuntime, RouteState routeState) =
+      CreateHandler();
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "A");
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlB, "B");
+
+    titleJsRuntime.OnRead = () => mutableNavigationManager.SetUri(UrlB);
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "Stale");
+    routeState.Routes.Select(routeInfo => routeInfo.PageTitle).ShouldBe(["B", "A"]);
+
+    titleJsRuntime.OnRead = null;
+    titleJsRuntime.BrowserUrl = UrlC;
+    await PushAsync(handler, mutableNavigationManager, titleJsRuntime, UrlA, "Wrong page");
+    routeState.Routes.Select(routeInfo => routeInfo.PageTitle).ShouldBe(["B", "A"]);
   }
 
   public async Task Send_A_Live_Token_When_Reset_Precedes_The_First_Routing_Action()

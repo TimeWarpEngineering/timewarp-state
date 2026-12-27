@@ -1,8 +1,7 @@
 // #region Purpose
-// Reads document.title for TimeWarp.State.Plus without eval.
+// Capture the address and title together before another navigation can intervene.
 // #endregion
 
-// Reads document.title without eval so a Content Security Policy can omit unsafe-eval.
-export function getDocumentTitle() {
-  return document.title;
+export function getDocumentRoute() {
+  return { url: location.href, pageTitle: document.title };
 }

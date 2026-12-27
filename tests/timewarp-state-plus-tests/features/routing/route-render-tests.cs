@@ -1,43 +1,38 @@
 #region Purpose
-// TwPageTitle and TimeWarpPageRenderNotifier send PushRouteInfo after render.
+// TwPageTitle records changes to either part of the browser snapshot.
 #endregion
 
 #region Design
-// There is no bUnit host. The test sets the injected members and calls OnAfterRenderAsync.
-// TwPageTitle sends only on the first render. The notifier sends on every render.
+// Inject the browser doubles and exercise the render callback without a bUnit host.
 #endregion
 
 namespace RouteRender_;
 
+using static PushRouteInfo_.PushRouteInfo_Should;
+
 public class RouteRender_Should
 {
-  public async Task TwPageTitle_Pushes_Route_Info_On_The_First_Render_Only()
+  public async Task TwPageTitle_Records_Only_Changed_Addresses_Or_Titles()
   {
     RecordingSender recordingSender = new();
-    RouteState routeState = new(recordingSender);
-    IStore store = A.Fake<IStore>();
-    A.CallTo(() => store.GetState<RouteState>()).Returns(routeState);
-
+    MutableNavigationManager mutableNavigationManager = new();
+    TitleJsRuntime titleJsRuntime = new(mutableNavigationManager) { Title = "First" };
     TwPageTitle twPageTitle = new();
-    SetNonPublic(twPageTitle, "Store", store);
+    SetNonPublic(twPageTitle, "Sender", recordingSender);
+    SetNonPublic(twPageTitle, "NavigationManager", mutableNavigationManager);
+    SetNonPublic(twPageTitle, "JsRuntime", titleJsRuntime);
 
     await InvokeAfterRender(twPageTitle, firstRender: true);
     await InvokeAfterRender(twPageTitle, firstRender: false);
-
     recordingSender.Sent.Count.ShouldBe(1);
-    recordingSender.Sent[0].ShouldBeOfType<RouteState.PushRouteInfoActionSet.Action>();
-  }
 
-  public async Task TimeWarpPageRenderNotifier_Pushes_Route_Info_On_Every_Render()
-  {
-    RecordingSender recordingSender = new();
-    TimeWarpPageRenderNotifier timeWarpPageRenderNotifier = new();
-    SetNonPublic(timeWarpPageRenderNotifier, "Sender", recordingSender);
-
-    await InvokeAfterRender(timeWarpPageRenderNotifier, firstRender: true);
-    await InvokeAfterRender(timeWarpPageRenderNotifier, firstRender: false);
-
+    titleJsRuntime.Title = "Late title";
+    await InvokeAfterRender(twPageTitle, firstRender: false);
     recordingSender.Sent.Count.ShouldBe(2);
+
+    mutableNavigationManager.SetUri("http://localhost/?id=2");
+    await InvokeAfterRender(twPageTitle, firstRender: false);
+    recordingSender.Sent.Count.ShouldBe(3);
     recordingSender.Sent.ShouldAllBe(sent => sent is RouteState.PushRouteInfoActionSet.Action);
   }
 
