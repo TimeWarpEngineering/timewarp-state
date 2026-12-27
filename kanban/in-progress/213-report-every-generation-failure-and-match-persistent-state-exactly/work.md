@@ -1,0 +1,39 @@
+## Session
+
+- Implementation via ganda task work 213.
+
+## Goal (implementer restatement)
+
+Report every generation failure, and match `[PersistentState]` exactly.
+
+- RR-generator-08: Delete the rules kept only for code written before tasks 141 and 142.
+- RR-generator-03: Constructed: `[PersistentState]` can emit a `Load` that does not compile, with no TWSG diagnostic.
+- Report TWSG003 for each recognized action set, whatever its shape.
+- Bind `[PersistentState]` by its full name.
+- Report a `Load` that could not compile.
+- Check for the member on the state and its action sets.
+- Check the request type with `GetTypeByMetadataName`.
+- Keep generating class overloads with a different signature.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed both findings against the current extractors and the emitted Load signature. The existing record and struct policy still lets hand-written methods own the name to avoid ambiguous calls. Plain class actions still support distinct overloads.
+
+## Results
+
+The generator now reports TWSG003 for failed dispatch generation across recognized action shapes. Persistence binds the full TimeWarp attribute name, including aliases, and skips unrelated attributes. It reports TWSG003 and omits the persistence method when the Plus request is missing or a state member or generated dispatch would conflict with Load(CancellationToken?). Distinct overloads continue to compile.
+
+### How to validate
+
+- Smoke by running `./bin/dev build`. Passed with zero warnings and errors after fixing TWA0023 parameter names.
+- Run `dotnet tests/timewarp-state-source-generator-tests/bin/Release/net11.0/timewarp-state-source-generator-tests.dll`. All 199 Fixie tests passed. These files have no standalone Jaribu guard and run together in the project and in CI.
+- `action-catalog-failure-tests.cs` passed. Expect both TWSG003 and TWSG004 for failed catalog dispatch.
+- `action-set-method-generator-failure-tests.cs` passed. Expect TWSG003 for record and class failures and compilation of distinct class overloads.
+- `action-set-method-generator-tests.cs` passed. Expect existing hand-written methods to remain usable.
+- `generator-incrementality-tests.cs` passed. Expect independent persistence outputs to stay cached.
+- `golden-parity-tests.cs` passed. Expect no persistence output or diagnostics for the unbound attribute in `golden/persistence-bare.verified.txt`.
+- `persistence-generator-test-driver.cs` compiled and checked output compilations with and without the Plus request fixture.
+- `persistence-state-source-generator-tests.cs` passed. Expect alias discovery, ignored lookalikes, TWSG001 on nested states and TWSG003 without broken persistence output on conflicts or missing Plus.
+- `ganda repo audit --fix` passed with 45 checks, zero failures and four warnings.

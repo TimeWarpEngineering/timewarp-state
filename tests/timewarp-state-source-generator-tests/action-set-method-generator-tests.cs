@@ -1,7 +1,7 @@
 #region Purpose
 // Dispatch methods (TimeWarpStateGenerator, DispatchMethodEmitter): every Action shape from the task 140 spike,
-// required members, state shapes (nested, generic, global namespace, internal), and that SG002 is gone. Failure shapes (TWSG003, or skipped
-// silently) are in action-set-method-generator-failure-tests.cs.
+// required members, state shapes (nested, generic, global namespace, internal), and that SG002 is gone. Failure shapes (TWSG003)
+// are in action-set-method-generator-failure-tests.cs.
 #endregion
 
 #region Design

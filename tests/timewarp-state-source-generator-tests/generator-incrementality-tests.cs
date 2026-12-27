@@ -82,7 +82,7 @@ internal static class IncrementalSources
     """;
 
   public static CSharpCompilation Both() =>
-    GeneratorTestHost.CreateCompilation(ActionState).AddSyntaxTrees(GeneratorTestHost.Parse(PersistentState, "Widget.cs"));
+    GeneratorTestHost.CreateCompilation(ActionState).AddSyntaxTrees(GeneratorTestHost.Parse(PersistentState, "Widget.cs"), PersistenceGeneratorTestDriver.Request());
 
   public static GeneratorDriver ReplaceCounter(GeneratorDriver generatorDriver, CSharpCompilation compilationCSharpCompilation, Func<string, string> edit, out CSharpCompilation editedCSharpCompilation)
   {
