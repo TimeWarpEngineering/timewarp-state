@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Confirmed the truncated error and dispatch log in both the source and shipped script, the early success event in Handle, and the initializer's separate use of logger.js. Task 194 moved the TypeScript source to source/timewarp-state-blazor/typescript.
@@ -42,3 +42,10 @@ The JavaScript error now tells callers to add `<TimeWarpJavaScriptInterop />` an
 - Smoke with `node --input-type=module` against the shipped script. Dispatch before initialization, then attach a recording handler and dispatch Counter with amount 7. Expect the component and render instructions, then one Handle call with unchanged JSON and no console.log. All assertions passed, including matching the map's embedded source to the TypeScript.
 - Smoke with `./bin/dev run --http -- --no-build -c Release --urls http://localhost:5209`. Open `/JavaScriptInteropPage` and click the increment button. Expect a gain of seven and no payload in the browser console. Playwright observed 3 → 10 in interactive server mode and only the test app's action name log. See the [screenshot](evidence/timewarp-state.png) and [evidence notes](evidence/readme.md).
 - `ganda repo audit --fix` passed with 46 checks passed, 0 failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Review disposition
+
+- Two rounds at effort 1, with the `general` reviewer. Disposition: accepted-exceptions, with no open findings.
+- M1 (suggestion) is fixed. Two tests now cover when “Request Handled” is logged.
+- M2 (nit) is wontfix. Event 202 is named `JsonRequestReceived` in `source/timewarp-state/event-ids.cs:38`, the same name as event 201. It predates this task and the card does not name it.
+- Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md` (the host writes the last one from the round 2 answer).
