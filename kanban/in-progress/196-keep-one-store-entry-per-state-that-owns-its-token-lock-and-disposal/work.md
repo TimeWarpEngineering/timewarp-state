@@ -7,6 +7,9 @@
 - Fix pass 2 addressed M1 through M6 on 2026-12-27.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:15:44Z
 
+- Fix pass 3 investigated the local CI E2E failure on 2026-12-27.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:39:24Z
+
 ## Goal (implementer restatement)
 
 - Keep one store entry per state that owns its token, lock and disposal
@@ -27,7 +30,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Done
 ## Notes
 
 The four dictionaries and per-instance token were still present. Generated dispatch reads the protected token before the transaction clones the state. A stable per-type entry keeps the lock across removal and gives each new lifetime a fresh source. Rollback checks identity under that lock without creating missing state. Replaced snapshots can share resources and remain rollback targets, so the store disposes only the live state. DI retains first instances until scope end as specified.
@@ -38,7 +41,14 @@ Each state type has one store entry that owns initialization, snapshots, locking
 
 The transaction behavior now uses GetForDispatch, Commit and TryRollback on IStore. Custom implementations must implement these three new methods. Store debug events are restored. Reset Store navigates with the fresh route token.
 
+No product change: The failed E2E stage passed unchanged on fix pass 3. The original coverage stopped at the first Go Back URL expectation in Server mode. The log omitted the actual URL. Task 191 saw a similar intermittent failure tracked by task 218 (RR-plus-04). The server exception in the log comes from the deliberate exception fixture.
+
 ### How to validate
+
+- Fix pass 3 smoke in `tests/test-app-end-to-end-tests` against the published HTTP server with UseHttp=true and SutPort set to its port. `dotnet vstest bin/Release/net11.0/test-app-end-to-end-tests.dll --Tests:GoBackPageTests.GoBackTests.TestGoBack --Settings:playwright-settings/chrome.runsettings` passed (`go-back-page-tests.cs`, MSTest). Expect JavaScriptInteropPage after one step back and CounterPage after two in both modes.
+- `UseHttp=true ./bin/dev e2e --skip-setup` passed all 12 Chromium tests with no skips. The product tree is unchanged since the recorded build.
+- Fix pass 3 `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
 
 Smoke with `./bin/dev build` (passed, zero warnings and errors). The test files have no standalone Jaribu guard. Run `dotnet fixie --no-build -c Release` in each of these test directories in sequence.
 
@@ -62,3 +72,4 @@ Smoke with `./bin/dev build` (passed, zero warnings and errors). The test files 
 
 - Round 1 (effort 2, roster `general`, reviewed 422dbcbe): not disposed, fix pass requested. Open: 3 bug, 2 suggestion, 1 nit (M1 to M6). See `review/round-1/`.
 - Targeted command: `dotnet fixie --no-build -c Release --tests 'GoldenParity_.*'` in `tests/timewarp-state-source-generator-tests`, to check whether ignoring `IsDisposed` changed the generated clones. Result: 2 passed, 4 failed (M1).
+- Round 2 (effort 2, roster `general`, reviewed 3ac3fd5f): clean. Final counts: 0 open, 6 fixed (3 bug, 2 suggestion, 1 nit), 0 wontfix. No new findings and no targeted command. See `review/round-2/`.
