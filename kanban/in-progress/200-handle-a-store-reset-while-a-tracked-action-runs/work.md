@@ -21,6 +21,8 @@
 
 ## Notes
 
+Fix pass 2 addresses M1 and M2 by checking the exception notifications the client pipeline publishes for unmatched completions and verifying that stale completions publish none.
+
 Confirmed that the behavior sends only the action from its finally block and that the completion handler removes it before using a seedless Aggregate on the remaining list.
 
 ## Results
@@ -29,15 +31,15 @@ Action tracking now carries the store lifetime token from start to completion. A
 
 ### How to validate
 
-- Smoke — Run the action tracking integration tests in CI. They reset the store inside the tracked handler, with and without restarting the same action, and send unmatched completions against empty and populated lists.
-- Expect — The old completion leaves the fresh list empty or preserves the restarted action. Both mismatches report "Action was not found in the active action list."
-- `./bin/dev build` passed with zero warnings and errors after correcting analyzer naming and comment placement.
-- `tests/client-integration-tests/pipeline/action-tracking-tests.cs` compiled. This Fixie file has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. CI runs it.
+- Smoke — Run the targeted Fixie command below from `tests/`. They reset the store inside the tracked handler, with and without restarting the same action, and send unmatched completions against empty and populated lists.
+- Expect — The old completion publishes no exception and leaves the fresh list empty or preserves the restarted action. Both mismatches report "Action was not found in the active action list."
+- `./bin/dev build` passed with zero warnings and errors on the fix pass.
+- `tests/client-integration-tests/pipeline/action-tracking-tests.cs` has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. `dotnet fixie client-integration-tests --configuration Release --no-build --tests '*ActionTracking_Should*'` passed all seven tests.
 - `ganda repo audit --fix` passed with 46 checks passed, zero failed and three warnings (build-code-style, pull-request-id-token, written-paths).
 
 ### Review
 
-- Round 1, effort 1, roster general: 2 open bugs (M1, M2), both in the new tests. No finding against the product code. Not yet disposed; a fix pass is needed.
-- M1: `ReportMissingAction_WhenTrackingIsEmptyOrContainsAnotherAction` fails when run.
-- M2: `IgnoreCompletion_WhenResetLeavesTrackingEmpty` cannot fail on the old handler.
+- Round 1, effort 1, roster general: 2 open bugs (M1, M2), both in the new tests. No finding against the product code. Fix pass 2 addressed both findings in the tests.
+- M1: `ReportMissingAction_WhenTrackingIsEmptyOrContainsAnotherAction` now clears ApplicationState before each send and checks each published message.
+- M2: `IgnoreCompletion_WhenResetLeavesTrackingEmpty` and the refilled-list case now check for a null exception message immediately after the old completion.
 - Files: `review/review-framework.md`, `review/round-1/`.

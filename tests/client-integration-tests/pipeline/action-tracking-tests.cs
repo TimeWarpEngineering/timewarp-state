@@ -98,6 +98,8 @@ public class ActionTracking_Should : BaseTest
       },
       CancellationToken.None
     );
+
+    Store.GetState<ApplicationState>().ExceptionMessage.ShouldBeNull();
   }
 
   public async Task ReportMissingAction_WhenTrackingIsEmptyOrContainsAnotherAction()
@@ -111,11 +113,9 @@ public class ActionTracking_Should : BaseTest
 
   private async Task AssertMissingAction()
   {
-    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
-    (
-      () => Send(new ActionTrackingState.CompleteProcessingActionSet.Action(new TrackedAction()))
-    );
-    invalidOperationException.Message.ShouldBe("Action was not found in the active action list.");
+    Store.RemoveState<ApplicationState>();
+    await Send(new ActionTrackingState.CompleteProcessingActionSet.Action(new TrackedAction()));
+    Store.GetState<ApplicationState>().ExceptionMessage.ShouldBe("Action was not found in the active action list.");
   }
 
   public void ReturnFalse_ForUnknownActionType()
