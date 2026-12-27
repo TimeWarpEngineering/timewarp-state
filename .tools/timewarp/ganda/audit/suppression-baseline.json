@@ -146,9 +146,6 @@
     "tests/client-integration-tests/client-integration-tests.csproj": {
       "1591": 1
     },
-    "tests/client-integration-tests/pipeline/render-subscription-context-tests.cs": {
-      "CS0618": 6
-    },
     "tests/test-app/test-app-client/test-app-client.csproj": {
       "CS1591": 1
     },
@@ -218,9 +215,6 @@
     },
     "tests/timewarp-state-tests/javascript-interop/json-request-handler-tests.cs": {
       "BL0016": 1
-    },
-    "tests/timewarp-state-tests/pipeline/render-subscriptions-post-processor-tests.cs": {
-      "CS0618": 5
     },
     "tests/timewarp-state-tests/shared/service-state-fixtures.cs": {
       "TWM001": 1

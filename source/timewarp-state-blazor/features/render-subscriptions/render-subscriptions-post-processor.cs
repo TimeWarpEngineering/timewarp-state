@@ -5,9 +5,6 @@
 #region Design
 // [SuppressRender] is cached per closed generic. Distinct from IInternalAction: Start/Complete
 // processing must still re-render ActionTracking UI.
-// RenderSubscriptionContext holds only the in-flight action instance (reference equality).
-// CompleteDispatch runs in finally around the whole Handle, including when next() throws, so a
-// flag cannot leak to a later send of the same instance or pin it for the scoped lifetime.
 
 // Pipeline behavior that re-renders the subscribers of the enclosing state after an action is handled.
 // Woven by [assembly: MediatorBehavior] in the TimeWarp.State.Blazor assembly marker; closes only onto IAction requests.
@@ -24,18 +21,15 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
 
   private readonly ILogger Logger;
   private readonly Subscriptions Subscriptions;
-  private readonly RenderSubscriptionContext RenderSubscriptionContext;
 
   public RenderSubscriptionsPostProcessor
   (
     ILogger<RenderSubscriptionsPostProcessor<TRequest, TResponse>> logger,
-    Subscriptions subscriptions,
-    RenderSubscriptionContext renderSubscriptionContext
+    Subscriptions subscriptions
   )
   {
     Logger = logger;
     Subscriptions = subscriptions;
-    RenderSubscriptionContext = renderSubscriptionContext;
   }
 
   public async ValueTask<TResponse> Handle
@@ -45,43 +39,36 @@ public sealed class RenderSubscriptionsPostProcessor<TRequest, TResponse> : IPip
     CancellationToken cancellationToken
   )
   {
+    TResponse response = await next(request, cancellationToken);
+
+    Type requestType = typeof(TRequest);
+
     try
     {
-      TResponse response = await next(request, cancellationToken);
-
-      Type requestType = typeof(TRequest);
-
-      try
+      if (SuppressRender)
       {
-        if (SuppressRender || !RenderSubscriptionContext.ShouldFireSubscriptionsForAction(request))
-        {
-          Logger.LogDebug
-          (
-            EventIds.RenderSubscriptionsPostProcessor_SkippedReRenderEventId,
-            "Skipped re-rendering subscribers for action: {ActionType}",
-            requestType.FullName
-          );
-        }
-        else
-        {
-          Subscriptions.ReRenderSubscribers(requestType.GetEnclosingStateType());
-        }
-      }
-      catch (Exception exception)
-      {
-        Logger.LogError
+        Logger.LogDebug
         (
-          EventIds.RenderSubscriptionsPostProcessor_ExceptionEventId,
-          exception,
-          "Error re-rendering subscriptions"
+          EventIds.RenderSubscriptionsPostProcessor_SkippedReRenderEventId,
+          "Skipped re-rendering subscribers for action: {ActionType}",
+          requestType.FullName
         );
       }
-
-      return response;
+      else
+      {
+        Subscriptions.ReRenderSubscribers(requestType.GetEnclosingStateType());
+      }
     }
-    finally
+    catch (Exception exception)
     {
-      RenderSubscriptionContext.CompleteDispatch(request);
+      Logger.LogError
+      (
+        EventIds.RenderSubscriptionsPostProcessor_ExceptionEventId,
+        exception,
+        "Error re-rendering subscriptions"
+      );
     }
+
+    return response;
   }
 }

@@ -3,16 +3,11 @@
 #endregion
 
 #region Design
-// Carries the requested type name and appends it to Message. Keeps the standard exception constructors, including
-// the legacy serialization constructor.
-
-// A constructor is needed for serialization when an
-// exception propagates from a remoting server to the client.
+// Carries the requested type name and appends it to Message.
 #endregion
 
 namespace TimeWarp.Features.JavaScriptInterop;
 
-[Serializable]
 public class InvalidRequestTypeException : Exception
 {
   public string? RequestedTypeAssemblyQualifiedName { get; set; }
@@ -32,10 +27,4 @@ public class InvalidRequestTypeException : Exception
     string.IsNullOrWhiteSpace(RequestedTypeAssemblyQualifiedName) ?
       $"{base.Message}" :
       $"{base.Message} Requested Type: {RequestedTypeAssemblyQualifiedName}";
-
-  protected InvalidRequestTypeException
-  (
-    SerializationInfo serializationInfo,
-    StreamingContext streamingContext
-  ) {}
 }

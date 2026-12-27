@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-blazor-13:** Delete compatibility code and code that nothing uses.
+- [x] **RR-blazor-13:** Delete compatibility code and code that nothing uses.
 
 ## What to do
 
