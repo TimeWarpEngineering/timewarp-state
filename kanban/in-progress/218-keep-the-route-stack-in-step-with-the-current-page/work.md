@@ -14,6 +14,7 @@ Keep the route stack in step with the current page
 - Change only what this card names. Stop before a release.
 
 ## Session
+- 2026-12-27, M4. Rechecked the goal above against task.md. Validate that the Plus package ships the initializer needed to reject stale route titles.
 - 2026-12-27, resumed after the evidence gate. Confirmed that commit 189a0917 already addressed M1 through M3 and the product and test files are unchanged.
 - 2026-12-27, fix pass for M1, M2 and M3. Confirmed the goal and all items above against task.md.
 - 2026-12-27, resumed to correct the route screenshot coverage. Removed the deleted notifier from the list and reused both original screenshots. No product or test files changed on resume.
@@ -28,11 +29,14 @@ Keep the route stack in step with the current page
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:39:08Z
 - Evidence gate: parked at the evidence gate: 1 of 5 changed UI files are not covered yet: missing source/timewarp-state-plus/wwwroot/TimeWarp.State.Plus.lib.module.js (evidence/time-warp-state-plus-lib-module.png)
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:42:27Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:50:12Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:55:56Z
+- Conflict: verify found origin/master (415b3083e) conflicting in tests/timewarp-state-packaging-tests/nupkg-content-tests.cs, tests/timewarp-state-packaging-tests/package-files.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T11:50:21Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Blocked — open M4
 ## Notes
 
 - Confirmed the findings against the claimed tree. Task 186 assigns the two template suites to Plus and test-app architecture. Kept the download script, theme, absence test and timers. Moved the repro boundaries and clone setup onto real pushes.
@@ -41,13 +45,26 @@ Keep the route stack in step with the current page
 
 ## Results
 
-RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. Browser reads wait for enhanced navigation to finish so the outgoing title cannot be paired with the destination address. CanGoBack, GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
+RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. Browser reads wait for enhanced navigation to finish so the outgoing title cannot be paired with the destination address. CanGoBack, GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Packaging tests require the fingerprinted Plus initializer and its matching manifest entry. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
 
 ### Review
 
 - Round 1, effort 2, roster general: 2 bugs and 1 suggestion open (M1, M2, M3). The fix pass addressed M1 with a Blazor initializer and a delayed Home regression, M2 with one back index shared across clones and navigation controls, and M3 with pending-read, unsubscription and step-count tests.
+- Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The verify fix brought origin/master 415b3083e into the task branch and retained both the Plus initializer checks and the embedded symbol checks for each DLL.
 
 ### How to validate
+
+- After resolving the conflicts with 415b3083e, `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `./bin/dev pack`. Expect the Plus initializer and embedded DLL symbols to pass together. All seven packages verified and all six tests passed.
+- `nupkg-content-tests.cs` ran through pack and checked the manifest pairing and embedded symbols. No standalone JARIBU_MULTI guard.
+- `package-files.cs` ran as the helper for the package layout and fingerprint tests. No standalone JARIBU_MULTI guard.
+- After synchronization, `ganda repo audit --fix` reported 45 passed, 0 failed and 4 warnings.
+
+- M4 build with `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `./bin/dev pack`. Expect the Plus initializer to be present once under staticwebassets and paired with _content/TimeWarp.State.Plus. All seven packages verified and all six tests passed.
+- `nupkg-content-tests.cs` ran through pack, including the positive fingerprint and wrong-package and wrong-name cases. No standalone JARIBU_MULTI guard.
+- `package-files.cs` compiled as a helper for the pack tests. No standalone JARIBU_MULTI guard.
+- M4 `ganda repo audit --fix` passed with 46 checks passed, 0 failed and 3 warnings (build-code-style, pull-request-id-token and written-paths).
 
 - No product change: this resume corrects the existing delayed Home screenshot coverage. The full initializer filename matches the changed JavaScript file. The earlier build and browser checks apply to the same code.
 
