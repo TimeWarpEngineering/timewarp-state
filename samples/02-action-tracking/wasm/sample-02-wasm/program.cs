@@ -41,6 +41,7 @@ public class Program
       }
     );
     webAssemblyHostBuilder.Services.AddTimeWarpStateBlazor();
+    webAssemblyHostBuilder.Services.AddTimeWarpStateRouting();
 
     await webAssemblyHostBuilder.Build().RunAsync();
   }

@@ -21,7 +21,7 @@
 
 namespace TimeWarp.State.Plus.State;
 
-public abstract class TimeWarpCacheableState<TState> : State<TState>, ITimeWarpCacheableState
+public abstract class TimeWarpCacheableState<TState> : State<TState>
 where TState : TimeWarpCacheableState<TState>
 {
   public string? CacheKey { get; private set; }

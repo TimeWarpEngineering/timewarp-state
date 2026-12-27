@@ -8,13 +8,9 @@
 // No stack-depth cap: truncate-on-revisit is the unbounded-duplicate fix; unique-URL growth is a real
 // trail (TwBreadcrumb.MaxLinks already limits display). Dropping oldest would hide Home. Revisit if
 // a consumer reports unique-URL blowup.
-// The page title comes from the document-title.js module export. eval is not used.
-// A disconnected circuit or a host without the script records an empty title and still pushes the URL.
-// TruncateTo is shared with LocationChanged reconciliation. Reconciliation does not push. An empty title does
-// not replace a stored one. A URL that is not on the stack is pushed here, so either order matches.
-// Route updates are not serialized by a store semaphore. The transaction clone is the concurrency story.
-// ReadDocumentTitleAsync catches InvalidOperationException for prerender and for tests that have no
-// JavaScript runtime, and returns an empty title.
+// TwPageTitle passes its snapshot to avoid a second read. Direct callers read it here.
+// Reject mismatches both across the interop await and on dispatch. Interop failures still
+// record the original address with an empty title if navigation has not moved on.
 #endregion
 
 namespace TimeWarp.Features.Routing;
@@ -23,7 +19,10 @@ public partial class RouteState
 {
   public static class PushRouteInfoActionSet
   {
-    public sealed class Action : IAction;
+    public sealed class Action : IAction
+    {
+      internal RouteInfo? SnapshotRouteInfo { get; init; }
+    }
 
     public sealed class Handler : StateActionHandler<Action>
     {
@@ -38,42 +37,40 @@ public partial class RouteState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        string currentUri = NavigationManager.Uri;
-        string title = await ReadDocumentTitleAsync(cancellationToken);
-        string storedTitle = string.IsNullOrEmpty(title) ? string.Empty : title;
-        if (!RouteState.TruncateTo(currentUri, storedTitle))
+        RouteInfo? routeInfo = action.SnapshotRouteInfo ?? await ReadRouteAsync(NavigationManager, JsRuntime, cancellationToken);
+        if (routeInfo is null || routeInfo.Url != NavigationManager.Uri) return;
+
+        if (!RouteState.TruncateTo(routeInfo.Url, routeInfo.PageTitle))
         {
-          RouteState.RouteStack.Push(new RouteInfo(currentUri, storedTitle));
+          RouteState.RouteStack.Push(routeInfo);
         }
       }
+    }
 
-      private async Task<string> ReadDocumentTitleAsync(CancellationToken cancellationToken)
+    internal static async Task<RouteInfo?> ReadRouteAsync
+    (
+      NavigationManager navigationManager,
+      IJSRuntime jsRuntime,
+      CancellationToken cancellationToken
+    )
+    {
+      string url = navigationManager.Uri;
+      const string modulePath = "./_content/TimeWarp.State.Plus/js/document-title.js";
+      try
       {
-        const string modulePath = "./_content/TimeWarp.State.Plus/js/document-title.js";
-        try
-        {
-          await using IJSObjectReference jsObjectReference = await JsRuntime.InvokeAsync<IJSObjectReference>
-          (
-            "import",
-            cancellationToken,
-            modulePath
-          );
-          return await jsObjectReference.InvokeAsync<string>("getDocumentTitle", cancellationToken);
-        }
-        catch (JSDisconnectedException)
-        {
-          return string.Empty;
-        }
-        catch (JSException)
-        {
-          return string.Empty;
-        }
-        catch (InvalidOperationException)
-        {
-          return string.Empty;
-        }
+        await using IJSObjectReference jsObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
+        (
+          "import",
+          cancellationToken,
+          modulePath
+        );
+        RouteInfo routeInfo = await jsObjectReference.InvokeAsync<RouteInfo>("getDocumentRoute", cancellationToken);
+        return routeInfo.Url == url ? routeInfo : null;
       }
-
+      catch (Exception exception) when (exception is JSDisconnectedException or JSException or InvalidOperationException)
+      {
+        return new RouteInfo(url, string.Empty);
+      }
     }
   }
 }

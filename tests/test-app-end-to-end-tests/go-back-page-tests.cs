@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). Each test checks Server
+// Static Home may have no entry if the outgoing title was disposed before the read completed.
+// MSTest + Playwright PageTest against the running test app (Configuration.GetSutBaseUrl). TestGoBack checks Server
 // mode first, waits for the WASM bundle, reloads, and repeats in WebAssembly mode. It builds the history by clicking
 // nav links (home, Change Route, Counter, JavaScript Interop, Go Back) and waits for each destination to become interactive.
 
@@ -48,6 +49,34 @@ public class GoBackTests : PageTest
     await ValidateGoBack(RenderModes.Wasm);
   }
 
+  [TestMethod]
+  public async Task DelayedHomeDoesNotInheritCounterTitle()
+  {
+    await PageUtilities.WaitTillBlazorWasmIsDownloadedAsync(Page);
+    await Page.ReloadAsync();
+    await PageUtilities.WaitForInteractiveNavMenuAsync(Page);
+    await Page.ClickAsync("a[href='/CounterPage']");
+    await PageUtilities.WaitForDestinationAsync(this, Page, $"{SutBaseUrl}/CounterPage", "Counter Page", RenderModes.Wasm);
+
+    await Page.RouteAsync($"{SutBaseUrl}/", async route =>
+    {
+      await Task.Delay(500);
+      await route.ContinueAsync();
+    });
+    await Page.ClickAsync("nav a[href='']");
+    await Expect(Page.Locator("[data-qa='HomeHeader']")).ToBeVisibleAsync();
+    await Page.ClickAsync("a[href='/GoBackPage']");
+    await PageUtilities.WaitForDestinationAsync(this, Page, $"{SutBaseUrl}/GoBackPage", "Go Back Page", RenderModes.Wasm);
+
+    ILocator historyLocator = Page.Locator("h4:text-is('Route Stack') ~ div");
+    await Expect(historyLocator).ToContainTextAsync(new[]
+    {
+      $"Go Back Page ({SutBaseUrl}/GoBackPage)",
+      $"Counter Page ({SutBaseUrl}/CounterPage)"
+    });
+    await Expect(historyLocator.Filter(new() { HasText = $"Counter Page ({SutBaseUrl}/)" })).ToHaveCountAsync(0);
+  }
+
   private async Task ValidateGoBack(string expectedCurrentMode)
   {
     await Page.GotoAsync($"{SutBaseUrl}/");
@@ -80,10 +109,10 @@ public class GoBackTests : PageTest
       ILocator routeStackLocator = Page.Locator("h4:text-is('Route Stack') ~ div");
       await Expect(routeStackLocator).ToContainTextAsync(new[]
       {
-        $"({SutBaseUrl}/GoBackPage)",
-        $"({SutBaseUrl}/JavaScriptInteropPage)",
-        $"({SutBaseUrl}/CounterPage)",
-        $"({SutBaseUrl}/ChangeRoutePage)"
+        $"Go Back Page ({SutBaseUrl}/GoBackPage)",
+        $"JavaScript Interop Test ({SutBaseUrl}/JavaScriptInteropPage)",
+        $"Counter Page ({SutBaseUrl}/CounterPage)",
+        $"Change Route Page ({SutBaseUrl}/ChangeRoutePage)"
       });
     }
   }

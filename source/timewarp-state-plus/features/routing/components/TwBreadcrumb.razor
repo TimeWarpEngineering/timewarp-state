@@ -58,9 +58,7 @@
       for (int i = 0; i < routesList.Count; i++)
       {
         RouteState.RouteInfo route = routesList[i];
-        // Calculate steps back from the end since routes are newest-to-oldest
-        // e.g., for 3 routes: newest is 2 steps back, middle is 1 step back, oldest is 0 steps back
-        int goBackSteps = routesList.Count - i - 1;
+        int goBackSteps = RouteState.StepsBack(routesList.Count - 1 - i);
         bool isLastItem = goBackSteps == 0;
         string itemClass = isLastItem
           ? "tw-breadcrumb__item tw-breadcrumb__item--current"

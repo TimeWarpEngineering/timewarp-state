@@ -11,8 +11,8 @@
 // keeps _content/TimeWarp.State (the SDK default would be _content/TimeWarp.State.Blazor).
 // Blazor must not give consumers a tsconfig.json or ship TypeScript source or declaration files.
 // Its JavaScript maps embed the source text so browser debuggers can display it.
-// TimeWarp.State.Plus must pair both document-title.js and download-file.js with
-// _content/TimeWarp.State.Plus. Either script alone is a failure.
+// TimeWarp.State.Plus must pair document-title.js, download-file.js and the fingerprinted
+// TimeWarp.State.Plus.lib.module.js initializer with _content/TimeWarp.State.Plus.
 // JSON pairing reads static web asset manifests only: build/, buildTransitive/, and
 // names ending in .PackageAssets.json. contentFiles tsconfig is JSONC and is not parsed.
 // Analyzer and source-generator assemblies are packed inside TimeWarp.State under analyzers/dotnet/cs.
@@ -126,8 +126,12 @@ public class NupkgContent_Should_
   public static void RestrictFingerprintsToTheExpectedAssetAndPackage()
   {
     const string module = "staticwebassets/js/TimeWarp.State.Blazor.abc123def4.lib.module.js";
+    const string plusModule = "staticwebassets/TimeWarp.State.Plus.abc123def4.lib.module.js";
     const string bundle = "staticwebassets/TimeWarp.State.Plus.0123456789.bundle.scp.css";
     PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", module).ShouldBeTrue();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", plusModule).ShouldBeTrue();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", plusModule).ShouldBeFalse();
+    PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", "staticwebassets/Other.abc123def4.lib.module.js").ShouldBeFalse();
     PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", bundle).ShouldBeTrue();
     PackageFiles.IsFingerprintAsset("TimeWarp.State.Plus", module).ShouldBeFalse();
     PackageFiles.IsFingerprintAsset("TimeWarp.State.Blazor", "staticwebassets/js/TimeWarp.State.Blazor.abc/23def4.lib.module.js").ShouldBeFalse();
@@ -164,6 +168,10 @@ public class NupkgContent_Should_
     {
       AssertStaticWebAsset(packageId, zipArchive, entries, PackageFiles.PlusDocumentTitleScript, PlusContentBase);
       AssertStaticWebAsset(packageId, zipArchive, entries, PackageFiles.PlusDownloadFileScript, PlusContentBase);
+      string initializer = entries.Where(entry =>
+        PackageFiles.IsFingerprintAsset(packageId, entry)
+        && entry.EndsWith(PackageFiles.BlazorModuleScript, StringComparison.Ordinal)).ShouldHaveSingleItem();
+      AssertStaticWebAsset(packageId, zipArchive, entries, initializer, PlusContentBase);
     }
   }
 
