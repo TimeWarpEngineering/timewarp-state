@@ -25,6 +25,11 @@ Trust only `TimeWarp.State` and `timewarp-state-plus`, and test every field of b
 
 2026-12-27 implementer, task 215, uncapped. Confirmed all six findings in the claimed source before editing.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:42:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e60734f1-8820-4376-a814-fccfa7a9be25, max-turns 120, artifacts verdict.json — 2026-12-27T08:45:26Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -43,3 +48,9 @@ Generated clones skip copy constructors, preserve identity through immutable and
 - state-clone-shape-metadata-tests.cs — `FIXIE_TESTS_PATTERN='StateCloneSourceGenerator_.Should_Check_Metadata_Types.*' dotnet timewarp-state-source-generator-tests.dll` passed 10 tests. Expect only the two trusted names, hidden state diagnosed and DTO hierarchies accepted with matching implementations.
 - state-clone-generator-test-driver.cs — helper exercised by the same 10 passing metadata tests, including a reference paired with its implementation.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four warnings reported. The output mentions build code style, OIDC scope, unmatched paths and a separate live walk on task 213.
+
+### Review
+
+- Round 1, effort 2, roster `general`, commit 8bcdaa60. No bugs. Open: 1 suggestion (M1, `cloning.md` drift) and 1 nit (M2, untested NuGet `ref/<tfm>` lookup). Wontfix: 1 nit (M3, constructed trigger, incremental build).
+- Disposition: pending a fix pass for M1 and M2. The restatement matches the task, so no misread is recorded.
+- Files: `review/review-framework.md` and `review/round-1/`.
