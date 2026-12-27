@@ -22,6 +22,8 @@
 - Round 2: Done
 ## Notes
 
+Fix pass 3 investigated the local CI failure. The original coverage showed all reset test lines ran. The persistence test reached the second tab's Purple GUID assertion (persistence-test-page-tests.cs, line 94) and never reached line 95. The CI excerpt omitted the assertion output, so the cause remains unconfirmed. The exporter test SwallowADownInspector deliberately logs the exception in the excerpt and passed with that same log on rerun.
+
 Fix pass 2 addresses M1 and M2 by checking the exception notifications the client pipeline publishes for unmatched completions and verifying that stale completions publish none.
 
 Confirmed that the behavior sends only the action from its finally block and that the completion handler removes it before using a seedless Aggregate on the remaining list.
@@ -30,13 +32,17 @@ Confirmed that the behavior sends only the action from its finally block and tha
 
 Action tracking now carries the store lifetime token from start to completion. A completion from an earlier lifetime leaves the new list untouched, even if the same action instance has started again. Genuine mismatches still throw the intended exception because `string.Join` can format an empty list.
 
+No product change: The local CI failure did not recur in the browser suite on the same code. The evidence does not identify a defect in action tracking.
+
 ### How to validate
 
-- Smoke — Run the targeted Fixie command below from `tests/`. They reset the store inside the tracked handler, with and without restarting the same action, and send unmatched completions against empty and populated lists.
+- Smoke — Run both targeted Fixie commands below from `tests/` and the browser suite from the repository root. The action tracking tests reset the store inside the tracked handler, with and without restarting the same action, and send unmatched completions against empty and populated lists.
 - Expect — The old completion publishes no exception and leaves the fresh list empty or preserves the restarted action. Both mismatches report "Action was not found in the active action list."
-- `./bin/dev build` passed with zero warnings and errors on the fix pass.
+- `./bin/dev build` passed with zero warnings and errors on fix pass 3.
 - `tests/client-integration-tests/pipeline/action-tracking-tests.cs` has no `#if !JARIBU_MULTI` guard and is not a standalone runfile. `dotnet fixie client-integration-tests --configuration Release --no-build --tests '*ActionTracking_Should*'` passed all seven tests.
-- `ganda repo audit --fix` passed with 46 checks passed, zero failed and three warnings (build-code-style, pull-request-id-token, written-paths).
+- `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone runfile guard. `dotnet fixie timewarp-state-devtools-tests --configuration Release --no-build --tests '*DevToolsWasmExporter_Should*'` passed all 17 tests.
+- `./bin/dev e2e --skip-setup` passed all 12 tests with zero skipped, including TestPersistence and TestResetStore.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
 
 ### Review
 
