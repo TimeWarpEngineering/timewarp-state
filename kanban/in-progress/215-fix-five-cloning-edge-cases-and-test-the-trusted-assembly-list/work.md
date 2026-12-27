@@ -36,7 +36,7 @@ Trust only `TimeWarp.State` and `timewarp-state-plus`, and test every field of b
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The planner checks the matching implementation identity in project ref and refint layouts and NuGet ref/<tfm> and lib/<tfm> layouts. A missing implementation for a non-framework, non-record DTO produces TWSG002 with the ProduceReferenceAssembly hint. Framework and record references retain the existing shape checks when no implementation is available.
@@ -66,4 +66,7 @@ Generated clones skip copy constructors, preserve identity through immutable and
 
 - Round 1, effort 2, roster `general`, commit 8bcdaa60. No bugs. Open: 1 suggestion (M1, `cloning.md` drift) and 1 nit (M2, untested NuGet `ref/<tfm>` lookup). Wontfix: 1 nit (M3, constructed trigger, incremental build).
 - Disposition: M1 corrected the guide and CloneMap design notes. M2 added coverage for ref/net11.0 and lib/net11.0. The restatement matches the task, so no misread is recorded.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Round 2, effort 1, roster `general`, commit 8eb2e81e, fix delta since 8bcdaa60. M1 and M2 verified fixed by reading the delta. No new findings.
+- Final counts: 0 open, 2 fixed (1 suggestion, 1 nit), 1 wontfix (nit M3).
+- Final disposition: `accepted-exceptions`. M3 stays wontfix because its trigger is constructed: a private field added to a referenced DTO class can go unnoticed on an incremental build, and a clean build reports it.
+- Files: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
