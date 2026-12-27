@@ -43,6 +43,7 @@ Keep the route stack in step with the current page
 - Round 2: Blocked — open M4
 - Round 3: Done
 - Round 4: Blocked — open M5
+- Round 5: Done
 ## Notes
 
 - Confirmed the findings against the claimed tree. Task 186 assigns the two template suites to Plus and test-app architecture. Kept the download script, theme, absence test and timers. Moved the repro boundaries and clone setup onto real pushes.
@@ -59,6 +60,7 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - Round 2, effort 2, roster general: M1, M2 and M3 fixed. 1 new bug open (M4): the new Plus JavaScript initializer is not in the package file list that task 226 added on master, so packing fails once the two are merged. M4 addressed by applying just the two packaging test changes from 35fc132f and extending them for the initializer. The verify fix brought origin/master 415b3083e into the task branch and retained both the Plus initializer checks and the embedded symbol checks for each DLL.
 - Round 3, effort 3, roster general: M4 fixed and no new findings. Final counts are 3 bugs and 1 suggestion fixed, 0 open, 0 wontfix. Disposition: clean. Records are in `review/review-framework.md` and `review/round-3/merged.md`. CI must still run the unit and end-to-end suites before merge.
 - Round 4, effort 3, roster general: the Plus host test fix is correct. 1 new bug open (M5): sample 02 scans the Plus assembly without calling AddTimeWarpStateRouting(), so it no longer starts in Development. Its overview and the sample 03 overview omit the call too. Counts are 1 bug open, 3 bugs and 1 suggestion fixed, 0 wontfix. Fix pass 5 addressed M5 in the sample host and both setup examples.
+- Round 5, effort 1, roster general: M5 fixed. 1 new nit recorded as wontfix (M6): the Design region in the sample 02 program.cs does not mention the new routing call. Final counts are 4 bugs and 1 suggestion fixed, 1 nit wontfix, 0 open. Disposition: accepted-exceptions. The overview explains the call, so the omission does not hold the walk. Local CI has not been repeated since the round 3 failure and must pass before merge.
 
 ### How to validate
 
