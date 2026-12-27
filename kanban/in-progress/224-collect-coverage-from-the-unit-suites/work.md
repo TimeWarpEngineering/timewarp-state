@@ -35,8 +35,9 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - M2: `scripts/run-test-app.cs:49` does not compile with Amuru beta.19 (CS1061, `DotNetRunBuilder` has no `WithProject`). Pass 3 uses RunTarget.Project and WithLaunchProfile. Rebuilding all six runfiles also exposed CS1503 in scripts/build.cs, fixed with Verbosity.Minimal.
 - Round 3, effort 1, roster `general`: M2 confirmed fixed, no new findings.
 - Round 4, effort 1, roster `general`: reviewed the TestPersistence wait added after CI run 52102635357. No new findings. The Playwright CI job has not run on this fix yet.
-- Disposition: `clean` after 4 rounds. Final counts: 2 bugs fixed (M1, M2), 0 open, 0 wontfix.
-- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`, `review/round-4/`.
+- Round 5, effort 1, roster `general`: reviewed the merge of origin/master (`892e15a7`) and the record after it. No new findings. [CI run 52112703602](https://github.com/TimeWarpEngineering/timewarp-state/actions/runs/52112703602) on `ada99c7a` passed all 20 browser tests, which closes the round 4 gap, and uploaded nine unit suite reports that list only product packages. Its client integration report covers 988 lines in State, State.Blazor and Plus, not the 675 recorded below.
+- Disposition: `clean` after 5 rounds. Final counts: 2 bugs fixed (M1, M2), 0 open, 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`, `review/round-4/`, `review/round-5/`.
 
 ### How to validate
 
@@ -96,3 +97,4 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Round 2: Blocked — open M2
 - Round 3: Done
 - Round 4: Done
+- Round 5: Done
