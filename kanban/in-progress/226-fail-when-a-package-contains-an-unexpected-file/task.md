@@ -12,7 +12,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-11:** Make the package test reject files that should not ship.
+- [x] **RR-delivery-11:** Make the package test reject files that should not ship.
 
 ## What to do
 
