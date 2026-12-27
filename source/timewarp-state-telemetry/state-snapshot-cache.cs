@@ -13,28 +13,45 @@ namespace TimeWarp.State.Telemetry;
 
 public sealed class StateSnapshotCache
 {
-  private readonly ConcurrentDictionary<string, string> LastJsonByStateTypeName = new();
+  private readonly ConcurrentDictionary<string, Snapshot> LastJsonByStateTypeName = new();
 
   internal void Remove(string stateTypeName) => LastJsonByStateTypeName.TryRemove(stateTypeName, out _);
 
-  public SnapshotChange Record(string stateTypeName, string json)
+  private sealed class Snapshot(Type? stateType, string json)
+  {
+    internal Type? StateType { get; } = stateType;
+    internal string Json { get; } = json;
+  }
+
+  internal IEnumerable<string> RemoveMissing(IStore store, Type? enclosingStateType)
+  {
+    foreach (var keyValuePair in LastJsonByStateTypeName)
+    {
+      if (keyValuePair.Value.StateType is Type stateType && stateType != enclosingStateType &&
+          store.FindState(stateType) is null && LastJsonByStateTypeName.TryRemove(keyValuePair))
+      {
+        yield return keyValuePair.Key;
+      }
+    }
+  }
+
+  public SnapshotChange Record(string stateTypeName, string json) => Record(stateTypeName, json, null);
+
+  internal SnapshotChange Record(string stateTypeName, string json, Type? stateType)
   {
     ArgumentException.ThrowIfNullOrEmpty(stateTypeName);
     ArgumentNullException.ThrowIfNull(json);
 
-    if (!LastJsonByStateTypeName.TryGetValue(stateTypeName, out string? lastJson))
+    LastJsonByStateTypeName.TryGetValue(stateTypeName, out Snapshot? previousSnapshot);
+    bool unchanged = string.Equals(previousSnapshot?.Json, json, StringComparison.Ordinal);
+    stateType ??= previousSnapshot?.StateType;
+    if (!unchanged || stateType != previousSnapshot?.StateType)
     {
-      LastJsonByStateTypeName[stateTypeName] = json;
-      return SnapshotChange.Initial;
+      LastJsonByStateTypeName[stateTypeName] = new Snapshot(stateType, json);
     }
 
-    if (string.Equals(lastJson, json, StringComparison.Ordinal))
-    {
-      return SnapshotChange.Unchanged;
-    }
-
-    LastJsonByStateTypeName[stateTypeName] = json;
-    return SnapshotChange.Changed;
+    if (previousSnapshot is null) return SnapshotChange.Initial;
+    return unchanged ? SnapshotChange.Unchanged : SnapshotChange.Changed;
   }
 }
 

@@ -53,6 +53,7 @@ public class Should_
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("IncrementAction");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
+    TagValue(recordedActivity, "timewarp.state.state_full_name").ShouldBe(typeof(TelemetryTestState).FullName);
     TagValue(recordedActivity, "timewarp.state.store").ShouldBe(harness.StoreRecordingStore.Guid.ToString("D"));
     recordedActivity.Tags.Any(keyValuePair => keyValuePair.Key == "timewarp.state.render").ShouldBeFalse();
     recordedActivity.Events.ShouldBeEmpty();
@@ -85,6 +86,7 @@ public class Should_
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("IncrementCountActionSet.Action");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
+    TagValue(recordedActivity, "timewarp.state.state_full_name").ShouldBe(typeof(TelemetryTestState).FullName);
   }
 
   public async Task Tag_Each_Store_And_The_Render_Kind_The_Host_Supplies()
@@ -232,6 +234,7 @@ public class Should_
     EventTag(diffEventActivityEvent, "snapshot.truncated").ShouldBe(false);
 
     activityListenerHarness.Activities[2].Events.ShouldBeEmpty();
+    TagValue(activityListenerHarness.Activities[2], "timewarp.state.snapshot_reason").ShouldBe("unchanged");
   }
 
   public async Task Record_Removal_And_Start_A_Fresh_Snapshot_After_Recreation()
@@ -315,7 +318,9 @@ public class Should_
       CancellationToken.None
     );
 
-    activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("option_off");
+    recordedActivity.Events.ShouldBeEmpty();
     harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
@@ -352,6 +357,7 @@ public class Should_
     RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     recordedActivity.Events.ShouldBeEmpty();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("serialization_failed");
     harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 
@@ -376,7 +382,9 @@ public class Should_
       CancellationToken.None
     );
 
-    activityListenerHarness.Activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("no_type_info");
+    recordedActivity.Events.ShouldBeEmpty();
     harness.StoreRecordingStore.FindStateCallCount.ShouldBe(0);
   }
 

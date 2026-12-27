@@ -26,7 +26,7 @@ public static class IngestSchema
 {
   public const int MaxBodyBytes = 1024 * 1024;
 
-  public const int CurrentVersion = 1;
+  public const int CurrentVersion = 2;
 
   public const int MissingVersion = 0;
 

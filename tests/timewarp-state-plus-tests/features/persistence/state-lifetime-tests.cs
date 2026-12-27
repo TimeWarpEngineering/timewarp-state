@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// The reset test isolates action capture so initialization cannot mask stale cache entries.
 // Share the round-trip fixture's in-memory storage. Keep telemetry out of the browser test app.
 // The default transaction installs a new identity even when SaveAction leaves the data alone.
 #endregion
@@ -13,6 +14,7 @@ namespace PersistenceRoundTrip_;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(PersistenceRoundTrip_Should.LocalWidgetState))]
+[JsonSerializable(typeof(PersistenceRoundTrip_Should.SessionWidgetState))]
 internal partial class WidgetJsonContext : JsonSerializerContext;
 
 public partial class PersistenceRoundTrip_Should
@@ -68,6 +70,75 @@ public partial class PersistenceRoundTrip_Should
     activities.ShouldHaveSingleItem().Events.ShouldBeEmpty();
     string saved = storageHarness.Items[typeof(LocalWidgetState).FullName!];
     JsonSerializer.Deserialize(saved, WidgetJsonContext.Default.LocalWidgetState)!.Guid.ShouldBe(clonedLocalWidgetState.Guid);
+  }
+
+  public async Task Report_Each_Removal_On_Reset_And_Restart_Both_Snapshots()
+  {
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddTimeWarpState();
+    serviceCollection.AddTransient<LocalWidgetState>();
+    serviceCollection.AddTransient<SessionWidgetState>();
+    serviceCollection.AddSingleton(A.Fake<ISender<ClientPipeline>>());
+    serviceCollection.AddSingleton(A.Fake<IPublisher<ClientPipeline>>());
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
+    StateSnapshotCache stateSnapshotCache = new();
+    TimeWarpStateTelemetryOptions timeWarpStateTelemetryOptions = new()
+    {
+      IncludeSnapshots = true,
+      JsonSerializerOptions = WidgetJsonContext.Default.Options
+    };
+    List<Activity> activities = [];
+    using ActivityListener activityListener = new()
+    {
+      ShouldListenTo = activitySource => activitySource.Name == TimeWarpStateTelemetry.ActivitySourceName,
+      Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+      ActivityStopped = activities.Add
+    };
+    ActivitySource.AddActivityListener(activityListener);
+
+    async Task Capture<TAction>(TAction action, bool reset = false) where TAction : IAction
+    {
+      TelemetryBehavior<TAction, Unit> telemetryBehavior = new
+      (
+        NullLogger<TelemetryBehavior<TAction, Unit>>.Instance,
+        store, timeWarpStateTelemetryOptions, stateSnapshotCache: stateSnapshotCache
+      );
+      await telemetryBehavior.Handle(action, (_, _) =>
+      {
+        if (reset) store.Reset();
+        return ValueTask.FromResult(Unit.Value);
+      }, CancellationToken.None);
+    }
+
+    async Task CaptureBoth()
+    {
+      store.GetState<LocalWidgetState>();
+      store.GetState<SessionWidgetState>();
+      await Capture(new LocalWidgetState.SaveAction());
+      await Capture(new SessionWidgetState.SaveAction());
+      activities.Count.ShouldBe(2);
+      foreach (Activity activity in activities) activity.Events.ShouldHaveSingleItem().Name.ShouldBe("state.snapshot");
+      activities.Clear();
+    }
+
+    await CaptureBoth();
+    await Capture(new LocalWidgetState.SaveAction(), reset: true);
+    store.FindState(typeof(LocalWidgetState)).ShouldBeNull();
+    store.FindState(typeof(SessionWidgetState)).ShouldBeNull();
+    ActivityEvent[] removalActivityEvents = activities.ShouldHaveSingleItem().Events.ToArray();
+    removalActivityEvents.Length.ShouldBe(2);
+    foreach (ActivityEvent removalActivityEvent in removalActivityEvents)
+    {
+      removalActivityEvent.Name.ShouldBe("state.removed");
+      removalActivityEvent.Tags.ShouldHaveSingleItem().Key.ShouldBe("timewarp.state.state_full_name");
+    }
+    object?[] names = removalActivityEvents.Select(removalActivityEvent => removalActivityEvent.Tags.Single().Value).ToArray();
+    names.ShouldContain(typeof(LocalWidgetState).FullName);
+    names.ShouldContain(typeof(SessionWidgetState).FullName);
+    activities.Clear();
+    await CaptureBoth();
   }
 
   public async Task Leave_Removed_State_Absent_And_Unsaved_After_Dispatch()

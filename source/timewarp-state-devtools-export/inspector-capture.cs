@@ -1,28 +1,15 @@
 #region Purpose
-// Decides which TimeWarp.State spans the DevTools channel keeps.
+// Defines the TimeWarp.State span names and values shared with the DevTools viewer.
 #endregion
 
 #region Design
-// Tag names match TimeWarp.State.Telemetry's span tags. InspectorState is the DevTools UI state
-// simple name (DeclaringType.Name). Dropping that name, and timewarp.state.inspector=true, stops a
-// miswired exporter from feeding the inspector's own actions back into the log it displays.
 // timewarp.state.runtime is stamped by the exporter (server or wasm), not by telemetry, so a store
 // that exists on both sides of one page stays distinguishable. The store Guid remains the instance id.
-// The constants on this type are the span wire contract between the State emitters in this repository and the
-// DevTools viewer (TimeWarp.DevTools.State in timewarp-dev-tools): ActivitySourceName, ActionTagName,
-// StateTypeTagName, InspectorTagName, SnapshotJsonTagName, SnapshotTruncatedTagName, SnapshotEventName,
-// DiffEventName, RemovedEventName, KindTagName, InitKind, LoadKind, StoreTagName, RenderTagName, PrerenderRender, InteractiveRender,
-// RuntimeTagName, ServerRuntime, WasmRuntime. Callers use the constants and do not copy the strings. Renaming one
-// is a wire break and bumps IngestSchema.CurrentVersion. The public contract is the TimeWarp.State.DevTools.Export
+// The viewer uses StateFullNameTagName for identity and StateTypeTagName for display.
+// SnapshotReasonTagName takes one of the four Snapshot* reason values when capture skips an event.
+// Renaming a wire value bumps IngestSchema.CurrentVersion. The public contract is the TimeWarp.State.DevTools.Export
 // package. TimeWarp.State.DevTools.Wasm (DEVTOOLS_WASM) and TimeWarp.State.Telemetry (INSPECTOR_CAPTURE_INTERNAL)
 // compile this same file as an internal type; there is no second set of constants.
-
-// Span tag: when true, the span is the inspector's own action and is dropped.
-// Value of KindTagName for a snapshot emitted when a state is initialized.
-// Span tag: PrerenderRender or InteractiveRender when the host can tell.
-// Returns false for inspector spans. Other spans are captured, including actions with no enclosing state.
-// Value of StateTypeTagName, or null.
-// Value of InspectorTagName, or null.
 #endregion
 
 namespace TimeWarp.State.DevTools.Export;
@@ -39,7 +26,17 @@ public static class InspectorCapture
 
   public const string StateTypeTagName = "timewarp.state.state_type";
 
-  public const string InspectorTagName = "timewarp.state.inspector";
+  public const string StateFullNameTagName = "timewarp.state.state_full_name";
+
+  public const string SnapshotReasonTagName = "timewarp.state.snapshot_reason";
+
+  public const string SnapshotOptionOff = "option_off";
+
+  public const string SnapshotNoTypeInfo = "no_type_info";
+
+  public const string SnapshotSerializationFailed = "serialization_failed";
+
+  public const string SnapshotUnchanged = "unchanged";
 
   public const string SnapshotJsonTagName = "snapshot.json";
 
@@ -70,21 +67,4 @@ public static class InspectorCapture
   public const string ServerRuntime = "server";
 
   public const string WasmRuntime = "wasm";
-
-  public const string InspectorStateTypeName = "InspectorState";
-
-  public static bool ShouldCapture(string? stateTypeName, string? inspectorTag)
-  {
-    if (string.Equals(inspectorTag, "true", StringComparison.OrdinalIgnoreCase))
-    {
-      return false;
-    }
-
-    if (string.Equals(stateTypeName, InspectorStateTypeName, StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    return true;
-  }
 }

@@ -77,31 +77,7 @@ public sealed class InitializedStateSnapshotHandler :
       return;
     }
 
-    if (TimeWarpStateTelemetryOptions is null || !TimeWarpStateTelemetryOptions.IncludeSnapshots)
-    {
-      return;
-    }
-
-    if (StateSnapshotCache is null)
-    {
-      return;
-    }
-
-    string stateTypeName = stateType.Name;
-    string logName = stateTypeName + "." + operation;
-    JsonTypeInfo? jsonTypeInfo = StateSnapshotRecorder.ResolveTypeInfo
-    (
-      stateType,
-      logName,
-      TimeWarpStateTelemetryOptions,
-      TimeWarpStateOptions,
-      Logger
-    );
-    if (jsonTypeInfo is null)
-    {
-      return;
-    }
-
+    string logName = stateType.Name + "." + operation;
     using Activity? activity = TimeWarpStateTelemetry.ActivitySource.StartActivity
     (
       logName,
@@ -113,32 +89,22 @@ public sealed class InitializedStateSnapshotHandler :
     }
 
     activity.SetTag(InspectorCapture.ActionTagName, kind);
-    activity.SetTag(InspectorCapture.StateTypeTagName, stateTypeName);
+    StateSnapshotRecorder.TagState(activity, stateType);
     activity.SetTag(InspectorCapture.KindTagName, kind);
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);
 
-    if (!StateSnapshotRecorder.TryCaptureJson(Store, stateType, logName, jsonTypeInfo, Logger, out string? json))
-    {
-      activity.SetStatus(ActivityStatusCode.Error, "snapshot failed");
-      return;
-    }
-
-    string cacheKey = stateType.FullName ?? stateType.Name;
-    if (json is null)
-    {
-      StateSnapshotRecorder.RecordRemoval(activity, StateSnapshotCache, cacheKey);
-      activity.SetStatus(ActivityStatusCode.Ok);
-      return;
-    }
-
-    StateSnapshotCache.Record(cacheKey, json);
-    StateSnapshotRecorder.AddEvent
+    activity.SetStatus(ActivityStatusCode.Ok);
+    StateSnapshotRecorder.TryRecord
     (
       activity,
-      InspectorCapture.SnapshotEventName,
-      json,
-      TimeWarpStateTelemetryOptions.MaxSnapshotChars
+      Store,
+      stateType,
+      logName,
+      TimeWarpStateTelemetryOptions,
+      TimeWarpStateOptions,
+      StateSnapshotCache,
+      Logger,
+      fullSnapshot: true
     );
-    activity.SetStatus(ActivityStatusCode.Ok);
   }
 }

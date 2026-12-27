@@ -37,9 +37,7 @@ The right-hand pane has **Action**, **State**, and **Diff** tabs.
 
 The filter box matches action names, state type names, and the start of a store id, store badge (`pre`, `live`, or the id prefix), or runtime badge (`wasm`, `srv`) in the log. In the State panel, a filter that matches the store on screen shows that store's whole fold; any other filter matches state type names, and says **No state matches the filter** when none do.
 
-A row whose `timewarp.state.kind` tag is `init` is a state-initialization snapshot. It is tinted like Redux DevTools' `init` row and folds like any other snapshot. With `IncludeSnapshots` on, telemetry emits that row when the state is created, before its first action.
-
-A persistent state can have two snapshot rows at startup. The `init` row records initialization and the `{StateTypeName}.Loaded` row (kind `load`) records a successful read from storage. An explicit reload also emits a `load` row when it succeeds.
+A sampled listener receives an `init` row when a state is created, before its first action. The row carries `timewarp.state.kind=init`. A successful automatic load or explicit reload emits a `load` row. Both rows appear even when snapshots are off. Check `timewarp.state.snapshot_reason` when a row has no JSON.
 
 The header theme control uses the TimeWarp palette. Dark is the default. Light follows `prefers-color-scheme` or an explicit choice on the control.
 
@@ -82,8 +80,6 @@ Reference `TimeWarp.State.DevTools.Wasm` from Debug builds only, and wrap the re
 ## Separate store
 
 The inspector's states are compiled into the DevTools assembly. The inspected app references `TimeWarp.State.DevTools.Export` only. That package has no `IState` types, so the app's `StateCloneRegistry` and `StateTransactionBehavior` never see `InspectorState`.
-
-Spans whose `timewarp.state.state_type` is `InspectorState`, or whose `timewarp.state.inspector` tag is `true`, are dropped on export and again on ingest.
 
 ## Packages
 

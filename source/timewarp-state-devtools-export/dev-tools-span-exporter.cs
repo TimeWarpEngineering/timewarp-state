@@ -9,8 +9,7 @@
 // Framework sources (Microsoft.AspNetCore, Microsoft.AspNetCore.Components,
 // Microsoft.AspNetCore.Components.Server.Circuits, Microsoft.AspNetCore.SignalR.Server) are not
 // copied, so a host that subscribes to them for the Aspire dashboard does not fill the inspector.
-// InspectorCapture drops the inspector's own spans before the POST. This path is the server
-// exporter. The browser uses TimeWarp.State.DevTools.Wasm because this Send cannot run there.
+// This is the server exporter. The browser uses TimeWarp.State.DevTools.Wasm because this Send cannot run there.
 // A copied span with no timewarp.state.runtime tag is stamped server.
 
 // Builds the JSON document for activity, or null when the span is not captured.

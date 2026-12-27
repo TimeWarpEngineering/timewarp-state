@@ -24,7 +24,9 @@ When the variable is unset or blank, `AddTimeWarpStateDevToolsExporter` does not
 
 A copied span with no `timewarp.state.runtime` tag is stamped `server`. A tag that is already present is left as it is. The browser exporter stamps `wasm`.
 
-Spans whose `timewarp.state.state_type` is `InspectorState`, or whose `timewarp.state.inspector` tag is `true`, are dropped so the inspector cannot log itself.
+The exporter keeps every state name, including `InspectorState`. Use `timewarp.state.state_full_name` for identity within a store and `timewarp.state.state_type` for display.
+
+Deploy a viewer that accepts schema 2 before upgrading the host. Schema 2 adds full state names and snapshot reasons and carries removals as `state.removed` events without JSON. Each event carries the removed type’s `timewarp.state.state_full_name` tag. Read the name from the event because a reset can remove several states on one action span.
 
 ## Browser discovery
 
@@ -44,7 +46,7 @@ The State source generator adds a manifest of each assembly's states and actions
 builder.Services.AddTimeWarpStateDevToolsManifest(typeof(CounterState).Assembly);
 ```
 
-It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 1, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute HTTP(S) URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
+It registers a hosted service that posts to `POST /ingest/manifest`. The body is `{ "SchemaVersion": 2, "Manifests": [ "<manifest json>", ... ] }`. An assembly with no states adds nothing. When `TIMEWARP_STATE_DEVTOOLS_ENDPOINT` is unset, blank, or not an absolute HTTP(S) URI, the call does nothing and raises no error. Startup proceeds immediately. The publisher retries for up to 15 seconds with a two-second request timeout and a half-second pause between attempts. It stops on success or shutdown.
 
 Both server senders suppress OpenTelemetry instrumentation around their posts. Each reports the first failure and the next recovery. Span requests are capped at 1 MiB of encoded JSON. A single span above the limit is skipped and its neighbors can still be delivered.
 
@@ -52,6 +54,6 @@ This package now references `TimeWarp.State` to read `StateManifestAttribute`. D
 
 ## Wire contract
 
-Both routes take a JSON envelope with PascalCase property names: `{ "SchemaVersion": 1, "Spans": [...] }` and `{ "SchemaVersion": 1, "Manifests": [...] }`. The writers set `SchemaVersion` to `IngestSchema.CurrentVersion`, one number for both routes. A missing `SchemaVersion`, or 0, means version 1. A reader accepts the current version and, once the current version is above 1, the previous one. `IngestSchema.IsAccepted` is that rule; the inspector answers 400 for any other value. Unknown JSON fields are ignored. `StateManifest.Version` inside a manifest entry is a separate number.
+Both routes take a JSON envelope with PascalCase property names: `{ "SchemaVersion": 2, "Spans": [...] }` and `{ "SchemaVersion": 2, "Manifests": [...] }`. The writers set `SchemaVersion` to `IngestSchema.CurrentVersion`, one number for both routes. A missing `SchemaVersion`, or 0, means version 1. A reader accepts the current version and, once the current version is above 1, the previous one. `IngestSchema.IsAccepted` is that rule; the inspector answers 400 for any other value. Unknown JSON fields are ignored. `StateManifest.Version` inside a manifest entry is a separate number.
 
-The span tag and event names are the constants on `InspectorCapture` (`ActivitySourceName`, `ActionTagName`, `StateTypeTagName`, `InspectorTagName`, `SnapshotJsonTagName`, `SnapshotTruncatedTagName`, `SnapshotEventName`, `DiffEventName`, `RemovedEventName`, `KindTagName`, `InitKind`, `LoadKind`, `StoreTagName`, `RenderTagName`, `PrerenderRender`, `InteractiveRender`, `RuntimeTagName`, `ServerRuntime`, `WasmRuntime`). A viewer reads them from this package rather than copying the strings.
+The span tag and event names are the constants on `InspectorCapture` (`ActivitySourceName`, `ActionTagName`, `StateTypeTagName`, `StateFullNameTagName`, `SnapshotReasonTagName`, `SnapshotJsonTagName`, `SnapshotTruncatedTagName`, `SnapshotEventName`, `DiffEventName`, `RemovedEventName`, `KindTagName`, `InitKind`, `LoadKind`, `StoreTagName`, `RenderTagName`, `PrerenderRender`, `InteractiveRender`, `RuntimeTagName`, `ServerRuntime`, `WasmRuntime`). A viewer reads them from this package rather than copying the strings.
