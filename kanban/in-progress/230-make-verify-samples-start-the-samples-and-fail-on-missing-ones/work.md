@@ -15,6 +15,7 @@ Make `verify-samples` start the samples and fail on missing ones
 2026-12-27 · Task 230 implementer in the claimed worktree.
 
 Confirmed that the command returned success on missing inputs and stopped at build/publish. Both console entry points already return a status from their assertions. The telemetry client has no standalone document and uses /counter-wasm on the 04 host. The packaged Auto client uses /counter.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:07:48Z
 
 ## Results
 
