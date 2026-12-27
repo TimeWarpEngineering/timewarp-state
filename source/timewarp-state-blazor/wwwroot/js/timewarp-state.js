@@ -1,12 +1,10 @@
 import { JsonRequestHandlerMethodName } from './constants.js';
-import { log } from './logger.js';
 export class TimeWarpState {
     async DispatchRequest(requestTypeFullName, request) {
         if (!this.jsonRequestHandler) {
-            throw new Error('jsonRequestHandler is not initialized. Add ');
+            throw new Error('jsonRequestHandler is not initialized. Add <TimeWarpJavaScriptInterop /> and wait for its first interactive render to finish.');
         }
         const requestAsJson = JSON.stringify(request);
-        log("DispatchRequest", `Dispatching request of Type ${requestTypeFullName}: ${requestAsJson}`, "function");
         await this.jsonRequestHandler.invokeMethodAsync(JsonRequestHandlerMethodName, requestTypeFullName, requestAsJson);
     }
 }

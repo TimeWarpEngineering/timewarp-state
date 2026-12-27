@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-blazor-09:** The JavaScript error for a missing interop component is cut off.
-- [ ] **RR-blazor-10:** "Request Handled" is logged before the action finishes.
-- [ ] **RR-blazor-12:** Stop writing every JavaScript dispatch and its payload to the browser console.
+- [x] **RR-blazor-09:** The JavaScript error for a missing interop component is cut off.
+- [x] **RR-blazor-10:** "Request Handled" is logged before the action finishes.
+- [x] **RR-blazor-12:** Stop writing every JavaScript dispatch and its payload to the browser console.
 
 ## What to do
 
