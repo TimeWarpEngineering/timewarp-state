@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 6 (2026-12-27) investigates the local CI weather tests.
+
 - Fix pass 5 (2026-12-27) addresses round 4 M12.
 
 - Fix pass 4 (2026-12-27) addresses round 3 M11 under the existing goal and checklist.
@@ -16,6 +18,7 @@
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:39:44Z
 - Conflict: verify found origin/master (3e135ad72) conflicting in source/timewarp-state-plus/features/action-tracking/pipeline/action-tracking-behavior.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:36:14Z
 - Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:51:21Z
+- Implement oracle: implement-fix-6 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:20:41Z
 
 ## Goal (implementer restatement)
 - Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files. Commit the merge.
@@ -40,12 +43,15 @@ Make loading and saving report their outcome, and never undo a finished action
 
 - M12. Wait until the page is interactive before the first click. Put the wait in a PageUtilities helper beside WaitForDestinationAsync, and repeat TestGoBack several times when validating. Keep the ChangeRoutePage entry in the history check.
 
+- Fix pass 6. Resolve the local CI E2E failure while retaining the WebAssembly weather checks.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 - Round 2: Done
 - Round 3: Blocked — open M11
 - Round 4: Blocked — open M12
+- Round 5: Done
 ## Notes
 
 - The current store already logs publication failures and completes initialization. Order 200 now creates the entry through GetForDispatch, waits for its publication, and checks its lifetime before order 300 clones it. Removal during the wait cancels that dispatch. The load checks the lifetime token and uses TryRollback to replace only the same live snapshot.
@@ -123,11 +129,22 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the same six runs, including the menu wait on each home visit.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
 
+#### Fix pass 6 (local CI)
+
+The CI tail omitted the assertions. Cobertura showed WasmWeatherFetchesRows stopped at the first table row and TestCacheableWeather stopped at the initial WebAssembly mode check. Both pages disable prerendering. On this 24-CPU host, MSTest could start every browser test at once. Four workers limit simultaneous cold starts while retaining method parallelism and the existing timeouts. The report cannot prove contention caused the failures.
+
+- Smoke — Run `./bin/dev e2e --skip-setup` with Chromium installed.
+- Expect — Both WebAssembly weather pages become interactive, the forecast rows appear and the cache test completes all three fetches.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/test-app-end-to-end-tests/AssemblyInfo.cs` has no standalone JARIBU_MULTI guard. `./bin/dev e2e --skip-setup` passed all 19 tests in 48 seconds with no skips, including both weather tests.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings for build code style, OIDC permissions and four unmatched paths.
+
 ### Review
 
 - Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. The goal restatement matches the task, so no misread is recorded.
 - Round 2, effort 2, roster general, reviewed 30d119a0. M1 to M7 are fixed. Three new nits (M8 to M10) have constructed triggers and are wontfix. M8: a reload can still overwrite an action whose async handler was already running when the reload began. M9: a prerender in a WebAssembly-only host logs a warning instead of a debug line. M10: the test app's EventStreamBehavior sends after next without a catch.
 - Round 3, roster general, reviewed 747c9a66 (delta since 30d119a0, tests only). M1 to M7 stay fixed and M8 to M10 stay wontfix. The saved counter wait is correct. One new bug is open. M11: the Go Back test's route wait can pass on the page being left, so a slow page response still fails the test. One targeted browser check confirmed it with responses delayed by 150 ms or more.
 - Round 4, effort 3, roster general, reviewed 894df412 (delta since 747c9a66: the M11 fix and the merge of master). M11 is fixed and the merge keeps both changes. One new bug is open. M12: the Go Back test leaves the home page before its Blazor circuit has started, so the route history can record Change Route Page under the home URL and the new history check fails. Running only TestGoBack six times on the busy machine failed twice.
-- Counts after round 4: 1 open (M12, bug), 8 fixed (3 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
-- Disposition: pending a fix pass for M12. review/disposition.md still describes round 2.
+- Round 5, effort 2, roster general, reviewed 54624f6e (delta since 894df412, tests only). M12 is fixed. The Go Back test now waits for the interactive navigation menu before its first click, and the history check still requires /ChangeRoutePage. Running only TestGoBack passed 15 of 15 times at a load average of 65 to 90. Round 4 failed 2 of 6 at a similar load. No new findings.
+- Final counts: 0 open, 9 fixed (4 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
+- Disposition: accepted-exceptions. M8, M9 and M10 have constructed triggers. See review/review-framework.md, review/round-5/merged.md and review/disposition.md.

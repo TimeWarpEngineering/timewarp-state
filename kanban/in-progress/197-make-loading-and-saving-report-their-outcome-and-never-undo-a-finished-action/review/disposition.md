@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-27
 **Outcome:** accepted-exceptions
-**Rounds:** 2
+**Rounds:** 5
 **Final open count:** 0
 
 ## Summary
 
-Round 1 raised seven findings and the fix pass resolved all of them. Round 2 found three nits. Each needs a setup that no org repo has today, so none of them holds the walk.
+Round 1 raised seven findings and the fix pass resolved all of them. Round 2 found three nits. Each needs a setup that no org repo has today, so none of them holds the walk. Rounds 3 and 4 each found one timing bug in the Go Back browser test (M11 and M12). Both are fixed. Round 5 found nothing new.
 
 ## Exception log
 
