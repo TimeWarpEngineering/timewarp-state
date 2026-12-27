@@ -2,6 +2,8 @@
 
 2026-12-27 · Task 198 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:15:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fe2d846a-07ec-45cd-a29d-8fb13167f26c, max-turns 80, artifacts verdict.json — 2026-12-27T04:17:36Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T04:20:36Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +16,14 @@
 - Persistence uses the first and skips the save for a removed state.
 - Change only what this card names. Stop before a release.
 
+- M1 — Define RemovedEventName in InspectorCapture and use it in RecordRemoval.
+- M2 — Document the non-creating read, removal event and cache reset.
+- M3 — Test removal during initialization and a full snapshot after recreation.
+
+## Review
+
+- Round 1 requested changes. Fix pass 2 addressed M1, M2 and M3.
+
 ## Notes
 
 The claimed branch already routes StateTransactionBehavior through Store.TryRollback. StateEntry.Commit checks the live reference under Gate and rejects an empty entry. The lifetime tests now check absence directly after the suspended handler resumes. The snapshot recorder and persistence post-processor still used GetState, including after the persistence lifetime check. FindState reads under the same gate without creating an entry or publishing initialization.
@@ -25,8 +35,10 @@ Telemetry and persistence now use IStore.FindState to read the live instance wit
 ### How to validate
 
 - Smoke — Remove or reset a state during a suspended action, then resume it. Capture snapshots around removal and recreation. Complete a persistent action with no live state.
+- Smoke — Seed the snapshot cache, clear the live state before the initialization handler runs, then recreate it with identical JSON and dispatch an action.
+- Expect — One successful initialization activity carries only a payload-free `state.removed` event. The action emits `state.snapshot`.
 - Expect — Rollback leaves the state absent, telemetry reports removal followed by a full snapshot on recreation, and storage receives no write for the missing state.
-- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev build` passed after correcting TWA0023 variable names in the new test, with zero warnings and zero errors.
 - `tests/timewarp-state-plus-tests/features/persistence/persistence-round-trip-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
 - `tests/timewarp-state-telemetry-tests/initialized-state-snapshot-handler-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
 - `tests/timewarp-state-telemetry-tests/recording-store.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
@@ -35,4 +47,8 @@ Telemetry and persistence now use IStore.FindState to read the live instance wit
 - `tests/timewarp-state-tests/pipeline/state-transaction-behavior-fakes.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
 - `tests/timewarp-state-tests/store/store-lifetime-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
 - `tests/timewarp-state-tests/timewarp-state-component/register-render-trigger-tests.cs` — no standalone runfile guard. Compiled successfully, execution deferred to CI.
-- `ganda repo audit --fix` passed with 46 checks passed, 0 failed and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings (build-code-style, kanban-landed for active task 208, pull-request-id-token, written-paths).
+
+### Review
+
+- Round 1 (effort 1, roster: general, reviewed 1d45e9d3): Fix pass 2 moved the removal event name to InspectorCapture (M1), documented FindState and snapshot cache behavior (M2), and covered removal during initialization (M3). See `review/round-1/`.
