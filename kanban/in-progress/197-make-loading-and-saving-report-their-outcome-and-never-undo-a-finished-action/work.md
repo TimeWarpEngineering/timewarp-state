@@ -1,11 +1,13 @@
 ## Session
 
+- Fix pass 3 (2026-12-27) addresses local CI under the same goal and checklist below.
 - Fix pass 2 (2026-12-27) addresses round 1 findings M1 through M7 under the goal below.
 
 - Implementation: 01a2b50e-fdb5-7401-b0f1-429d9efe162c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:24:10Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session de0d0cf1-7096-4cdb-af4c-84f766468372, max-turns 200, artifacts verdict.json — 2026-12-27T01:27:49Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:38:24Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:19:48Z
 
 ## Goal (implementer restatement)
 
@@ -28,7 +30,7 @@ Make loading and saving report their outcome, and never undo a finished action
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Done
 ## Notes
 
 - The current store already logs publication failures and completes initialization. Order 200 now creates the entry through GetForDispatch, waits for its publication, and checks its lifetime before order 300 clones it. Removal during the wait cancels that dispatch. The load checks the lifetime token and uses TryRollback to replace only the same live snapshot.
@@ -42,6 +44,8 @@ Make loading and saving report their outcome, and never undo a finished action
 - M2. The end-to-end runner builds sample 06, starts it on a second loopback port and passes its URL to MSTest. The shell script was removed.
 - M4. Timer reset, tracking completion and post-pipeline publication each log nested failures independently of the handler.
 - M5 through M7. Prerender diagnostics stay at Debug. Other read failures warn. The persistence topic explains all four outcomes and the server page now gives the correct render mode.
+
+- Fix pass 3. The CI tail omitted the failed assertions. Its Cobertura report stopped during the first Purple GUID check after reload and the first Go Back URL check. The tests now wait for both saved GUIDs and counts before reloading and for each interactive route instead of network idle. The report identifies where execution stopped but cannot establish the exact timing cause.
 
 ## Results
 
@@ -65,6 +69,21 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - [Navigation after removing duplicate pages](evidence/nav-menu.png) · [Evidence notes](evidence/readme.md)
 - `ganda repo audit --fix` reported 45 passed, 0 failed and 4 warnings. The report flagged build code style, pull request OIDC permissions and five unmatched paths, and noted another live task.
 
+#### Local CI fix pass 3
+
+- Smoke — Run `./bin/dev e2e --skip-setup` with Chromium installed. All 19 tests passed with none skipped. The following MSTest files have no standalone JARIBU_MULTI guard.
+- Expect — The browser restores both saved counters after reload and navigates back one and two entries in server and WebAssembly modes.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/test-app-end-to-end-tests/persistence-test-page-tests.cs` passed the reload and separate-tab checks.
+- `tests/test-app-end-to-end-tests/client-page-tests.cs` passed all seven tests including server persistence.
+- `tests/test-app-end-to-end-tests/page-utilities.cs` compiled and both persistence tests exercised the shared storage check.
+- `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed both navigation checks in both modes.
+- `tests/timewarp-state-devtools-tests/wasm-exporter-tests.cs` has no standalone guard. From tests, `dotnet fixie timewarp-state-devtools-tests --configuration Release --no-build --tests '*DevToolsWasmExporter_Should*'` passed all 17 tests including the simulated inspector outage.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four warnings.
+
 ### Review
 
-- Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. No disposition yet, a fix pass is needed. The goal restatement matches the task, so no misread is recorded.
+- Round 1, effort 3, roster general, reviewed a2493b82. Seven findings are open (M1 to M7): 2 bug, 4 suggestion, 1 nit. The goal restatement matches the task, so no misread is recorded.
+- Round 2, effort 2, roster general, reviewed 30d119a0. M1 to M7 are fixed. Three new nits (M8 to M10) have constructed triggers and are wontfix. M8: a reload can still overwrite an action whose async handler was already running when the reload began. M9: a prerender in a WebAssembly-only host logs a warning instead of a debug line. M10: the test app's EventStreamBehavior sends after next without a catch.
+- Final counts: 0 open, 7 fixed (2 bug, 4 suggestion, 1 nit), 3 wontfix (3 nit).
+- Disposition: accepted-exceptions. See review/disposition.md and review/round-2/merged.md.
