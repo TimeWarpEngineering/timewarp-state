@@ -4,7 +4,7 @@ Steven asked on 2026-12-26, before the night: follow the finished reviews in tie
 
 ## Answers to the owner questions
 
-1. Yes. The timers feature is deleted from Plus.
+1. No. The timers feature stays, and its two faults are fixed. Steven changed this on 2026-12-27: a user outside our organization sent pull request 570 to repair the timers, which the review had not seen.
 2. Yes. The Policies package is retired, once its useful rules are analyzers and Copic no longer uses it.
 3. CI collects code coverage from the unit suites.
 4. No. The `docfx` tool is deleted.

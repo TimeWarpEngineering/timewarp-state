@@ -26,7 +26,7 @@
 
 | Q1. Should the timers feature be deleted from Plus? It is documented, but no org app uses it, and backlog task 110 lists it as unused | T32, T33 | Yes | T32 fixes two timer faults instead, and T33 also corrects the timers readme |
 
-Answer: Yes. The timers feature is deleted from Plus. (suggested answer, taken on Steven's request of 2026-12-26)
+Answer: No. The timers feature stays, and its two faults are fixed. (Steven, 2026-12-27. It replaces the suggested answer taken on 2026-12-26)
 
 ### Owner question
 

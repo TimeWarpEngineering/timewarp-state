@@ -12,7 +12,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Decisions
 
-- Yes. The timers feature is deleted from Plus.
+- Steven, 2026-12-27: the timers stay. Task 219 fixes them and corrects their readme. Leave `plus/features/timers/` alone here.
 
 ## Checklist
 
@@ -45,7 +45,7 @@ Task 187 edits the same `assembly-extensions.cs`. Do one after the other.
 
 ### RR-plus-17
 
-- **Final wording:** Part of the list is in use: two hosts import `download-file.js`, the test app uses the theme, and the absence test guards a removal. Fix: Delete the unused interface, the unread attribute, the template tests and the duplicate setting. Move the notifier with RR-plus-04. Keep the boundary cases of the go-back tests. Timers are Q1.
+- **Final wording:** Part of the list is in use: two hosts import `download-file.js`, the test app uses the theme, and the absence test guards a removal. Fix: Delete the unused interface, the unread attribute, the template tests and the duplicate setting. Move the notifier with RR-plus-04. Keep the boundary cases of the go-back tests. The timers stay.
 
 ### RR-plus-18
 
