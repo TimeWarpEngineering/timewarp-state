@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// A comparer overload can yield to ordinary construction before resorting to an accessor.
 // A collection subclass prefers a comparer constructor, then the ordinary path. The ordinary path prefers a parameterless constructor, then the accessible constructor with the fewest parameters, then any constructor through an UnsafeAccessor. Required members are initialized to default unless SetsRequiredMembers is present.
 
 // A subclass does not inherit the base collection constructors. When it declares one that accepts the comparer,
@@ -40,7 +41,7 @@ internal sealed partial class StateClonePlanner
   private bool TryEmitComparerConstruction(INamedTypeSymbol namedTypeSymbol, CollectionKind collectionKind, List<string> lines, out string? problem)
   {
     problem = null;
-    if (!HasSourceComparer(collectionKind))
+    if (collectionKind.Comparer is null || collectionKind.IsImmutable)
     {
       return false;
     }
@@ -78,10 +79,10 @@ internal sealed partial class StateClonePlanner
     List<string> arguments = [];
     foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters)
     {
-      arguments.Add(IsCapacityParameter(parameterSymbol) ? "source.Count" : "source.Comparer");
+      arguments.Add(IsCapacityParameter(parameterSymbol) ? "source.Count" : collectionKind.Comparer);
     }
 
-    return EmitConstructedClone(namedTypeSymbol, methodSymbol, arguments, lines, out problem);
+    return EmitConstructedClone(namedTypeSymbol, methodSymbol, arguments, lines, out problem, fallbackToAccessor: false);
   }
 
   private bool IsComparerConstructor(IMethodSymbol methodSymbol, ITypeSymbol typeSymbol, CollectionKind collectionKind)
@@ -98,7 +99,7 @@ internal sealed partial class StateClonePlanner
     {
       if (parameterSymbol.Type.SpecialType == SpecialType.System_Int32)
       {
-        if (collectionKind == CollectionKind.ConcurrentDictionary || !IsCapacityParameter(parameterSymbol))
+        if (collectionKind.CloneCreation == CollectionKind.Creation.ConcurrentDictionary || !IsCapacityParameter(parameterSymbol))
         {
           return false;
         }
@@ -128,14 +129,6 @@ internal sealed partial class StateClonePlanner
     parameterSymbol.Type.SpecialType == SpecialType.System_Int32
     && parameterSymbol.Name.Contains("capacity", StringComparison.OrdinalIgnoreCase);
 
-  private static bool HasSourceComparer(CollectionKind collectionKind) =>
-    collectionKind is CollectionKind.Dictionary
-      or CollectionKind.HashSet
-      or CollectionKind.SortedSet
-      or CollectionKind.SortedDictionary
-      or CollectionKind.SortedList
-      or CollectionKind.ConcurrentDictionary;
-
   private static ITypeSymbol? ComparerPropertyType(INamedTypeSymbol namedTypeSymbol)
   {
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
@@ -157,19 +150,15 @@ internal sealed partial class StateClonePlanner
     IMethodSymbol methodSymbol,
     IReadOnlyList<string> arguments,
     List<string> lines,
-    out string? problem)
+    out string? problem,
+    bool fallbackToAccessor)
   {
     string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     string argumentList = string.Join(", ", arguments);
-    if (IsAccessible(methodSymbol))
+    bool accessible = IsAccessible(methodSymbol);
+    List<string>? required = accessible ? RequiredInitializer(namedTypeSymbol, methodSymbol) : null;
+    if (required is not null)
     {
-      List<string>? required = RequiredInitializer(namedTypeSymbol, methodSymbol);
-      if (required is null)
-      {
-        problem = null;
-        return false;
-      }
-
       if (required.Count == 0)
       {
         lines.Add($"{name} clone = new({argumentList});");
@@ -190,6 +179,12 @@ internal sealed partial class StateClonePlanner
       return true;
     }
 
+    if (accessible && !fallbackToAccessor)
+    {
+      problem = null;
+      return false;
+    }
+
     string? call = ConstructorAccessor(namedTypeSymbol, methodSymbol, out problem);
     if (call is null)
     {
@@ -202,7 +197,6 @@ internal sealed partial class StateClonePlanner
 
   private bool TryEmitConstruction(INamedTypeSymbol namedTypeSymbol, List<string> lines, out string? problem)
   {
-    string name = namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat);
     List<IMethodSymbol> candidates = namedTypeSymbol.InstanceConstructors
       .Where(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length != 1
         || !SymbolEqualityComparer.Default.Equals(constructorMethodSymbol.Parameters[0].Type, namedTypeSymbol))
@@ -215,33 +209,6 @@ internal sealed partial class StateClonePlanner
         ? candidates.Where(IsAccessible).OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault()
         : null;
 
-    if (accessibleMethodSymbol is not null)
-    {
-      List<string>? required = RequiredInitializer(namedTypeSymbol, accessibleMethodSymbol);
-      if (required is not null)
-      {
-        string arguments = string.Join(", ", accessibleMethodSymbol.Parameters.Select(ArgumentFor));
-        if (required.Count == 0)
-        {
-          lines.Add($"{name} clone = new({arguments});");
-        }
-        else
-        {
-          lines.Add($"{name} clone = new({arguments})");
-          lines.Add("{");
-          foreach (string member in required)
-          {
-            lines.Add($"  {member} = default!,");
-          }
-
-          lines.Add("};");
-        }
-
-        problem = null;
-        return true;
-      }
-    }
-
     IMethodSymbol? anyMethodSymbol = methodSymbol ?? accessibleMethodSymbol ?? candidates.OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault();
     if (anyMethodSymbol is null)
     {
@@ -249,14 +216,13 @@ internal sealed partial class StateClonePlanner
       return false;
     }
 
-    string? call = ConstructorAccessor(namedTypeSymbol, anyMethodSymbol, out problem);
-    if (call is null)
-    {
-      return false;
-    }
-
-    lines.Add($"{name} clone = {call}({string.Join(", ", anyMethodSymbol.Parameters.Select(ArgumentFor))});");
-    return true;
+    return EmitConstructedClone(
+      namedTypeSymbol,
+      anyMethodSymbol,
+      anyMethodSymbol.Parameters.Select(ArgumentFor).ToList(),
+      lines,
+      out problem,
+      fallbackToAccessor: true);
   }
 
   private static string ArgumentFor(IParameterSymbol parameterSymbol)

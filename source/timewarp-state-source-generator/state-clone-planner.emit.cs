@@ -74,12 +74,11 @@ internal sealed partial class StateClonePlanner
         }
 
         string variable = caseRequest.Variable == "typed" ? $"typed{typedIndex++}" : caseRequest.Variable;
-        int depth = typeSymbol is INamedTypeSymbol namedTypeSymbol ? Depth(namedTypeSymbol) : 1;
-        ordered.Add(new CaseRequest(typeSymbol, variable, depth, caseRequest.Guard));
+        ordered.Add(new CaseRequest(typeSymbol, variable, caseRequest.Guard));
       }
 
       foreach (CaseRequest caseRequest in ordered
-        .OrderByDescending(caseRequest => caseRequest.Depth)
+        .OrderByDescending(caseRequest => caseRequest.TypeSymbol is INamedTypeSymbol namedTypeSymbol ? Depth(namedTypeSymbol) : 1)
         .ThenBy(caseRequest => caseRequest.Variable, StringComparer.Ordinal))
       {
         Slot target2Slot = Slots[Normalize(caseRequest.TypeSymbol)];
@@ -256,11 +255,6 @@ internal sealed partial class StateClonePlanner
       foreach (INamedTypeSymbol namedTypeSymbol in iCloneableStates)
       {
         PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
-        if (!CanNameFromGeneratedCode(namedTypeSymbol))
-        {
-          continue;
-        }
-
         stringBuilder.AppendLine($"      RootStateForTrim<{namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat)}>();");
       }
 
@@ -327,7 +321,7 @@ internal sealed partial class StateClonePlanner
     List<string> serviceTypes = [];
     foreach (Slot slot in registrations)
     {
-      if (slot.KindSlotKind != SlotKind.Clone || slot.TypeSymbol is not INamedTypeSymbol namedTypeSymbol || !CanNameFromGeneratedCode(namedTypeSymbol))
+      if (slot.TypeSymbol is not INamedTypeSymbol namedTypeSymbol || !CanNameDeep(namedTypeSymbol))
       {
         continue;
       }
@@ -337,11 +331,6 @@ internal sealed partial class StateClonePlanner
 
     foreach (INamedTypeSymbol typeNamedTypeSymbol in iCloneableStates)
     {
-      if (!CanNameFromGeneratedCode(typeNamedTypeSymbol))
-      {
-        continue;
-      }
-
       serviceTypes.Add(typeNamedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat));
     }
 
@@ -391,7 +380,7 @@ internal sealed partial class StateClonePlanner
       return;
     }
 
-    if (!CanNameFromGeneratedCode(namedTypeSymbol))
+    if (!CanNameDeep(namedTypeSymbol))
     {
       return;
     }
@@ -408,8 +397,6 @@ internal sealed partial class StateClonePlanner
     ICloneableStates
       .OrderBy(namedTypeSymbol => namedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat), StringComparer.Ordinal)
       .ToList();
-
-  private bool CanNameFromGeneratedCode(ITypeSymbol typeSymbol) => CanNameDeep(typeSymbol);
 
   private string UniqueName(string prefix, string identity)
   {

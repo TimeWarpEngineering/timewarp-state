@@ -67,8 +67,8 @@ internal sealed class StateCloneTypeCatalog
     DictionaryNamedTypeSymbol = Resolve("System.Collections.Generic.IDictionary`2");
     ReadOnlyDictionaryNamedTypeSymbol = Resolve("System.Collections.Generic.IReadOnlyDictionary`2");
 
-    InterfaceKinds = BuildInterfaceKinds();
-    ConcreteKinds = BuildConcreteKinds();
+    InterfaceKinds = ResolveKinds(interfaces: true);
+    ConcreteKinds = ResolveKinds(interfaces: false);
   }
 
   public INamedTypeSymbol? NamedTypeSymbol { get; }
@@ -84,7 +84,12 @@ internal sealed class StateCloneTypeCatalog
   public INamedTypeSymbol? ReadOnlyDictionaryNamedTypeSymbol { get; }
   public INamedTypeSymbol?[] AssignableTypes { get; }
   public (INamedTypeSymbol? Definition, CollectionKind Kind)[] InterfaceKinds { get; }
-  public (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName)[] ConcreteKinds { get; }
+  public (INamedTypeSymbol? Definition, CollectionKind Kind)[] ConcreteKinds { get; }
+
+  private (INamedTypeSymbol? Definition, CollectionKind Kind)[] ResolveKinds(bool interfaces) =>
+    CollectionKind.All.Where(caseCollectionKind => caseCollectionKind.IsInterface == interfaces)
+      .Select(caseCollectionKind => (Resolve(caseCollectionKind.MetadataName), caseCollectionKind))
+      .ToArray();
 
   public INamedTypeSymbol? Resolve(string metadataName)
   {
@@ -224,48 +229,4 @@ internal sealed class StateCloneTypeCatalog
 
     return currentNamespaceSymbol.IsGlobalNamespace;
   }
-
-  private (INamedTypeSymbol? Definition, CollectionKind Kind)[] BuildInterfaceKinds() =>
-  [
-    (Resolve("System.Collections.Generic.IDictionary`2"), CollectionKind.DictionaryInterface),
-    (Resolve("System.Collections.Generic.IReadOnlyDictionary`2"), CollectionKind.DictionaryInterface),
-    (Resolve("System.Collections.Generic.IList`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.ICollection`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.IReadOnlyList`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.IReadOnlyCollection`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.IEnumerable`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.ISet`1"), CollectionKind.EnumerableInterface),
-    (Resolve("System.Collections.Generic.IReadOnlySet`1"), CollectionKind.EnumerableInterface)
-  ];
-
-  private (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName)[] BuildConcreteKinds() =>
-  [
-    Entry("System.Collections.Generic.List`1", CollectionKind.List),
-    Entry("System.Collections.Generic.Dictionary`2", CollectionKind.Dictionary),
-    Entry("System.Collections.Generic.HashSet`1", CollectionKind.HashSet),
-    Entry("System.Collections.Generic.SortedSet`1", CollectionKind.SortedSet),
-    Entry("System.Collections.Generic.SortedDictionary`2", CollectionKind.SortedDictionary),
-    Entry("System.Collections.Generic.SortedList`2", CollectionKind.SortedList),
-    Entry("System.Collections.Generic.LinkedList`1", CollectionKind.LinkedList),
-    Entry("System.Collections.Generic.Stack`1", CollectionKind.Stack),
-    Entry("System.Collections.Generic.Queue`1", CollectionKind.Queue),
-    Entry("System.Collections.Concurrent.ConcurrentDictionary`2", CollectionKind.ConcurrentDictionary),
-    Entry("System.Collections.ObjectModel.ObservableCollection`1", CollectionKind.ObservableCollection),
-    Entry("System.Collections.ObjectModel.Collection`1", CollectionKind.Collection),
-    Entry("System.Collections.ObjectModel.ReadOnlyCollection`1", CollectionKind.ReadOnlyCollection),
-    Entry("System.Collections.ObjectModel.ReadOnlyDictionary`2", CollectionKind.ReadOnlyDictionary),
-    Entry("System.Collections.Immutable.ImmutableArray`1", CollectionKind.ImmutableArray),
-    Entry("System.Collections.Immutable.ImmutableList`1", CollectionKind.ImmutableList),
-    Entry("System.Collections.Immutable.ImmutableDictionary`2", CollectionKind.ImmutableDictionary),
-    Entry("System.Collections.Immutable.ImmutableSortedDictionary`2", CollectionKind.ImmutableSortedDictionary),
-    Entry("System.Collections.Immutable.ImmutableHashSet`1", CollectionKind.ImmutableHashSet),
-    Entry("System.Collections.Immutable.ImmutableSortedSet`1", CollectionKind.ImmutableSortedSet),
-    Entry("System.Collections.Immutable.ImmutableQueue`1", CollectionKind.ImmutableQueue),
-    Entry("System.Collections.Immutable.ImmutableStack`1", CollectionKind.ImmutableStack),
-    Entry("System.Collections.Frozen.FrozenDictionary`2", CollectionKind.FrozenDictionary),
-    Entry("System.Collections.Frozen.FrozenSet`1", CollectionKind.FrozenSet)
-  ];
-
-  private (INamedTypeSymbol? Definition, CollectionKind Kind, string MetadataName) Entry(string metadataName, CollectionKind collectionKind) =>
-    (Resolve(metadataName), collectionKind, metadataName);
 }
