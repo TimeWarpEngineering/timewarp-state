@@ -19,6 +19,7 @@ Confirmed that the command returned success on missing inputs and stopped at bui
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 266d86e8-34b5-42b7-beb3-5d2bcd64a27e, max-turns 120, artifacts verdict.json — 2026-12-27T13:10:24Z
 
 - Round 1 fix pass addressed M1–M5. The smoke script classifies projects by SDK and output type, resolves hosted routes through project references and explicitly builds only the telemetry AppHost and action generator. Updated the startup documentation and Playwright version notes.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:23:01Z
 
 ## Results
 
