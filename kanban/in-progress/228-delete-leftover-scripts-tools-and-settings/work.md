@@ -42,3 +42,9 @@ Removed four obsolete scripts and six unused local tools, including DocFX. The d
 - `tests/timewarp-state-tests/packaging/nuget-package-isolation-tests.cs` covers NuGetPackageIsolation and lacks the standalone `#if !JARIBU_MULTI` guard. CI runs it. No test files changed. No other tests referenced the changed command or service types.
 - Smoke — With a temporary argument-printing stand-in for dotnet, `./bin/dev e2e --skip-setup --with-deps` forwarded `run --file <repo>/scripts/e2e.cs -- --skip-setup --with-deps` as expected. This checked argument forwarding only. The test command uses `run --file` with scripts/test.cs, verified by inspection.
 - `ganda repo audit --fix` initially failed verify-build when Amuru beta.19 removed WithFile and required a numeric run ID. After adapting the calls, the audit passed with 46 checks passed, 0 failures and 3 warnings (build-code-style, pull-request-id-token and written-paths).
+
+#### Round 1 fix
+
+- Smoke — Removed the incomplete comment identified by M1. The `.editorconfig` diff shows one deleted comment and no changes to analyzer settings.
+- Expect — `./bin/dev build` passed with 0 warnings and 0 errors. No test files changed or were named by M1.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings (build-code-style, kanban-landed for live task 229, pull-request-id-token and written-paths).

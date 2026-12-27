@@ -289,7 +289,6 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 # TWA0004, TWA0023, and TWA0038 ship in TimeWarp.SourceGenerators 1.0.0-beta.13 (task 153).
 # TWA0004 is error on this library. TWA0023 (type-stem naming) stays at the package default
 # (warning). TWA0038 keeps the package default (warning, 500 lines); this file does not lower it.
-# The other ids target TimeWarp.Architecture apps
 # Files outside the repo (a NuGet cache that is not under this worktree) get TWA0004 = none
 # from msbuild/external-sources.globalconfig, since this file cannot reach them. The isolated
 # cache artifacts/nuget-packages is inside the worktree and is excluded below.
