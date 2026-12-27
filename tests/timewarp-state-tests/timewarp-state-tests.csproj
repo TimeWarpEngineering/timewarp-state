@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="..\..\tools\dev-cli\endpoints\nuspec-dependency-allow-list.cs" Link="packaging\nuspec-dependency-allow-list.cs" />
     <Compile Include="..\..\tools\dev-cli\endpoints\nuget-package-isolation.cs" Link="packaging\nuget-package-isolation.cs" />
+    <Compile Include="..\..\tools\dev-cli\endpoints\sample-inputs.cs" Link="packaging\sample-inputs.cs" />
     <Compile Include="..\..\tools\dev-cli\endpoints\workflow\artifact-source-walk.cs" Link="release-pipeline\artifact-source-walk.cs" />
     <Compile Include="..\..\tools\dev-cli\endpoints\workflow\ci-note-input.cs" Link="release-pipeline\ci-note-input.cs" />
   </ItemGroup>
