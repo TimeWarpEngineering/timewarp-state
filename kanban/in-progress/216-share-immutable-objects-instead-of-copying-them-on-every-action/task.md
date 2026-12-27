@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-clone-06:** Share types that cannot change instead of copying them on every action.
+- [x] **RR-clone-06:** Share types that cannot change instead of copying them on every action.
 
 ## What to do
 
