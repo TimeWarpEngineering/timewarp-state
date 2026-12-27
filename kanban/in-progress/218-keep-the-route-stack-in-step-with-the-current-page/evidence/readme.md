@@ -1,0 +1,2 @@
+- evidence/routes.png route /GoBackPage principal anonymous look at the four matching titles and URLs, newest first, after removing the notifier. covers Routes, TwPageTitle, document-title, TimeWarpPageRenderNotifier
+- evidence/tw-breadcrumb.png route /counter?id=2 principal anonymous look at the link to the previous Counter address and the current Counter label. covers TwBreadcrumb

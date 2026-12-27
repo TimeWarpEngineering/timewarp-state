@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-plus-03:** `RouteState` can run without its reconciler, and nothing reports it.
-- [ ] **RR-plus-04:** The top of the route stack is not always the current page.
-- [ ] **RR-plus-08:** Constructed: `PushRouteInfo` can store one page's URL with another page's title.
-- [ ] **RR-plus-17:** Delete code that nothing uses.
+- [x] **RR-plus-03:** `RouteState` can run without its reconciler, and nothing reports it.
+- [x] **RR-plus-04:** The top of the route stack is not always the current page.
+- [x] **RR-plus-08:** Constructed: `PushRouteInfo` can store one page's URL with another page's title.
+- [x] **RR-plus-17:** Delete code that nothing uses.
 
 ## What to do
 

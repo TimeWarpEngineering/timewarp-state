@@ -1,0 +1,48 @@
+## Goal (implementer restatement)
+
+Keep the route stack in step with the current page
+- **RR-plus-03:** `RouteState` can run without its reconciler, and nothing reports it.
+- **RR-plus-04:** The top of the route stack is not always the current page.
+- **RR-plus-08:** Constructed: `PushRouteInfo` can store one page's URL with another page's title.
+- **RR-plus-17:** Delete code that nothing uses.
+- Leave one constructor for the container, the one that needs the reconciler. A host that forgets `AddTimeWarpStateRouting()` then gets a clear error.
+- Record the route when the URL or the title changes. `GoBack` first compares the top entry with the current address.
+- Read the address and the title in one script call, and discard a stale result before changing the stack.
+- Then delete the page notifier.
+**Affects `timewarp-architecture`:** it never calls `AddTimeWarpStateRouting()`, so it must add that call when it upgrades.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- 2026-12-27, task 218 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:48:10Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:48:52Z
+- Evidence gate: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
+
+## Notes
+
+- Confirmed the findings against the claimed tree. Task 186 assigns the two template suites to Plus and test-app architecture. Kept the download script, theme, absence test and timers. Moved the repro boundaries and clone setup onto real pushes.
+- The first browser run showed that query-only navigation can skip the parent render. TwPageTitle now requests a render on LocationChanged and stops listening on disposal. The repeated browser check passed.
+- The test app logs a Blazor warning about its static HeadOutlet and interactive content. The route stack showed the expected browser titles in the smoke test. Hosts need an interactive outlet for interactive document title changes.
+
+## Results
+
+RouteState now requires the location reconciler. TwPageTitle records changes to the browser address or title, and PushRouteInfo rejects stale browser reads before editing history. GoBack and breadcrumb links count from the current address even before its entry is recorded. Removed the page notifier, unused cache interface, unread assembly property, template examples and duplicate packaging setting. Hosts including timewarp-architecture must call AddTimeWarpStateRouting() when upgrading.
+
+### How to validate
+
+- Smoke with `./bin/dev run --http -- --no-build --configuration Release --urls http://localhost:5218`. Visit Change Route, Counter, JavaScript Interop and Go Back. Expect four matching addresses and titles and Go Back 2 to reach Counter. Playwright passed. [Route stack](evidence/routes.png)
+- Smoke in the routing WASM sample by visiting Home, Counter and then `/counter?id=2` using Blazor.navigateTo. Expect the previous Counter address to be linked, the new one marked current and the Home link to collapse the trail. Playwright passed. [Breadcrumb](evidence/tw-breadcrumb.png)
+- `./bin/dev build` passed with zero warnings and errors after correcting TWA0023 names.
+- `./bin/dev --capabilities` shows no test files parameter. The following Fixie files built with the project and lack a standalone JARIBU_MULTI guard. CI runs them.
+- `go-back-navigation-commit-tests.cs` — CI for committed navigation, missing registration, pending pages and depth boundaries.
+- `go-back-navigation-commit-doubles.cs` — supporting doubles compiled with the suite.
+- `push-route-info-tests.cs` — CI for stale navigation and browser mismatches.
+- `route-render-tests.cs` — CI for URL, title and unchanged renders.
+- `routes-state-clone-tests.cs` — CI for clone identity and ordering.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings.
+
+## Blocked
+
+2026-12-27: parked at the evidence gate: 2 of 4 changed UI files are not covered yet: missing source/timewarp-state-plus/features/routing/components/TwPageTitle.razor (evidence/tw-page-title.png), missing source/timewarp-state-plus/wwwroot/js/document-title.js (evidence/document-title.png)
