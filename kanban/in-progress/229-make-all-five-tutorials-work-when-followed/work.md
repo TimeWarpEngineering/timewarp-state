@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:27:45Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 470a148b-e73c-403a-b773-e0ba9047b697, max-turns 200, artifacts verdict.json — 2026-12-27T12:31:02Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:39:59Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:01:22Z
+- Conflict: ci found origin/master (2063c2860) conflicting in samples/02-action-tracking/wasm/overview.md, samples/03-routing/wasm/overview.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T12:54:46Z
 
 ## Goal (implementer restatement)
 
@@ -52,6 +54,16 @@ The five tutorials now build standalone .NET 11 apps from an empty directory. Ea
 - `./bin/dev build` passed with zero warnings and errors.
 - Documentation only. No test files changed or named by findings, so no file-specific test gate applied.
 - `ganda repo audit --fix` passed with 44 checks passed, zero failures and four advisories. No files changed.
+
+### Fix pass 3 validation
+
+Integrated origin/master at 2063c2860 into the task branch to resolve both tutorial conflicts. The includes supply the Plus extensions import and routing registration. Both guides explain why the reconciler is needed and retain the separate persistence step for beta.26.
+
+- `./bin/dev build` passed with zero warnings and errors after refreshing the CLI.
+- `docfx build documentation/docfx.json` (2.82.0) rendered both guides with the routing calls. Only the three unrelated link warnings above remain. No standalone test files cover these guides.
+- Smoke — repeated both setup blocks in empty folders, copied the included files, added persistence and ran `dotnet run --launch-profile http` for each app with Playwright in Chromium.
+- Expect — tracking passed. Only FiveSecond remained after 2.5 seconds and the list then cleared. Routing passed. Weather loaded its table and the Counter breadcrumb returned to the counter.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings about code style, OIDC scope and unmatched paths. No files changed.
 
 ### Review disposition
 
