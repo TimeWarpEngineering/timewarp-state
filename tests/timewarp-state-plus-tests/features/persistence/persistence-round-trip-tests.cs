@@ -4,7 +4,7 @@
 
 #region Design
 // No browser: a StorageHarness backs ILocalStorageService and ISessionStorageService with an in-memory dictionary, so
-// the test drives PersistentStatePostProcessor and PersistenceService directly and reads what was stored.
+// the isolated mediator host can exercise the transaction, snapshot recorder and persistence together.
 // LocalWidgetState and SessionWidgetState carry an enum so string-enum JSON is checked.
 
 #endregion
@@ -12,7 +12,7 @@
 // ReSharper disable UnusedType.Global
 namespace PersistenceRoundTrip_;
 
-public class PersistenceRoundTrip_Should
+public partial class PersistenceRoundTrip_Should
 {
   private static readonly Guid SampleGuid = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
@@ -366,7 +366,7 @@ public class PersistenceRoundTrip_Should
   }
 
   [PersistentState(PersistentStateMethod.LocalStorage)]
-  public sealed class LocalWidgetState : State<LocalWidgetState>
+  public sealed class LocalWidgetState : State<LocalWidgetState>, ICloneable
   {
     public WidgetKind KindWidgetKind { get; private set; }
 
@@ -380,6 +380,19 @@ public class PersistenceRoundTrip_Should
     }
 
     public override void Initialize() => KindWidgetKind = WidgetKind.Alpha;
+
+    public object Clone() => new LocalWidgetState(Guid.NewGuid(), KindWidgetKind);
+
+    public sealed class RemoveAction : IAction;
+
+    public sealed class RemoveHandler(IStore store) : IRequestHandler<RemoveAction>
+    {
+      public ValueTask Handle(RemoveAction request, CancellationToken cancellationToken)
+      {
+        store.RemoveState<LocalWidgetState>();
+        return ValueTask.CompletedTask;
+      }
+    }
 
     public sealed class SaveAction : IAction;
 

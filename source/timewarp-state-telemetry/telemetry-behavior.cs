@@ -7,12 +7,11 @@
 // cache when there is no listener or the span is unsampled.
 // Default tags: nested DeclaringType action name, state type name, store Guid, success/failure.
 // timewarp.state.render is set only when the host registered IStateRenderKind and Observe ran.
-// Duration is
-// the Activity. Snapshots only when IncludeSnapshots, IsAllDataRequested, and caller JsonTypeInfo
-// exist. Serialize through JsonTypeInfo from caller options — never new JsonSerializerOptions()
-// and never JsonSerializer.Serialize(object) on open TState. Diff is full-JSON string compare
-// (no GetProperties); MaxSnapshotChars truncates the event payload only. The write itself is
-// StateSnapshotRecorder, shared with the initialization handler so both use one cache key.
+// The Activity measures duration. Snapshots require IncludeSnapshots, IsAllDataRequested and
+// JsonTypeInfo from StateSnapshotRecorder's cached read-only copy of caller options. It omits
+// State<T>.Guid. Never call JsonSerializer.Serialize(object) on open TState.
+// Action and initialization snapshots share the recorder's cache key. Diffs compare full JSON.
+// MaxSnapshotChars truncates only the event payload.
 // Type names from typeof and DeclaringType; no AssemblyQualifiedName or Type.GetType.
 // Per-closed-generic Type/Name are static readonly (finding 19). Snapshot failures never fail the action.
 
