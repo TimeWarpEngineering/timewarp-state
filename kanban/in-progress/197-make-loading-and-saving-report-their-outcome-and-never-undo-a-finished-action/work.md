@@ -1,5 +1,7 @@
 ## Session
 
+- Fix pass 5 (2026-12-27) addresses round 4 M12.
+
 - Fix pass 4 (2026-12-27) addresses round 3 M11 under the existing goal and checklist.
 
 - Fix pass 3 (2026-12-27) addresses local CI under the same goal and checklist below.
@@ -35,6 +37,8 @@ Make loading and saving report their outcome, and never undo a finished action
 
 - M11. Wait for the destination heading and render mode, then verify the Route Stack entries in order before each Go Back click. Check with a delayed route response.
 
+- M12. Wait until the page is interactive before the first click. Put the wait in a PageUtilities helper beside WaitForDestinationAsync, and repeat TestGoBack several times when validating. Keep the ChangeRoutePage entry in the history check.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
@@ -59,7 +63,7 @@ Make loading and saving report their outcome, and never undo a finished action
 
 ## Results
 
-The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions. The Go Back test waits for each destination heading and render mode, then checks the route history before using either button.
+The first action now waits for the store to finish loading. Saving distinguishes loaded, empty, unavailable and unreadable storage, and backs up unreadable text before replacing it. Save and render failures are logged without rolling back completed actions. The client tests cover lifetime changes, storage failures and subscriber isolation. A reload preserves changes made during its read, and caller cancellation no longer skips a completed action’s save. Timer, tracking and notification failures are isolated from the handler result. The browser suite covers the six retained pages and runs sample 06 to check render decisions. The Go Back test waits for the home navigation menu to become interactive before the first click. It waits for each destination heading and render mode, then checks the route history before using either button.
 
 ### How to validate
 
@@ -107,6 +111,15 @@ The first action now waits for the store to finish loading. Saving distinguishes
 - `./bin/dev build` passed with zero warnings and errors.
 - `tests/timewarp-state-plus-tests/features/action-tracking/active-action-behavior-tests.cs` — `dotnet fixie tests/timewarp-state-plus-tests -c Release --no-build -t 'ActiveActionBehavior_.*'` passed all 5 tests.
 - `tests/client-integration-tests/pipeline/action-tracking-tests.cs` — `dotnet fixie tests/client-integration-tests -c Release --no-build -t 'ActionTrackingTests.*'` passed all 7 tests.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
+
+#### Fix pass 5 (M12)
+
+- Smoke — With the existing published test app on http://localhost:17197, run `SutPort=17197 UseHttp=true BROWSER=chromium dotnet vstest bin/Release/net11.0/test-app-end-to-end-tests.dll --Settings:playwright-settings/chrome.runsettings --Tests:GoBackTests.TestGoBack` six times in sequence from `tests/test-app-end-to-end-tests`. Neither file is a standalone JARIBU_MULTI runfile.
+- Expect — The first click waits for the interactive menu. Both route stack checks retain /ChangeRoutePage in fourth position in Server and WebAssembly modes.
+- `./bin/dev build` passed with zero warnings and errors after moving the comment into Design to resolve TWA0053.
+- `tests/test-app-end-to-end-tests/go-back-page-tests.cs` passed six consecutive runs in both modes with no skips.
+- `tests/test-app-end-to-end-tests/page-utilities.cs` passed through the same six runs, including the menu wait on each home visit.
 - `ganda repo audit --fix` passed 46 checks with zero failures and three warnings covering build code style, pull request OIDC permissions and four unmatched paths.
 
 ### Review

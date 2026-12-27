@@ -52,6 +52,7 @@ public class GoBackTests : PageTest
   {
     await Page.GotoAsync($"{SutBaseUrl}/");
 
+    await PageUtilities.WaitForInteractiveNavMenuAsync(Page);
     await Navigate("ChangeRoutePage", "Change Route Page");
     await Navigate("CounterPage", "Counter Page");
     await Navigate("JavaScriptInteropPage", "JavaScript Interop Test");

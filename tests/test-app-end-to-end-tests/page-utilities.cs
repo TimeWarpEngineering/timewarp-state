@@ -6,6 +6,7 @@
 // WaitTillBlazorWasmIsDownloadedAsync polls localStorage for a blazor-resource-hash key (10 tries, 1 s apart) so a
 // reload comes up in WebAssembly mode. ValidateRenderModesAsync reads the data-qa render-mode spans every test page
 // shows. Enhanced navigation can update the URL while the previous page still displays the same mode.
+// Home stays static. Its interactive menu signals when route tracking can observe the first click.
 // WaitForDestinationAsync checks the new heading before reading that mode.
 
 // 1 second
@@ -82,6 +83,11 @@ public static class PageUtilities
       """,
       options: new PageWaitForFunctionOptions { Timeout = 10000 }
     );
+  }
+
+  public static Task WaitForInteractiveNavMenuAsync(IPage page)
+  {
+    return page.Locator(".container-fluid[title*='RendererInfo.IsInteractive: True']").WaitForAsync();
   }
 
   public static async Task WaitForDestinationAsync
