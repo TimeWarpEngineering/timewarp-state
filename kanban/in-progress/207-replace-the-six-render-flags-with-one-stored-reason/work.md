@@ -19,6 +19,9 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 ## Session
 
 2026-12-27, task 207 implementer. Verified the six flags, public-only lookup and stale reason descriptions in the claimed tree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:15:03Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:15:46Z
+- Evidence gate: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing / (evidence/page.png)
 
 ## Results
 
@@ -37,3 +40,7 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - `register-render-trigger-tests.cs` passed 9 selector cases.
 - `capture-render-caller-tests.cs` passed 5 caller diagnostics cases.
 - `ganda repo audit --fix` passed 46 checks with zero failures and warnings for build-code-style, pull-request-id-token and written-paths.
+
+## Blocked
+
+2026-12-27: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing / (evidence/page.png)
