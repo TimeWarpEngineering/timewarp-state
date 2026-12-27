@@ -6,7 +6,8 @@
 
 #region Design
 // Cached means the step did not run. Unchanged means it ran and produced an equal value, so everything after it is
-// Cached. A CreateSyntaxProvider transform reruns for a changed tree and is Unchanged when its equatable fact is equal.
+// Cached. On Roslyn 5.12.0 a CreateSyntaxProvider transform reruns even for unchanged trees. An equal fact
+// produces Unchanged and keeps downstream steps cached.
 // The clone plan and the assembly fact read CompilationProvider, so they rerun on every edit. The tests pin that they
 // come out Unchanged, which keeps State.Graph Cached.
 // Output steps (RegisterSourceOutput) must be Cached after an unrelated edit, and the generated text must be identical.
@@ -94,6 +95,21 @@ internal static class IncrementalSources
 
 public class Should_Stay_Cached
 {
+  public static void Given_An_Equivalent_Tree_The_Clone_Error_Uses_The_Current_Tree()
+  {
+    string source = IncrementalSources.ActionState.Replace("int Count", "object Count");
+    CSharpCompilation originalCSharpCompilation = GeneratorTestHost.CreateCompilation(source);
+    (GeneratorDriver generatorDriver, _, _) = GeneratorTestHost.Run(originalCSharpCompilation, new TimeWarpStateGenerator());
+    SyntaxTree replacementSyntaxTree = GeneratorTestHost.Parse(source, "Host.cs");
+    CSharpCompilation editedCSharpCompilation = originalCSharpCompilation.ReplaceSyntaxTree(originalCSharpCompilation.SyntaxTrees.Single(), replacementSyntaxTree);
+
+    GeneratorRunResult generatorRunResult = generatorDriver.RunGenerators(editedCSharpCompilation).GetRunResult().Results.ShouldHaveSingleItem();
+    GeneratorTestHost.TrackedReasons(generatorRunResult, TrackingNames.ClonePlan).ShouldBe([IncrementalStepRunReason.Unchanged]);
+    Diagnostic diagnostic = generatorRunResult.Diagnostics.ShouldHaveSingleItem();
+    diagnostic.Id.ShouldBe(StateGeneratorDiagnostics.CloneUnsupportedId);
+    diagnostic.Location.SourceTree.ShouldBeSameAs(replacementSyntaxTree);
+  }
+
   public static void Given_Unrelated_File_Added()
   {
     CSharpCompilation compilationCSharpCompilation = IncrementalSources.Both();

@@ -8,7 +8,7 @@
 // Build is pure and deterministic:
 // - Dispatch methods, [Reducer] handlers and persistence loads keep fact order (syntax tree, then node order). Each one is emitted per item.
 // - Catalog entries keep fact order. CatalogEmitter sorts them by name, as the old generator did.
-// - Diagnostics: action failures, then persistence failures, in fact order. Clone diagnostics stay in the clone plan.
+// - Diagnostics: clone, action and persistence failures in that order.
 // - Manifest: states from StateFacts plus any state an action names (an abstract state's action sets still show).
 //   Persistence attaches only to states already present. A [PersistentState] class that is not a state is no state.
 //   States and actions are sorted by type name, ordinal. Null when the manifest attribute is unavailable or there is
@@ -38,7 +38,7 @@ internal static class StateGraphBuilder
     string namespaceName = CatalogEmitter.GetNamespace(assemblyFact.AssemblyName);
     actions = Distinct(actions);
 
-    List<GeneratorDiagnosticInfo> diagnostics = [];
+    List<GeneratorDiagnosticInfo> diagnostics = [.. clonePlanResult.DiagnosticsEquatableArray];
     diagnostics.AddRange(actions.Where(actionFact => actionFact.GeneratorDiagnosticInfo is not null).Select(actionFact => actionFact.GeneratorDiagnosticInfo!));
     diagnostics.AddRange(persistence.Where(persistenceFact => persistenceFact.GeneratorDiagnosticInfo is not null).Select(persistenceFact => persistenceFact.GeneratorDiagnosticInfo!));
 

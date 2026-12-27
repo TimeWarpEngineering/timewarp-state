@@ -47,7 +47,7 @@ internal sealed partial class StateClonePlanner
     NamedTypeSymbol = CatalogStateCloneTypeCatalog.NamedTypeSymbol;
   }
 
-  internal string? Plan(List<Diagnostic> diagnostics, CancellationToken cancellationToken)
+  internal string? Plan(List<GeneratorDiagnosticInfo> diagnostics, CancellationToken cancellationToken)
   {
     PlanningCancellationCancellationToken = cancellationToken;
     PlanningCancellationCancellationToken.ThrowIfCancellationRequested();

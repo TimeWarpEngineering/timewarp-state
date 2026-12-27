@@ -117,6 +117,7 @@ internal static class StateGeneratorDiagnostics
 
   public static DiagnosticDescriptor Find(string id) => id switch
   {
+    CloneUnsupportedId => CloneUnsupportedDiagnosticDescriptor,
     CannotCatalogActionId => CannotCatalogActionDiagnosticDescriptor,
     CannotGenerateMemberId => CannotGenerateMemberDiagnosticDescriptor,
     NestedPersistentStateId => NestedPersistentStateDiagnosticDescriptor,

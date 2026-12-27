@@ -74,7 +74,7 @@ internal sealed class DeclaredAction
 
   public AttributeData AttributeAttributeData { get; }
 
-  public string MethodName => ActionSetName.Substring(0, ActionSetName.Length - "ActionSet".Length);
+  public string MethodName => StateSymbolFacts.RemoveActionSetSuffix(ActionSetName);
 }
 
 internal static partial class DeclaredActionFacts

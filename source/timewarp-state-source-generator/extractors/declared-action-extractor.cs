@@ -28,8 +28,8 @@
 //   handler and response.
 // - No [Reducer] handler: the emitting generator owns the handler. No diagnostic: Mediator's TWM013 reports a bad
 //   pattern, and DeclaredActionAnalyzer (TWS0015) reports a declared action the final compilation lacks.
-// Known limit, shared with ActionFactExtractor: the transform reruns when the host's tree changes, so a state that
-// becomes partial in another file shows up on the host's next edit.
+// Roslyn 5.12.0 reruns the semantic transform even for unchanged trees. It sees
+// a state made partial in another file on the next compilation.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -114,7 +114,7 @@ internal static class DeclaredActionExtractor
   {
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (!ActionSetShape.IsPartial(currentNamedTypeSymbol)) return false;
+      if (!StateSymbolFacts.IsPartial(currentNamedTypeSymbol)) return false;
     }
 
     return true;
@@ -122,13 +122,7 @@ internal static class DeclaredActionExtractor
 
   private static ActionSetMethodModel CreateMethodModel(DeclaredAction declaredAction, ActionParameterModel actionParameterModel)
   {
-    List<string> typeHeaders = [];
-    List<string> hintPath = [];
-    for (INamedTypeSymbol? namedTypeSymbol = declaredAction.StateNamedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.ContainingType)
-    {
-      typeHeaders.Insert(0, $"partial {ActionFactExtractor.Keyword(namedTypeSymbol)} {ActionFactExtractor.Declaration(namedTypeSymbol)}");
-      hintPath.Insert(0, namedTypeSymbol.MetadataName);
-    }
+    (EquatableArray<string> typeHeadersEquatableArray, string hintPath) = ActionFactExtractor.PartialTypeHeaders(declaredAction.StateNamedTypeSymbol);
 
     string? namespaceName = declaredAction.StateNamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
       ? namespaceSymbol.ToDisplayString()
@@ -137,12 +131,12 @@ internal static class DeclaredActionExtractor
     return new ActionSetMethodModel
     (
       namespaceName,
-      new EquatableArray<string>(typeHeaders),
+      typeHeadersEquatableArray,
       declaredAction.ActionSetName,
       declaredAction.MethodName,
       Accessibility: "internal",
       new EquatableArray<ActionParameterModel>([actionParameterModel]),
-      HintName: $"{namespaceName ?? "Global"}.{string.Join("+", hintPath)}.{declaredAction.ActionSetName}_Method.g.cs",
+      HintName: $"{namespaceName ?? "Global"}.{hintPath}.{declaredAction.ActionSetName}_Method.g.cs",
       SendsActionParameter: true
     );
   }
