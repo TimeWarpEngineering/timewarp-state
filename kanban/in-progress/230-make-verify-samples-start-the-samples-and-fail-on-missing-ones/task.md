@@ -12,8 +12,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-07:** `verify-samples` passes when the sample it should check is missing.
-- [ ] **RR-x-05:** No check ever starts a sample, and two start-up faults got through.
+- [x] **RR-delivery-07:** `verify-samples` passes when the sample it should check is missing.
+- [x] **RR-x-05:** No check ever starts a sample, and two start-up faults got through.
 
 ## What to do
 
