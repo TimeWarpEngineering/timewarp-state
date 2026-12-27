@@ -22,9 +22,8 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
   [Inject] protected ISender<ClientPipeline> Sender { get; set; } = null!;
 
   protected CancellationTokenSource CancellationTokenSource { get; } = new();
-  protected CancellationToken CancellationToken => CancellationTokenSource.Token;
+  protected CancellationToken CancellationToken { get; }
   
-  private static readonly ConcurrentDictionary<string, int> InstanceCounts = new();
   private bool Constructed;
 
   public string Id { get; }
@@ -33,9 +32,8 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
 
   public TimeWarpStateComponent()
   {
-    string name = GetType().Name;
-    int count = InstanceCounts.AddOrUpdate(name, 1, updateValueFactory: (_, value) => value + 1);
-    Id = $"{name}-{count}";
+    Id = ComponentId.Next(GetType().Name);
+    CancellationToken = CancellationTokenSource.Token;
     Constructed = true;
   }
 
@@ -67,7 +65,6 @@ public partial class TimeWarpStateComponent : ComponentBase, IDisposable, ITimeW
   {
     Type stateType = typeof(TState);
     if (placeSubscription) Subscriptions.Add(stateType, this);
-    StateRenderKindObserver.Observe(ServiceProvider, () => RendererInfo.IsInteractive);
     return Store.GetState<TState>();
   }
 

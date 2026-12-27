@@ -28,7 +28,7 @@ public class Should_
     serviceCollection.AddSingleton(renderProbe);
 
     await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
-    await using Microsoft.AspNetCore.Components.Web.HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    await using (Microsoft.AspNetCore.Components.Web.HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance))
     await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
       await htmlRenderer.RenderComponentAsync<ProbeComponent>();
@@ -71,6 +71,8 @@ public class Should_
         Reason.Event, Reason.Subscription, Reason.Forced, Reason.StateHasChanged, Reason.RenderTrigger, Reason.Event
       });
     });
+
+    renderProbe.ProbeComponent.ComponentCancellationToken.IsCancellationRequested.ShouldBeTrue();
   }
 }
 
@@ -89,6 +91,7 @@ public sealed class ProbeComponent(RenderProbe renderProbe) : TimeWarpStateCompo
   public string? InitialDetail { get; private set; }
   public List<Reason> Reasons { get; } = [];
   public Task Load { get; set; } = Task.CompletedTask;
+  public CancellationToken ComponentCancellationToken => CancellationToken;
   public bool Accept { get; set; } = true;
 
   protected override void OnInitialized()

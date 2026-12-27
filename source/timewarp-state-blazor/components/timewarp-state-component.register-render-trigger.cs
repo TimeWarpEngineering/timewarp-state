@@ -8,6 +8,7 @@
 // Render triggers are per-state-type predicates kept in a ConcurrentDictionary and evaluated against the previous
 // state from the Store. A state with no registered trigger always re-renders. RegisterRenderTrigger compiles a
 // property selector and compares previous and current values with Equals.
+// Example: RegisterRenderTrigger<CounterState>(state => state.Count);
 
 // Subscriptions calls ReRender immediately after a successful check. Carry that reason onto the dispatcher.
 // ComponentBase calls its own non-virtual StateHasChanged for events. Only explicit calls use the wrapper.
