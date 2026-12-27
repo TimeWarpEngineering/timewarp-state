@@ -50,7 +50,7 @@ internal sealed class PackCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      string? version = ReadPropsVersion(repoRoot);
+      string? version = NuGetPackageIsolation.ReadProductVersion(repoRoot);
       if (string.IsNullOrWhiteSpace(version))
       {
         Terminal.WriteErrorLine("Pack failed: could not read <Version> from source/Directory.Build.props.");
@@ -223,19 +223,6 @@ internal sealed class PackCommand : ICommand<Unit>
       }
 
       return fileName[..^suffix.Length];
-    }
-
-    private static string? ReadPropsVersion(string repoRoot)
-    {
-      string propsPath = Path.Combine(repoRoot, "source", "Directory.Build.props");
-      if (!File.Exists(propsPath))
-      {
-        return null;
-      }
-
-      XDocument documentXDocument = XDocument.Load(propsPath);
-      string? value = documentXDocument.Descendants("Version").FirstOrDefault()?.Value.Trim();
-      return string.IsNullOrWhiteSpace(value) ? null : value;
     }
   }
 }

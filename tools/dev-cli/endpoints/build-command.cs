@@ -2,14 +2,7 @@
 // Build TimeWarp.State source and tests in Release
 #endregion
 #region Design
-// Derives a solution filter from timewarp-state.slnx that omits sample 00 auto.
-// That sample PackageReferences TimeWarp.State at TimeWarpStateVersion (derived by
-// msbuild/repository.props from source/Directory.Build.props <Version>), which is
-// not on nuget.org until release. verify-samples packs, then restores it with a
-// mapped config file. The other samples ProjectReference source and stay in this
-// filter. Root nuget.config does not list artifacts/packages. Filter JSON is written
-// by hand because PublishAot disables reflection JsonSerializer. Restores land in
-// artifacts/nuget-packages (dev.cs sets NUGET_PACKAGES; RestorePackagesPath agrees).
+// The solution excludes sample 00 auto. verify-samples restores it from local packages after pack.
 #endregion
 
 namespace DevCli.Commands;
@@ -94,83 +87,15 @@ internal sealed class BuildCommand : ICommand<Unit>
     private async Task<bool> BuildAsync()
     {
       string solutionFile = Path.Combine(RepoRoot, "timewarp-state.slnx");
-      string? filterPath = TryWriteBuildFilter(solutionFile);
-      if (filterPath is null)
-      {
-        return false;
-      }
-
-      Terminal.WriteLine($"\nBuilding {filterPath} (sample 00 auto omitted until pack)...");
+      Terminal.WriteLine($"\nBuilding {solutionFile}...");
       CommandResult commandResult = DotNet.Build()
-        .WithProject(filterPath)
+        .WithProject(solutionFile)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
 
       return await ExecuteAsync(commandResult, "Build failed!");
     }
-
-    private string? TryWriteBuildFilter(string solutionFile)
-    {
-      if (!File.Exists(solutionFile))
-      {
-        Terminal.WriteErrorLine($"Error: solution not found: {solutionFile}");
-        Environment.ExitCode = 1;
-        return null;
-      }
-
-      XDocument documentXDocument = XDocument.Load(solutionFile);
-      List<string> projectPaths = [];
-      foreach (XElement projectElementXElement in documentXDocument.Descendants("Project"))
-      {
-        string? path = projectElementXElement.Attribute("Path")?.Value;
-        if (string.IsNullOrWhiteSpace(path))
-        {
-          continue;
-        }
-
-        string normalized = path.Replace('\\', '/');
-        if (normalized.Contains("samples/00-state-action-handler/auto/", StringComparison.OrdinalIgnoreCase))
-        {
-          continue;
-        }
-
-        projectPaths.Add(path.Replace('/', '\\'));
-      }
-
-      projectPaths =
-      [
-        .. projectPaths
-          .Distinct(StringComparer.OrdinalIgnoreCase)
-          .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-      ];
-
-      if (projectPaths.Count == 0)
-      {
-        Terminal.WriteErrorLine("Error: no buildable projects found in timewarp-state.slnx.");
-        Environment.ExitCode = 1;
-        return null;
-      }
-
-      Directory.CreateDirectory(Path.Combine(RepoRoot, "artifacts"));
-      string filterPath = Path.Combine(RepoRoot, "artifacts", "timewarp-state.build.slnf");
-      string projectsJson = string.Join(",\n      ", projectPaths.Select(QuoteJsonString));
-      string json =
-        "{\n" +
-        "  \"solution\": {\n" +
-        $"    \"path\": {QuoteJsonString(solutionFile)},\n" +
-        "    \"projects\": [\n" +
-        $"      {projectsJson}\n" +
-        "    ]\n" +
-        "  }\n" +
-        "}\n";
-      File.WriteAllText(filterPath, json);
-      Terminal.WriteLine($"Build filter: {projectPaths.Count} project(s); sample 00 auto omitted.");
-      return filterPath;
-    }
-
-    private static string QuoteJsonString(string value) =>
-      $"\"{value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
 
     private async Task<bool> ExecuteAsync(CommandResult commandResult, string failureMessage)
     {
