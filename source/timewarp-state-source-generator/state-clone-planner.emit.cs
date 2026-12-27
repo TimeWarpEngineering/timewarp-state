@@ -6,6 +6,7 @@
 // EmitHeader, EmitExtensionMethods, EmitCloneMethods, EmitInitializers, and EmitHolders each append to one builder.
 // Method names carry a stable FNV-1a hash so they never collide across builds. ICloneable states are rooted for trimming and registered with TryAddTransient.
 
+// Depth is computed for sorting when the dispatch is materialized, from the named type's base-chain length.
 // An ICloneable subtype goes to the ICloneable case, which casts its Clone() result to this slot's type.
 // TimeWarp.Fixie discovers every public method. Clone has parameters, so each one shows up as a skipped test.
 // The attribute type is TimeWarp.Fixie.NotTest (no Attribute suffix).

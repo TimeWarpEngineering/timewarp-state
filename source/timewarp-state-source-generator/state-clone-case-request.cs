@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Depth is computed for sorting when the dispatch is materialized, from the named type's base-chain length. Guard limits a non-sealed BCL case to the exact runtime type.
+// Guard limits a non-sealed BCL case to the exact runtime type.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;

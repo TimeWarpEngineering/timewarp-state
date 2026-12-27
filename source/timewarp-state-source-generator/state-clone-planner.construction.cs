@@ -202,15 +202,11 @@ internal sealed partial class StateClonePlanner
         || !SymbolEqualityComparer.Default.Equals(constructorMethodSymbol.Parameters[0].Type, namedTypeSymbol))
       .Where(constructorMethodSymbol => constructorMethodSymbol.Parameters.All(parameterSymbol => parameterSymbol.RefKind == RefKind.None && CanNameDeep(parameterSymbol.Type)))
       .ToList();
-    IMethodSymbol? methodSymbol = candidates.FirstOrDefault(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length == 0);
-    IMethodSymbol? accessibleMethodSymbol = methodSymbol is not null && IsAccessible(methodSymbol)
-      ? methodSymbol
-      : methodSymbol is null
-        ? candidates.Where(IsAccessible).OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault()
-        : null;
-
-    IMethodSymbol? anyMethodSymbol = methodSymbol ?? accessibleMethodSymbol ?? candidates.OrderBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length).FirstOrDefault();
-    if (anyMethodSymbol is null)
+    IMethodSymbol? methodSymbol = candidates.FirstOrDefault(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length == 0)
+      ?? candidates.OrderByDescending(IsAccessible)
+        .ThenBy(constructorMethodSymbol => constructorMethodSymbol.Parameters.Length)
+        .FirstOrDefault();
+    if (methodSymbol is null)
     {
       problem = "it has no constructor the generated clone can call";
       return false;
@@ -218,8 +214,8 @@ internal sealed partial class StateClonePlanner
 
     return EmitConstructedClone(
       namedTypeSymbol,
-      anyMethodSymbol,
-      anyMethodSymbol.Parameters.Select(ArgumentFor).ToList(),
+      methodSymbol,
+      methodSymbol.Parameters.Select(ArgumentFor).ToList(),
       lines,
       out problem,
       fallbackToAccessor: true);

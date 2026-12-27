@@ -45,6 +45,18 @@ Expect — Identical source and diagnostics, preserved comparer and stack order,
 - `generated-clone-sharing-tests.cs` passed sharing checks.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings reported.
 
+### Round 1 fixes
+
+M1 removed the redundant constructor branch. A parameterless constructor still wins regardless of accessibility. Otherwise the planner prefers accessible constructors and then the fewest parameters. M2 moved the depth explanation to the emitter that orders dispatch cases.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `TIMEWARP_STATE_UPDATE_GOLDEN=0 dotnet run --file /tmp/state217-fix.BDm6Ds.cs` invoked the Release tests directly. The temporary harness emitted nullable and reflection warnings. All four files lack a standalone Jaribu guard and run through Fixie in CI.
+- `golden-parity-tests.cs` passed all six checks including Given_Clone with no golden changes.
+- `state-clone-shape-constructors-tests.cs` passed all seven inputs.
+- `state-clone-correctness-record-tests.cs` passed both checks.
+- `state-clone-shape-metadata-tests.cs` passed all eleven cases.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings.
+
 ### Review
 
 - Round 1, effort 2, roster general, at commit a141e0f2. No behavior change found. Zero bugs, one suggestion open (M1) and one nit open (M2).
