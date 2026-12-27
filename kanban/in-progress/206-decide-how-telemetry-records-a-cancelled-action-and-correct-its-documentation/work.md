@@ -24,6 +24,7 @@ Decide how telemetry records a cancelled action, and correct its documentation
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 Tasks 189 and 205 are done. Snapshot logging now lives in StateSnapshotRecorder. Its missing resolver and missing type information paths both use LogDebug. The old warning comment was already gone. The server and browser exporter readmes confirm the two routes and the browser ActivityListener.
@@ -52,6 +53,8 @@ Telemetry now tags a cancelled request with `timewarp.state.cancelled=true` and 
 - The three new tests are recorded as compiled, not as run. CI has to run them.
 - Fix pass 2 addressed M1 in the Design region, telemetry readme and linked cancellation test. M2 added the wire constant to the Export readme and its literal to the contract test.
 - Round 2 (effort 1, roster `general`), reviewed the fix delta at 119396c6: M1 and M2 fixed, no new findings.
+- After round 2, local CI ran the four cancellation tests for the first time and all four failed. Fix pass 3 changed the test helper only.
+- Round 3 (effort 1, roster `general`), reviewed the fix delta at 277728cf: no new findings. The helper checks the same things as before, and the recorded run has all 30 telemetry tests passing.
 - Final counts: 2 suggestions fixed, 0 open, 0 wontfix.
-- Disposition: `clean` after 2 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
-- The four cancellation tests and the wire assertion are recorded as compiled, not as run. CI has to run them.
+- Disposition: `clean` after 3 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`, `review/round-3/`.
+- The wire assertion in `inspector-capture-tests.cs` is still recorded as compiled, not as run. CI has to run it.
