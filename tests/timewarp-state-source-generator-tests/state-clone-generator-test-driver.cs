@@ -116,7 +116,8 @@ internal static class StateCloneGeneratorTestDriver
     string derivedSource,
     bool referenceAssembly = false,
     string baseAssemblyName = "CloneGeneratorBase",
-    string? implementationDirectory = null)
+    string? implementationDirectory = null,
+    bool nuGetLayout = false)
   {
     CSharpParseOptions parseOptionsCSharpParseOptions = new(LanguageVersion.Latest);
     IEnumerable<MetadataReference> platform = PlatformReferences();
@@ -142,7 +143,14 @@ internal static class StateCloneGeneratorTestDriver
     if (implementationDirectory is not null)
     {
       string file = baseAssemblyName + ".dll";
-      referencePath = Path.Combine(implementationDirectory, "ref", file);
+      referencePath = nuGetLayout
+        ? Path.Combine(implementationDirectory, "ref", "net11.0", file)
+        : Path.Combine(implementationDirectory, "ref", file);
+      if (nuGetLayout)
+      {
+        implementationDirectory = Directory.CreateDirectory(Path.Combine(implementationDirectory, "lib", "net11.0")).FullName;
+      }
+
       using FileStream implementationFileStream = File.Create(Path.Combine(implementationDirectory, file));
       baseCompilationCSharpCompilation.Emit(implementationFileStream).Success.ShouldBeTrue();
     }

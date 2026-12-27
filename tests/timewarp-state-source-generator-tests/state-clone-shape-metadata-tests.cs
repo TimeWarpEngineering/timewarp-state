@@ -15,13 +15,14 @@ public class Should_Check_Metadata_Types
   public static void Trust_Only_Assemblies_With_Audited_State_Bases() =>
     StateClonePlanner.TimeWarpStateAssemblies.SetEquals(["TimeWarp.State", "timewarp-state-plus"]).ShouldBeTrue();
 
-  private static (GeneratorDriverRunResult, Compilation) RunWithImplementation(string source, string holder, bool referenceAssembly)
+  private static (GeneratorDriverRunResult, Compilation) RunWithImplementation(
+    string source, string holder, bool referenceAssembly, bool nuGetLayout = false)
   {
     DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
     try
     {
       return StateCloneGeneratorTestDriver.RunWithMetadataBase(source, holder, referenceAssembly,
-        implementationDirectory: referenceAssembly ? directoryInfo.FullName : null);
+        implementationDirectory: referenceAssembly ? directoryInfo.FullName : null, nuGetLayout: nuGetLayout);
     }
     finally
     {
@@ -29,7 +30,9 @@ public class Should_Check_Metadata_Types
     }
   }
 
-  public static void Given_Reference_With_Only_Visible_Auto_Property_Check_Implementation()
+  [Input(false)]
+  [Input(true)]
+  public static void Given_Reference_With_Only_Visible_Auto_Property_Check_Implementation(bool nuGetLayout)
   {
     const string Source = """
       namespace Foreign;
@@ -45,7 +48,7 @@ public class Should_Check_Metadata_Types
       [GenerateClone] public class Holder { public Foreign.Dto? Dto { get; set; } }
       """;
 
-    (GeneratorDriverRunResult generatorDriverRunResult, _) = RunWithImplementation(Source, Holder, true);
+    (GeneratorDriverRunResult generatorDriverRunResult, _) = RunWithImplementation(Source, Holder, true, nuGetLayout);
     generatorDriverRunResult.Diagnostics.ShouldHaveSingleItem().GetMessage().ShouldContain("private field 'Hidden'");
 
     (GeneratorDriverRunResult missingGeneratorDriverRunResult, _) =
