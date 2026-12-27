@@ -19,26 +19,27 @@ Publish debug symbols, remove local paths, and pack only once
 
 ## Review
 
-- Round 1: Blocked — open M1
+- Round 1 requested M1. The fix pass reproduced the failure and corrected it.
 
 ## Notes
+
+M1 fix pass — The first test scanned only raw DLL bytes and document names. It missed paths in two DLLs. With the new test, `dotnet tool run fixie timewarp-state-packaging-tests` failed on the original Blazor DLL at byte 103 of TimeWarpJavaScriptInterop_razor.decl.g.cs. Disabling EmbedUntrackedSources alone still failed because Roslyn embedded the generator output. CI builds of Blazor and Plus now compile Razor from intermediate files and omit untracked source text. This keeps Source Link and embedded symbols but removes generated source text from those symbols. Ordinary local builds retain their generator settings.
 
 The current pack command discovers seven packages. The review snapshot counted eight. The workflow upload, CI package ref and NuGet push still select only .nupkg files. The existing TimeWarp.State layout assertions require all three analyzer DLLs.
 
 ## Results
 
-Library DLLs now carry their portable PDBs so consumers get symbols in the published NuGet packages. Only the explicit pack step creates packages, and it enables ContinuousIntegrationBuild to map local paths. The package test checks DLL bytes and reads the compressed symbol documents for every assembly, including the analyzers and source generator.
+Library DLLs carry embedded portable PDBs. Only the explicit pack step creates packages, and it enables ContinuousIntegrationBuild to map local paths. Blazor and Plus use file-based Razor compilation in CI to keep absolute paths in generated directives out of their symbols. The package test checks every DLL, its decompressed PDB, document names and individually compressed or plain embedded sources.
 
 ### How to validate
 
-- Smoke — After updating the CLI, run `dotnet run --file tools/dev-cli/dev.cs -- self-install`. Passed.
-- `./bin/dev build` passed with zero warnings and errors after correcting naming and comment diagnostics. Expect no packages in a fresh worktree. The feed directory was absent.
-- `./bin/dev pack` ran `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs` through Fixie. All four cases passed. Expect seven .nupkg files, no .snupkg files and ten DLLs with readable embedded symbols and no worktree path. Observed all ten, including the three under analyzers/dotnet/cs.
-- `tests/timewarp-state-packaging-tests/global-usings.cs` compiled with the Fixie project. Neither file is a standalone Jaribu runfile.
-- `ganda repo audit --fix` passed with 46 checks passed, zero failures and three warnings for build code style, PR OIDC scope and unmatched written paths.
+- Smoke — Run `./bin/dev build` then `./bin/dev pack`. Expect only pack to create packages. The initial clean build created no feed. The fix pass build passed with zero warnings and errors.
+- `tests/timewarp-state-packaging-tests/nupkg-content-tests.cs` — All four Fixie cases passed through pack. Expect seven .nupkg files and no .snupkg files. Observed that set.
+- `tests/timewarp-state-packaging-tests/package-symbols.cs` — The Fixie layout case checked ten DLLs including the three under analyzers/dotnet/cs. All had embedded symbols and no worktree path in the checked layers. A separate PDB check found Source Link URLs in all ten.
+- `tests/timewarp-state-packaging-tests/global-usings.cs` — Compiled with the Fixie project. These files are not standalone Jaribu runfiles.
+- `ganda repo audit --fix` passed with 45 checks passed, zero failures and four notices covering build code style, a separate live claim for task 223, OIDC scope and unmatched written paths.
 
 ### Review disposition
 
-- Round 1 (effort 1, roster general, commit 196857ca): not final. One bug is open and one suggestion is wontfix.
-- M1, bug, open: the DLLs in `TimeWarp.State.Blazor` and `TimeWarp.State.Plus` still contain the worktree path, inside the generated Razor sources embedded in their PDBs. The package test does not read those sources, so the "no worktree path" result above holds for eight of the ten DLLs.
+- M1 fixed in this pass. The initial package test missed the nested paths in Blazor and Plus.
 - M2, suggestion, wontfix on this card: the SDK writes the worktree path into `build/<PackageId>.PackageAssets.json` in the same two packages. It is not a DLL, and beta.26 already shipped it. It needs its own card.

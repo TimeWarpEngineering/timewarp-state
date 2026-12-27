@@ -7,6 +7,9 @@
     <RootNamespace>TimeWarp.State.Blazor</RootNamespace>
     <PackageTags>TimeWarp.State; TimeWarp.State.Blazor; Blazor; State; Redux; Flux</PackageTags>
     <IsPackable>true</IsPackable>
+    <!-- Compile Razor from intermediate files so Roslyn does not embed generator output with absolute #line paths. -->
+    <UseRazorSourceGenerator Condition="'$(ContinuousIntegrationBuild)' == 'true'">false</UseRazorSourceGenerator>
+    <EmbedUntrackedSources Condition="'$(ContinuousIntegrationBuild)' == 'true'">false</EmbedUntrackedSources>
     <IncludeContentInPack>true</IncludeContentInPack>
     <!-- The SDK default is _content/$(PackageId). The override replaces that whole path, so the _content/ prefix stays in the value. -->
     <StaticWebAssetBasePath>_content/TimeWarp.State</StaticWebAssetBasePath>

@@ -4,6 +4,9 @@
     <Description>TimeWarp.State.Plus extends TimeWarp.State and TimeWarp.State.Blazor with routing, persistence, and action tracking.</Description>
     <PackageId>TimeWarp.State.Plus</PackageId>
     <IsPackable>true</IsPackable>
+    <!-- Compile Razor from intermediate files so Roslyn does not embed generator output with absolute #line paths. -->
+    <UseRazorSourceGenerator Condition="'$(ContinuousIntegrationBuild)' == 'true'">false</UseRazorSourceGenerator>
+    <EmbedUntrackedSources Condition="'$(ContinuousIntegrationBuild)' == 'true'">false</EmbedUntrackedSources>
     <PackageTags>TimeWarp-State; TimeWarpState; BlazorState; Blazor; State; Blazor-State; TimeWarp.Mediator; Mediator; Pipeline; Middleware; Redux; Flux; Features; Plus</PackageTags>
   </PropertyGroup>
 
