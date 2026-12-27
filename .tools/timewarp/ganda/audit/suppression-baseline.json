@@ -115,11 +115,6 @@
       "CS8765": 1,
       "CS8767": 1
     },
-    "tests/test-app/test-app-client/test-objects/basic-object-with-ignore.cs": {
-      "CS8618": 1,
-      "CS8765": 1,
-      "CS8767": 1
-    },
     "tests/test-app/test-app-client/test-objects/basic-object.cs": {
       "CS8618": 1,
       "CS8765": 1,
