@@ -17,6 +17,7 @@ Describe each collection kind in one place, and merge duplicate clone code.
 
 Verified the catalog, collection cases, construction paths and dispatch filters against the review findings in the claimed task 217 worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:03:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7f85831a-4271-4c6d-aa45-a56cba54e026, max-turns 120, artifacts verdict.json — 2026-12-27T10:05:25Z
 
 ## Results
 
@@ -43,3 +44,12 @@ Expect — Identical source and diagnostics, preserved comparer and stack order,
 - `generated-clone-generics-tests.cs` passed generic and tuple checks.
 - `generated-clone-sharing-tests.cs` passed sharing checks.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings reported.
+
+### Review
+
+- Round 1, effort 2, roster general, at commit a141e0f2. No behavior change found. Zero bugs, one suggestion open (M1) and one nit open (M2).
+- Disposition: pending a fix pass for M1 and M2. Findings are in `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
