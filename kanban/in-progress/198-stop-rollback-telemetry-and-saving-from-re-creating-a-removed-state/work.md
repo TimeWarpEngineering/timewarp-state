@@ -23,7 +23,7 @@
 ## Review
 
 - Round 1 requested changes. Fix pass 2 addressed M1, M2 and M3.
-
+- Round 2: Blocked — open M4
 ## Notes
 
 The claimed branch already routes StateTransactionBehavior through Store.TryRollback. StateEntry.Commit checks the live reference under Gate and rejects an empty entry. The lifetime tests now check absence directly after the suspended handler resumes. The snapshot recorder and persistence post-processor still used GetState, including after the persistence lifetime check. FindState reads under the same gate without creating an entry or publishing initialization.
@@ -52,3 +52,4 @@ Telemetry and persistence now use IStore.FindState to read the live instance wit
 ### Review
 
 - Round 1 (effort 1, roster: general, reviewed 1d45e9d3): Fix pass 2 moved the removal event name to InspectorCapture (M1), documented FindState and snapshot cache behavior (M2), and covered removal during initialization (M3). See `review/round-1/`.
+- Round 2 (effort 1, roster: general, reviewed 90e79af0): M1, M2 and M3 are fixed. M4 (nit) is open: the constant list in `source/timewarp-state-devtools-export/readme.md` omits `RemovedEventName`. Disposition waits on the fix pass. See `review/round-2/`.
