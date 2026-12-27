@@ -59,3 +59,13 @@ The repository review found the problems below. This task fixes them together.
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T31 of the repository review in task 186. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The code is finished. Only the evidence gate stopped the walk. In `evidence/readme.md` the `covers` clause of `evidence/routes.png` names `TimeWarpPageRenderNotifier`, which this change deletes. The gate accepts the clause only when EVERY name in it is a file or route that the change adds or modifies, so the whole clause counts for nothing.
+Rewrite it as `covers Routes, TwPageTitle, document-title`. Do not copy the screenshot. Remove the `## Blocked` section, commit, and go on. If origin/master has moved, merge it into the branch first.
+```
