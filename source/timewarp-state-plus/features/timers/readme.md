@@ -39,11 +39,10 @@ Configure your timers in your `appsettings.json` file:
 
 ### Registering Services
 
-Configure timer options in DI, declare the post-processor on the client pipeline, and register notification handlers:
+Configure timer options in DI and declare the post-processor on the client pipeline. The generated mediator registers notification handlers automatically.
 
 ```csharp
 services.Configure<MultiTimerOptions>(configuration.GetSection(nameof(MultiTimerOptions)));
-services.AddScoped<INotificationHandler<TimerElapsedNotification>, YourTimerElapsedHandler>();
 ```
 
 ```csharp
@@ -52,6 +51,16 @@ services.AddScoped<INotificationHandler<TimerElapsedNotification>, YourTimerElap
 ```
 
 `ResetTimersOnActivityActionSet.Action` implements `IInternalAction`. The post-processor skips internal actions, so the nested reset send does not recurse.
+
+### Excluding automatic actions from user activity
+
+Every other request counts as activity by default. For an action sent by the warning handler, implement `INonActivityAction` (which extends `IAction`) to skip the timer reset.
+
+```csharp
+public sealed class ShowSessionWarning : INonActivityAction;
+```
+
+When the warning handler sends `ShowSessionWarning` at five minutes, the session still expires at ten minutes unless the user acts. Keep an explicit “Stay signed in” action as a regular `IAction` so it resets both timers.
 
 ### Implementing a Notification Handler
 
@@ -67,7 +76,7 @@ public class YourTimerElapsedHandler : INotificationHandler<TimerElapsedNotifica
         Logger = logger;
     }
 
-    public Task Handle(TimerElapsedNotification notification, CancellationToken cancellationToken)
+    public ValueTask Handle(TimerElapsedNotification notification, CancellationToken cancellationToken)
     {
         Logger.LogInformation("Timer {TimerName} has elapsed", notification.TimerName);
 
@@ -81,14 +90,11 @@ public class YourTimerElapsedHandler : INotificationHandler<TimerElapsedNotifica
                 break;
             case "PeriodicBackupTimer":
                 // Perform a periodic backup
-                // Note: This timer doesn't reset on activity, so it will fire regularly
+                notification.RestartTimer(); // Timers are one-shot. Schedule the next backup.
                 break;
         }
 
-        // Optionally restart the timer
-        notification.RestartTimer();
-
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 }
 ```
@@ -96,7 +102,7 @@ public class YourTimerElapsedHandler : INotificationHandler<TimerElapsedNotifica
 ## How It Works
 
 1. The `TimerState` initializes timers based on the configuration in `MultiTimerOptions`.
-2. The `MultiTimerPostProcessor` processes non-internal requests and triggers the `ResetTimersOnActivity` ActionSet.
+2. The `MultiTimerPostProcessor` skips internal actions and `INonActivityAction`. For all other requests it triggers the `ResetTimersOnActivity` ActionSet.
 3. The `ResetTimersOnActivityActionSet` resets timers configured to reset on activity.
 4. When a timer elapses, a `TimerElapsedNotification` is published.
 5. Your notification handler(s) respond to the elapsed timer, performing appropriate actions.
@@ -110,11 +116,11 @@ The system uses ActionSets to manage timer operations:
 - `UpdateTimerActionSet`: Updates an existing timer's configuration.
 - `ResetTimersOnActivityActionSet`: Resets timers configured to reset on activity.
 
-To use these ActionSets, you can send actions to the `TimerState`:
+Send actions through an injected `ISender<ClientPipeline>` named `sender`:
 
 ```csharp
-await TimerState.AddTimer("NewTimer", new TimerConfig { Duration = 5000, ResetOnActivity = true });
-await TimerState.ResetTimersOnActivity();
+await sender.Send(new TimerState.AddTimerActionSet.Action("NewTimer", new TimerConfig { Duration = 5000, ResetOnActivity = true }));
+await sender.Send(new TimerState.ResetTimersOnActivityActionSet.Action());
 ```
 
 ## Best Practices

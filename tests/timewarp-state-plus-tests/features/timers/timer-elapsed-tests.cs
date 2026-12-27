@@ -11,6 +11,27 @@ namespace TimerElapsed_;
 
 public class TimerElapsed_Should
 {
+  public void Post_To_The_Original_Context_When_Cloned_Without_A_Current_Context()
+  {
+    SynchronizationContext? previousSynchronizationContext = SynchronizationContext.Current;
+    SynchronizationContext circuitSynchronizationContext = A.Fake<SynchronizationContext>();
+    try
+    {
+      SynchronizationContext.SetSynchronizationContext(circuitSynchronizationContext);
+      using TimerState originalTimerState = Create(new ListLogger(), new RecordingPublisher(), "hourly");
+      SynchronizationContext.SetSynchronizationContext(null);
+      using TimerState clonedTimerState = (TimerState)originalTimerState.Clone();
+
+      clonedTimerState.DispatchElapsed("hourly");
+
+      A.CallTo(() => circuitSynchronizationContext.Post(A<SendOrPostCallback>._, null)).MustHaveHappenedOnceExactly();
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+    }
+  }
+
   public async Task Publish_The_Notification_And_Restart_The_Named_Timer()
   {
     ListLogger listLogger = new();

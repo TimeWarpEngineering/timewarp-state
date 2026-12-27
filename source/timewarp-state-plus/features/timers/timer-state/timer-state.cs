@@ -13,15 +13,7 @@
 // The context is captured when the Store first constructs the state, so first access from a
 // thread-pool continuation captures none. Touch TimerState from the circuit to get marshalling.
 // System.Timers.Timer stays: AutoReset false plus Start is the one-shot contract RestartTimer uses.
-
-// Creates a new instance of TimerState with the same configuration and Timer instances.
-// This method performs a shallow clone of the state.
-// It reuses the existing Timer instances and configuration.
-// If an error occurs in an action, it will not rollback to the previous state.
-// This approach is intentional to maintain consistency of timer states across clones.
-// Actions are expected to be well-tested and reliable, minimizing the risk of failures.
-// A new TimerState instance with the same configuration and Timer instances.
-// Load from options
+// Clones keep the original circuit context even when a transaction clones on another thread.
 #endregion
 
 namespace TimeWarp.State.Plus.Features.Timers;
@@ -31,8 +23,8 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
   private readonly ILogger<TimerState> Logger;
   private readonly IPublisher<ClientPipeline> Publisher;
   private readonly MultiTimerOptions MultiTimerOptions;
-  private readonly SynchronizationContext? CircuitContextSynchronizationContext = SynchronizationContext.Current;
-  private Dictionary<string, (Timer Timer, TimerConfig TimerConfig)> Timers = new();
+  private readonly SynchronizationContext? CircuitContextSynchronizationContext;
+  private readonly Dictionary<string, (Timer Timer, TimerConfig TimerConfig)> Timers;
 
   public TimerState
   (
@@ -41,23 +33,23 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
     IPublisher<ClientPipeline> publisher
   )
   {
+    Timers = new();
     Logger = logger;
     Publisher = publisher;
     MultiTimerOptions = options.Value;
+    CircuitContextSynchronizationContext = SynchronizationContext.Current;
   }
 
-  public object Clone()
+  private TimerState(TimerState originalTimerState)
   {
-    return new TimerState
-    (
-      new OptionsWrapper<MultiTimerOptions>(MultiTimerOptions),
-      Logger,
-      Publisher
-    )
-    {
-      Timers = this.Timers
-    };
+    Logger = originalTimerState.Logger;
+    Publisher = originalTimerState.Publisher;
+    MultiTimerOptions = originalTimerState.MultiTimerOptions;
+    CircuitContextSynchronizationContext = originalTimerState.CircuitContextSynchronizationContext;
+    Timers = originalTimerState.Timers;
   }
+
+  public object Clone() => new TimerState(this);
 
   public override void Initialize()
   {
@@ -100,7 +92,7 @@ public sealed partial class TimerState : State<TimerState>, ICloneable
     timer.Dispose();
   }
   
-  private void DispatchElapsed(string timerName)
+  internal void DispatchElapsed(string timerName)
   {
     if (CircuitContextSynchronizationContext is { } synchronizationContext)
     {

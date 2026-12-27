@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+Fix the two timer faults in Plus and keep the timers
+- **RR-plus-09:** Constructed: actions sent by a timer handler count as user activity, so a warning can postpone the timeout it warns about.
+- **RR-plus-10:** Constructed: `TimerState` replaces its synchronization context each time it is cloned.
+- **RR-plus-18, the timers part:** the timers readme does not match the code.
+- Let an action opt out of counting as user activity, so that an action sent by a timer handler does not postpone the longer timer. Every other request keeps counting, as it does by design today. Restart the timers with a direct call instead of an action, if that stays simple.
+- Pass the existing synchronization context to each clone of `TimerState`, and correct the Design region if it says something else.
+- In `plus/features/timers/readme.md`, return `ValueTask` in the example handler and remove the registration by hand, which the generated mediator already does. Describe the way to opt out.
+- Test the first fault with the two timers of the readme and a warning handler that sends an action. Test the second by cloning the state while there is no current context, and expect the first context to be kept.
+Do not delete the feature, its tests or its public API.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation: Codex task 219 (2026-12-27)
+
+## Notes
+
+Confirmed the processor skipped only internal requests, the clone recaptured the current context, and the example registered the handler by hand and returned Task. Kept the internal reset action because the public processor takes a sender and a direct reset would require access to the store.
+
+## Results
+
+Timer handlers can send an `INonActivityAction` without extending a session. Ordinary requests still reset activity timers. TimerState clones preserve the original synchronization context and share the running timers. Updated the readme to explain the opt-out, generated handler registration and one-shot timers, and added regression coverage for both faults.
+
+### How to validate
+
+- Smoke — configure the five-minute warning and ten-minute expiration and send an opted-out warning action. Clone a state created on a circuit after clearing the current context and dispatch an elapsed event on the clone.
+- Expect — the warning runs without a reset, expiration stays at ten minutes, and the clone posts to the original circuit. A regular user action still resets both timers.
+- `./bin/dev build` passed with zero warnings and errors after correcting TWA0023 parameter names.
+- `tests/timewarp-state-plus-tests/features/timers/multi-timer-post-processor-tests.cs` compiled. Fixie test without a `#if !JARIBU_MULTI` guard, so CI runs it.
+- `tests/timewarp-state-plus-tests/features/timers/timer-elapsed-tests.cs` compiled. Fixie test without a `#if !JARIBU_MULTI` guard, so CI runs it.
+- `ganda repo audit --fix` passed 46 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
