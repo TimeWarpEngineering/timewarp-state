@@ -71,7 +71,12 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - Expect — The changed private cascading value reports ParameterChanged with Message detail on the first render. An unchanged value reports None.
 - `ganda repo audit --fix` passed with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed, pull-request-id-token and written-paths).
 
+### Review disposition
+
+Clean after three rounds with the general reviewer. All four findings are fixed: M1, M2 and M3 (suggestions) and M4 (nit). None are open or wontfix. Round records are under `review/round-N/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
