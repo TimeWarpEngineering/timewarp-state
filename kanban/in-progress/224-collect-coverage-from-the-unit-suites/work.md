@@ -12,10 +12,17 @@
 
 Confirmed task 223 merged in #747. The e2e collector still sets IncludeTestAssembly=true and the workflow uploads artifacts/coverage.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:06:29Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c486b86d-8866-4c26-a36a-8243d0196a96, max-turns 80, artifacts verdict.json — 2026-12-27T11:08:42Z
 
 ## Results
 
 CI now collects Cobertura reports from the nine Fixie unit suites against the existing Release build. The collector follows child processes and filters to product assemblies. The runner rejects missing reports and runs with zero product lines covered. Playwright no longer collects coverage or resets the upload directory. Standalone unit runs keep their existing behavior unless coverage is enabled.
+
+### Review
+
+- Round 1, effort 1, roster `general`: 1 bug open (M1), 0 suggestions, 0 nits. No disposition yet; a fix pass is needed.
+- M1: `scripts/coverage.xml` does not match `timewarp-state-plus.dll`, so the reports omit TimeWarp.State.Plus.
+- Files: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 
@@ -28,3 +35,7 @@ CI now collects Cobertura reports from the nine Fixie unit suites against the ex
 - Smoke — ran `COLLECT_UNIT_COVERAGE=true dotnet run --file scripts/test.cs --no-build` with a temporary dotnet wrapper stopping the second collection with exit 42. Client integration passed 74 tests with 1 skipped. Its report contains TimeWarp.State and TimeWarp.State.Blazor. The runner propagated the injected failure with a nonzero exit.
 - Expect the full CI pipeline to upload one XML file per unit suite under the coverage artifact, with no test assemblies. The full suite and Playwright run are left to CI.
 - `ganda repo audit --fix` passed 44 checks with zero failures and five warnings (build-code-style, ci-code-coverage, kanban-landed, pull-request-id-token, written-paths). The coverage check looked for an MTP invocation and did not recognize the Fixie wrapper. The three smoke reports above verified product hits.
+
+## Review
+
+- Round 1: Blocked — open M1
