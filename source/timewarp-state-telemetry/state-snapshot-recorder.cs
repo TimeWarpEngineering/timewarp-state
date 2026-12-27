@@ -4,15 +4,12 @@
 
 #region Design
 // One JSON path so action diffs and initialization snapshots share the cache key (Type.FullName),
-// the truncation rule, and the JsonTypeInfo lookup. Callers decide whether a missing type info
-// skips the activity. Only caller-supplied options can seed the cached read-only copy.
+// the truncation rule, and the JsonTypeInfo lookup. Initialization and load always refresh
+// the full snapshot. Only caller-supplied options can seed the cached read-only copy.
 // Its modifier omits State<T>.Guid from telemetry. A weak key ties the copy to its source.
 // State<T> declares only one Guid. Matching its owner preserves user IDs under any naming policy.
 // Tag and event names come from InspectorCapture, the wire contract the DevTools viewer reads. This assembly compiles
 // that file as an internal type, so the production package takes no reference on the dev-only Export package.
-
-// Serializes stateType and, when the JSON changed, adds a snapshot or diff event.
-// Returns false when no event was added. Does not throw.
 #endregion
 
 namespace TimeWarp.State.Telemetry;
@@ -44,7 +41,13 @@ internal static class StateSnapshotRecorder
     }
   }
 
-  internal static bool TryRecord
+  internal static void TagState(Activity activity, Type stateType)
+  {
+    activity.SetTag(InspectorCapture.StateTypeTagName, stateType.Name);
+    activity.SetTag(InspectorCapture.StateFullNameTagName, stateType.FullName ?? stateType.Name);
+  }
+
+  internal static void TryRecord
   (
     Activity activity,
     IStore store,
@@ -53,46 +56,53 @@ internal static class StateSnapshotRecorder
     TimeWarpStateTelemetryOptions? timeWarpStateTelemetryOptions,
     TimeWarpStateOptions? timeWarpStateOptions,
     StateSnapshotCache? stateSnapshotCache,
-    ILogger logger
+    ILogger logger,
+    bool fullSnapshot = false
   )
   {
-    if (!activity.IsAllDataRequested)
-    {
-      return false;
-    }
+    if (!activity.IsAllDataRequested) return;
 
     if (timeWarpStateTelemetryOptions is null || !timeWarpStateTelemetryOptions.IncludeSnapshots || stateSnapshotCache is null)
     {
-      return false;
+      activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotOptionOff);
+      return;
     }
 
     try
     {
       JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
-      if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string? json))
+      if (jsonTypeInfo is null)
       {
-        return false;
+        activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotNoTypeInfo);
+        return;
       }
 
       string cacheKey = stateType.FullName ?? stateType.Name;
-      if (json is null)
+      IState? state = store.FindState(stateType);
+      if (state is null)
       {
-        RecordRemoval(activity, stateSnapshotCache, cacheKey);
-        return true;
+        stateSnapshotCache.Remove(cacheKey);
+        activity.AddEvent(new ActivityEvent(InspectorCapture.RemovedEventName));
+        return;
       }
 
+      string json = JsonSerializer.Serialize(state, jsonTypeInfo);
       SnapshotChange snapshotChange = stateSnapshotCache.Record(cacheKey, json);
-      if (snapshotChange == SnapshotChange.Unchanged)
+      if (!fullSnapshot && snapshotChange == SnapshotChange.Unchanged)
       {
-        return false;
+        activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotUnchanged);
+        return;
       }
 
-      string eventName = snapshotChange == SnapshotChange.Initial ? InspectorCapture.SnapshotEventName : InspectorCapture.DiffEventName;
+      string eventName = fullSnapshot || snapshotChange == SnapshotChange.Initial
+        ? InspectorCapture.SnapshotEventName
+        : InspectorCapture.DiffEventName;
       AddEvent(activity, eventName, json, timeWarpStateTelemetryOptions.MaxSnapshotChars);
-      return true;
     }
     catch (Exception exception)
     {
+      activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotSerializationFailed);
+      if (fullSnapshot) activity.SetStatus(ActivityStatusCode.Error, "snapshot failed");
       logger.LogDebug
       (
         EventIds.TelemetryBehavior_SnapshotFailedEventId,
@@ -100,11 +110,10 @@ internal static class StateSnapshotRecorder
         "Snapshot recording failed for {ActionType}",
         logName
       );
-      return false;
     }
   }
 
-  internal static JsonTypeInfo? ResolveTypeInfo
+  private static JsonTypeInfo? ResolveTypeInfo
   (
     Type stateType,
     string logName,
@@ -140,43 +149,6 @@ internal static class StateSnapshotRecorder
     return jsonTypeInfo;
   }
 
-  internal static bool TryCaptureJson
-  (
-    IStore store,
-    Type stateType,
-    string logName,
-    JsonTypeInfo jsonTypeInfo,
-    ILogger logger,
-    out string? json
-  )
-  {
-    json = null;
-    try
-    {
-      IState? state = store.FindState(stateType);
-      if (state is null) return true;
-      json = JsonSerializer.Serialize(state, jsonTypeInfo);
-      return true;
-    }
-    catch (Exception exception)
-    {
-      logger.LogDebug
-      (
-        EventIds.TelemetryBehavior_SnapshotFailedEventId,
-        exception,
-        "Snapshot serialization failed for {ActionType}",
-        logName
-      );
-      return false;
-    }
-  }
-
-  internal static void RecordRemoval(Activity activity, StateSnapshotCache stateSnapshotCache, string cacheKey)
-  {
-    stateSnapshotCache.Remove(cacheKey);
-    activity.AddEvent(new ActivityEvent(InspectorCapture.RemovedEventName));
-  }
-
   internal static void TagOrigin(Activity activity, IStore store, IStateRenderKind? stateRenderKind)
   {
     activity.SetTag(InspectorCapture.StoreTagName, store.Guid.ToString("D"));
@@ -187,7 +159,7 @@ internal static class StateSnapshotRecorder
     }
   }
 
-  internal static void AddEvent(Activity activity, string eventName, string json, int maxSnapshotChars)
+  private static void AddEvent(Activity activity, string eventName, string json, int maxSnapshotChars)
   {
     bool snapshotTruncated = maxSnapshotChars > 0 && json.Length > maxSnapshotChars;
     activity.AddEvent

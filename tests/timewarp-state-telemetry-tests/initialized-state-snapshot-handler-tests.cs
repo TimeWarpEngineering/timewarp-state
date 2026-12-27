@@ -25,6 +25,7 @@ public class InitializedStateSnapshotHandler_Should
 
     RecordedActivity recordedActivity = activityListenerHarness.Activities[1];
     recordedActivity.DisplayName.ShouldBe("TelemetryTestState.Loaded");
+    TagValue(recordedActivity, "timewarp.state.state_full_name").ShouldBe(typeof(TelemetryTestState).FullName);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("load");
     TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("load");
     ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
@@ -63,6 +64,7 @@ public class InitializedStateSnapshotHandler_Should
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Ok);
     TagValue(recordedActivity, "timewarp.state.action").ShouldBe("init");
     TagValue(recordedActivity, "timewarp.state.state_type").ShouldBe("TelemetryTestState");
+    TagValue(recordedActivity, "timewarp.state.state_full_name").ShouldBe(typeof(TelemetryTestState).FullName);
     TagValue(recordedActivity, "timewarp.state.kind").ShouldBe("init");
     TagValue(recordedActivity, "timewarp.state.store").ShouldBe(recordingStore.Guid.ToString("D"));
     ActivityEvent activityEvent = recordedActivity.Events.ShouldHaveSingleItem();
@@ -177,6 +179,7 @@ public class InitializedStateSnapshotHandler_Should
     RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
     recordedActivity.StatusActivityStatusCode.ShouldBe(ActivityStatusCode.Error);
     recordedActivity.Events.ShouldBeEmpty();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("serialization_failed");
   }
 
   public async Task Skip_When_IncludeSnapshots_Is_False()
@@ -189,7 +192,9 @@ public class InitializedStateSnapshotHandler_Should
     using ActivityListenerHarness activityListenerHarness = new();
     await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    activityListenerHarness.Activities.ShouldBeEmpty();
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("option_off");
+    recordedActivity.Events.ShouldBeEmpty();
     recordingStore.FindStateCallCount.ShouldBe(0);
   }
 
@@ -209,7 +214,9 @@ public class InitializedStateSnapshotHandler_Should
     using ActivityListenerHarness activityListenerHarness = new();
     await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    activityListenerHarness.Activities.ShouldBeEmpty();
+    RecordedActivity recordedActivity = activityListenerHarness.Activities.ShouldHaveSingleItem();
+    TagValue(recordedActivity, "timewarp.state.snapshot_reason").ShouldBe("no_type_info");
+    recordedActivity.Events.ShouldBeEmpty();
     recordingStore.FindStateCallCount.ShouldBe(0);
   }
 

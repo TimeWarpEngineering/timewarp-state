@@ -23,13 +23,6 @@ internal static class SpanIngestMapping
       return null;
     }
 
-    string? stateTypeName = Tag(activity, InspectorCapture.StateTypeTagName);
-    string? inspectorTag = Tag(activity, InspectorCapture.InspectorTagName);
-    if (!InspectorCapture.ShouldCapture(stateTypeName, inspectorTag))
-    {
-      return null;
-    }
-
     SpanIngestItem spanIngestItem = new()
     {
       Name = activity.DisplayName ?? activity.OperationName,
@@ -54,12 +47,6 @@ internal static class SpanIngestMapping
     }
 
     return spanIngestItem;
-  }
-
-  private static string? Tag(Activity activity, string name)
-  {
-    object? value = activity.GetTagItem(name);
-    return value as string ?? value?.ToString();
   }
 
   private static Dictionary<string, string> StringTags(IEnumerable<KeyValuePair<string, object?>> tags)

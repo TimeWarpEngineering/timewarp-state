@@ -1,34 +1,23 @@
 #region Purpose
-// Proves inspector spans are dropped and inspected-app spans are kept.
+// Pin the schema v2 state identity and snapshot reason vocabulary for viewer compatibility.
 #endregion
 
 #region Design
-// ShouldCapture is the rule both the exporter and ingest use. These cases are the recursion guard
-// without a host: InspectorState and timewarp.state.inspector=true never enter the log.
+// The reader and writers share constants. Assert their literal wire values independently.
 #endregion
 
 namespace TimeWarp.State.DevTools.Tests;
 
 public class InspectorCapture_Should
 {
-  public static void KeepAnInspectedAppSpan()
+  public static void DefineTheVersionTwoTagsAndReasons()
   {
-    InspectorCapture.ShouldCapture("CounterState", inspectorTag: null).ShouldBeTrue();
-  }
-
-  public static void KeepASpanWithNoEnclosingState()
-  {
-    InspectorCapture.ShouldCapture(stateTypeName: null, inspectorTag: null).ShouldBeTrue();
-  }
-
-  public static void DropInspectorState()
-  {
-    InspectorCapture.ShouldCapture(InspectorCapture.InspectorStateTypeName, inspectorTag: null).ShouldBeFalse();
-  }
-
-  public static void DropAnExplicitInspectorTag()
-  {
-    InspectorCapture.ShouldCapture("CounterState", inspectorTag: "true").ShouldBeFalse();
-    InspectorCapture.ShouldCapture("CounterState", inspectorTag: "TRUE").ShouldBeFalse();
+    InspectorCapture.StateFullNameTagName.ShouldBe("timewarp.state.state_full_name");
+    InspectorCapture.SnapshotReasonTagName.ShouldBe("timewarp.state.snapshot_reason");
+    InspectorCapture.SnapshotOptionOff.ShouldBe("option_off");
+    InspectorCapture.SnapshotNoTypeInfo.ShouldBe("no_type_info");
+    InspectorCapture.SnapshotSerializationFailed.ShouldBe("serialization_failed");
+    InspectorCapture.SnapshotUnchanged.ShouldBe("unchanged");
+    InspectorCapture.RemovedEventName.ShouldBe("state.removed");
   }
 }

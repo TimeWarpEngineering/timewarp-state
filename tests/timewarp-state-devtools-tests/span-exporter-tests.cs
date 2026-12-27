@@ -1,5 +1,5 @@
 #region Purpose
-// Proves the exporter copies inspected-app activities and drops the inspector's own.
+// Proves the exporter copies inspected-app activities including states named InspectorState.
 #endregion
 
 #region Design
@@ -51,13 +51,15 @@ public class DevToolsSpanExporter_Should
     spanIngestItem.Attributes[InspectorCapture.RenderTagName].ShouldBe(InspectorCapture.InteractiveRender);
   }
 
-  public static void DropInspectorStateActivities()
+  public static void KeepInspectorStateAndItsSnapshotReason()
   {
-    using Activity activity = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
-    DevToolsSpanExporter.BuildItem(activity).ShouldBeNull();
-
-    using Activity taggedActivity = StartActivity("CounterState", "IncrementCount", inspector: true);
-    DevToolsSpanExporter.BuildItem(taggedActivity).ShouldBeNull();
+    using Activity activity = StartActivity("InspectorState", "SetFilter");
+    activity.SetTag(InspectorCapture.StateFullNameTagName, "App.InspectorState");
+    activity.SetTag(InspectorCapture.SnapshotReasonTagName, InspectorCapture.SnapshotUnchanged);
+    SpanIngestItem? spanIngestItem = DevToolsSpanExporter.BuildItem(activity);
+    spanIngestItem.ShouldNotBeNull();
+    spanIngestItem.Attributes[InspectorCapture.StateFullNameTagName].ShouldBe("App.InspectorState");
+    spanIngestItem.Attributes[InspectorCapture.SnapshotReasonTagName].ShouldBe("unchanged");
   }
 
   public static void IgnoreOtherActivitySources()
@@ -91,7 +93,7 @@ public class DevToolsSpanExporter_Should
     }
   }
 
-  public static void PostOnlyCapturedSpans()
+  public static void PostBothStateNames()
   {
     using HttpListener httpListener = new();
     int port = FreePort();
@@ -99,7 +101,7 @@ public class DevToolsSpanExporter_Should
     httpListener.Start();
 
     using Activity activity = StartActivity("CounterState", "IncrementCount");
-    using Activity inspectorActivity = StartActivity(InspectorCapture.InspectorStateTypeName, "SetFilter");
+    using Activity inspectorActivity = StartActivity("InspectorState", "SetFilter");
     DevToolsSpanExporter devToolsSpanExporter = new(new Uri($"http://127.0.0.1:{port}/ingest/spans"));
     string body = "";
     Task serve = Task.Run(() =>
@@ -116,7 +118,7 @@ public class DevToolsSpanExporter_Should
       exportResult.ShouldBe(ExportResult.Success);
       serve.Wait(TimeSpan.FromSeconds(5)).ShouldBeTrue();
       body.ShouldContain("CounterState");
-      body.ShouldNotContain(InspectorCapture.InspectorStateTypeName);
+      body.ShouldContain("InspectorState");
       JsonSerializer.Deserialize(body, SpanIngestJsonContext.Default.SpanIngestDocument)!.SchemaVersion
         .ShouldBe(IngestSchema.CurrentVersion);
     }
@@ -212,7 +214,6 @@ public class DevToolsSpanExporter_Should
   (
     string stateTypeName,
     string actionName,
-    bool inspector = false,
     string? storeId = null,
     string? render = null,
     string? runtime = null
@@ -224,11 +225,6 @@ public class DevToolsSpanExporter_Should
     activity.ShouldNotBeNull();
     activity.SetTag(InspectorCapture.StateTypeTagName, stateTypeName);
     activity.SetTag(InspectorCapture.ActionTagName, actionName);
-    if (inspector)
-    {
-      activity.SetTag(InspectorCapture.InspectorTagName, "true");
-    }
-
     if (storeId is not null)
     {
       activity.SetTag(InspectorCapture.StoreTagName, storeId);

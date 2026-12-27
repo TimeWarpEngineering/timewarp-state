@@ -33,11 +33,9 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
   private static readonly Type ActionType = typeof(TRequest);
   private static readonly string ActionTypeName;
   private static readonly Type? EnclosingStateType;
-  private static readonly string? EnclosingStateTypeName;
   private static readonly string ActivityName;
 
   private const string ActionTagName = InspectorCapture.ActionTagName;
-  private const string StateTypeTagName = InspectorCapture.StateTypeTagName;
 
   private readonly ILogger Logger;
   private readonly IStore Store;
@@ -51,7 +49,6 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
     if (typeof(TRequest).TryGetEnclosingStateType(out Type? enclosingStateType) && enclosingStateType is not null)
     {
       EnclosingStateType = enclosingStateType;
-      EnclosingStateTypeName = enclosingStateType.Name;
     }
 
     ActivityName = NestedTypeName(ActionType, stopAtType: null);
@@ -109,9 +106,9 @@ public sealed class TelemetryBehavior<TRequest, TResponse> : IPipelineBehavior<T
     }
 
     activity.SetTag(ActionTagName, ActionTypeName);
-    if (EnclosingStateTypeName is not null)
+    if (EnclosingStateType is not null)
     {
-      activity.SetTag(StateTypeTagName, EnclosingStateTypeName);
+      StateSnapshotRecorder.TagState(activity, EnclosingStateType);
     }
 
     StateSnapshotRecorder.TagOrigin(activity, Store, StateRenderKind);

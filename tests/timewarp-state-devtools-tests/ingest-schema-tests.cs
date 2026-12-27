@@ -28,9 +28,9 @@ public class IngestSchema_Should
     names.ShouldBe(new[] { firstSpanIngestItem.Name, secondSpanIngestItem.Name, firstSpanIngestItem.Name, firstSpanIngestItem.Name });
   }
 
-  public static void StartAtVersionOne()
+  public static void WriteVersionTwo()
   {
-    IngestSchema.CurrentVersion.ShouldBe(1);
+    IngestSchema.CurrentVersion.ShouldBe(2);
   }
 
   public static void ReadAMissingVersionAsVersionOne()
@@ -62,14 +62,14 @@ public class IngestSchema_Should
       new SpanIngestDocument { SchemaVersion = IngestSchema.CurrentVersion },
       SpanIngestJsonContext.Default.SpanIngestDocument
     );
-    spans.ShouldBe("""{"SchemaVersion":1,"Spans":[]}""");
+    spans.ShouldBe("""{"SchemaVersion":2,"Spans":[]}""");
 
     string manifests = JsonSerializer.Serialize
     (
       new ManifestIngestDocument { SchemaVersion = IngestSchema.CurrentVersion },
       ManifestIngestJsonContext.Default.ManifestIngestDocument
     );
-    manifests.ShouldBe("""{"SchemaVersion":1,"Manifests":[]}""");
+    manifests.ShouldBe("""{"SchemaVersion":2,"Manifests":[]}""");
   }
 }
 
