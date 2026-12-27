@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Fix pass 2 addresses M1 and M2 by checking the exception notifications the client pipeline publishes for unmatched completions and verifying that stale completions publish none.
@@ -43,4 +43,6 @@ Action tracking now carries the store lifetime token from start to completion. A
 - Round 1, effort 1, roster general: 2 open bugs (M1, M2), both in the new tests. No finding against the product code. Fix pass 2 addressed both findings in the tests.
 - M1: `ReportMissingAction_WhenTrackingIsEmptyOrContainsAnotherAction` now clears ApplicationState before each send and checks each published message.
 - M2: `IgnoreCompletion_WhenResetLeavesTrackingEmpty` and the refilled-list case now check for a null exception message immediately after the old completion.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 1, roster general: M1 and M2 fixed, no new findings. Final counts: 2 bugs fixed, 0 open, 0 wontfix.
+- Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
