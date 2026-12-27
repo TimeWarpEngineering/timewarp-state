@@ -34,7 +34,7 @@ Correct wrong names in core and delete its unused code
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Task 198 already removed the two unused Store fields and the lost-race branch. The remaining unused options constructor argument and its test arguments are now gone. The current initialization guard protects publication after state replacement and remains in place.
@@ -42,6 +42,12 @@ Task 198 already removed the two unused Store fields and the lost-race branch. T
 ## Results
 
 Exception notifications now carry the request type and report its full name so subscribers can distinguish nested actions named `Action`. The simple name is the fallback when the full name is unavailable. Events 202 and 705 have distinct names. Each logger call reads its own manifest, and both test hosts use the ILogger extension. Removed unused options, validation, subscription equality code, event IDs and project entries. Added conversion tests without changing the converter and corrected the no-Blazor test's description of package coverage.
+
+### Review disposition
+
+- Disposition: clean after 2 rounds. Roster: general (effort 2 in round 1, effort 1 in round 2).
+- Final counts: 1 bug fixed (M1), 0 open, 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
