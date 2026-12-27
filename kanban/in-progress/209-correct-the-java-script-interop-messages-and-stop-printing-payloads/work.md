@@ -30,7 +30,11 @@ Confirmed the truncated error and dispatch log in both the source and shipped sc
 
 The JavaScript error now tells callers to add `<TimeWarpJavaScriptInterop />` and wait for its first interactive render. Dispatch sends the same JSON without printing it to the browser console. The rebuilt script and source map preserve the shared logger for other callers. The .NET handler logs “Request Handled” only after the action completes successfully.
 
+No product change: Fix pass 3 restored the local test runner. The shared Fixie 3.4.0 resolver entry pointed to a deleted task 198 executable.
+
 ### How to validate
+
+- Fix pass 3 smoke. Running `./bin/dev --capabilities` pruned the stale entry. `dotnet tool restore` restored the manifest tools and the resolver now points to task 209. Expect `dotnet tool run fixie timewarp-state-plus-tests` to start Fixie and finish successfully. It exited 0 with 63 passed and one intentional skip (SkipExample). No test files changed or were named by the finding.
 
 - `./bin/dev build` passed with zero warnings and zero errors.
 - Smoke for M1 in `tests/timewarp-state-tests/javascript-interop/json-request-handler-dispatch-tests.cs` (no standalone Jaribu guard, also runs in CI). `FIXIE_TESTS_PATTERN='JsonRequestHandlerDispatchTests.Should_.*' dotnet tests/timewarp-state-tests/bin/Release/net11.0/timewarp-state-tests.dll` passed all 13 tests. Expect `Log_Handled_Only_After_Send_Completes` to find no event 202 while pending and exactly one “Request Handled” after success. Expect `Skip_Handled_Log_When_Send_Faults` to observe the original exception and no event 202. Both passed.
