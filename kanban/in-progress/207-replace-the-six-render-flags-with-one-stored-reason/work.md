@@ -22,12 +22,13 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:15:03Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:15:46Z
 - Evidence gate: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing / (evidence/page.png)
+- Resumed 2026-12-27. Renamed the unchanged sample 06 capture to `evidence/page.png` for route `/` and verified both references.
 
 ## Results
 
 TimeWarpStateComponent now carries one pending render reason and limits the parameter veto to the synchronous call to Blazor. A rejected trigger leaves the next event free to render, and async loads can repaint even when the first pass bypasses ShouldRender. Parameter checks include private cascading properties. All eight public categories remain available. Sample 06 shows how accepted triggers differ from unfiltered subscriptions.
 
-[Sample 06 after swapping the label, ticking and incrementing](evidence/home.png)
+[Sample 06 after swapping the label, ticking and incrementing](evidence/page.png)
 
 ### How to validate
 
@@ -39,4 +40,4 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - `render-reason-tests.cs` passed 1 renderer case covering private cascades, async completion, explicit requests, subscriptions and a rejected trigger followed by an event.
 - `register-render-trigger-tests.cs` passed 9 selector cases.
 - `capture-render-caller-tests.cs` passed 5 caller diagnostics cases.
-- `ganda repo audit --fix` passed 46 checks with zero failures and warnings for build-code-style, pull-request-id-token and written-paths.
+- `ganda repo audit --fix` passed on resume with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed for active task 200, pull-request-id-token and written-paths).

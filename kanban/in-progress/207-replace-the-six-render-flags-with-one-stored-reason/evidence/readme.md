@@ -1,1 +1,1 @@
-- evidence/home.png route / principal anonymous look at the guarded label and the Subscription and RenderTrigger entries after Increment count
+- evidence/page.png route / principal anonymous look at the guarded label and the Subscription and RenderTrigger entries after Increment count
