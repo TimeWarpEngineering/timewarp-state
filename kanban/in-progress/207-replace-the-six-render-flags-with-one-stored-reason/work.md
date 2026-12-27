@@ -24,6 +24,7 @@ Update the sample 06 page, which describes today's reasons. Test a rejected trig
 - Evidence gate: parked at the evidence gate: 1 of 1 changed UI files are not covered yet: missing / (evidence/page.png)
 - Resumed 2026-12-27. Renamed the unchanged sample 06 capture to `evidence/page.png` for route `/` and verified both references.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:40:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 03ba0e85-3a15-4724-96bd-939ccab2b8d8, max-turns 120, artifacts verdict.json — 2026-12-27T01:43:01Z
 
 ## Results
 
@@ -42,3 +43,7 @@ TimeWarpStateComponent now carries one pending render reason and limits the para
 - `register-render-trigger-tests.cs` passed 9 selector cases.
 - `capture-render-caller-tests.cs` passed 5 caller diagnostics cases.
 - `ganda repo audit --fix` passed on resume with 45 checks passed, zero failures and four warnings (build-code-style, kanban-landed for active task 200, pull-request-id-token and written-paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
