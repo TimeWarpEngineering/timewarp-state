@@ -27,7 +27,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Checked RR-x-01 against the claim. Task 198 already supplied FindState, TryRollback under the per-type lock, the persistence skip, and state.removed with cache eviction. Task 202 excludes clone identity from JSON comparisons. The shared recorder retains those behaviors.
@@ -59,3 +59,4 @@ Expect the same full type name on each span, unchanged on the no-op, two named r
 ### Review
 
 - Round 1 (effort 2, roster: general, reviewed 79c46832): changes requested. Open: M1 (bug, a store reset reports only the action's own state as removed) and M2 (suggestion, documentation still describes the deleted filter and the old span rules). Fix pass 2 addressed M1 with typed cache entries, named removal events and the two-state regression test. M2 updated both package readmes and the telemetry and DevTools topics.
+- Round 2 (effort 2, roster: general, reviewed 32c3042c): M1 and M2 are fixed, with no new findings. Final counts: bug 1 fixed, suggestion 1 fixed, nit 0, open 0, wontfix 0. Disposition: clean. The restatement matches the task. The review trail is `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
