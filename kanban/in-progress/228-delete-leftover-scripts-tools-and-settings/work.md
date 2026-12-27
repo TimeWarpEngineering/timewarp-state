@@ -25,7 +25,7 @@ Delete leftover scripts, tools and settings
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The solution includes sample 00 server and wasm. Only verify-samples needs the auto sample after pack. The TimeWarp.SourceGenerators beta.23 and beta.24 DLLs contain TWA0004, TWA0023, TWA0038 and TWA0053 through TWA0055. The hooks contain no C# files. There are no tracked packages.lock.json files or readers of the seven removed path properties. The analyzer references retain their asset settings. The Chromium reader, RepoVersionService and optional tool files remain in place.
@@ -49,3 +49,11 @@ Removed four obsolete scripts and six unused local tools, including DocFX. The d
 - Smoke — Removed the incomplete comment identified by M1. The `.editorconfig` diff shows one deleted comment and no changes to analyzer settings.
 - Expect — `./bin/dev build` passed with 0 warnings and 0 errors. No test files changed or were named by M1.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 4 warnings (build-code-style, kanban-landed for live task 229, pull-request-id-token and written-paths).
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`, reviewed at f991eeb7. One nit raised (M1). Files are under `review/round-1/`.
+- Round 2, effort 1, roster `general`, reviewed at 9e6740fd (the fix pass delta). No new findings. Files are under `review/round-2/`.
+- Disposition: clean. Final counts: 0 open, 1 nit fixed (M1), 0 wontfix.
+- M1: the half sentence left in the `.editorconfig` analyzer comment is deleted. No setting changed.
+- The goal restatement matches the task. No misread.
