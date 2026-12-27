@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-generator-08:** Delete the rules kept only for code written before tasks 141 and 142.
-- [ ] **RR-generator-03:** Constructed: `[PersistentState]` can emit a `Load` that does not compile, with no TWSG diagnostic.
+- [x] **RR-generator-08:** Delete the rules kept only for code written before tasks 141 and 142.
+- [x] **RR-generator-03:** Constructed: `[PersistentState]` can emit a `Load` that does not compile, with no TWSG diagnostic.
 
 ## What to do
 
