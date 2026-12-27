@@ -26,6 +26,10 @@ Correct wrong names in core and delete its unused code
 - Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
 - Change only what this card names. Stop before a release.
 
+- M1 (RR-core-06) — Derive the name from `RequestType.FullName ?? RequestType.Name`.
+- Add a rollback test whose failing request is a nested `SomethingActionSet.Action` and assert that the name includes the action set.
+- Update the `ThrowAction` name assertion to the new format.
+
 ## Review
 
 - Round 1: Blocked — open M1
@@ -36,19 +40,20 @@ Task 198 already removed the two unused Store fields and the lost-race branch. T
 
 ## Results
 
-Exception notifications now carry the request type and derive its name from that type. Events 202 and 705 have distinct names. Each logger call reads its own manifest, and both test hosts use the ILogger extension. Removed unused options, validation, subscription equality code, event IDs and project entries. Added conversion tests without changing the converter and corrected the no-Blazor test's description of package coverage.
+Exception notifications now carry the request type and report its full name so subscribers can distinguish nested actions named `Action`. The simple name is the fallback when the full name is unavailable. Events 202 and 705 have distinct names. Each logger call reads its own manifest, and both test hosts use the ILogger extension. Removed unused options, validation, subscription equality code, event IDs and project entries. Added conversion tests without changing the converter and corrected the no-Blazor test's description of package coverage.
 
 ### How to validate
 
 - Smoke by running the affected Fixie tests in CI and checking the pipeline report from each test host.
-- Expect the thrown action's name, one entry per distinct behavior in first-seen order, and independent results across manifest reads. Expect fractional rounding, undefined enum numbers and local DateTime values for UTC strings.
-- `./bin/dev build` passed with 0 warnings and 0 errors after correcting two TWA0023 naming diagnostics.
+- Expect the nested failure to report a name ending in `FailActionSet+Action`, one entry per distinct behavior in first-seen order, and independent results across manifest reads. Expect fractional rounding, undefined enum numbers and local DateTime values for UTC strings.
+- `./bin/dev build` passed with 0 warnings and 0 errors on the M1 fix after making the fixture partial and providing the cancellation token required by the generated action method.
 - `./bin/dev --capabilities` reports no files parameter for test. The following Fixie files lack `#if !JARIBU_MULTI` and run in CI.
 - `tests/timewarp-state-tests/action-catalog/action-catalog-arguments-tests.cs` compiled, execution deferred to CI.
 - `tests/timewarp-state-tests/architecture/no-blazor-dependency-tests.cs` compiled, execution deferred to CI.
 - `tests/timewarp-state-tests/extensions/log-timewarp-state-middleware-tests.cs` compiled, execution deferred to CI.
 - `tests/timewarp-state-tests/pipeline/pipeline-behavior-registry-tests.cs` compiled, execution deferred to CI.
-- `tests/timewarp-state-tests/pipeline/state-transaction-behavior-rollback-tests.cs` compiled, execution deferred to CI.
+- `tests/timewarp-state-tests/pipeline/state-transaction-behavior-fixtures.cs` compiled with the nested action set in the M1 build, exercised by CI.
+- `tests/timewarp-state-tests/pipeline/state-transaction-behavior-rollback-tests.cs` compiled with both M1 name assertions, execution deferred to CI.
 - `tests/timewarp-state-tests/store/store-get-or-add-tests.cs` compiled, execution deferred to CI.
 - `tests/timewarp-state-tests/store/store-lifetime-tests.cs` compiled, execution deferred to CI.
-- `ganda repo audit --fix` passed 45 checks with 0 failures and 4 warnings. No auto-fixes were applied.
+- `ganda repo audit --fix` passed 45 checks with 0 failures and 4 warnings. The M1 audit returned the same counts. No auto-fixes were applied.

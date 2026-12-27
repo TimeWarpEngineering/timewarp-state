@@ -20,7 +20,7 @@ public class ExceptionNotification : INotification
 
   public Type RequestType { get; }
 
-  public string RequestName => RequestType.Name;
+  public string RequestName => RequestType.FullName ?? RequestType.Name;
 
   public Exception Exception { get; }
 }
