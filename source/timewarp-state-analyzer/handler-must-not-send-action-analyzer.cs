@@ -4,15 +4,13 @@
 
 #region Design
 // Symbol-based (IInvocationOperation), not name matching: a type is a handler if its base chain
-// includes StateActionHandler<> / TimeWarp.Mediator.ActionHandler<> / the legacy TimeWarp.State.ActionHandler<>
-// or it implements IActionHandler<>. That covers app bases (BaseHandler, DefaultApiHandler) without
-// looking up those names.
+// includes StateActionHandler<> / TimeWarp.Mediator.ActionHandler<>. That covers app bases (BaseHandler, DefaultApiHandler) without
+// looking up those names. Only the Reduce overload selected by ReducerFacts counts in an action set.
 // Two dispatch shapes: ISender/IMediator.Send of IAction, and ActionSet entry methods on IState
 // (XState.FetchX). Architecture has no literal Send in handlers — generated instance methods are
 // the hits. Identify those by a nested {MethodName}ActionSet on the containing IState type, which
 // is user source, so the generator does not have to run for the rule to fire. Generators still run
 // before analyzers in the same compilation, so calls to generated wrappers resolve.
-// IAction is TimeWarp.Mediator.IAction in 12.0.0-beta.3+ and TimeWarp.State.IAction on older packages.
 // GeneratedCodeAnalysisFlags.None: Sender.Send inside the generated wrapper is not a handler body
 // and is not flagged. Publish/INotification, own-state mutation, and NavigationManager are ignored.
 #endregion
@@ -28,11 +26,8 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
   private const string Category = "Design";
 
   private const string StateActionHandlerMetadataName = "TimeWarp.State.StateActionHandler`1";
-  private const string LegacyStateActionHandlerMetadataName = "TimeWarp.State.ActionHandler`1";
   private const string MediatorActionHandlerMetadataName = "TimeWarp.Mediator.ActionHandler`1";
-  private const string IActionHandlerMetadataName = "TimeWarp.Mediator.IActionHandler`1";
   private const string IActionMetadataName = "TimeWarp.Mediator.IAction";
-  private const string LegacyIActionMetadataName = "TimeWarp.State.IAction";
   private const string IStateMetadataName = "TimeWarp.State.IState";
   private const string ISenderMetadataName = "TimeWarp.Mediator.ISender";
   private const string ISenderGenericMetadataName = "TimeWarp.Mediator.ISender`1";
@@ -95,17 +90,14 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
       if (namedTypeSymbol is null)
         return;
 
-      INamedTypeSymbol? iActionNamedTypeSymbol = compilation.GetTypeByMetadataName(IActionMetadataName)
-        ?? compilation.GetTypeByMetadataName(LegacyIActionMetadataName);
+      INamedTypeSymbol? iActionNamedTypeSymbol = compilation.GetTypeByMetadataName(IActionMetadataName);
 
       HandlerSymbols handlerSymbols = new
       (
         iActionNamedTypeSymbol,
         namedTypeSymbol,
         compilation.GetTypeByMetadataName(StateActionHandlerMetadataName),
-        compilation.GetTypeByMetadataName(LegacyStateActionHandlerMetadataName),
         compilation.GetTypeByMetadataName(MediatorActionHandlerMetadataName),
-        compilation.GetTypeByMetadataName(IActionHandlerMetadataName),
         compilation.GetTypeByMetadataName(ISenderMetadataName),
         compilation.GetTypeByMetadataName(ISenderGenericMetadataName),
         compilation.GetTypeByMetadataName(IMediatorMetadataName),
@@ -137,7 +129,8 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
   {
     IMethodSymbol methodSymbol = (IMethodSymbol)symbolAnalysisContext.Symbol;
     INamedTypeSymbol? namedTypeSymbol = methodSymbol.ContainingType;
-    if (namedTypeSymbol is null || !IsHandlerType(namedTypeSymbol, handlerSymbols))
+    if (namedTypeSymbol is null || !IsHandlerType(namedTypeSymbol, handlerSymbols)
+        && !IsReducerBody(methodSymbol, symbolAnalysisContext.Compilation))
       return;
 
     ReportAllowActionSendIfPresent(symbolAnalysisContext, methodSymbol, namedTypeSymbol, handlerSymbols);
@@ -176,7 +169,8 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
       return;
 
     INamedTypeSymbol? namedTypeSymbol = GetContainingType(operationAnalysisContext.ContainingSymbol);
-    if (namedTypeSymbol is null || !IsHandlerType(namedTypeSymbol, handlerSymbols))
+    if (namedTypeSymbol is null || !IsHandlerType(namedTypeSymbol, handlerSymbols)
+        && !IsReducerBody(operationAnalysisContext.ContainingSymbol, operationAnalysisContext.Compilation))
       return;
 
     if (HasAllowActionSend(operationAnalysisContext.ContainingSymbol, namedTypeSymbol, handlerSymbols))
@@ -282,20 +276,32 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
+  private static bool IsReducerBody(ISymbol symbol, Compilation compilation)
+  {
+    if (symbol is not IMethodSymbol { Name: ReducerFacts.ReduceMethodName, Parameters.Length: 2 } methodSymbol
+        || methodSymbol.Parameters[1].Type is not INamedTypeSymbol actionNamedTypeSymbol
+        || !SymbolEquals(actionNamedTypeSymbol.ContainingType, methodSymbol.ContainingType)
+        || compilation.GetTypeByMetadataName(ReducerFacts.AttributeMetadataName) is not { } reducerAttributeNamedTypeSymbol
+        || ReducerFacts.FindAttribute(actionNamedTypeSymbol, reducerAttributeNamedTypeSymbol) is not { } attributeData
+        || ReducerFacts.Analyze(actionNamedTypeSymbol, attributeData, compilation, out _) is not { } reducerPlan)
+      return false;
+
+    return ReducerFacts.IsReducer(methodSymbol, reducerPlan.NamedTypeSymbol, actionNamedTypeSymbol);
+  }
+
   private static bool IsHandlerType(INamedTypeSymbol namedTypeSymbol, HandlerSymbols handlerSymbols)
   {
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
       INamedTypeSymbol originalDefinitionNamedTypeSymbol = currentNamedTypeSymbol.OriginalDefinition;
       if (SymbolEquals(originalDefinitionNamedTypeSymbol, handlerSymbols.StateActionHandlerNamedTypeSymbol)
-        || SymbolEquals(originalDefinitionNamedTypeSymbol, handlerSymbols.LegacyStateActionHandlerNamedTypeSymbol)
         || SymbolEquals(originalDefinitionNamedTypeSymbol, handlerSymbols.MediatorActionHandlerNamedTypeSymbol))
       {
         return true;
       }
     }
 
-    return Implements(namedTypeSymbol, handlerSymbols.IActionHandlerNamedTypeSymbol);
+    return false;
   }
 
   private static bool HasAllowActionSend
@@ -433,9 +439,7 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
     INamedTypeSymbol? namedTypeSymbol,
     INamedTypeSymbol iStateNamedTypeSymbol,
     INamedTypeSymbol? stateActionHandlerNamedTypeSymbol,
-    INamedTypeSymbol? legacyStateActionHandlerNamedTypeSymbol,
     INamedTypeSymbol? mediatorActionHandlerNamedTypeSymbol,
-    INamedTypeSymbol? iActionHandlerNamedTypeSymbol,
     INamedTypeSymbol? iSenderNamedTypeSymbol,
     INamedTypeSymbol? iSenderGenericNamedTypeSymbol,
     INamedTypeSymbol? iMediatorNamedTypeSymbol,
@@ -445,9 +449,7 @@ public class HandlerMustNotSendActionAnalyzer : DiagnosticAnalyzer
     public INamedTypeSymbol? NamedTypeSymbol { get; } = namedTypeSymbol;
     public INamedTypeSymbol IStateNamedTypeSymbol { get; } = iStateNamedTypeSymbol;
     public INamedTypeSymbol? StateActionHandlerNamedTypeSymbol { get; } = stateActionHandlerNamedTypeSymbol;
-    public INamedTypeSymbol? LegacyStateActionHandlerNamedTypeSymbol { get; } = legacyStateActionHandlerNamedTypeSymbol;
     public INamedTypeSymbol? MediatorActionHandlerNamedTypeSymbol { get; } = mediatorActionHandlerNamedTypeSymbol;
-    public INamedTypeSymbol? IActionHandlerNamedTypeSymbol { get; } = iActionHandlerNamedTypeSymbol;
     public INamedTypeSymbol? ISenderNamedTypeSymbol { get; } = iSenderNamedTypeSymbol;
     public INamedTypeSymbol? ISenderGenericNamedTypeSymbol { get; } = iSenderGenericNamedTypeSymbol;
     public INamedTypeSymbol? IMediatorNamedTypeSymbol { get; } = iMediatorNamedTypeSymbol;

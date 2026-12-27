@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+Close the gaps in the action rules
+- **RR-generator-02:** Constructed: TWS0001 does not check an action that gets `IAction` through another interface.
+- **RR-generator-05:** Constructed: TWS0002 does not look inside a `[Reducer]` `Reduce` method.
+- **RR-generator-07:** A `[CatalogAction]` can be dropped with no diagnostic.
+- **RR-generator-10:** Delete lookups for types that no longer exist, and an unused method.
+- TWS0001 uses `AllInterfaces`.
+- TWS0002 also looks inside a `[Reducer]` method.
+- Report the reason when a `[CatalogAction]` is dropped. An existing test expects silence and changes.
+- Delete the three lookups for types that no longer exist, and `GetParameters`.
+- Check that each place still looks as described before changing it. The review read snapshot 3f8af2846.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+2026-12-27 — Implement task 212 in the claimed worktree.
+
+Verified all four findings against the claimed source. The generator already knows the dispatch failure and whether a hand-written method binds. Reporting TWSG004 there keeps that decision in one place and allows a diagnostic even when no state fact exists. Chose Error to match TWS0014. The previous catalog skip test moved into the failure fixture to keep the original file under 500 lines.
+
+## Results
+
+TWS0001 now checks inherited action interfaces once per concrete type. TWS0002 covers the exact Reduce overload selected for a [Reducer] action. TWSG004 reports why a requested catalog entry cannot be generated at the [CatalogAction] attribute. Removed three obsolete handler and action lookups and the unused GetParameters helper.
+
+### How to validate
+
+- Smoke by compiling a misplaced action implementing IBaseAction, a reducer that calls a state entry method, and a catalog action whose hand-written dispatch method has the wrong signature.
+- Expect TWS0001 once per misplaced type, TWS0002 on the call in the selected overload only, and TWSG004 on the attribute naming the incompatible method.
+- `./bin/dev build` passed with zero warnings and errors after correcting TWA0023 names and splitting the oversized test file for TWA0038.
+- The four test files below are Fixie sources without a standalone JARIBU_MULTI guard. CI runs them as projects. Both projects also passed locally in sequence.
+- `dotnet fixie timewarp-state-analyzer-tests -c Release --no-build` passed all 97 tests including `timewarp-state-action-analyser-tests.cs`.
+- `handler-must-not-send-action-analyzer-tests.cs` passed in the same analyzer run.
+- `dotnet fixie timewarp-state-source-generator-tests -c Release --no-build` passed all 192 tests including `action-catalog-failure-tests.cs`.
+- `action-catalog-source-generator-tests.cs` passed in the same generator run.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four advisories covering build style, another active task, release permissions and written paths.

@@ -1,6 +1,6 @@
 #region Purpose
 // Equatable diagnostic data for TimeWarpStateGenerator, plus its descriptors: TWSG001 (nested [PersistentState]),
-// TWSG002 (a clone cannot be generated) and TWSG003 (a member cannot be generated).
+// TWSG002 (a clone cannot be generated) TWSG003 (a member cannot be generated), and TWSG004 (a catalog entry cannot be generated).
 #endregion
 
 #region Design
@@ -64,6 +64,19 @@ internal static class StateGeneratorDiagnostics
   public const string CloneUnsupportedId = "TWSG002";
   public const string CannotGenerateMemberId = "TWSG003";
 
+  public const string CannotCatalogActionId = "TWSG004";
+
+  public static readonly DiagnosticDescriptor CannotCatalogActionDiagnosticDescriptor =
+    new
+    (
+      CannotCatalogActionId,
+      title: "Action cannot be cataloged",
+      messageFormat: "[CatalogAction] on '{0}' cannot produce a catalog entry because {1}",
+      category: "Generation",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true
+    );
+
   public static readonly DiagnosticDescriptor NestedPersistentStateDiagnosticDescriptor =
     new
     (
@@ -102,6 +115,7 @@ internal static class StateGeneratorDiagnostics
 
   public static DiagnosticDescriptor Find(string id) => id switch
   {
+    CannotCatalogActionId => CannotCatalogActionDiagnosticDescriptor,
     CannotGenerateMemberId => CannotGenerateMemberDiagnosticDescriptor,
     NestedPersistentStateId => NestedPersistentStateDiagnosticDescriptor,
     _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown generator diagnostic id.")

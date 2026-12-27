@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-generator-02:** Constructed: TWS0001 does not check an action that gets `IAction` through another interface.
-- [ ] **RR-generator-05:** Constructed: TWS0002 does not look inside a `[Reducer]` `Reduce` method.
-- [ ] **RR-generator-07:** A `[CatalogAction]` can be dropped with no diagnostic.
-- [ ] **RR-generator-10:** Delete lookups for types that no longer exist, and an unused method.
+- [x] **RR-generator-02:** Constructed: TWS0001 does not check an action that gets `IAction` through another interface.
+- [x] **RR-generator-05:** Constructed: TWS0002 does not look inside a `[Reducer]` `Reduce` method.
+- [x] **RR-generator-07:** A `[CatalogAction]` can be dropped with no diagnostic.
+- [x] **RR-generator-10:** Delete lookups for types that no longer exist, and an unused method.
 
 ## What to do
 

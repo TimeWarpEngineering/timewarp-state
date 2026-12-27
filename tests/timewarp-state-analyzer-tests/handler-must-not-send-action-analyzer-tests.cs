@@ -13,6 +13,30 @@ namespace HandlerMustNotSendActionAnalyzer_;
 
 public class Should_Trigger_TWS0002
 {
+  public static async Task Given_Only_The_Selected_Reducer_Overload()
+  {
+    const string TestCode = HandlerSendSources.Usings +
+      """
+      public sealed partial class CounterState : State<CounterState>
+      {
+        public override void Initialize() { }
+        public void Fetch() { }
+        public static class FetchActionSet { }
+
+        public static partial class IncrementActionSet
+        {
+          [Reducer]
+          public sealed class Action : IAction { }
+
+          private static void Reduce(CounterState state, Action action) => state.{|#0:Fetch|}();
+          private static void Reduce(CounterState state, object action) => state.Fetch();
+        }
+      }
+      """;
+
+    await HandlerSendSources.RunSendAsync(TestCode, "IncrementActionSet", "Fetch");
+  }
+
   public static async Task Given_SameState_GeneratedEntry()
   {
     const string TestCode = HandlerSendSources.Usings +

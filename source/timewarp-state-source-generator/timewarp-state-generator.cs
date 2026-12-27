@@ -38,14 +38,16 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<ActionFact> incrementalValuesProvider = context.SyntaxProvider
+    IncrementalValuesProvider<(ActionFact? Fact, GeneratorDiagnosticInfo? Diagnostic)> extractedIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider
       (
         predicate: static (syntaxNode, _) => ActionFactExtractor.IsCandidateSyntax(syntaxNode),
         transform: static (generatorSyntaxContext, cancellationToken) => ActionFactExtractor.Extract(generatorSyntaxContext, cancellationToken)
-      )
-      .Where(static actionFact => actionFact is not null)
-      .Select(static (actionFact, _) => actionFact!)
+      );
+
+    IncrementalValuesProvider<ActionFact> incrementalValuesProvider = extractedIncrementalValuesProvider
+      .Where(static result => result.Fact is not null)
+      .Select(static (result, _) => result.Fact!)
       .WithTrackingName(TrackingNames.Actions);
 
     IncrementalValuesProvider<ActionFact> declaredIncrementalValuesProvider = context.SyntaxProvider
@@ -141,6 +143,13 @@ public sealed class TimeWarpStateGenerator : IIncrementalGenerator
     context.RegisterSourceOutput(catalogIncrementalValueProvider, static (sourceProductionContext, catalogModel) => CatalogEmitter.Emit(catalogModel, sourceProductionContext));
     context.RegisterSourceOutput(manifestIncrementalValueProvider, static (sourceProductionContext, manifestModel) => ManifestEmitter.Emit(manifestModel, sourceProductionContext));
     context.RegisterSourceOutput(cloneIncrementalValueProvider, static (sourceProductionContext, clonePlanResult) => CloneEmitter.Emit(clonePlanResult, sourceProductionContext));
+    context.RegisterSourceOutput
+    (
+      extractedIncrementalValuesProvider.Where(static result => result.Diagnostic is not null)
+        .Select(static (result, _) => result.Diagnostic!)
+        .Combine(context.CompilationProvider),
+      static (sourceProductionContext, pair) => sourceProductionContext.ReportDiagnostic(pair.Left.ToDiagnostic(pair.Right))
+    );
     context.RegisterSourceOutput
     (
       diagnosticsIncrementalValuesProvider.Combine(context.CompilationProvider),
