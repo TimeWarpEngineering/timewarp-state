@@ -25,6 +25,8 @@ public partial class Should_
 
     public TState? GetPreviousState<TState>() where TState : IState => default;
 
+    public IState? FindState(Type stateType) => CurrentState;
+
     public IState GetState(Type stateType) => CurrentState;
 
     public Task WaitForInitializationAsync<TState>() where TState : IState => Task.CompletedTask;

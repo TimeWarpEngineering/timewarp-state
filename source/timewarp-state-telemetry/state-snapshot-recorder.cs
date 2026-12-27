@@ -40,7 +40,7 @@ internal static class StateSnapshotRecorder
     }
 
     JsonTypeInfo? jsonTypeInfo = ResolveTypeInfo(stateType, logName, timeWarpStateTelemetryOptions, timeWarpStateOptions, logger);
-    if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string json))
+    if (jsonTypeInfo is null || !TryCaptureJson(store, stateType, logName, jsonTypeInfo, logger, out string? json))
     {
       return false;
     }
@@ -48,6 +48,12 @@ internal static class StateSnapshotRecorder
     try
     {
       string cacheKey = stateType.FullName ?? stateType.Name;
+      if (json is null)
+      {
+        RecordRemoval(activity, stateSnapshotCache, cacheKey);
+        return true;
+      }
+
       SnapshotChange snapshotChange = stateSnapshotCache.Record(cacheKey, json);
       if (snapshotChange == SnapshotChange.Unchanged)
       {
@@ -114,13 +120,14 @@ internal static class StateSnapshotRecorder
     string logName,
     JsonTypeInfo jsonTypeInfo,
     ILogger logger,
-    out string json
+    out string? json
   )
   {
-    json = "";
+    json = null;
     try
     {
-      object state = store.GetState(stateType);
+      IState? state = store.FindState(stateType);
+      if (state is null) return true;
       json = JsonSerializer.Serialize(state, jsonTypeInfo);
       return true;
     }
@@ -135,6 +142,12 @@ internal static class StateSnapshotRecorder
       );
       return false;
     }
+  }
+
+  internal static void RecordRemoval(Activity activity, StateSnapshotCache stateSnapshotCache, string cacheKey)
+  {
+    stateSnapshotCache.Remove(cacheKey);
+    activity.AddEvent(new ActivityEvent("state.removed"));
   }
 
   internal static void TagOrigin(Activity activity, IStore store, IStateRenderKind? stateRenderKind)

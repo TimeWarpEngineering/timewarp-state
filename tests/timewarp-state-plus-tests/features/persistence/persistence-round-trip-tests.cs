@@ -17,6 +17,28 @@ public class PersistenceRoundTrip_Should
 {
   private static readonly Guid SampleGuid = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 
+  public async Task Skip_Save_When_The_State_Is_Gone_After_The_Action()
+  {
+    StorageHarness storageHarness = new();
+    IStore store = A.Fake<IStore>();
+    A.CallTo(() => store.FindState(typeof(LocalWidgetState))).Returns(null);
+    PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor = new
+    (
+      store,
+      NullLogger<PersistentStatePostProcessor<LocalWidgetState.SaveAction, object>>.Instance,
+      storageHarness.TimeWarpStateOptions,
+      localStorageService: storageHarness.LocalStorageService,
+      persistenceLoads: await LoadEmptyStore(storageHarness, store, typeof(LocalWidgetState))
+    );
+
+    await persistentStatePostProcessor.Handle(new LocalWidgetState.SaveAction(), (_, _) => ValueTask.FromResult(new object()), CancellationToken.None);
+
+    A.CallTo(() => store.FindState(typeof(LocalWidgetState))).MustHaveHappenedOnceExactly();
+    A.CallTo(() => store.GetState(typeof(LocalWidgetState))).MustNotHaveHappened();
+    A.CallTo(() => storageHarness.LocalStorageService.SetItemAsStringAsync(A<string>._, A<string>._, A<CancellationToken>._))
+      .MustNotHaveHappened();
+  }
+
   public async Task Save_A_Finished_Action_Despite_Caller_Cancellation()
   {
     StorageHarness storageHarness = new();
@@ -182,7 +204,7 @@ public class PersistenceRoundTrip_Should
   {
     TimeWarpStateOptions timeWarpStateOptions = CreateOptions();
     IStore store = A.Fake<IStore>();
-    A.CallTo(() => store.GetState(typeof(LocalWidgetState))).Returns(new LocalWidgetState(SampleGuid, WidgetKind.Beta));
+    A.CallTo(() => store.FindState(typeof(LocalWidgetState))).Returns(new LocalWidgetState(SampleGuid, WidgetKind.Beta));
 
     PersistentStatePostProcessor<LocalWidgetState.SaveAction, object> persistentStatePostProcessor = new
     (
@@ -206,7 +228,7 @@ public class PersistenceRoundTrip_Should
     StorageHarness storageHarness = new();
     SessionWidgetState sessionWidgetState = new(SampleGuid, WidgetKind.Beta);
     IStore store = A.Fake<IStore>();
-    A.CallTo(() => store.GetState(typeof(SessionWidgetState))).Returns(sessionWidgetState);
+    A.CallTo(() => store.FindState(typeof(SessionWidgetState))).Returns(sessionWidgetState);
 
     PersistentStatePostProcessor<SessionWidgetState.SaveAction, object> persistentStatePostProcessor = new
     (
@@ -236,7 +258,7 @@ public class PersistenceRoundTrip_Should
   )
   {
     IStore store = A.Fake<IStore>();
-    A.CallTo(() => store.GetState(typeof(LocalWidgetState))).Returns(localWidgetState);
+    A.CallTo(() => store.FindState(typeof(LocalWidgetState))).Returns(localWidgetState);
     return new
     (
       store,

@@ -51,7 +51,7 @@ public class InitializedStateSnapshotHandler_Should
     ActivityEvent diffEventActivityEvent = activityListenerHarness.Activities[1].Events.ShouldHaveSingleItem();
     diffEventActivityEvent.Name.ShouldBe("state.diff");
     EventJson(diffEventActivityEvent).ShouldContain("\"count\":2");
-    recordingStore.GetStateCallCount.ShouldBe(2);
+    recordingStore.FindStateCallCount.ShouldBe(2);
   }
 
   public async Task Resolve_The_State_Type_Once_For_Initialization()
@@ -111,7 +111,7 @@ public class InitializedStateSnapshotHandler_Should
 
   public async Task Set_Error_Status_When_Serialization_Fails()
   {
-    RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 }) { ThrowOnGetState = true };
+    RecordingStore recordingStore = new(new TelemetryTestState { Count = 1 }) { ThrowOnFindState = true };
     InitializedStateSnapshotHandler initializedStateSnapshotHandler = Handler(recordingStore, SnapshotOptions(), new StateSnapshotCache());
 
     using ActivityListenerHarness activityListenerHarness = new();
@@ -133,7 +133,7 @@ public class InitializedStateSnapshotHandler_Should
     await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     activityListenerHarness.Activities.ShouldBeEmpty();
-    recordingStore.GetStateCallCount.ShouldBe(0);
+    recordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Skip_When_The_Resolver_Returns_No_Type_Info()
@@ -153,7 +153,7 @@ public class InitializedStateSnapshotHandler_Should
     await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
     activityListenerHarness.Activities.ShouldBeEmpty();
-    recordingStore.GetStateCallCount.ShouldBe(0);
+    recordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   public async Task Skip_When_No_Listener_Is_Attached()
@@ -163,7 +163,7 @@ public class InitializedStateSnapshotHandler_Should
 
     await initializedStateSnapshotHandler.Handle(new StateInitializedNotification(typeof(TelemetryTestState)), CancellationToken.None);
 
-    recordingStore.GetStateCallCount.ShouldBe(0);
+    recordingStore.FindStateCallCount.ShouldBe(0);
   }
 
   private static TimeWarpStateTelemetryOptions SnapshotOptions() =>

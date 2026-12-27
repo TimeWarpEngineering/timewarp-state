@@ -18,7 +18,9 @@ public partial class Should_
   {
     Harness harness = CreateHarness();
     using Store store = harness.Store;
+    store.FindState(typeof(ServiceState)).ShouldBeNull();
     ServiceState originalServiceState = store.GetState<ServiceState>();
+    store.FindState(typeof(ServiceState)).ShouldBeSameAs(originalServiceState);
     StateTransactionBehavior<ServiceState.TickAction, Unit> stateTransactionBehavior = new
     (
       NullLogger<StateTransactionBehavior<ServiceState.TickAction, Unit>>.Instance,
@@ -51,6 +53,7 @@ public partial class Should_
 
     runningCancellationToken.IsCancellationRequested.ShouldBeTrue();
     await Should.ThrowAsync<OperationCanceledException>(() => action);
+    store.FindState(typeof(ServiceState)).ShouldBeNull();
     store.FindInitializationTask(typeof(ServiceState)).ShouldBeNull();
     store.GetPreviousState<ServiceState>().ShouldBeNull();
   }

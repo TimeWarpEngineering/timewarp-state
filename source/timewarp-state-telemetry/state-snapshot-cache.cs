@@ -14,6 +14,8 @@ public sealed class StateSnapshotCache
 {
   private readonly ConcurrentDictionary<string, string> LastJsonByStateTypeName = new();
 
+  internal void Remove(string stateTypeName) => LastJsonByStateTypeName.TryRemove(stateTypeName, out _);
+
   public SnapshotChange Record(string stateTypeName, string json)
   {
     ArgumentException.ThrowIfNullOrEmpty(stateTypeName);

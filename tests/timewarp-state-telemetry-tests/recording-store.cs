@@ -1,9 +1,9 @@
 #region Purpose
-// IStore double for telemetry tests that counts GetState calls.
+// IStore double for telemetry tests that counts FindState calls.
 #endregion
 
 #region Design
-// Holds one current state and returns it for any type. GetStateCallCount lets tests prove TelemetryBehavior does not
+// Holds one current state and returns it for any type. FindStateCallCount lets tests prove TelemetryBehavior does not
 // read state when no listener or sampling is active.
 #endregion
 
@@ -12,9 +12,9 @@ namespace TimeWarp.State.Telemetry.Tests;
 internal sealed class RecordingStore : IStore
 {
   public Guid Guid { get; } = Guid.NewGuid();
-  public IState CurrentState { get; set; }
-  public int GetStateCallCount { get; private set; }
-  public bool ThrowOnGetState { get; set; }
+  public IState? CurrentState { get; set; }
+  public int FindStateCallCount { get; private set; }
+  public bool ThrowOnFindState { get; set; }
 
   public RecordingStore(IState currentState)
   {
@@ -23,18 +23,19 @@ internal sealed class RecordingStore : IStore
 
   public TState GetState<TState>() where TState : IState
   {
-    GetStateCallCount++;
-    return (TState)CurrentState;
+    return (TState)GetState(typeof(TState));
   }
 
   public TState? GetPreviousState<TState>() where TState : IState => default;
 
-  public IState GetState(Type stateType)
+  public IState GetState(Type stateType) => throw new NotSupportedException();
+
+  public IState? FindState(Type stateType)
   {
-    GetStateCallCount++;
-    if (ThrowOnGetState)
+    FindStateCallCount++;
+    if (ThrowOnFindState)
     {
-      throw new InvalidOperationException("GetState failed");
+      throw new InvalidOperationException("FindState failed");
     }
 
     return CurrentState;
@@ -55,7 +56,7 @@ internal sealed class RecordingStore : IStore
     CurrentState = newState;
   }
 
-  public void RemoveState<TState>() where TState : IState { }
+  public void RemoveState<TState>() where TState : IState => CurrentState = null;
 
   public void Reset() { }
 }

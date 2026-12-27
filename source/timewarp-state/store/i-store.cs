@@ -26,6 +26,8 @@ public interface IStore
 
   IState GetState(Type stateType);
 
+  IState? FindState(Type stateType);
+
   (IState State, CancellationToken Token) GetForDispatch(Type stateType);
 
   void Commit(Type stateType, IState state, CancellationToken cancellationToken);
