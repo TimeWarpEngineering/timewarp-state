@@ -21,7 +21,7 @@ Decide how telemetry records a cancelled action, and correct its documentation
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Tasks 189 and 205 are done. Snapshot logging now lives in StateSnapshotRecorder. Its missing resolver and missing type information paths both use LogDebug. The old warning comment was already gone. The server and browser exporter readmes confirm the two routes and the browser ActivityListener.
@@ -47,3 +47,7 @@ Telemetry now tags a cancelled request with `timewarp.state.cancelled=true` and 
 - The restated goal matches the task. No misread recorded.
 - The three new tests are recorded as compiled, not as run. CI has to run them.
 - Fix pass 2 addressed M1 in the Design region, telemetry readme and linked cancellation test. M2 added the wire constant to the Export readme and its literal to the contract test.
+- Round 2 (effort 1, roster `general`), reviewed the fix delta at 119396c6: M1 and M2 fixed, no new findings.
+- Final counts: 2 suggestions fixed, 0 open, 0 wontfix.
+- Disposition: `clean` after 2 rounds. Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+- The four cancellation tests and the wire assertion are recorded as compiled, not as run. CI has to run them.
