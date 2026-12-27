@@ -10,8 +10,7 @@
 // driver compares parts by value: an edit that changes one action re-emits that action's method, not every file.
 // Success models carry no location (task 141): an edit above an action in the same file leaves its fact equal.
 // Failures carry an equatable LocationInfo, re-joined to the current tree when reported.
-// ClonePlanResult keeps Diagnostic values. Their locations point into the compilation the plan came from, and
-// Diagnostic equality compares descriptor, location and arguments, so an equal plan compares equal.
+// ClonePlanResult uses the same GeneratorDiagnosticInfo as the other facts, so failures compare by value.
 // Declared actions (task 160) are ActionFacts too, from DeclaredActionExtractor: Origin "declared", the handler and
 // response from the declaration, no [Reducer] handler and no diagnostic. The builder keeps one fact per action type,
 // source first, so a declared request also written in source (or declared twice) yields one method and one row.
@@ -55,9 +54,9 @@ internal sealed record AssemblyFact
   bool ManifestAvailable
 );
 
-internal sealed record ClonePlanResult(string? Source, EquatableArray<Diagnostic> DiagnosticsEquatableArray)
+internal sealed record ClonePlanResult(string? Source, EquatableArray<GeneratorDiagnosticInfo> DiagnosticsEquatableArray)
 {
-  public static readonly ClonePlanResult EmptyClonePlanResult = new(null, new EquatableArray<Diagnostic>([]));
+  public static readonly ClonePlanResult EmptyClonePlanResult = new(null, new EquatableArray<GeneratorDiagnosticInfo>([]));
 }
 
 internal sealed record CatalogModel

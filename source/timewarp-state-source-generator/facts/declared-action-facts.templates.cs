@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Mirrors TimeWarp.Mediator's request-pattern.templates.cs and request-pattern.type-names.cs (15.0.0-beta.10). A
+// Mirrors TimeWarp.Mediator's request-pattern.templates.cs and request-pattern.type-names.cs. A
 // dotted name resolves by trying each split between namespace and nested types, longest namespace first.
+// When references duplicate a metadata name, only a single accessible candidate resolves the ambiguity.
 // RuntimeName turns a dotted name into the runtime Type.FullName shape the manifest uses ('+' between nested types):
 // the longest prefix that resolves to a type is that type's FullMetadataName, the rest is appended with '+'. A name
 // with no resolvable prefix stays dotted.
@@ -157,10 +158,25 @@ internal static partial class DeclaredActionFacts
       string namespacePart = string.Join(".", segments, 0, split);
       string typePart = string.Join("+", segments, split, segments.Length - split);
       string metadataName = namespacePart.Length == 0 ? typePart : namespacePart + "." + typePart;
-      if (compilation.GetTypeByMetadataName(metadataName) is { } namedTypeSymbol) return namedTypeSymbol;
+      if (ByMetadataName(compilation, metadataName) is { } namedTypeSymbol) return namedTypeSymbol;
     }
 
     return null;
+  }
+
+  private static INamedTypeSymbol? ByMetadataName(Compilation compilation, string metadataName)
+  {
+    if (compilation.GetTypeByMetadataName(metadataName) is { } namedTypeSymbol) return namedTypeSymbol;
+
+    INamedTypeSymbol? accessibleNamedTypeSymbol = null;
+    foreach (INamedTypeSymbol candidateNamedTypeSymbol in compilation.GetTypesByMetadataName(metadataName))
+    {
+      if (!compilation.IsSymbolAccessibleWithin(candidateNamedTypeSymbol, compilation.Assembly)) continue;
+      if (accessibleNamedTypeSymbol is not null) return null;
+      accessibleNamedTypeSymbol = candidateNamedTypeSymbol;
+    }
+
+    return accessibleNamedTypeSymbol;
   }
 
   public static string RuntimeName(Compilation compilation, string dottedName)
@@ -203,7 +219,7 @@ internal static partial class DeclaredActionFacts
     }
 
     INamedTypeSymbol? requestInterfaceNamedTypeSymbol = ResolveDotted(compilation, (left is null ? "" : left + ".") + simpleNameSyntax.Identifier.ValueText);
-    INamedTypeSymbol? requestOfTNamedTypeSymbol = compilation.GetTypeByMetadataName(RequestOfTMetadataName);
+    INamedTypeSymbol? requestOfTNamedTypeSymbol = ByMetadataName(compilation, RequestOfTMetadataName);
     if (requestInterfaceNamedTypeSymbol is null || requestOfTNamedTypeSymbol is null) return null;
 
     INamedTypeSymbol? responseNamedTypeSymbol = requestInterfaceNamedTypeSymbol.AllInterfaces

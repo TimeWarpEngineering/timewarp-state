@@ -1,6 +1,6 @@
 #region Purpose
 // The clone stage of the State graph: plans AOT-safe clone methods for State<T> and [GenerateClone] types plus the
-// module initializers that register states, and emits the planned file with its TWSG002 diagnostics.
+// module initializers that register states, and emits the planned file. The graph reports TWSG002 through the shared diagnostic output.
 #endregion
 
 #region Design
@@ -37,19 +37,14 @@ internal static class CloneEmitter
       return ClonePlanResult.EmptyClonePlanResult;
     }
 
-    List<Diagnostic> diagnostics = [];
+    List<GeneratorDiagnosticInfo> diagnostics = [];
     StateClonePlanner stateClonePlanner = new(compilation);
     string? source = stateClonePlanner.Plan(diagnostics, cancellationToken);
-    return new ClonePlanResult(source is { Length: > 0 } ? source : null, new EquatableArray<Diagnostic>(diagnostics));
+    return new ClonePlanResult(source is { Length: > 0 } ? source : null, new EquatableArray<GeneratorDiagnosticInfo>(diagnostics));
   }
 
   public static void Emit(ClonePlanResult clonePlanResult, SourceProductionContext sourceProductionContext)
   {
-    foreach (Diagnostic diagnostic in clonePlanResult.DiagnosticsEquatableArray)
-    {
-      sourceProductionContext.ReportDiagnostic(diagnostic);
-    }
-
     if (clonePlanResult.Source is null)
     {
       return;

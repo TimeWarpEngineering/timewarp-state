@@ -25,8 +25,8 @@
 //      [GeneratedCode("TimeWarp.State.SourceGenerator", ...)] does not count.
 //   8. Exactly one static, non-generic, void Reduce(TState, Action) with no ref parameters is declared in the action
 //      set. Any accessibility works, because the Handler is nested in the action set.
-// Known limit, shared with the catalog fact: the generator's transform reruns only when the Action's own tree changes.
-// A Reduce method declared in another partial file shows up on that tree's next edit.
+// Roslyn 5.12.0 reruns the semantic transform even for unchanged trees. It sees
+// a Reduce method in another partial file on the next compilation.
 
 // The handlerTypeName constructor argument, including its default. Null when it is not a string.
 #endregion
@@ -110,7 +110,7 @@ internal static class ReducerFacts
 
     for (INamedTypeSymbol? current2NamedTypeSymbol = actionSetNamedTypeSymbol; current2NamedTypeSymbol is not null; current2NamedTypeSymbol = current2NamedTypeSymbol.ContainingType)
     {
-      if (!IsPartial(current2NamedTypeSymbol))
+      if (!StateSymbolFacts.IsPartial(current2NamedTypeSymbol))
       {
         failure = $"'{current2NamedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated handler can join it";
         return null;
@@ -191,10 +191,4 @@ internal static class ReducerFacts
       SymbolEqualityComparer.Default.Equals(attributeData.AttributeClass, namedTypeSymbol)
       && attributeData.ConstructorArguments.Length > 0
       && attributeData.ConstructorArguments[0].Value as string == GeneratorToolName);
-
-  private static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
-    && namedTypeSymbol.DeclaringSyntaxReferences.All(syntaxReference =>
-      syntaxReference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
-      && typeDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)));
 }

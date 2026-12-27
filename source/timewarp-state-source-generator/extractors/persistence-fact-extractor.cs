@@ -100,7 +100,7 @@ internal static class PersistenceFactExtractor
 
     foreach (INamedTypeSymbol actionSetNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      if (ActionSetShape.MethodName(actionSetNamedTypeSymbol.Name) != "Load") continue;
+      if (StateSymbolFacts.RemoveActionSetSuffix(actionSetNamedTypeSymbol.Name) != "Load") continue;
       foreach (INamedTypeSymbol actionNamedTypeSymbol in actionSetNamedTypeSymbol.GetTypeMembers("Action"))
       {
         if (ActionSetShape.Analyze(actionNamedTypeSymbol, compilation, cancellationToken)

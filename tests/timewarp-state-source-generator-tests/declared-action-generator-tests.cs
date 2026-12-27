@@ -50,6 +50,22 @@ public class Should_Emit_For_Declared_Actions
     catalog.ShouldContain("description: \"\",");
   }
 
+  public static void Given_Duplicate_Interface_Names_Only_One_Accessible_Candidate_Resolves()
+  {
+    const string Source = "namespace Contracts; public interface IQuery : TimeWarp.Mediator.IRequest<string> { }";
+    CSharpCompilation visibleCSharpCompilation = GeneratorTestHost.CreateCompilation(Source, "Visible");
+    CSharpCompilation hiddenCSharpCompilation = GeneratorTestHost.CreateCompilation(Source.Replace("public", "internal"), "Hidden");
+    CSharpCompilation hostCSharpCompilation = GeneratorTestHost.CreateCompilation("").AddReferences(
+      visibleCSharpCompilation.ToMetadataReference(), hiddenCSharpCompilation.ToMetadataReference());
+
+    hostCSharpCompilation.GetTypeByMetadataName("Contracts.IQuery").ShouldBeNull();
+    DeclaredActionFacts.ResponseName(hostCSharpCompilation, "Contracts.IQuery").ShouldBe("string");
+
+    CSharpCompilation ambiguousCSharpCompilation = hostCSharpCompilation.AddReferences(
+      GeneratorTestHost.CreateCompilation(Source, "AnotherVisible").ToMetadataReference());
+    DeclaredActionFacts.ResponseName(ambiguousCSharpCompilation, "Contracts.IQuery").ShouldBeNull();
+  }
+
   public static void Given_Declaration_Emits_Manifest_Rows()
   {
     (_, Compilation compilation) = DeclaredSources.Run(DeclaredSources.Host);

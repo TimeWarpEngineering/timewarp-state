@@ -75,7 +75,7 @@ internal static class CatalogActionFacts
     string state = stateName.EndsWith("State", StringComparison.Ordinal) && stateName.Length > "State".Length
       ? stateName.Substring(0, stateName.Length - "State".Length)
       : stateName;
-    string actionSet = actionSetName.Substring(0, actionSetName.Length - "ActionSet".Length);
+    string actionSet = StateSymbolFacts.RemoveActionSetSuffix(actionSetName);
     return $"{state}.{actionSet}";
   }
 

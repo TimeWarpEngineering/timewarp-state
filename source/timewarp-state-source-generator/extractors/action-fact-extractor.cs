@@ -15,8 +15,8 @@
 // The manifest row exists for every action set whose parent implements IState. Method is the method name when the
 // method exists, generated or hand-written. Parameters are the generated method's parameters. Catalog is the catalog
 // name when there is an entry. Tracked means [TrackAction] is on the Action.
-// Known limit, shared with the old generators: the transform reruns only when the Action's own tree changes, so
-// [CatalogAction] added in another partial declaration's file shows up on that tree's next edit.
+// Roslyn 5.12.0 reruns the semantic transform even for unchanged trees. It sees
+// [CatalogAction] on another partial declaration on the next compilation.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;
@@ -89,13 +89,7 @@ internal static class ActionFactExtractor
     if (ReducerFacts.FindAttribute(namedTypeSymbol, reducerAttributeNamedTypeSymbol) is not { } attributeData) return null;
     if (ReducerFacts.Analyze(namedTypeSymbol, attributeData, compilation, out _) is not { } reducerPlan) return null;
 
-    List<string> typeHeaders = [];
-    List<string> hintPath = [];
-    for (INamedTypeSymbol? currentNamedTypeSymbol = reducerPlan.ActionSetNamedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
-    {
-      typeHeaders.Insert(0, $"{(currentNamedTypeSymbol.IsStatic ? "static " : "")}partial {Keyword(currentNamedTypeSymbol)} {Declaration(currentNamedTypeSymbol)}");
-      hintPath.Insert(0, currentNamedTypeSymbol.MetadataName);
-    }
+    (EquatableArray<string> typeHeadersEquatableArray, string hintPath) = PartialTypeHeaders(reducerPlan.ActionSetNamedTypeSymbol, includeStatic: true);
 
     string? namespaceName = reducerPlan.NamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
       ? namespaceSymbol.ToDisplayString()
@@ -104,36 +98,30 @@ internal static class ActionFactExtractor
     return new ReducerHandlerModel
     (
       namespaceName,
-      new EquatableArray<string>(typeHeaders),
+      typeHeadersEquatableArray,
       reducerPlan.HandlerName,
       reducerPlan.Accessibility,
       StateType: reducerPlan.NamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ActionSetType: reducerPlan.ActionSetNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ActionType: reducerPlan.ActionNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      HintName: $"{namespaceName ?? "Global"}.{string.Join("+", hintPath)}.{reducerPlan.HandlerName}_Reducer.g.cs"
+      HintName: $"{namespaceName ?? "Global"}.{hintPath}.{reducerPlan.HandlerName}_Reducer.g.cs"
     );
   }
 
   private static ActionSetMethodModel CreateMethodModel(ActionSetAnalysis actionSetAnalysis)
   {
-    List<string> typeHeaders = [];
-    List<string> hintPath = [];
-    for (INamedTypeSymbol? namedTypeSymbol = actionSetAnalysis.StateNamedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.ContainingType)
-    {
-      typeHeaders.Insert(0, $"partial {Keyword(namedTypeSymbol)} {Declaration(namedTypeSymbol)}");
-      hintPath.Insert(0, namedTypeSymbol.MetadataName);
-    }
+    (EquatableArray<string> typeHeadersEquatableArray, string hintPath) = PartialTypeHeaders(actionSetAnalysis.StateNamedTypeSymbol);
 
     string? namespaceName = actionSetAnalysis.StateNamedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } namespaceSymbol
       ? namespaceSymbol.ToDisplayString()
       : null;
 
-    string hintName = $"{namespaceName ?? "Global"}.{string.Join("+", hintPath)}.{actionSetAnalysis.ActionSetNamedTypeSymbol.Name}_Method.g.cs";
+    string hintName = $"{namespaceName ?? "Global"}.{hintPath}.{actionSetAnalysis.ActionSetNamedTypeSymbol.Name}_Method.g.cs";
 
     return new ActionSetMethodModel
     (
       namespaceName,
-      new EquatableArray<string>(typeHeaders),
+      typeHeadersEquatableArray,
       actionSetAnalysis.ActionSetNamedTypeSymbol.Name,
       actionSetAnalysis.MethodName,
       actionSetAnalysis.MethodAccessibility,
@@ -215,7 +203,21 @@ internal static class ActionFactExtractor
     );
   }
 
-  internal static string Keyword(INamedTypeSymbol namedTypeSymbol) => namedTypeSymbol switch
+  internal static (EquatableArray<string> Headers, string HintPath) PartialTypeHeaders(INamedTypeSymbol namedTypeSymbol, bool includeStatic = false)
+  {
+    Stack<string> headers = new();
+    Stack<string> names = new();
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
+    {
+      string modifier = includeStatic && currentNamedTypeSymbol.IsStatic ? "static " : "";
+      headers.Push($"{modifier}partial {Keyword(currentNamedTypeSymbol)} {Declaration(currentNamedTypeSymbol)}");
+      names.Push(currentNamedTypeSymbol.MetadataName);
+    }
+
+    return (new EquatableArray<string>(headers), string.Join("+", names));
+  }
+
+  private static string Keyword(INamedTypeSymbol namedTypeSymbol) => namedTypeSymbol switch
   {
     { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
     { IsRecord: true } => "record",
@@ -224,7 +226,7 @@ internal static class ActionFactExtractor
     _ => "class"
   };
 
-  internal static string Declaration(INamedTypeSymbol namedTypeSymbol) =>
+  private static string Declaration(INamedTypeSymbol namedTypeSymbol) =>
     namedTypeSymbol.TypeParameters.Length == 0
       ? ActionSetConstructorParser.Escape(namedTypeSymbol.Name)
       : $"{ActionSetConstructorParser.Escape(namedTypeSymbol.Name)}<{string.Join(", ", namedTypeSymbol.TypeParameters.Select(typeParameterSymbol => typeParameterSymbol.Name))}>";

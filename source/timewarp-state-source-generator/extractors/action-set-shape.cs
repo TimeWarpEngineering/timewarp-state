@@ -49,10 +49,7 @@ internal sealed record ActionSetAnalysis
 
 internal static class ActionSetShape
 {
-  public const string StateInterfaceMetadataName = "TimeWarp.State.IState";
   public const string ExternalCancellationTokenName = "externalCancellationToken";
-
-  internal static string MethodName(string actionSetName) => actionSetName.Replace("ActionSet", "");
 
   public static ActionSetAnalysis? Analyze(INamedTypeSymbol namedTypeSymbol, Compilation compilation, CancellationToken cancellationToken)
   {
@@ -61,10 +58,10 @@ internal static class ActionSetShape
     if (!actionSetNamedTypeSymbol.Name.EndsWith("ActionSet", StringComparison.Ordinal)) return null;
     if (actionSetNamedTypeSymbol.ContainingType is not { } stateNamedTypeSymbol) return null;
 
-    INamedTypeSymbol? stateInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(StateInterfaceMetadataName);
+    INamedTypeSymbol? stateInterfaceNamedTypeSymbol = compilation.GetTypeByMetadataName(StateSymbolFacts.StateInterfaceMetadataName);
     if (stateInterfaceNamedTypeSymbol is null || !stateNamedTypeSymbol.AllInterfaces.Contains(stateInterfaceNamedTypeSymbol, SymbolEqualityComparer.Default)) return null;
 
-    string methodName = MethodName(actionSetNamedTypeSymbol.Name);
+    string methodName = StateSymbolFacts.RemoveActionSetSuffix(actionSetNamedTypeSymbol.Name);
     ActionConstruction actionConstruction = methodName.Length == 0 || IsGeneric(namedTypeSymbol, actionSetNamedTypeSymbol)
       ? new ActionConstruction(null, [], [])
       : ActionSetConstructorParser.Parse(namedTypeSymbol, cancellationToken);
@@ -135,7 +132,7 @@ internal static class ActionSetShape
 
     for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (!IsPartial(currentNamedTypeSymbol))
+      if (!StateSymbolFacts.IsPartial(currentNamedTypeSymbol))
         return $"'{currentNamedTypeSymbol.ToDisplayString()}' is not partial; add the partial modifier so the generated method can join it";
     }
 
@@ -200,12 +197,6 @@ internal static class ActionSetShape
 
   private static bool IsAccessibleFromState(Accessibility accessibility) =>
     accessibility is not (Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal);
-
-  internal static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
-    && namedTypeSymbol.DeclaringSyntaxReferences.All(syntaxReference =>
-      syntaxReference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
-      && typeDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)));
 
   private static int Rank(Accessibility accessibility) => accessibility switch
   {

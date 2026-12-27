@@ -66,6 +66,22 @@ internal static class ActionSetSources
 
 public class Should_Keep_Existing_Signatures
 {
+  public static void Given_ActionSet_Inside_The_Method_Name()
+  {
+    (string text, _, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(
+      """
+        public static class EditActionSetNameActionSet
+        {
+          [CatalogAction(Description = "Edit the name.")]
+          public sealed record Action : IAction;
+        }
+      """));
+
+    text.ShouldContain("public async Task EditActionSetName(");
+    CatalogActionFacts.GetDefaultName("CounterState", "EditActionSetNameActionSet").ShouldBe("Counter.EditActionSetName");
+    GeneratorTestHost.ShouldCompile(compilation);
+  }
+
   public static void Given_Explicit_Constructor_With_Default()
   {
     (string text, ImmutableArray<Diagnostic> diagnostics, Compilation compilation) = ActionSetSources.Run(ActionSetSources.State(

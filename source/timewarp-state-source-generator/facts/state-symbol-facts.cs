@@ -24,6 +24,15 @@ internal static class StateSymbolFacts
   public const string StateMetadataName = "TimeWarp.State.State`1";
   public const string StateInterfaceMetadataName = "TimeWarp.State.IState";
 
+  public static string RemoveActionSetSuffix(string name) =>
+    name.EndsWith("ActionSet", StringComparison.Ordinal) ? name.Substring(0, name.Length - "ActionSet".Length) : name;
+
+  public static bool IsPartial(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.DeclaringSyntaxReferences.Length > 0
+    && namedTypeSymbol.DeclaringSyntaxReferences.All(syntaxReference =>
+      syntaxReference.GetSyntax() is TypeDeclarationSyntax typeDeclarationSyntax
+      && typeDeclarationSyntax.Modifiers.Any(modifierSyntaxToken => modifierSyntaxToken.IsKind(SyntaxKind.PartialKeyword)));
+
   public static INamedTypeSymbol? GetTimeWarpStateType(Compilation compilation) =>
     compilation.GetTypeByMetadataName(StateMetadataName);
 

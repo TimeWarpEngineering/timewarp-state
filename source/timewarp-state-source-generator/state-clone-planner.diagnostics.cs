@@ -72,7 +72,7 @@ internal sealed partial class StateClonePlanner
     }
   }
 
-  private void Report(List<Diagnostic> diagnostics)
+  private void Report(List<GeneratorDiagnosticInfo> diagnostics)
   {
     PlanningCancellationCancellationToken.ThrowIfCancellationRequested();
     Dictionary<Slot, Slot> rootOf = [];
@@ -104,12 +104,7 @@ internal sealed partial class StateClonePlanner
       }
 
       reportedRoots.Add(keyValuePair.Value);
-      diagnostics.Add(Diagnostic.Create(
-        StateGeneratorDiagnostics.CloneUnsupportedDiagnosticDescriptor,
-        location,
-        slot.TypeSymbol.ToDisplayString(),
-        slot.Detail,
-        RootSuffix(slot, keyValuePair.Value)));
+      diagnostics.Add(CloneDiagnostic(slot, location, RootSuffix(slot, keyValuePair.Value)));
     }
 
     if (reportedRoots.Count == 0)
@@ -122,7 +117,7 @@ internal sealed partial class StateClonePlanner
   }
 
   private void ReportUncoveredRoots(
-    List<Diagnostic> diagnostics,
+    List<GeneratorDiagnosticInfo> diagnostics,
     Dictionary<Slot, Slot> rootOf,
     HashSet<Slot> reportedRoots,
     Dictionary<Slot, HashSet<Slot>>? reachableFromRoot)
@@ -142,15 +137,18 @@ internal sealed partial class StateClonePlanner
 
       if (!AnyReportedBelow(slot, rootOf, reportedRoots))
       {
-        diagnostics.Add(Diagnostic.Create(
-          StateGeneratorDiagnostics.CloneUnsupportedDiagnosticDescriptor,
-          SourceLocation(slot.TypeSymbol) ?? Location.None,
-          slot.TypeSymbol.ToDisplayString(),
-          slot.Detail ?? "a member cannot be cloned",
-          string.Empty));
+        diagnostics.Add(CloneDiagnostic(slot, SourceLocation(slot.TypeSymbol), string.Empty));
       }
     }
   }
+
+  private static GeneratorDiagnosticInfo CloneDiagnostic(Slot slot, Location? location, string rootSuffix) =>
+    new
+    (
+      StateGeneratorDiagnostics.CloneUnsupportedId,
+      LocationInfo.From(location),
+      new EquatableArray<string>([slot.TypeSymbol.ToDisplayString(), slot.Detail ?? "a member cannot be cloned", rootSuffix])
+    );
 
   private static bool HasDeeperMemberFailure(Slot slot)
   {
