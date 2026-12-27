@@ -4,17 +4,7 @@
 
 #region Design
 // Browser interop is unavailable during prerender. Never overwrite an entry we could not read.
-// Deserialize with a clone of TimeWarpStateOptions.JsonSerializerOptions (PropertyNameCaseInsensitive)
-// so leftover Blazored PascalCase payloads under the simple Name key still bind; do not mutate the shared Store options.
-// Key lookup is FullName then Name: new writes use FullName; leftover simple-name entries still load.
-// Session and local storage services are optional. A missing service logs and loads nothing, matching
-// PersistentStatePostProcessor. Register both with AddTimeWarpStatePersistence plus the Blazored helpers.
-
-// Loads persisted state from browser storage.
-// New writes (see PersistentStatePostProcessor) store under the state's FullName.
-// Load tries that key first, then the simple Name so existing session/local entries are not dropped.
-// JSON uses a case-insensitive clone of TimeWarpStateOptions.JsonSerializerOptions
-// so leftover Blazored PascalCase payloads under the simple Name key still bind.
+// Reads use the same key and JSON options as PersistentStatePostProcessor.
 #endregion
 
 namespace TimeWarp.Features.Persistence;
@@ -41,10 +31,7 @@ public class PersistenceService : IPersistenceService
     SessionStorageService = sessionStorageService;
     LocalStorageService = localStorageService;
     Logger = logger;
-    JsonSerializerOptions = new JsonSerializerOptions(timeWarpStateOptions.JsonSerializerOptions)
-    {
-      PropertyNameCaseInsensitive = true
-    };
+    JsonSerializerOptions = timeWarpStateOptions.JsonSerializerOptions;
   }
 
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "stateType is a [PersistentState] state rooted by the generated StateCloneRegistry registration.")]
@@ -52,7 +39,7 @@ public class PersistenceService : IPersistenceService
   [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = "stateType is a [PersistentState] state rooted by the generated StateCloneRegistry registration.")]
   public async Task<PersistenceLoadResult> LoadState(Type stateType, PersistentStateMethod persistentStateMethod)
   {
-    string writeKey = PersistentStateStorageKey.ForWrite(stateType);
+    string storageKey = PersistentStateStorageKey.ForState(stateType);
 
     Logger.LogInformation(EventIds.PersistenceService_LoadStateEventId, message: "Loading State for {stateType}", stateType);
 
@@ -66,11 +53,7 @@ public class PersistenceService : IPersistenceService
     string? serializedState;
     try
     {
-      serializedState = await ReadSerializedState(writeKey, persistentStateMethod);
-      if (serializedState is null && stateType.Name != writeKey)
-      {
-        serializedState = await ReadSerializedState(stateType.Name, persistentStateMethod);
-      }
+      serializedState = await ReadSerializedState(storageKey, persistentStateMethod);
     }
     catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains("statically rendered", StringComparison.OrdinalIgnoreCase) ||
                                                       invalidOperationException.Message.Contains("prerender", StringComparison.OrdinalIgnoreCase))

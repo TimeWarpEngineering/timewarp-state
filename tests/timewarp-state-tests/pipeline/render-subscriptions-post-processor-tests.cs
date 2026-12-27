@@ -12,6 +12,18 @@ namespace RenderSubscriptionsPostProcessorTests;
 
 public class Should_
 {
+  public async Task ReRender_Subscribers_When_Storage_Replaces_Their_State()
+  {
+    Subscriptions subscriptions = new(NullLogger<Subscriptions>.Instance);
+    TestableComponent testableComponent = new("loaded");
+    subscriptions.Add<RenderTestState>(testableComponent);
+    StateLoadedRenderHandler stateLoadedRenderHandler = new(subscriptions);
+
+    await stateLoadedRenderHandler.Handle(new StateLoadedNotification(typeof(RenderTestState)), CancellationToken.None);
+
+    testableComponent.ReRenderCount.ShouldBe(1);
+  }
+
   public async Task Skip_ReRender_When_Action_Has_SuppressRender()
   {
     Harness harness = CreateHarness();

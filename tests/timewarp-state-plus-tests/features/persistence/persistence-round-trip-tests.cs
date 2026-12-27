@@ -1,5 +1,5 @@
 #region Purpose
-// Persistence save/load share TimeWarpStateOptions JSON and FullName keys, with Name fallback on load.
+// Persistence save/load share TimeWarpStateOptions JSON and FullName keys.
 #endregion
 
 #region Design
@@ -7,7 +7,6 @@
 // the test drives PersistentStatePostProcessor and PersistenceService directly and reads what was stored.
 // LocalWidgetState and SessionWidgetState carry an enum so string-enum JSON is checked.
 
-// Blazored 4.x default SetItemAsync shape: PascalCase property names under the simple Name key.
 #endregion
 
 // ReSharper disable UnusedType.Global
@@ -103,7 +102,7 @@ public class PersistenceRoundTrip_Should
     loadedStateLocalWidgetState.Sender.ShouldBe(storageHarness.Sender);
   }
 
-  public async Task Load_Falls_Back_To_Simple_Name_Key()
+  public async Task Ignore_Simple_Name_Key()
   {
     StorageHarness storageHarness = new();
     string legacyJson = JsonSerializer.Serialize
@@ -116,35 +115,42 @@ public class PersistenceRoundTrip_Should
 
     PersistenceService persistenceService = CreatePersistenceService(storageHarness);
     PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
-    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
-
-    LocalWidgetState localWidgetState = persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>();
-    localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
-    localWidgetState.Guid.ShouldBe(SampleGuid);
+    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.NothingStored);
+    persistenceLoadResult.State.ShouldBeNull();
   }
 
-  public async Task Load_Falls_Back_To_PascalCase_Name_Key()
+  public async Task Announce_Only_The_Replacement_Accepted_By_The_Store()
   {
-    StorageHarness storageHarness = new();
-    JsonSerializerOptions jsonSerializerOptions = new()
-    {
-      Converters = { new JsonStringEnumConverter() }
-    };
-    string legacyJson = JsonSerializer.Serialize
+    Type stateType = typeof(LocalWidgetState);
+    LocalWidgetState initialLocalWidgetState = new(SampleGuid, WidgetKind.Alpha);
+    LocalWidgetState loadedLocalWidgetState = new(SampleGuid, WidgetKind.Beta);
+    IStore store = A.Fake<IStore>();
+    IPublisher<ClientPipeline> publisher = A.Fake<IPublisher<ClientPipeline>>();
+    IPersistenceService persistenceService = A.Fake<IPersistenceService>();
+    A.CallTo(() => store.GetForDispatch(stateType)).Returns((initialLocalWidgetState, CancellationToken.None));
+    A.CallTo(() => persistenceService.LoadState(stateType, PersistentStateMethod.LocalStorage))
+      .ReturnsNextFromSequence
+      (
+        new PersistenceLoadResult(PersistenceLoadOutcome.NothingStored),
+        new PersistenceLoadResult(PersistenceLoadOutcome.Loaded, loadedLocalWidgetState),
+        new PersistenceLoadResult(PersistenceLoadOutcome.Loaded, loadedLocalWidgetState)
+      );
+    A.CallTo(() => store.TryRollback(stateType, initialLocalWidgetState, loadedLocalWidgetState)).ReturnsNextFromSequence(false, true);
+    LoadPersistentStateRequestHandler loadPersistentStateRequestHandler = new
     (
-      new LocalWidgetState(SampleGuid, WidgetKind.Alpha),
-      typeof(LocalWidgetState),
-      jsonSerializerOptions
+      store,
+      publisher,
+      NullLogger<LoadPersistentStateRequestHandler>.Instance,
+      persistenceService
     );
-    storageHarness.Items[typeof(LocalWidgetState).Name] = legacyJson;
+    LoadPersistentStateRequest loadPersistentStateRequest = new(stateType);
 
-    PersistenceService persistenceService = CreatePersistenceService(storageHarness);
-    PersistenceLoadResult persistenceLoadResult = await persistenceService.LoadState(typeof(LocalWidgetState), PersistentStateMethod.LocalStorage);
-    persistenceLoadResult.PersistenceLoadOutcome.ShouldBe(PersistenceLoadOutcome.Loaded);
+    await loadPersistentStateRequestHandler.Handle(loadPersistentStateRequest, CancellationToken.None);
+    await loadPersistentStateRequestHandler.Handle(loadPersistentStateRequest, CancellationToken.None);
+    Fake.GetCalls(publisher).ShouldBeEmpty();
 
-    LocalWidgetState localWidgetState = persistenceLoadResult.State.ShouldBeOfType<LocalWidgetState>();
-    localWidgetState.KindWidgetKind.ShouldBe(WidgetKind.Alpha);
-    localWidgetState.Guid.ShouldBe(SampleGuid);
+    await loadPersistentStateRequestHandler.Handle(loadPersistentStateRequest, CancellationToken.None);
+    Fake.GetCalls(publisher).ShouldHaveSingleItem().Arguments[0].ShouldBeOfType<StateLoadedNotification>().StateType.ShouldBe(stateType);
   }
 
   public async Task Load_Prefers_FullName_Over_Simple_Name()
@@ -177,6 +183,7 @@ public class PersistenceRoundTrip_Should
     IStore store = A.Fake<IStore>();
     ILogger<LoadPersistentStateRequestHandler> logger = A.Fake<ILogger<LoadPersistentStateRequestHandler>>();
     serviceCollection.AddSingleton(store);
+    serviceCollection.AddSingleton(A.Fake<IPublisher<ClientPipeline>>());
     serviceCollection.AddSingleton(logger);
     serviceCollection.AddScoped<LoadPersistentStateRequestHandler>();
 
@@ -275,6 +282,7 @@ public class PersistenceRoundTrip_Should
     LoadPersistentStateRequestHandler loadPersistentStateRequestHandler = new
     (
       store,
+      A.Fake<IPublisher<ClientPipeline>>(),
       NullLogger<LoadPersistentStateRequestHandler>.Instance,
       CreatePersistenceService(storageHarness),
       persistenceLoads

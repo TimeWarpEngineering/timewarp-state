@@ -33,6 +33,7 @@ public class LoadPersistentStateRequest : IRequest
 public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentStateRequest>
 {
   private readonly IStore Store;
+  private readonly IPublisher<ClientPipeline> Publisher;
   private readonly PersistenceLoads? PersistenceLoads;
   private readonly IPersistenceService? PersistenceService;
   private readonly ILogger<LoadPersistentStateRequestHandler> Logger;
@@ -40,12 +41,14 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
   public LoadPersistentStateRequestHandler
   (
     IStore store,
+    IPublisher<ClientPipeline> publisher,
     ILogger<LoadPersistentStateRequestHandler> logger,
     IPersistenceService? persistenceService = null,
     PersistenceLoads? persistenceLoads = null
   )
   {
     Store = store;
+    Publisher = publisher;
     PersistenceLoads = persistenceLoads;
     PersistenceService = persistenceService;
     Logger = logger;
@@ -78,12 +81,14 @@ public class LoadPersistentStateRequestHandler : IRequestHandler<LoadPersistentS
     PersistenceLoadResult persistenceLoadResult = await PersistenceService.LoadState(stateType, persistentStateAttribute.PersistentStateMethod);
     if (lifetimeCancellationToken.IsCancellationRequested) return;
 
-    if (persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.Loaded && persistenceLoadResult.State is IState loadedState)
-    {
-      if (!Store.TryRollback(stateType, initialState, loadedState)) return;
-    }
+    bool loaded = persistenceLoadResult.PersistenceLoadOutcome == PersistenceLoadOutcome.Loaded;
+    if (loaded && (persistenceLoadResult.State is not IState loadedState || !Store.TryRollback(stateType, initialState, loadedState))) return;
 
     PersistenceLoads?.Publish(stateType, lifetimeCancellationToken, persistenceLoadResult);
+    if (loaded)
+    {
+      await Publisher.Publish(new StateLoadedNotification(stateType), cancellationToken);
+    }
 
     Logger.LogTrace("Load of {StateType} finished with {PersistenceLoadOutcome}", stateType.Name, persistenceLoadResult.PersistenceLoadOutcome);
   }

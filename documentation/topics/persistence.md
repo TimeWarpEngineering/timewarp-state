@@ -41,11 +41,11 @@ Use `PersistentStateMethod.SessionStorage` for tab-scoped data and `LocalStorage
 
 The first `GetState` publishes `StateInitializedNotification`. `StateInitializedNotificationHandler` sends `LoadPersistentStateRequest` for types marked `[PersistentState]`. The generated `Load()` method on the state sends that same request when a page needs to read storage again.
 
-The load replaces the store entry. It is not an action, so it does not go through render subscriptions. A page that needs the snapshot on first paint can await `store.WaitForInitializationAsync<DraftNoteState>()`. That task finishes when `StateInitializedNotification` has been handled. `FindInitializationTask` looks up a state that already exists and does not create one.
+After a successful load replaces the store entry, `StateLoadedNotification` refreshes Blazor subscribers and triggers a telemetry snapshot when enabled. A page that needs the snapshot on first paint can await `store.WaitForInitializationAsync<DraftNoteState>()`. That task finishes when `StateInitializedNotification` has been handled. `FindInitializationTask` looks up a state that already exists and does not create one.
 
 ## JSON and keys
 
-Save and load use `TimeWarpStateOptions.JsonSerializerOptions`. Put converters there. Load deserializes with a case-insensitive copy of those options.
+Save and load use `TimeWarpStateOptions.JsonSerializerOptions`. Put converters there.
 
 ### Trimming and AOT
 
@@ -65,7 +65,7 @@ builder.Services.AddTimeWarpState(options =>
 
 Persistence copies these options, resolver included. Once the project declares a context, analyzer **TWS0013** warns on each `[PersistentState]` state the context does not list, and its code fix adds the line. See [Analyzers](xref:TimeWarpState:Analyzers.md).
 
-The write key is `Type.FullName`. Load tries the full name, then the simple name. Give a new constructor parameter a CLR default if older payloads omit it.
+Save and load use only `Type.FullName`. Entries under simple names are ignored. Give a new constructor parameter a CLR default if older payloads omit it.
 
 ## Load outcomes and saving
 

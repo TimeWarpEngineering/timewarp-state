@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-03:** When a state is loaded from storage, nothing announces the change.
-- [ ] **RR-plus-15:** Delete the fallback to old storage keys.
+- [x] **RR-x-03:** When a state is loaded from storage, nothing announces the change.
+- [x] **RR-plus-15:** Delete the fallback to old storage keys.
 
 ## What to do
 
