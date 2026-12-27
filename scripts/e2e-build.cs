@@ -25,8 +25,6 @@
 // passwordless sudo works.
 #endregion
 
-sealed class E2eStepFailedException(string message) : Exception(message);
-
 static partial class App
 {
   static readonly string[] RequiredBrowsers = ["chromium", "chromium-headless-shell"];

@@ -4,6 +4,8 @@ This directory contains sample projects that demonstrate various features and ca
 
 Sample 00 auto (`samples/00-state-action-handler/auto`) is the only `PackageReference` consumer. `dev verify-samples` packs, drops each packable id's same-version extract from `artifacts/nuget-packages`, then restores that host and its WebAssembly client from `artifacts/packages`, so one consumer proves the packed server, WebAssembly, analyzer, and source-generator bits. It is not in `timewarp-state.slnx`, because that version is not on nuget.org until release. The other samples `ProjectReference` the source projects, the same way `tests/test-app/test-app-client` does, so inner-loop builds skip the feed. `dev pack` also opens each `.nupkg` and checks its layout.
 
+Run `dev e2e` first to install Chromium. After building, `dev verify-samples` uses `scripts/sample-smoke.cs` to run consoles 07 and 09, check each Production server's page and Blazor script, and open standalone and hosted WebAssembly routes. The Auto counter must respond to a click with the server circuit blocked.
+
 ## Available Samples
 
 ### [00-StateActionHandler](00-state-action-handler/overview.md)

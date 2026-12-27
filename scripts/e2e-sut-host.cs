@@ -1,9 +1,9 @@
 #region Purpose
-// SutHost: starts the published test-app server, waits for its listening announcement, stops it, and prints its logs.
+// SutHost: starts the published test app or a Release sample, waits for its listening announcement, stops it, and prints its logs.
 #endregion
 
 #region Design
-// scripts/e2e.cs names this file with #:include. The server runs through Amuru StreamCombinedAsync on a background
+// scripts/e2e.cs and scripts/sample-smoke.cs include this file. The server runs through Amuru StreamCombinedAsync on a background
 // pump task that writes each line to sut_output.log or sut_error.log. The host owns the cancellation source, the
 // pump, and both writers. DisposeAsync cancels the token, which makes CliWrap kill the process tree. It then waits a
 // bounded time for the pump and closes the writers only once the pump has finished. It never throws, so callers can
@@ -15,6 +15,8 @@
 // Yield first so the constructor returns before the server starts streaming.
 // The stop request: CliWrap has killed the process tree.
 #endregion
+
+sealed class E2eStepFailedException(string message) : Exception(message);
 
 sealed class SutHost : IAsyncDisposable
 {
@@ -28,7 +30,7 @@ sealed class SutHost : IAsyncDisposable
   readonly Task Pump;
   bool Disposed;
 
-  SutHost(string executablePath, string workingDirectory, string url, string logPrefix, params string[] arguments)
+  SutHost(string executablePath, string workingDirectory, string url, string logPrefix, string environment, params string[] arguments)
   {
     Url = url;
     OutputLogPath = Path.Combine(workingDirectory, $"{logPrefix}_output.log");
@@ -38,7 +40,8 @@ sealed class SutHost : IAsyncDisposable
     ServerCommandResult = Shell.Builder(executablePath)
       .WithArguments(arguments)
       .WithWorkingDirectory(workingDirectory)
-      .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
+      .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", environment)
+      .WithEnvironmentVariable("DOTNET_ENVIRONMENT", environment)
       .Build();
     Pump = PumpAsync(StoppingCancellationTokenSource.Token);
   }
@@ -62,14 +65,14 @@ sealed class SutHost : IAsyncDisposable
     }
 
     WriteLine($"Starting SUT: {executablePath} --urls {url}");
-    SutHost sutHost = new(executablePath, workingDirectory, url, "sut", "--urls", url);
+    SutHost sutHost = new(executablePath, workingDirectory, url, "sut", "Development", "--urls", url);
     WriteLine($"Output log: {sutHost.OutputLogPath}");
     WriteLine($"Error log: {sutHost.ErrorLogPath}");
     return sutHost;
   }
 
-  public static SutHost StartSample(string outputPath, string projectPath, string url) =>
-    new("dotnet", Path.GetFullPath(outputPath), url, "render-control",
+  public static SutHost StartSample(string outputPath, string projectPath, string url, string environment = "Development", string logPrefix = "render-control") =>
+    new("dotnet", Path.GetFullPath(outputPath), url, logPrefix, environment,
       "run", "--project", Path.GetFullPath(projectPath), "--no-build", "--configuration", "Release", "--no-launch-profile", "--", "--urls", url);
 
   public void ThrowIfExited()

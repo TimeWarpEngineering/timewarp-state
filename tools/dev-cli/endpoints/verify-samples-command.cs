@@ -1,7 +1,9 @@
 #region Purpose
-// Verify sample projects compile, pack, then restore the one packaged consumer.
+// Verify sample projects compile, pack, restore the packaged consumer and exercise the running apps.
 #endregion
 #region Design
+// scripts/sample-smoke.cs runs the Release consoles, checks Production servers and opens
+// WebAssembly routes in Chromium. Run E2E first to install the matching browser.
 // Nine samples ProjectReference source, so they build with no local feed.
 // Sample 00 auto (server host and WebAssembly client) is the packaged consumer:
 // this command packs, then restores that folder with a config file whose
@@ -24,7 +26,7 @@
 
 namespace DevCli.Commands;
 
-[NuruRoute("verify-samples", Description = "Verify code samples compile")]
+[NuruRoute("verify-samples", Description = "Build and smoke test samples (requires E2E Chromium)")]
 internal sealed class VerifySamplesCommand : ICommand<Unit>
 {
   internal bool ReleaseBuilt { get; init; }
@@ -53,9 +55,10 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       }
 
       string samplesDirectory = Path.Combine(repoRoot, "samples");
-      if (!Directory.Exists(samplesDirectory))
+      if (SampleInputs.Missing(samplesDirectory) is string missing)
       {
-        Terminal.WriteLine("No samples/ directory — nothing to verify.");
+        Terminal.WriteErrorLine($"Required sample input missing: {missing}".Red());
+        Environment.ExitCode = 1;
         return Unit.Value;
       }
 
@@ -66,12 +69,6 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
           && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
         .OrderBy(path => path, StringComparer.Ordinal)
         .ToArray();
-
-      if (projects.Length == 0)
-      {
-        Terminal.WriteLine("No sample projects found.");
-        return Unit.Value;
-      }
 
       string[] packagedProjects = projects.Where(IsPackagedConsumer).ToArray();
       string[] sourceProjects = projects.Where(project => !IsPackagedConsumer(project)).ToArray();
@@ -98,12 +95,6 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (packagedProjects.Length == 0)
-      {
-        Terminal.WriteLine("\nSamples verified successfully!".Green());
-        return Unit.Value;
-      }
-
       if (!await PurgePackedExtractsAsync(repoRoot, ct))
       {
         return Unit.Value;
@@ -118,6 +109,18 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
         {
           return Unit.Value;
         }
+      }
+
+      int smokeResult = await DotNet.Builder()
+        .WithArguments(["run", "--file", "scripts/sample-smoke.cs", "--", .. projects])
+        .WithWorkingDirectory(repoRoot)
+        .WithNoValidation()
+        .RunAsync(ct);
+      if (smokeResult != 0)
+      {
+        Terminal.WriteErrorLine("Sample startup verification failed.".Red());
+        Environment.ExitCode = smokeResult;
+        return Unit.Value;
       }
 
       Terminal.WriteLine("\nSamples verified successfully!".Green());
@@ -146,20 +149,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
 
     private async Task<bool> PublishPersistenceTrimmedAsync(string repoRoot, CancellationToken cancellationToken)
     {
-      string persistenceProject = Path.Combine
-      (
-        repoRoot,
-        "samples",
-        "05-persistence",
-        "wasm",
-        "sample-05-wasm",
-        "sample-05-wasm.csproj"
-      );
-      if (!File.Exists(persistenceProject))
-      {
-        return true;
-      }
-
+      string persistenceProject = Path.Combine(repoRoot, "samples", SampleInputs.Persistence);
       string publishOutput = Path.Combine(repoRoot, "artifacts", "publish", "sample-05-wasm-trimmed");
       Terminal.WriteLine("\nPublishing samples/05-persistence trimmed...");
       int publishExitCode = await DotNet.Publish(persistenceProject)
