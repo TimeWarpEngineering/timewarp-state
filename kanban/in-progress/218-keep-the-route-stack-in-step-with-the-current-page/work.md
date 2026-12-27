@@ -61,7 +61,3 @@ RouteState now requires the location reconciler. TwPageTitle records changes to 
 - Smoke in WebAssembly with Playwright by visiting Counter, delaying Home by 500 or 650 ms and then opening Go Back. Expect Counter only at /CounterPage. Both runs passed. [Delayed Home](evidence/tw-page-title.png)
 - Smoke by visiting Counter then Services in a fresh app and clicking the menu back arrow. Expect it to be enabled and return to Counter. Playwright passed.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 4 warnings after adding the initializer Purpose region.
-
-## Blocked
-
-2026-12-27: parked at the evidence gate: 1 of 5 changed UI files are not covered yet: missing source/timewarp-state-plus/wwwroot/TimeWarp.State.Plus.lib.module.js (evidence/time-warp-state-plus-lib-module.png)
