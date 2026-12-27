@@ -22,7 +22,7 @@ Task 194 implementation in the claimed worktree, 2026-12-27.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Round 1 fix pass covers M1 (embed TypeScript in each JavaScript source map and verify the packed maps) and M2 (document forbidden package entries in Purpose and Design).
@@ -34,6 +34,12 @@ Confirmed the removal target still runs after `CompileTypeScriptWithTSConfig`. T
 ## Results
 
 The Blazor package now excludes `tsconfig.json` at project evaluation. The compiler reads TypeScript from outside `wwwroot` and no longer emits declarations. The runtime JavaScript stayed byte-for-byte unchanged. The package layout test now rejects any `contentFiles/` entry or `.ts` file, including declarations. All four JavaScript maps embed TypeScript text so debuggers can display the source without fetching separate files. The test requires nonempty text for every mapped source and documents why Blazor excludes the compiler config and standalone TypeScript files.
+
+### Review disposition
+
+- Outcome: clean. Two rounds at effort 1 with the `general` reviewer.
+- Final counts: bug 1 fixed (M1), nit 1 fixed (M2), 0 open, 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
