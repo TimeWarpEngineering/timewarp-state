@@ -19,7 +19,8 @@ Roslyn analyzers packed into `TimeWarp.State` at `analyzers/dotnet/cs`. Consumer
 | TWS0009 | Error | Design | `StateImplementationAnalyzer` — every concrete `State<T>` descendant needs a public constructor that dependency injection can call |
 | TWSG001 | Error | Persistence | `TimeWarpStateGenerator` (persistence `Load`) — `[PersistentState]` is not supported on nested classes |
 | TWSG002 | Error | Cloning | `TimeWarpStateGenerator` (clone stage) — a reachable member cannot be cloned (reported at that member, naming the root state); implement `ICloneable`, mark the member `[CloneShared]` to copy it by reference, or change the member |
-| TWSG003 | Error | Generation | `TimeWarpStateGenerator` (dispatch methods, persistence `Load`) — the generated `State.Method` or `Load()` would not compile (state not partial, abstract or inaccessible Action, parameter name clash, and so on); nothing is emitted. ActionSet methods: only for a plain class Action in a class state; other shapes are skipped silently |
+| TWSG003 | Error | Generation | `TimeWarpStateGenerator` (dispatch methods, persistence `Load`) — the generated `State.Method` or `Load()` would not compile (state not partial, abstract or inaccessible Action, parameter name clash, and so on); nothing is emitted. ActionSet methods: only for a plain class Action in a class state; other shapes do not trigger TWSG003. See TWSG004 for explicit catalog requests. |
+| TWSG004 | Error | Generation | `TimeWarpStateGenerator` reports why it cannot generate the entry requested by `[CatalogAction]` at the attribute. |
 | TWS0010 | Error | Design | `StateInheritanceAnalyzer` |
 | TWS0011 | Warning | Design | `StateInheritanceAnalyzer` |
 | TWS0012 | Error | Design | `StateReadOnlyPublicPropertiesAnalyzer` |

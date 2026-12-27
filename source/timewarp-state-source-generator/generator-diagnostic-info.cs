@@ -1,6 +1,6 @@
 #region Purpose
 // Equatable diagnostic data for TimeWarpStateGenerator, plus its descriptors: TWSG001 (nested [PersistentState]),
-// TWSG002 (a clone cannot be generated) TWSG003 (a member cannot be generated), and TWSG004 (a catalog entry cannot be generated).
+// TWSG002 (a clone cannot be generated), TWSG003 (a member cannot be generated), and TWSG004 (a catalog entry cannot be generated).
 #endregion
 
 #region Design
@@ -10,6 +10,8 @@
 // .editorconfig severities apply (the Ramani and Mediator pattern). When the tree is gone it falls back to an
 // external location with the same span.
 // TWSG003 is an Error because every case it reports used to emit generated code that did not compile.
+// TWSG004 is an Error because [CatalogAction] explicitly requests an entry, just as [Reducer] requests a
+// handler under TWS0014. Silently omitting it would leave the catalog incomplete.
 #endregion
 
 namespace TimeWarp.State.SourceGenerator;

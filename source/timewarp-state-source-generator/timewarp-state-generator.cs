@@ -9,7 +9,9 @@
 // through GeneratedHandlerAttribute; ReducerAnalyzer (TWS0014) reports a [Reducer] this emitter does not serve.
 // Replaces the four pre-142 generators (ActionSet method, action catalog, persistence, clone). Each of those found
 // its own inputs. Task 140 Option 1, decided by Steve 2026-11-06.
-// Pipeline (every step named in TrackingNames, pinned by generator-incrementality-tests):
+// Extraction reports TWSG004 directly, outside the graph and without a tracking name, because a failed
+// catalog request may have no ActionFact to carry the diagnostic.
+// Graph pipeline (steps named in TrackingNames, pinned by generator-incrementality-tests):
 //   State.Actions       CreateSyntaxProvider: ActionFactExtractor. One ActionFact per *ActionSet.Action, including
 //                       the [Reducer] handler (task 144) from the shared ReducerFacts rule.
 //   State.Declared      CreateSyntaxProvider: DeclaredActionExtractor. ActionFacts (origin "declared") for the

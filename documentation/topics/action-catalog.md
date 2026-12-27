@@ -85,7 +85,7 @@ if (entry is not null && permissionService.IsAllowed(entry.Permissions))
 - **Ranking is the consumer's.** The catalog is an unordered set of descriptors (sorted by name for determinism); a palette or agent host decides relevance.
 - **`[TrackAction]` is unrelated.** It only drives the busy indicator in TimeWarp.State.Plus and does not catalog anything; `[CatalogAction]` does not affect tracking.
 
-## Analyzer rules
+## Analyzer and generator rules
 
 | Id | Severity | Rule |
 |----|----------|------|
@@ -94,3 +94,4 @@ if (entry is not null && permissionService.IsAllowed(entry.Permissions))
 | TWS0006 | Error | Two cataloged actions in one assembly share a `Name`. |
 | TWS0007 | Warning | `Description` is not one plain sentence (line break or more than one sentence). |
 | TWS0008 | Error | `DisplayName` is set but empty or whitespace. (Attribute arguments are always compile-time constants; the compiler reports CS0182 otherwise.) |
+| [TWSG004](analyzers.md#twsg004--action-cannot-be-cataloged) | Error | The generator cannot create the requested catalog entry. The diagnostic on `[CatalogAction]` explains why. |

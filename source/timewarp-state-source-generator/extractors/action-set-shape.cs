@@ -7,21 +7,20 @@
 // Discovery is semantic. The Action is a class, record or struct named `Action`, directly nested in a class whose
 // name ends in `ActionSet`, which is directly nested in a type that implements TimeWarp.State.IState (State<T> does).
 // IState rather than State<T>: a hand-rolled IState that compiled with the generated method before must keep it.
-// Anything else is not an action set: Analyze returns null and the generators stay silent. That covers a nested
+// Anything else is not an action set: Analyze returns null and the method generator stays silent. That covers a nested
 // *ActionSet in a static docs class, which used to receive a `partial class Docs` that did not compile.
 //
 // When it is an action set but the generated method could not compile, Failure names the reason. What happens next
 // depends on ServedBefore, the shapes the pre-141 generator emitted a method for: a non-record class Action in a
 // non-record class state. For those, every Failure below used to surface as a compiler error in generated code, so
-// the method generator reports TWSG003 instead. Every other shape (a record or struct Action, or an ActionSet in a
-// record or struct state) got no generated code before and compiled; a Failure there is skipped silently, because an
-// Error would break a build that passes today (review round 1, M1). The catalog generator skips the entry on any
-// Failure, so the user never sees a follow-on CS1061 in the catalog.
+// the method generator reports TWSG003 instead. For other shapes it silently omits the method.
+// A correctly placed [CatalogAction] explicitly requests an entry. The catalog generator reports TWSG004
+// on that attribute when Analyze returns null or Failure prevents dispatch, regardless of ServedBefore (task 212).
 //
 // MethodDeclaredByUser: the state already has the method, so the generator emits nothing. UserMethodCallable says
 // whether that method also takes exactly the generated parameters with a trailing `externalCancellationToken` and
-// returns Task, so the catalog executor's call binds. When it does not, the catalog skips the entry (M3): on master a
-// record Action was never cataloged, so a hand-written method of another signature compiled.
+// returns Task, so the catalog executor's call binds. If it cannot bind, the catalog generator reports TWSG004
+// on [CatalogAction] and omits the entry.
 //
 // Generated method accessibility is public, except when the state is effectively public and a parameter type is only
 // internal. That used to be CS0051, so internal is the only form that compiles and nothing that compiled changes.

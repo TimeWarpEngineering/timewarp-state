@@ -36,10 +36,18 @@ TWS0001 now checks inherited action interfaces once per concrete type. TWS0002 c
 - `action-catalog-source-generator-tests.cs` passed in the same generator run.
 - `ganda repo audit --fix` passed 45 checks with zero failures and four advisories covering build style, another active task, release permissions and written paths.
 
+#### Round 1 fix pass
+
+- Smoke by following the TWSG004 link from the action catalog rules and comparing the documented signature and message with the extractor and descriptor.
+- Expect the page to distinguish placement errors from failed catalog generation and explain how to repair a handwritten method.
+- `./bin/dev build` passed with zero warnings and errors. The C# diff contains only comments.
+- `handler-must-not-send-action-analyzer-allow-tests.cs` (M4) is a Fixie source without a standalone `#if !JARIBU_MULTI` guard. CI runs it. No test files changed.
+- `ganda repo audit --fix` passed 45 checks with zero failures and four advisories.
+
 ### Review disposition
 
-- Round 1 (effort 2, roster: general): 0 bugs, 3 suggestions open (M1, M2, M3), 1 nit wontfix (M4, constructed trigger). Not yet disposed; a fix pass is needed for M1, M2 and M3. Record: `review/round-1/`.
+- Round 1 (effort 2, roster: general): 0 bugs, 3 suggestions open (M1, M2, M3), 1 nit wontfix (M4, constructed trigger). M1 documents TWSG004 and its interaction with TWSG003. M2 corrects the TWS0001 and TWS0002 descriptions. M3 explains the explicit catalog request and diagnostic path in the generator design comments. Record: `review/round-1/`.
 
 ## Review
 
-- Round 1: Blocked — open M1, M2, M3
+- Round 1 requested changes. Addressed M1, M2 and M3 in the fix pass. M4 remains wontfix as recorded by the reviewer.
