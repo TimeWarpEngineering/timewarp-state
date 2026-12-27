@@ -23,7 +23,7 @@ Report every generation failure, and match `[PersistentState]` exactly.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Confirmed both findings against the current extractors and the emitted Load signature. The existing record and struct policy still lets hand-written methods own the name to avoid ambiguous calls. Plain class actions still support distinct overloads.
@@ -55,3 +55,4 @@ The generator now reports TWSG003 for failed dispatch generation across recogniz
 ### Review
 
 - Round 1 (effort 2, roster: general) reviewed 4060dedc. No bugs. Two findings are open for a fix pass: M1 (suggestion, TWSG003 docs contradict the new behavior) and M2 (nit, stale Design regions). Disposition is pending. See `review/round-1/`.
+- Round 2 (effort 1, roster: general) reviewed the fix delta 4060dedc..0ae3d4c3. M1 and M2 are fixed and there are no new findings. Final counts: 1 suggestion fixed, 1 nit fixed, 0 open, 0 wontfix. Disposition: clean. See `review/round-2/`.
