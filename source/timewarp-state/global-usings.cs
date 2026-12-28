@@ -10,6 +10,7 @@ global using TimeWarp.Features.Cloning;
 global using TimeWarp.State.Extensions;
 global using TimeWarp.State;
 global using TimeWarp.Mediator;
+global using TimeWarp.SourceGenerators;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Logging.Abstractions;

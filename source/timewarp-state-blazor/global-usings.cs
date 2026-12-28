@@ -29,5 +29,6 @@ global using TimeWarp.Features.StateTransactions;
 global using TimeWarp.Features.JavaScriptInterop;
 global using TimeWarp.Features.RenderSubscriptions;
 global using TimeWarp.Mediator;
+global using TimeWarp.SourceGenerators;
 global using TimeWarp.State;
 global using TimeWarp.State.Extensions;
