@@ -9,7 +9,13 @@ A release promotes the `Packages-*` artifact that CI already built and tested. N
 
 ## Cut a release
 
-1. Merge the version bump PR. `<Version>` in `source/Directory.Build.props` is the only place the version is typed.
+1. Merge the first product PR after the last release. Its `ganda task work` walk carries the `-beta.N` increment. Do not file or run a bump-only task.
+
+   On the `task/*` branch, `ganda repo audit --fix` checks whether origin's `<Version>` in `source/Directory.Build.props` matches a local beta tag. For example, if origin specifies `12.0.0-beta.23` and `v12.0.0-beta.23` exists locally, the audit writes `12.0.0-beta.24`. The walk commits the bump and attests it with the rest of the PR. Do not add hand commits to that branch afterward.
+
+   A kanban-only walk leaves the version unchanged. Until a product PR merges, `dev release` refuses the already-tagged version. For a stable version, a major or minor change, or a prerelease outside `-beta.N`, set `<Version>` explicitly on a task that calls for that change.
+
+   See timewarp-ganda task 827 and the [released-version rule](https://github.com/TimeWarpEngineering/timewarp-ganda/blob/master/documentation/developer/standards/released-version.md).
 2. Wait for the green `workflow.yml` push run on the merge commit.
 3. From a clean master checkout that is in sync with `origin/master`, run `dev release --dry-run`, then `dev release`.
 
@@ -54,7 +60,7 @@ Only `kanban/` is exempt. Other paths the push filter leaves out (such as `docum
 | Message | Fix |
 | --- | --- |
 | No successful CI run for HEAD, or for a commit it is only kanban-only commits past | Wait for CI on the merge commit, or rerun it (`gh run rerun <id>`). If the message names a commit outside `kanban/`, that commit needs a green run. |
-| Tag already exists | The version was already tagged. Resume a partial publish with a break-glass dispatch from the tag's ref (`gh workflow run workflow.yml --ref v{Version} -f mode=release -f confirm=release`), or bump the version. |
+| Tag already exists | For a new beta, wait for the next product walk to merge its version increment. Resume a partial publish with a break-glass dispatch from the tag's ref (`gh workflow run workflow.yml --ref v{Version} -f mode=release -f confirm=release`). |
 | Downloaded package set does not match | The CI run predates the version bump. Rerun CI on the named commit. |
 
 ## Break-glass
