@@ -42,3 +42,11 @@ Done when: the sample runs in a browser from a documented command, and the repor
 - Steven, 2026-12-25: "We need to create a task in time warp state. To see what it takes to integrate Time Warp State into netwasm.ui." and "this is looking more and more promising".
 - Release that prompted it: https://github.com/matengo/NetWasm.UI/releases/tag/v0.23.0
 - Useful pages in its `docs/`: `reactivity.md`, `services.md`, `libraries.md`, `compatibility.md`, `testing.md`. A shared state sample is `samples/Counter/AppState.cs`.
+
+## Resume note
+
+2026-12-30
+
+```text
+Reference site shared by Steven: https://netui.dev/
+```
