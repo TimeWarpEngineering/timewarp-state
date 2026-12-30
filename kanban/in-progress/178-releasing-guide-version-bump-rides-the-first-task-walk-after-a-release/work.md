@@ -1,6 +1,7 @@
 ## Session
 
 - Implementer, task 178, 2026-12-31. Checked the release guide against the package version and local tags.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T17:18:28Z
 
 ## Goal (implementer restatement)
 
