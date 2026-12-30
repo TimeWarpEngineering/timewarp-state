@@ -1,0 +1,38 @@
+<Project Sdk="NetWasm.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <AssemblyName>Probe</AssemblyName>
+    <OutputType>JsModule</OutputType>
+    <NetWasmTypeNames>false</NetWasmTypeNames>
+    <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Core>../../source/timewarp-state</Core>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi.Browser" />
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Baseline)' == 'true'">
+    <Compile Remove="bridge.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Baseline)' == 'true'">
+    <DefineConstants>$(DefineConstants);BASELINE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Diagnostics)' == 'true'">
+    <DefineConstants>$(DefineConstants);DIAGNOSTICS</DefineConstants>
+    <NetWasmTypeNames>true</NetWasmTypeNames>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Diagnostics)' == 'true'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Baseline)' != 'true'">
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="TimeWarp.Mediator.Generators" />
+    <ProjectReference Include="../../source/timewarp-state-source-generator/timewarp-state-source-generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
+    <Compile Include="bin/mediator/source/timewarp-mediator/*.cs" />
+    <Compile Include="$(Core)/**/*.cs" Exclude="$(Core)/obj/**;$(Core)/bin/**" />
+  </ItemGroup>
+</Project>

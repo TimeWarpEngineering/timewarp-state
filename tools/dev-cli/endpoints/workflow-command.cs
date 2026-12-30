@@ -97,8 +97,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       string? apiKey = string.IsNullOrEmpty(workflowCommand.ApiKey)
         ? Environment.GetEnvironmentVariable(ApiKeyEnvironmentVariable)
         : workflowCommand.ApiKey;
-      CheckVersionCommand.Handler checkVersionHandler = new(Terminal, NuGetVersionService, RepoConfigService, PackableProjectService);
-      return await new ReleasePipeline(OutputPipelineConsole, checkVersionHandler, PackableProjectService).RunAsync(repoRoot, apiKey, cancellationToken);
+      return await new ReleasePipeline(OutputPipelineConsole, NuGetVersionService, RepoConfigService, PackableProjectService).RunAsync(repoRoot, apiKey, cancellationToken);
     }
 
     private async Task<PipelineResult> RunPrAsync(string repoRoot, CancellationToken cancellationToken)

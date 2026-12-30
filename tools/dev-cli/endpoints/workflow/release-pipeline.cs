@@ -3,12 +3,8 @@
 #endregion
 
 #region Design
-// Promotes the CI Packages-* artifact (Nuru 458 / Ganda 209); no rebuild. Returns a PipelineResult and never
-// touches Environment.ExitCode itself (check-version still reports through it; PipelineConsole.RunStepAsync
-// reads it). Any exception from a service, including cancellation, aborts with the step that was running.
-// The version comes from AssertVersionSsot once and is passed to verify and push.
-// A check-version that finishes non-zero aborts with CheckVersionAbort.FormatAbortReason (from the handler's
-// Outcome), so only AlreadyReleased says "version already released"; cancel and throw name themselves.
+// Promote tested CI artifacts. Version checks use the same version as tag, verify and push.
+// Only new versions and partial publication can proceed. Keep the feed-specific reason on failure.
 // The packable-set lookup sets CurrentStep before it runs so its failures are not blamed on check-version.
 // Locate-run may promote the artifact of a green commit HEAD is only kanban-only commits past (task 133);
 // it then prints that commit, and the download and verify messages name it instead of HEAD. The tag pin
@@ -21,20 +17,23 @@ internal sealed class ReleasePipeline
 {
   private readonly PipelineConsole OutputPipelineConsole;
   private readonly ITerminal Terminal;
-  private readonly CheckVersionCommand.Handler CheckVersionHandler;
+  private readonly CheckVersionService CheckVersionService;
+  private readonly IRepoConfigService RepoConfigService;
   private readonly IPackableProjectService PackableProjectService;
   private string CurrentStep = "Release setup";
 
   public ReleasePipeline
   (
     PipelineConsole pipelineConsole,
-    CheckVersionCommand.Handler checkVersionHandler,
+    NuGetVersionService nuGetVersionService,
+    IRepoConfigService repoConfigService,
     IPackableProjectService packableProjectService
   )
   {
     OutputPipelineConsole = pipelineConsole;
     Terminal = pipelineConsole.Terminal;
-    CheckVersionHandler = checkVersionHandler;
+    CheckVersionService = new(nuGetVersionService, packableProjectService);
+    RepoConfigService = repoConfigService;
     PackableProjectService = packableProjectService;
   }
 
@@ -79,11 +78,17 @@ internal sealed class ReleasePipeline
     }
 
     BeginStep(2, "Check Version");
-    StepOutcome stepOutcome = await OutputPipelineConsole.RunStepAsync("Check Version", () => CheckVersionHandler.Handle(new CheckVersionCommand(), cancellationToken).AsTask(), cancellationToken);
-    PipelineResult? checkVersionFailurePipelineResult = CheckVersionFailure(stepOutcome);
-    if (checkVersionFailurePipelineResult is not null)
+    RepoConfig repoConfig = await RepoConfigService.GetConfigAsync(cancellationToken);
+    CheckVersionConfig? checkVersionConfig = repoConfig.CheckVersionConfig;
+    CheckVersionResult checkVersionResult = await CheckVersionService.CheckAsync
+    (
+      repoRoot, version, checkVersionConfig?.Packages,
+      PackageFeedsResolver.Resolve(checkVersionConfig?.Feeds), cancellationToken
+    );
+    CheckVersionReport.Write(Terminal, checkVersionResult);
+    if (checkVersionResult.CheckVersionOutcome is not (CheckVersionOutcome.NewVersion or CheckVersionOutcome.PartiallyPublished))
     {
-      return checkVersionFailurePipelineResult;
+      return OutputPipelineConsole.Abort(checkVersionResult.AbortReason ?? "check-version failed");
     }
 
     CurrentStep = "Packable Set";
@@ -189,23 +194,6 @@ internal sealed class ReleasePipeline
         return OutputPipelineConsole.Abort("ancestor check could not run");
       default:
         return OutputPipelineConsole.AbortUnhandled("ancestor check", ancestorCheckOutcome.AncestorCheckStatus);
-    }
-  }
-
-  private PipelineResult? CheckVersionFailure(StepOutcome stepOutcome)
-  {
-    switch (stepOutcome)
-    {
-      case StepOutcome.Succeeded:
-        return null;
-      case StepOutcome.Failed:
-        return OutputPipelineConsole.Abort(CheckVersionAbort.FormatAbortReason(CheckVersionHandler.LastCheckVersionOutcome, CheckVersionHandler.GitHubPackageFeedUnreadableException));
-      case StepOutcome.Cancelled:
-        return OutputPipelineConsole.Abort("Check Version cancelled");
-      case StepOutcome.Threw:
-        return OutputPipelineConsole.Abort("Check Version threw");
-      default:
-        return OutputPipelineConsole.AbortUnhandled("check-version step", stepOutcome);
     }
   }
 

@@ -15,14 +15,14 @@ The starting point, read on 2026-12-26:
 
 ## Checklist
 
-- [ ] Say what stops the core and TimeWarp.Mediator from building for `net10.0-netwasm`: C# or library features that need .NET 11, and anything else the build reports.
-- [ ] List what the core, the mediator and their generated code do at run time that NetWasm does not support, with the file for each. Run the code in a browser; a successful build does not prove it works.
-- [ ] Build a small sample: one state, two actions (one of them async), and two NetWasm.UI components that read different values of that state. Use local builds; do not publish packages.
-- [ ] Try at least two ways to connect a state to signals, for example one signal per state type, and a generated signal or computed value per property. Show which components update after an action in each.
-- [ ] Check that cloning a state, rolling back after an exception, and the pipeline behaviors still work in the sample.
-- [ ] Go through State.Plus, the DevTools and telemetry, and mark each feature as works, needs a port, or not needed because NetWasm.UI has it (routing, for example).
-- [ ] Measure the download size of the sample with and without TimeWarp.State.
-- [ ] Write the answer in `report/`: what has to change in which repository, how large each piece is, the risks, and one recommendation (go, wait, or no).
+- [x] Say what stops the core and TimeWarp.Mediator from building for `net10.0-netwasm`: C# or library features that need .NET 11, and anything else the build reports.
+- [x] List what the core, the mediator and their generated code do at run time that NetWasm does not support, with the file for each. Run the code in a browser; a successful build does not prove it works.
+- [x] Build a small sample: one state, two actions (one of them async), and two NetWasm.UI components that read different values of that state. Use local builds; do not publish packages.
+- [x] Try at least two ways to connect a state to signals, for example one signal per state type, and a generated signal or computed value per property. Show which components update after an action in each.
+- [x] Check that cloning a state, rolling back after an exception, and the pipeline behaviors still work in the sample.
+- [x] Go through State.Plus, the DevTools and telemetry, and mark each feature as works, needs a port, or not needed because NetWasm.UI has it (routing, for example).
+- [x] Measure the download size of the sample with and without TimeWarp.State.
+- [x] Write the answer in `report/`: what has to change in which repository, how large each piece is, the risks, and one recommendation (go, wait, or no).
 
 Done when: the sample runs in a browser from a documented command, and the report lists the follow-up cards we would file if the answer is go.
 

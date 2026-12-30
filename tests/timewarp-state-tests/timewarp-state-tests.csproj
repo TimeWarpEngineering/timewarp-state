@@ -12,6 +12,9 @@
     <PackageReference Include="TimeWarp.Nuru.DevCli" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
     <!-- Nuru.DevCli 4.0.0-beta.16 release-guard.cs builds `gh release create` with GhReleaseCreateBuilder (task 161). -->
     <PackageReference Include="TimeWarp.Amuru.Tools" />
+    <!-- The linked DevCli release guard formats the authentication result with Green(). -->
+    <PackageReference Include="TimeWarp.Terminal" />
+    <Using Include="TimeWarp.Terminal" />
   </ItemGroup>
 
   <ItemGroup>

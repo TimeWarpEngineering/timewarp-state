@@ -8,7 +8,7 @@ root = true
 #### Core EditorConfig Options ####
 
 # So code cleanup will not run on save.
-[_Imports.cs]
+[_Imports.razor]
 generated_code = true
 
 [*.csproj]

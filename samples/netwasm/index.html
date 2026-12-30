@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State and signals</title>
+<link rel="icon" href="data:,">
+<style>
+body {max-width:42rem;margin:6vh auto;padding:1rem;background:#f3f6fa;color:#18334a;font:17px system-ui}
+h2 {font-size:1.1rem;margin-top:2rem}
+button {background:#155f61;color:white;border:none;border-radius:.4rem;padding:.7rem 1rem;margin:0 .5rem .5rem 0;font:inherit;cursor:pointer}
+button:last-of-type {background:#873849}
+section {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+section div {background:white;border:1px solid #d6dfea;border-radius:.6rem;padding:1rem}
+strong {display:block;font-size:1.4rem;margin-top:.6rem;font-variant-numeric:tabular-nums}
+</style>
+<main id="app"></main>
+<script type="module">
+import { open } from "./browser/Probe.mjs";
+const app = await open();
+app.start();
+</script>
+</html>
