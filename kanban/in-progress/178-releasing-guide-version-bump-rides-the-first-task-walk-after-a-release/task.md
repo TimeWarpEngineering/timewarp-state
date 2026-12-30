@@ -27,9 +27,9 @@ Rule: timewarp-ganda `documentation/developer/standards/released-version.md`.
 
 ## Checklist
 
-- [ ] Rewrite the guide's bump step (first product walk after a release carries it)
-- [ ] Keep the attested-bump / no-hand-commits rule
-- [ ] Reword the version-typed-once line and bump remedies
+- [x] Rewrite the guide's bump step (first product walk after a release carries it)
+- [x] Keep the attested-bump / no-hand-commits rule
+- [x] Reword the version-typed-once line and bump remedies
 
 ## Notes
 
