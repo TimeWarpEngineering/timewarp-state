@@ -2,6 +2,7 @@
 
 - Implementer, task 178, 2026-12-31. Checked the release guide against the package version and local tags.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T17:18:28Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0cff0fe9-06b3-4afa-91bb-fe1a4e403dad, max-turns 80, artifacts verdict.json — 2026-12-30T17:19:57Z
 
 ## Goal (implementer restatement)
 
@@ -33,3 +34,13 @@ The release guide now explains how the first product walk after a release increm
 - `./bin/dev build` passed with zero warnings and zero errors.
 - No targeted tests apply. No production code or test files changed.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 7 warnings.
+
+### Review
+
+- Round 1, effort 1, roster `general`. Findings: 0 bug, 0 suggestion, 0 nit. Disposition: clean.
+- The `.editorconfig` (`[_Imports.razor]`) and `BannedSymbols.txt` (`Process` entries) changes match the baseline that `ganda repo audit --fix` applies. They are not part of the guide rewrite.
+- Files: `review/review-framework.md` and `review/round-1/`.
+
+## Review
+
+- Round 1: Done
