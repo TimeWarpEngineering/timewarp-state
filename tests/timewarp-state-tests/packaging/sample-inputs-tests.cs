@@ -1,5 +1,5 @@
 #region Purpose
-// Verify that missing mandatory sample inputs fail preflight.
+// Check sample discovery and mandatory inputs.
 #endregion
 
 #region Design
@@ -18,6 +18,17 @@ public class SampleInputs_Should_
   public static void RejectMissingPackagedHost() => CheckMissing(Host);
   public static void RejectMissingPackagedClient() => CheckMissing(Client);
   public static void RejectMissingTrimmedProject() => CheckMissing(Trimmed);
+
+  public static void ExcludeOnlyTheExperimentAndBuildOutputs()
+  {
+    DevCli.SampleInputs.ShouldVerify(Path.Combine("netwasm", "probe.csproj")).ShouldBeFalse();
+    DevCli.SampleInputs.ShouldVerify("netwasm/nested/project.csproj").ShouldBeFalse();
+    DevCli.SampleInputs.ShouldVerify("07-console/bin/generated.csproj").ShouldBeFalse();
+    DevCli.SampleInputs.ShouldVerify("07-console/obj/generated.csproj").ShouldBeFalse();
+    DevCli.SampleInputs.ShouldVerify("netwasm-other/project.csproj").ShouldBeTrue();
+    DevCli.SampleInputs.ShouldVerify(Host).ShouldBeTrue();
+    DevCli.SampleInputs.ShouldVerify(Trimmed).ShouldBeTrue();
+  }
 
   private static void CheckMissing(string? omitted)
   {

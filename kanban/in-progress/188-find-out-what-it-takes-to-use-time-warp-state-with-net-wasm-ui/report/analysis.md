@@ -20,13 +20,14 @@ The app compiles the core and [Mediator contracts](https://github.com/TimeWarpEn
 
 Run the diagnostics mode for the first five rows. Paths below are under `source/timewarp-state` unless qualified.
 
-| Operation and file | Chromium result | Port |
+| Operation and file | Chromium result or source evidence | Port |
 |---|---|---|
 | Default `AddTimeWarpState`, `extensions/service-collection-extensions.add-timewarp-state.cs` | `Assembly.GetCallingAssembly()` threw PlatformNotSupportedException | Emit an explicit registration entry point. |
 | Explicit assemblies, `extensions/state-registration-registry.cs` | `RunModuleConstructor(assembly.ManifestModule.ModuleHandle)` threw ArgumentException for an uninitialized handle | Call generated registration directly. Explicit assemblies alone do not fix startup. |
 | `extensions/service-collection-extensions.add-action-catalog.cs` | Dynamic assembly attribute lookup threw PlatformNotSupportedException, compiler warning NW1019 | Pass generated catalog entries directly. |
 | `features/state-manifest/state-manifest.cs` | Same exception and NW1019 in FromAssembly | Use generated JSON with Parse or export at build time. |
 | Mediator `source/timewarp-mediator-generators/mediator-emitter.registration.cs` → `MediatorServiceCollectionExtensions.g.cs` | Adding services succeeded. Resolving the generated sender through stock Microsoft DI threw PlatformNotSupportedException on member lookup. | Emit factories for sender, publisher, chains, handlers and closed behaviors. State's Store, Subscriptions, open logger and generated `TryAddTransient<T>` in `source/timewarp-state-source-generator/state-clone-planner.emit.cs` share this risk. Test the [NetWasm DI alternative](https://github.com/matengo/NetWasm.UI/blob/v0.23.0/docs/libraries.md) separately. A generator cannot assume it sees another generator's registrations. |
+| Runtime type names in `features/pipeline/exception-notification.cs` and `features/state-manifest/state-manifest.cs` | The published runtime falls back to `type#<id>` when a display name is missing. The measured builds disable type names. Diagnostics enables them. This fallback cannot supply the full name used by `ExceptionNotification.RequestName` or the manifest's simple name. The browser probe did not assert name equality. | Enable type names and verify both formats, or generate stable constants for each state and action. |
 | `extensions/type-extensions.cs` and `features/state-initialization/state-initialization-pre-processor.cs` | Nested action discovery via DeclaringType and IsAssignableFrom worked. The generated chain resolved initialization before transaction. | Retain this path and test across assemblies. |
 | `TimeWarpStateClones.g.cs` from `state-clone-planner.emit.cs`, `features/cloning/clone-map.cs` | Module initialization registered the clone. Generated field accessors copied both integers. | No manual clone. Extend coverage to graphs and cycles. |
 | `Sender_ClientPipeline.g.cs`, `Publisher_ClientPipeline.g.cs`, `store/store.cs`, `features/pipeline/state-transaction-behavior.cs` | Typed dispatch, both behaviors, GUID checks, async continuation and rollback worked with the sample's explicit provider. Publisher had no listeners. | Keep generated dispatch. Test notification handlers, cancellation and overlapping actions separately. |
@@ -56,7 +57,9 @@ Release, loopback Python HTTP server without compression, fresh origins, same HT
 | State + Mediator + bridge | 398,784 | 652,682 |
 | Added | 264,871 | 270,619 |
 
-The increase is about 71% for this small app. It includes the supporting libraries and pipeline checks. Measure Brotli on a representative app before making a size commitment.
+The increase is about 71% for this small app. It includes the supporting libraries and pipeline checks. Treat the 270,619-byte increase as a lower bound for this probe when runtime names are required. Measure Brotli on a representative app before making a size commitment.
+
+Repeating both Release publishes with `-p:NetWasmTypeNames=true` and diagnostics off left the baseline module at 133,913 bytes and grew the State module to 414,173 bytes (+15,389). The difference between modules rose to 280,260 bytes. Supporting files also changed, so this comparison covers only `browser/Probe.wasm`. The table above remains the browser measurement with names disabled.
 
 ```js
 [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")]
@@ -73,14 +76,14 @@ Source assessment only. “Works” here means the feature stays on its existing
 | Plus history, back, breadcrumbs and title | Needs a port | `timewarp-state-plus/features/routing` and Razor components depend on location events and JS interop. Rebind custom history policy only if needed. |
 | Plus theme | Needs a port | Move plain `features/theme` state and update action out of the Razor package, bind a theme signal. |
 | Plus action tracking | Needs a port | Replace IsDefined in `features/action-tracking/pipeline/active-action-behavior.cs` with generated flags. Reuse start/complete actions. |
-| Plus persistence and cache keys | Needs a port | Replace Blazored storage, attribute lookup and runtime serialization in `features/persistence` and `state/timewarp-cacheable-state.cs` with browser storage, static policy and generated JSON. |
+| Plus persistence and cache keys | Needs a port | Preserve the `Type.FullName` keys in `features/persistence/persistent-state-storage-key.cs` and the action prefix in `state/timewarp-cacheable-state.cs` across builds. Replace Blazored storage, attribute lookup and runtime serialization in `features/persistence` and `state/timewarp-cacheable-state.cs` with browser storage, static policy and generated JSON. |
 | Plus timers, activity reset and elapsed notifications | Needs a port | Validate scheduling and disposal in `features/timers/timer-state/timer-state.cs`. Adapt Timer and synchronization context, preserve the postprocessor. |
 | Plus assembly metadata and registration | Needs a port | Replace reflection in `extensions/assembly-extensions.cs` and wire factories in `extensions/service-collection-extensions.cs`. |
-| Telemetry action spans, errors, cancellation, initialization and snapshot cache | Needs a port | Retarget `timewarp-state-telemetry`. Validate ActivitySource/listener in `telemetry-behavior.cs`, JSON metadata and GUID exclusion in `state-snapshot-recorder.cs`, and factory registration. |
+| Telemetry action spans, errors, cancellation, initialization and snapshot cache | Needs a port | Retarget `timewarp-state-telemetry`. Keep `timewarp.state.state_type` equal to the manifest’s `Type.Name` and use the matching action name. Validate ActivitySource/listener in `telemetry-behavior.cs`, JSON metadata and GUID exclusion in `state-snapshot-recorder.cs`, and factory registration. |
 | Blazor render and circuit spans | Not needed | No Blazor renderer or server circuit. Instrument signal effects separately if needed. |
 | DevTools inspector, action log, state tree, diff, server batching, discovery and OTLP export | Works | Existing external viewer and `timewarp-state-devtools-export` stay on the server with the same span schema. |
 | DevTools browser capture and upload | Needs a port | Replace Blazor bootstrap and terminal logging, verify ActivityListener, Channel, Delay, HTTP and CORS in `timewarp-state-devtools-wasm/dev-tools-wasm-exporter.cs`. Preserve generated JSON and /ingest/spans. |
-| DevTools manifest | Needs a port | For static hosting send generated JSON to /ingest/manifest at build/deploy time instead of assembly discovery in `dev-tools-manifest-publisher.cs`. |
+| DevTools manifest | Needs a port | Join spans to manifest entries using stable state and action names. Numeric type IDs cannot identify them across builds. For static hosting send generated JSON to /ingest/manifest at build/deploy time instead of assembly discovery in `dev-tools-manifest-publisher.cs`. |
 
 ## Follow-up cards in order
 
@@ -88,7 +91,7 @@ Estimates are engineering days for one developer, including focused tests. Optio
 
 1. **timewarp-mediator, 2–4 days.** Add a net10.0 contracts asset alongside net11.0. Verify the matching analyzer and generator on the intended compiler host and a packaged consumer.
 2. **timewarp-mediator, 4–7 days.** Generate closed activation factories, preserve service lifetimes and verify scoped send/publish across assemblies. Internal chain names are unstable.
-3. **timewarp-state, 4–7 days.** Add the compatible core asset, explicit abstractions, portable registry updates and generated startup, catalog and manifest access. Prove packaged clone registration without module forcing.
+3. **timewarp-state, 4–7 days.** Add the compatible core asset, explicit abstractions, portable registry updates and generated startup, catalog and manifest access. Generate simple and full name constants for exceptions, persistence, spans and DevTools from the same symbols as the manifest. Prove packaged clone registration without module forcing.
 4. **timewarp-state, 4–6 days.** Build a separate timewarp-state-netwasm adapter with per-property selectors, scope disposal, rollback, cancellation and concurrent dispatch tests. Keep NetWasm dependencies out of core. Pin and retest each UI/SDK upgrade while APIs are 0.x.
 5. **timewarp-state, 2–4 days.** Add a licensed browser CI lane and compare compressed downloads against a real consumer. Stop before release if cost or licensing is unacceptable.
 6. **Optional timewarp-state cards.** Split Plus features and port storage and timers (8–15 days). Validate diagnostics and port the browser exporter (6–10 days). File upstream NetWasm reproductions for missing APIs if needed. No UI framework fork is required by this experiment.

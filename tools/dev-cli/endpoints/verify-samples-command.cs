@@ -4,7 +4,9 @@
 #region Design
 // scripts/sample-smoke.cs runs the Release consoles, checks Production servers and opens
 // WebAssembly routes in Chromium. Run E2E first to install the matching browser.
-// Nine samples ProjectReference source, so they build with no local feed.
+// Project-referenced samples build without a local feed. Exclude samples/netwasm before
+// building or passing projects to smoke tests. Its separately licensed SDK and local
+// Mediator checkout belong only to the opt-in run.sh experiment.
 // Sample 00 auto (server host and WebAssembly client) is the packaged consumer:
 // this command packs, then restores that folder with a config file whose
 // packageSourceMapping sends TimeWarp.State and TimeWarp.State.* only to
@@ -64,9 +66,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
 
       string[] projects = Directory
         .GetFiles(samplesDirectory, "*.csproj", SearchOption.AllDirectories)
-        .Where(path =>
-          !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-          && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+        .Where(path => SampleInputs.ShouldVerify(Path.GetRelativePath(samplesDirectory, path)))
         .OrderBy(path => path, StringComparer.Ordinal)
         .ToArray();
 

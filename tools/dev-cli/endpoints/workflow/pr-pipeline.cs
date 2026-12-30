@@ -50,7 +50,7 @@ internal sealed class PrPipeline
 
     foreach ((string name, Func<Task> run) in steps)
     {
-      if (await OutputPipelineConsole.RunStepAsync(name, run, cancellationToken) != StepOutcome.Succeeded)
+      if (!await OutputPipelineConsole.RunStepAsync(name, run, cancellationToken))
       {
         return PipelineResult.Failed($"{name} failed");
       }

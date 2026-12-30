@@ -24,19 +24,30 @@ Done when: the sample runs in a browser from a documented command, and the repor
 
 ## Results
 
-The NetWasm.UI sample runs the local State core, generated clones and Mediator pipeline in Chromium. A failed async save restored the original instance. Property signals skipped the unchanged panel and the State build added 270,619 uncompressed bytes. The [report](report/analysis.md) recommends a limited pilot and lists the startup, packaging and licensing work before adoption. See the [browser evidence](evidence/index.png) and [capture notes](evidence/readme.md).
+The NetWasm.UI sample runs the local State core, generated clones and Mediator pipeline in Chromium. A failed async save restored the original instance. Property signals skipped the unchanged panel and the State build added 270,619 uncompressed bytes with runtime type names disabled. Enabling names added 15,389 bytes to the State module. Normal sample verification excludes the opt-in experiment. The [report](report/analysis.md) recommends a limited pilot and lists the startup, packaging and licensing work before adoption. See the [browser evidence](evidence/index.png) and [capture notes](evidence/readme.md).
 
 ### How to validate
 
 - Smoke — Run `./samples/netwasm/run.sh`, open http://127.0.0.1:8188/ and click Increment, Save async and Reject save in order, waiting for each to finish.
 - Expect — Two clone confirmations followed by Rollback verified. Values finish at 1/1. Whole-state reads finish at 3/3 and property reads at 2/2. Repeat with `baseline` for the UI control and `diagnostics` for the five startup failures.
 - `./bin/dev build` passed with zero warnings and errors. The sample is outside the solution.
-- No test files or shipping source changed. Playwright Chromium exercised both Release builds and confirmed the read counts and rollback. The diagnostics build reported NW1019 for the two dynamic attribute lookups and reproduced all five startup failures in Chromium.
+- Playwright Chromium exercised both Release builds and confirmed the read counts and rollback. The diagnostics build reported NW1019 for the two dynamic attribute lookups and reproduced all five startup failures in Chromium.
 - `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed after adapting the release workflow to the audit-required Nuru.DevCli beta.35 version service and typed CI lookup. The linked release guard also needed TimeWarp.Terminal in the tests project. The build result above includes these fixes.
 - `./bin/dev check-version --package 'invalid/package'` rejected the invalid id with exit 1 as expected. No release was attempted.
-- `tests/timewarp-state-tests/release-pipeline/artifact-source-walk-tests.cs` has no standalone JARIBU_MULTI guard. CI runs this Fixie suite. No direct tests found for the CLI handlers.
+- `tests/timewarp-state-tests/release-pipeline/artifact-source-walk-tests.cs` has no standalone JARIBU_MULTI guard. The fix pass ran all seven artifact source walk cases successfully via the unit runner.
 - `dotnet publish probe.csproj -c Release` passed for state, baseline and diagnostics with the sample script's mode flags. After centralizing package versions the three WebAssembly modules matched the browser-tested binaries byte for byte.
-- `ganda repo audit --fix` passed after the CLI compatibility, central package and filename fixes (44 passed, 0 failed, 8 warnings).
+- `dotnet run --file scripts/test.cs` passed all nine Fixie suites with 740 passed and two skipped SkipExample cases.
+- `tests/timewarp-state-tests/packaging/sample-inputs-tests.cs` has no standalone JARIBU_MULTI guard. All five cases passed in the Fixie run, including the new discovery test.
+- `./bin/dev verify-samples` passed with 12 source projects and two packaged projects, including trimmed publish and Chromium smoke checks. The log contained no NetWasm project.
+- In `samples/netwasm`, `dotnet publish probe.csproj -c Release -p:Baseline=false -p:Diagnostics=false -p:NetWasmTypeNames=true -o bin/names-state` passed. Repeat with `-p:Baseline=true` and `-o bin/names-baseline`. Both passed. Compare `browser/Probe.wasm` sizes against the original sites as documented in the report.
+- `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 7 warnings.
+
+## Fix pass
+
+- M1 and M2. Filter relative sample paths before building and smoke testing. Reinstalled the CLI, rebuilt and ran the unit and sample checks above.
+- M3. Documented stable names for persistence, exceptions, telemetry and DevTools and measured both modules with names enabled.
+- M4. Simplified the PR step result to a boolean while retaining individual failure messages.
+- M5. Linked the experiment and its licensing prerequisite from the sample index.
 
 ## Review
 
