@@ -2,6 +2,7 @@
 
 - Implementation: Codex 2026-12-30
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-30T17:30:29Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8e366467-4777-4f0c-8d44-7efdef6fdab4, max-turns 120, artifacts verdict.json — 2026-12-30T17:33:14Z
 
 ## Goal (implementer restatement)
 
@@ -36,3 +37,7 @@ The NetWasm.UI sample runs the local State core, generated clones and Mediator p
 - `tests/timewarp-state-tests/release-pipeline/artifact-source-walk-tests.cs` has no standalone JARIBU_MULTI guard. CI runs this Fixie suite. No direct tests found for the CLI handlers.
 - `dotnet publish probe.csproj -c Release` passed for state, baseline and diagnostics with the sample script's mode flags. After centralizing package versions the three WebAssembly modules matched the browser-tested binaries byte for byte.
 - `ganda repo audit --fix` passed after the CLI compatibility, central package and filename fixes (44 passed, 0 failed, 8 warnings).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
