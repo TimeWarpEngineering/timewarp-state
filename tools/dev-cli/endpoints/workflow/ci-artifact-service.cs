@@ -182,21 +182,13 @@ internal sealed class GhGitCommitCiLookup : ICommitCiLookup
 {
   public async Task<IReadOnlyList<CiRunSummary>> GetSuccessfulRunsAsync(string sha, CancellationToken ct)
   {
-    CommandOutput commandOutput = await Gh.Run()
-      .List()
-      .WithWorkflow("workflow.yml")
-      .WithCommit(sha)
-      .WithStatus("success")
-      .WithJson("databaseId", "event", "headSha", "createdAt")
-      .WithNoValidation()
-      .CaptureAsync(ct);
-
-    if (commandOutput.ExitCode != 0)
+    GhRunListResult ghRunListResult = await CiRunLookup.ListRunsAsync(sha, ct);
+    if (!ghRunListResult.Success)
     {
-      throw new GhRunListException(commandOutput.Stderr.Trim());
+      throw new GhRunListException(ghRunListResult.Output.Stderr.Trim());
     }
 
-    return JsonSerializer.Deserialize(commandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [];
+    return CiRunLookup.Candidates(ghRunListResult.Runs, sha);
   }
 
   public async Task<IReadOnlyList<string>> GetChangedPathsAsync(string sha, CancellationToken ct)

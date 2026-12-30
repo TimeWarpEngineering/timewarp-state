@@ -2,7 +2,7 @@
 
 This directory contains sample projects that demonstrate various features and capabilities of TimeWarp.State. Most samples are Blazor hosts. The console sample uses the core package only.
 
-Sample 00 auto (`samples/00-state-action-handler/auto`) is the only `PackageReference` consumer. `dev verify-samples` packs, drops each packable id's same-version extract from `artifacts/nuget-packages`, then restores that host and its WebAssembly client from `artifacts/packages`, so one consumer proves the packed server, WebAssembly, analyzer, and source-generator bits. It is not in `timewarp-state.slnx`, because that version is not on nuget.org until release. The other samples `ProjectReference` the source projects, the same way `tests/test-app/test-app-client` does, so inner-loop builds skip the feed. `dev pack` also opens each `.nupkg` and checks its layout.
+Sample 00 auto (`samples/00-state-action-handler/auto`) is the only `PackageReference` consumer. `dev verify-samples` packs, drops each packable id's same-version extract from `artifacts/nuget-packages`, then restores that host and its WebAssembly client from `artifacts/packages`, so one consumer proves the packed server, WebAssembly, analyzer, and source-generator bits. It is not in `timewarp-state.slnx`, because that version is not on nuget.org until release. The other numbered samples `ProjectReference` the source projects, the same way `tests/test-app/test-app-client` does, so inner-loop builds skip the feed. `dev pack` also opens each `.nupkg` and checks its layout.
 
 Run `dev e2e` first to install Chromium. After building, `dev verify-samples` uses `scripts/sample-smoke.cs` to run consoles 07 and 09, check each Production server's page and Blazor script, and open standalone and hosted WebAssembly routes. The Auto counter must respond to a click with the server circuit blocked.
 
@@ -67,6 +67,10 @@ Actions another source generator emits, declared with TimeWarp.Mediator's `Gener
 - A sibling generator emits `AddRoleActionSet` and `RemoveRoleActionSet` in `RoleState`
 - `[ContractState]` (a derived pattern attribute) declares them, so Mediator dispatches them and TimeWarp.State emits the dispatch methods, catalog entries, and manifest rows
 - Prints `Roles=Editor` and exits 0
+
+### [NetWasm.UI experiment](netwasm/readme.md)
+
+This isolated experiment links local sources and compares whole-state and property signals. It stays outside the solution and CI, including `dev verify-samples`. Check the NetWasm Community License for the toolchain before running `./samples/netwasm/run.sh` from the repository root.
 
 ## Getting Started
 

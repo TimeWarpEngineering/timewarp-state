@@ -1,5 +1,5 @@
 #region Purpose
-// Identify the inputs that recursive project discovery cannot prove are present.
+// Select projects for verification and check mandatory inputs before building.
 #endregion
 
 #region Design
@@ -12,6 +12,13 @@ internal static class SampleInputs
 {
   internal const string Auto = "00-state-action-handler/auto/sample-00-auto/";
   internal const string Persistence = "05-persistence/wasm/sample-05-wasm/sample-05-wasm.csproj";
+
+  internal static bool ShouldVerify(string relativePath)
+  {
+    string path = relativePath.Replace(Path.DirectorySeparatorChar, '/');
+    return !path.StartsWith("netwasm/", StringComparison.OrdinalIgnoreCase)
+      && !path.Split('/').Any(segment => segment is "bin" or "obj");
+  }
 
   internal static string? Missing(string directory)
   {
