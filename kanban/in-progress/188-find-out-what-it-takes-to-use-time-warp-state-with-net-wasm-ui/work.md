@@ -43,6 +43,10 @@ The NetWasm.UI sample runs the local State core, generated clones and Mediator p
 - In `samples/netwasm`, `dotnet publish probe.csproj -c Release -p:Baseline=false -p:Diagnostics=false -p:NetWasmTypeNames=true -o bin/names-state` passed. Repeat with `-p:Baseline=true` and `-o bin/names-baseline`. Both passed. Compare `browser/Probe.wasm` sizes against the original sites as documented in the report.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failed and 7 warnings.
 
+### Review disposition
+
+Clean after two rounds with one general reviewer (round 1 budget and round 2 effort 2 are in `review/review-framework.md`). Final counts are 0 open, 5 fixed (1 bug, 2 suggestions, 2 nits) and 0 wontfix. Round 2 raised no new findings. See `review/round-1/merged.md` and `review/round-2/merged.md`.
+
 ## Fix pass
 
 - M1 and M2. Filter relative sample paths before building and smoke testing. Reinstalled the CLI, rebuilt and ran the unit and sample checks above.
@@ -53,3 +57,4 @@ The NetWasm.UI sample runs the local State core, generated clones and Mediator p
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done
