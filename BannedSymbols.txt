@@ -1,2 +1,19 @@
 T:System.Console;Prefer injecting ITerminal. TimeWarp.Terminal.Terminal static class is available for migration.
 T:System.Diagnostics.ProcessStartInfo;Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start;Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.String,System.Collections.Generic.IEnumerable{System.String});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.String,System.String);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Start(System.String);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Run(System.Diagnostics.ProcessStartInfo,System.Nullable{System.TimeSpan});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.Run(System.String,System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.Nullable{System.TimeSpan});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAsync(System.Diagnostics.ProcessStartInfo,System.Threading.CancellationToken);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAsync(System.String,System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.Threading.CancellationToken);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAndCaptureText(System.Diagnostics.ProcessStartInfo,System.Nullable{System.TimeSpan});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAndCaptureText(System.String,System.Collections.Generic.IEnumerable{System.String},System.Nullable{System.TimeSpan});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAndCaptureTextAsync(System.Diagnostics.ProcessStartInfo,System.Threading.CancellationToken);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.RunAndCaptureTextAsync(System.String,System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.StartAndForget(System.Diagnostics.ProcessStartInfo);Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
+M:System.Diagnostics.Process.StartAndForget(System.String,System.Collections.Generic.IEnumerable{System.String});Use TimeWarp.Amuru Shell.Builder instead. See the 'tw-amuru' skill for usage patterns.
