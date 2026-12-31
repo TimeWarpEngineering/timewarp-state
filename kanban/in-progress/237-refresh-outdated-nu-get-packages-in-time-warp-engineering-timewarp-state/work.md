@@ -42,7 +42,12 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together from 15.0.0-
 - M3: `How to validate` says tests did not apply. They do.
 - The reviewer ran one targeted command for M1, with no build: `dotnet vstest tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll --TestCaseFilter:'FullyQualifiedName~ValidateOnBuild_Without_Persistence'`. The Fixie adapter ignored the filter and ran the whole project: 1 failed, 72 passed.
 - Findings: `review/round-1/merged.md`.
+- Round 2, effort 2, roster `general`, commit ce248460: M1, M2 and M3 fixed; 1 new open bug (M4). No disposition yet; a fix pass is needed.
+- M4: the Plus host test's assembly list leaves out TimeWarp.State.Telemetry, so 15 generated telemetry registrations that beta.13 validated are no longer checked, and "every concrete library registration" above is not yet true.
+- Round 2 ran no build or tests. The reviewer decompiled the existing test binaries and the beta.13 and beta.14 generators to compare registrations.
+- Findings: `review/round-2/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M4
