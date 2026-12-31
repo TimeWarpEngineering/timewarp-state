@@ -6,10 +6,6 @@
 // Publish both views after the pipeline settles. The control build uses the same UI and no State sources.
 #endregion
 
-using System.Runtime.InteropServices.JavaScript;
-using NetWasm.UI;
-using NetWasm.UI.Browser;
-using NetWasm.UI.Reactive;
 using static NetWasm.UI.Html;
 
 public static partial class Program
@@ -27,11 +23,11 @@ internal sealed class Counters
 
 internal sealed class Engine
 {
-  public Counters Current { get; private set; } = new();
+  public Counters CurrentCounters { get; private set; } = new();
 
   public async Task<string> Run(int action)
   {
-    Counters next = new() { Left = Current.Left, Right = Current.Right };
+    Counters next = new() { Left = CurrentCounters.Left, Right = CurrentCounters.Right };
     if (action == 0) next.Left++;
     else
     {
@@ -39,7 +35,7 @@ internal sealed class Engine
       next.Right++;
       if (action == 2) return "Rollback verified";
     }
-    Current = next;
+    CurrentCounters = next;
     return "Clone committed";
   }
 }
@@ -60,13 +56,13 @@ internal sealed class RightPanel(Func<int> read) : Component
 internal sealed class Dashboard : Component
 {
   private readonly Engine engine = new();
-  private readonly Signal<string> status = new("Ready");
-  private readonly Signal<int> left = new(0);
-  private readonly Signal<int> right = new(0);
-  private readonly Signal<Counters> whole;
+  private readonly Signal<string> statusSignal = new("Ready");
+  private readonly Signal<int> leftSignal = new(0);
+  private readonly Signal<int> rightSignal = new(0);
+  private readonly Signal<Counters> wholeSignal;
   private bool busy;
 
-  public Dashboard() => whole = new(engine.Current);
+  public Dashboard() => wholeSignal = new(engine.CurrentCounters);
 
   protected override Node Build() => Div(
     H1("State and signals"),
@@ -77,29 +73,29 @@ internal sealed class Dashboard : Component
     Button("Increment", OnClick(() => Run(0))),
     Button("Save async", OnClick(() => Run(1))),
     Button("Reject save", OnClick(() => Run(2))),
-    P(Text(() => status.Value)),
+    P(Text(() => statusSignal.Value)),
     H2("One signal per state"),
-    Section(new LeftPanel(() => whole.Value.Left).Render(), new RightPanel(() => whole.Value.Right).Render()),
+    Section(new LeftPanel(() => wholeSignal.Value.Left).Render(), new RightPanel(() => wholeSignal.Value.Right).Render()),
     H2("One signal per property"),
-    Section(new LeftPanel(() => left.Value).Render(), new RightPanel(() => right.Value).Render()));
+    Section(new LeftPanel(() => leftSignal.Value).Render(), new RightPanel(() => rightSignal.Value).Render()));
 
   private async void Run(int action)
   {
     if (busy) return;
     busy = true;
-    status.Value = "Dispatching…";
+    statusSignal.Value = "Dispatching…";
     try
     {
-      status.Value = await engine.Run(action);
-      Counters current = engine.Current;
+      statusSignal.Value = await engine.Run(action);
+      Counters currentCounters = engine.CurrentCounters;
       Scheduler.Batch(() =>
       {
-        whole.Value = current;
-        left.Value = current.Left;
-        right.Value = current.Right;
+        wholeSignal.Value = currentCounters;
+        leftSignal.Value = currentCounters.Left;
+        rightSignal.Value = currentCounters.Right;
       });
     }
-    catch (Exception e) { status.Value = $"Failed: {e.Message}"; }
+    catch (Exception exception) { statusSignal.Value = $"Failed: {exception.Message}"; }
     finally { busy = false; }
   }
 }

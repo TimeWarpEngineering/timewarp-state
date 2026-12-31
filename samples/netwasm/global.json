@@ -1,1 +1,1 @@
-{"sdk":{"version":"11.0.100","rollForward":"latestPatch"},"msbuild-sdks":{"NetWasm.Sdk":"0.17.1"}}
+{"sdk":{"version":"11.0.100","rollForward":"latestPatch"},"msbuild-sdks":{"NetWasm.Sdk":"0.18.1"}}

@@ -1,9 +1,9 @@
 <Project Sdk="NetWasm.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <TargetFramework>net11.0-netwasm</TargetFramework>
     <AssemblyName>Probe</AssemblyName>
     <OutputType>JsModule</OutputType>
-    <NetWasmTypeNames>false</NetWasmTypeNames>
+    <NetWasmTypeNames>ExceptionTypeNamesOnly</NetWasmTypeNames>
     <NetWasmJavaScriptHosts>page</NetWasmJavaScriptHosts>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -23,16 +23,18 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Diagnostics)' == 'true'">
     <DefineConstants>$(DefineConstants);DIAGNOSTICS</DefineConstants>
-    <NetWasmTypeNames>true</NetWasmTypeNames>
+    <NetWasmTypeNames>Full</NetWasmTypeNames>
   </PropertyGroup>
   <ItemGroup Condition="'$(Diagnostics)' == 'true'">
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup Condition="'$(Baseline)' != 'true'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="TimeWarp.Mediator.Generators" />
+    <PackageReference Include="TimeWarp.SourceGenerators" PrivateAssets="all" />
     <ProjectReference Include="../../source/timewarp-state-source-generator/timewarp-state-source-generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
-    <Compile Include="bin/mediator/source/timewarp-mediator/*.cs" />
+    <PackageReference Include="TimeWarp.Mediator" />
     <Compile Include="$(Core)/**/*.cs" Exclude="$(Core)/obj/**;$(Core)/bin/**" />
   </ItemGroup>
 </Project>
