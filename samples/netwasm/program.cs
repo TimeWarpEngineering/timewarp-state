@@ -1,14 +1,14 @@
 #region Purpose
-// Compare the binding reads of two signal strategies on the same dispatch.
+// Compare the binding reads of whole-state and property selectors on the same dispatch.
 #endregion
 
 #region Design
-// Publish both views after the pipeline settles. The control build uses the same UI and no State sources.
+// Both views share one backing signal. The control build uses the same UI and no State sources.
 #endregion
 
 using static NetWasm.UI.Html;
 
-internal enum Operation { Increment, Save, Reject, Cancel, Concurrent }
+internal enum Operation { Increment, Save, Reject, Cancel, Concurrent, Reset }
 
 public static partial class Program
 {
@@ -31,6 +31,11 @@ internal sealed class Dispatch
 
   public async Task<string> Run(Operation operation)
   {
+    if (operation == Operation.Reset)
+    {
+      CountersSignal.Value = new();
+      return "Store reset";
+    }
     Counters next = new() { Left = CurrentCounters.Left, Right = CurrentCounters.Right };
     if (operation == Operation.Cancel) return "Cancellation verified";
     if (operation == Operation.Increment || operation == Operation.Concurrent) next.Left++;
@@ -66,6 +71,10 @@ internal sealed class Dashboard : Component
   private readonly Signal<bool> MountedSignal = new(true);
   private int ProbeReads;
   private bool Busy;
+#if DIAGNOSTICS
+  private bool ThrowOnRefresh;
+  private bool BindingFailed;
+#endif
 
   private Computed<T> Select<T>(Func<Counters, T> selector) =>
 #if BASELINE
@@ -82,10 +91,24 @@ internal sealed class Dashboard : Component
     Computed<Counters> wholeComputed = Select(counters => counters);
     Computed<int> leftComputed = Select(counters => counters.Left);
     Computed<int> rightComputed = Select(counters => counters.Right);
+#if DIAGNOSTICS
+    Computed<int> faultComputed = Select(counters =>
+    {
+      if (!ThrowOnRefresh) return counters.Left;
+      BindingFailed = true;
+      throw new InvalidOperationException("Diagnostic binding failure");
+    });
+#endif
     return Div(
       H1("State and signals"),
 #if DIAGNOSTICS
       P(Dispatch.Diagnostics()),
+      P(Text(() => $"Diagnostic selector · {faultComputed.Value}")),
+      Button("Test binding failure", OnClick(() =>
+      {
+        ThrowOnRefresh = true;
+        Run(Operation.Reject);
+      })),
 #endif
       P("Each panel counts evaluations of its reactive text binding."),
       Button("Increment", OnClick(() => Run(Operation.Increment))),
@@ -93,11 +116,12 @@ internal sealed class Dashboard : Component
       Button("Reject save", OnClick(() => Run(Operation.Reject))),
       Button("Cancel save", OnClick(() => Run(Operation.Cancel))),
       Button("Concurrent", OnClick(() => Run(Operation.Concurrent))),
+      Button("Reset", OnClick(() => Run(Operation.Reset))),
       Button("Unmount probe", OnClick(() => MountedSignal.Value = false)),
       P(Text(() => StatusSignal.Value)),
-      H2("One signal per state"),
+      H2("Whole-state selector"),
       Section(new LeftPanel(() => wholeComputed.Value.Left).Render(), new RightPanel(() => wholeComputed.Value.Right).Render()),
-      H2("One signal per property"),
+      H2("Property selectors"),
       Section(new LeftPanel(() => leftComputed.Value).Render(), new RightPanel(() => rightComputed.Value).Render()),
       When(() => MountedSignal.Value, () => new ProbePanel(() => Select(counters =>
       {
@@ -115,12 +139,21 @@ internal sealed class Dashboard : Component
     try
     {
       string status = await Dispatch.Run(operation);
+#if DIAGNOSTICS
+      if (BindingFailed) status += " · Binding failed";
+#endif
       if (!MountedSignal.Value)
         status += reads == ProbeReads && reads > 0 ? " · Probe disposed" : " · Disposal failed";
       StatusSignal.Value = status;
     }
     catch (Exception exception) { StatusSignal.Value = $"Failed: {exception.Message}"; }
-    finally { Busy = false; }
+    finally
+    {
+#if DIAGNOSTICS
+      ThrowOnRefresh = BindingFailed = false;
+#endif
+      Busy = false;
+    }
   }
 }
 

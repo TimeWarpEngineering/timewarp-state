@@ -19,5 +19,8 @@ playwright-cli close
 3. **Concurrent** starts a failing save, then increments while the save awaits. The increment survives the earlier save's rejection.
 4. **Unmount probe** removes a child component. **Increment** again. Expect **Probe disposed** and counts of 3 and 1. The child selector must stop executing.
 
+5. **Reset** restores both counts to zero in both views.
+6. In diagnostics mode, **Test binding failure** throws from a selector during rollback. Expect **Rollback verified · Binding failed** in the status.
+
 Use `./samples/netwasm/run.sh baseline` for a size control with the same UI and simulated outcomes, without State, Mediator or the adapter.
 Use `./samples/netwasm/run.sh diagnostics` for full type names and extra catalog and manifest checks.

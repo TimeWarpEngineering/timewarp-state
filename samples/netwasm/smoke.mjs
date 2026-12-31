@@ -25,5 +25,14 @@ async page => {
   await click("Unmount probe");
   await probe.waitFor({state: "detached"});
   await check("Increment", "Clone committed · Probe disposed", 3, 1);
+  await click("Reset");
+  await page.getByText("Store reset · Probe disposed", {exact: true}).waitFor({timeout: 3000});
+  const reset = await panels.allTextContents();
+  if (reset.join() !== "0 · reads 6,0 · reads 6,0 · reads 5,0 · reads 3")
+    throw Error(`Reset failed: ${reset}`);
+  if (await page.getByRole("button", {name: "Test binding failure"}).count()) {
+    await click("Test binding failure");
+    await page.getByText("Rollback verified · Binding failed · Probe disposed", {exact: true}).waitFor({timeout: 3000});
+  }
   return "All dispatch, selector and disposal checks passed";
 }

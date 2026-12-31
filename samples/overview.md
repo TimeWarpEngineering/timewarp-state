@@ -70,7 +70,7 @@ Actions another source generator emits, declared with TimeWarp.Mediator's `Gener
 
 ### [NetWasm.UI experiment](netwasm/readme.md)
 
-This isolated experiment links local sources and compares whole-state and property signals. It stays outside the solution and CI, including `dev verify-samples`. Check the NetWasm Community License for the toolchain before running `./samples/netwasm/run.sh` from the repository root.
+This isolated experiment references the local adapter and compares whole-state and property selectors over one signal. It stays outside the solution and CI, including `dev verify-samples`. Check the NetWasm Community License for the toolchain before running `./samples/netwasm/run.sh` from the repository root.
 
 ## Getting Started
 

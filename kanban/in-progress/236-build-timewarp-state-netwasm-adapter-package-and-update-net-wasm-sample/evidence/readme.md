@@ -1,1 +1,1 @@
-- evidence/program.png route / principal anonymous look at the surviving increment, unchanged save binding and disposed probe after the smoke sequence covers program, bridge, smoke
+- evidence/program.png route / principal anonymous look at both selector views showing zero after reset and the disposed probe status covers program, bridge, smoke

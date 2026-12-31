@@ -9,6 +9,15 @@ public sealed class Counters : State<Counters>
   public int Left;
   public int Right;
   public override void Initialize() { }
+  public sealed class Reset : IAction;
+  public sealed class ResetHandler(IStore store) : ActionHandler<Reset>
+  {
+    public override ValueTask Handle(Reset request, CancellationToken cancellationToken)
+    {
+      store.Reset();
+      return default;
+    }
+  }
   public sealed class Increment : IAction;
   public sealed class Save(bool fail) : IAction { public bool Fail => fail; }
   public sealed class IncrementHandler(IStore store) : ActionHandler<Increment>
@@ -66,6 +75,11 @@ internal sealed class Dispatch : IDisposable
     Counters beforeCounters = Store.GetState<Counters>();
     try
     {
+      if (operation == Operation.Reset)
+      {
+        await Sender.Send(new Counters.Reset());
+        return "Store reset";
+      }
       if (operation == Operation.Increment) await Sender.Send(new Counters.Increment());
       else if (operation == Operation.Cancel)
       {

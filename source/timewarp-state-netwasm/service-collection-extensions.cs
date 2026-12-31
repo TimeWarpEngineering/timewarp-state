@@ -14,7 +14,8 @@ public static class ServiceCollectionExtensions
   )
   {
     services.AddGeneratedTimeWarpState(register, configure);
-    services.TryAddScoped(static serviceProvider => new StateSignals(serviceProvider.GetRequiredService<IStore>()));
+    services.TryAddScoped(static serviceProvider => new StateSignals(
+      serviceProvider.GetRequiredService<IStore>(), serviceProvider.GetService<ILogger<StateSignals>>()));
     return services;
   }
 }

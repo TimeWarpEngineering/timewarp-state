@@ -5,12 +5,13 @@
     <PackageId>TimeWarp.State.NetWasm</PackageId>
     <Description>Reactive NetWasm.UI selectors for TimeWarp.State client pipelines.</Description>
     <PackageTags>TimeWarp.State; NetWasm; NwUi; Mediator; Signals</PackageTags>
-    <IsPackable>true</IsPackable>
+    <IsPackable>false</IsPackable>
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="TimeWarp.Mediator" />
     <ProjectReference Include="../timewarp-state/timewarp-state.csproj" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
     <None Include="readme.md" Pack="true" PackagePath="" />

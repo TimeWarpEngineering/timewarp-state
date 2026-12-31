@@ -6,11 +6,12 @@
 // Create selectors in Component.Build so the reactive owner disposes them on
 // unmount. Only the backing signals belong to the DI scope. Touch also refreshes
 // selectors when overlapping actions write to the same live clone.
+// Synchronous binding failures must preserve the handler result, exception or cancellation.
 #endregion
 
 namespace TimeWarp.State.NetWasm;
 
-public sealed class StateSignals(IStore store) : IDisposable
+public sealed class StateSignals(IStore store, ILogger<StateSignals>? logger = null) : IDisposable
 {
   private readonly Dictionary<Type, object> Signals = [];
   private event Action? Refresh;
@@ -26,7 +27,7 @@ public sealed class StateSignals(IStore store) : IDisposable
       Signals.Add(typeof(TState), stateSignal);
       Refresh += () =>
       {
-        if (store.FindState(typeof(TState)) is not TState current) return;
+        TState current = store.GetState<TState>();
         if (ReferenceEquals(stateSignal.Peek(), current)) stateSignal.Touch();
         else stateSignal.Value = current;
       };
@@ -36,7 +37,17 @@ public sealed class StateSignals(IStore store) : IDisposable
     return new Computed<TValue>(() => selector(signal.Value));
   }
 
-  internal void Reconcile() => Scheduler.Batch(() => Refresh?.Invoke());
+  internal void Reconcile()
+  {
+    try
+    {
+      Scheduler.Batch(() => Refresh?.Invoke());
+    }
+    catch (Exception exception)
+    {
+      logger?.LogError(exception, "Failed to refresh NetWasm state bindings");
+    }
+  }
 
   public void Dispose()
   {
