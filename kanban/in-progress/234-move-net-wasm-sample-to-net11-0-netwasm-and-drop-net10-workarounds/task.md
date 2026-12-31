@@ -26,14 +26,14 @@ Switch `samples/netwasm` to `net11.0-netwasm`, drop the `10.0.0` pins and the Me
 
 ## Checklist
 
-- [ ] Switch `samples/netwasm/probe.csproj` to `net11.0-netwasm`
-- [ ] Replace the Mediator git-clone workaround in `samples/netwasm/run.sh` and `probe.csproj` with `<PackageReference Include="TimeWarp.Mediator" />`
-- [ ] Remove the `10.0.0` Microsoft package pins in `Directory.Packages.props` and `samples/netwasm/probe.csproj` (use `11.0.1`)
-- [ ] Test upgrading `NetWasm.Sdk` to `0.18.1` and `NwUi.Browser` to `0.24.0` (keep if clean)
-- [ ] Update `samples/netwasm/readme.md` (and `samples/overview.md` if applicable)
-- [ ] Verify `state`, `baseline`, and `diagnostics` modes all publish cleanly on `net11.0-netwasm`
-- [ ] Verify `state` mode in a headless browser (Increment -> Save async -> Reject save produces `1/1`, whole-state reads `3/3`, property reads `2/2`, status `Rollback verified`) and confirm `diagnostics` mode runs its startup checks
-- [ ] Run repo build and tests (`./bin/dev build` / `./bin/dev test`) to confirm nothing in the main build or tests regressed
+- [x] Switch `samples/netwasm/probe.csproj` to `net11.0-netwasm`
+- [x] Replace the Mediator git-clone workaround in `samples/netwasm/run.sh` and `probe.csproj` with `<PackageReference Include="TimeWarp.Mediator" />`
+- [x] Remove the `10.0.0` Microsoft package pins in `Directory.Packages.props` and `samples/netwasm/probe.csproj` (use `11.0.1`)
+- [x] Test upgrading `NetWasm.Sdk` to `0.18.1` and `NwUi.Browser` to `0.24.0` (keep if clean)
+- [x] Update `samples/netwasm/readme.md` (and `samples/overview.md` if applicable)
+- [x] Verify `state`, `baseline`, and `diagnostics` modes all publish cleanly on `net11.0-netwasm`
+- [x] Verify `state` mode in a headless browser (Increment -> Save async -> Reject save produces `1/1`, whole-state reads `3/3`, property reads `2/2`, status `Rollback verified`) and confirm `diagnostics` mode runs its startup checks
+- [x] Run repo build and tests (`./bin/dev build` / `./bin/dev test`) to confirm nothing in the main build or tests regressed
 
 ## Session
 
