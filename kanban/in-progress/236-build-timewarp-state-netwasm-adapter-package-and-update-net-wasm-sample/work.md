@@ -38,6 +38,8 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 
 - Implementer Codex, 2026-12-31. Mediator PR #185 merged and v15.0.0-beta.14 released. Both package pins match.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T13:23:20Z
+- Review round 1, general axis, effort 2, Claude Opus 5.6, 2026-12-31.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a0ababda-ceeb-4ce4-94ab-a30067862254, max-turns 120, artifacts verdict.json — 2026-12-31T13:26:20Z
 
 ## Results
 
@@ -63,3 +65,11 @@ Release publish with NetWasm.Sdk 0.18.1 and NwUi.Browser 0.24.0, separate empty 
 | browser/Probe.wasm | 137418 | 44065 | 639272 | 161882 |
 
 The complete site grew by 509491 bytes raw and 118935 bytes compressed. This includes stock DI and both TimeWarp libraries.
+
+### Review
+
+Round 1 (effort 2, roster general) reviewed 21e6af4a. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). No disposition yet; a fix pass is needed. Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
