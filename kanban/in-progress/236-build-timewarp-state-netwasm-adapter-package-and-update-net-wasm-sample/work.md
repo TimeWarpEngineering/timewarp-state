@@ -45,6 +45,7 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T13:33:28Z
 - Review round 2, general axis, effort 2, Claude Opus 5.6, 2026-12-31.
 - Codex fix pass, 2026-12-31. M6 requires a console diagnostic when the sample runs without a logger.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T13:40:41Z
 
 ## Spec corrections
 
