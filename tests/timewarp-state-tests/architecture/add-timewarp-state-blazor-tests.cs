@@ -8,7 +8,8 @@
 // The registration tests inspect ServiceDescriptors. ValidateOnBuild_Without_ReduxDevTools builds a provider
 // the way a Development host does. ContainerProbeAction is public so the mediator generator emits
 // AddGeneratedMediator<ClientPipeline> and links every handler the referenced Blazor assembly exposes.
-// A handler whose services are missing fails ValidateOnBuild. AddTimeWarpStateBlazor does not register HttpClient.
+// ValidateOnBuild cannot inspect mediator factories. Capture concrete library registrations before adding
+// host services and resolve them in a scope to detect missing dependencies. This excludes test fixtures.
 
 // The test assembly's fixture states take services a host does not register. Scan the library instead.
 // Public so the mediator generator links it. A private request is invisible to that generator, and then
@@ -70,8 +71,20 @@ public class Should_
   public static void ValidateOnBuild_Without_ReduxDevTools()
   {
     ServiceCollection serviceCollection = new();
-    serviceCollection.AddSingleton<IJSRuntime, NullJsRuntime>();
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
+    Assembly[] libraryAssemblies =
+    [
+      typeof(TimeWarpStateOptions).Assembly,
+      typeof(TimeWarp.State.Blazor.AssemblyMarker).Assembly
+    ];
+    Type[] handlerTypes = serviceCollection
+      .Select(serviceDescriptor => serviceDescriptor.ServiceType)
+      .Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters && libraryAssemblies.Contains(type.Assembly))
+      .Distinct()
+      .ToArray();
+    handlerTypes.ShouldContain(typeof(StateLoadedRenderHandler));
+
+    serviceCollection.AddSingleton<IJSRuntime, NullJsRuntime>();
     serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [typeof(TimeWarpStateOptions).Assembly]);
     serviceCollection.AddTimeWarpStateBlazor();
 
@@ -86,6 +99,10 @@ public class Should_
 
     using IServiceScope serviceScope = serviceProvider.CreateScope();
     serviceScope.ServiceProvider.GetRequiredService<IStore>().ShouldNotBeNull();
+    foreach (Type handlerType in handlerTypes)
+    {
+      serviceScope.ServiceProvider.GetRequiredService(handlerType);
+    }
   }
 
   public sealed class ContainerProbeAction : IAction;
