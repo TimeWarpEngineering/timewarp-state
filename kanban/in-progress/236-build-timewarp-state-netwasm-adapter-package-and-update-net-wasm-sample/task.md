@@ -29,14 +29,14 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 
 ## Checklist
 
-- [ ] Verify `timewarp-mediator` task 090 release is pinned in `Directory.Packages.props`
-- [ ] Create `source/timewarp-state-netwasm` package beside `source/timewarp-state-blazor` with zero NetWasm dependencies leaked into `timewarp-state` core
-- [ ] Implement outer transaction-settling signal-sync pipeline behavior using `Scheduler.Batch(...)` (covering commit, rollback on exception, cancellation, and concurrent actions)
-- [ ] Implement the component-facing reactive read API (state signal + per-property `Computed<T>` selectors or generated signal wrappers) and scope/component disposal
-- [ ] Implement reflection-free `AddTimeWarpStateNetWasm(...)` registration composing with task 235 and `AddGeneratedMediator<ClientPipeline>()`
-- [ ] Update `samples/netwasm` to consume `timewarp-state-netwasm` and `AddGeneratedMediator<ClientPipeline>()`, removing the manual `Engine` and `Dashboard.Run` signal-sync glue
-- [ ] Verify in Playwright headless Chromium: increment, async save, rollback on exception, cancellation, concurrent dispatch, and disposal
-- [ ] Record uncompressed and Brotli-compressed publish sizes (baseline vs. State + adapter) in `work.md`
+- [x] Verify `timewarp-mediator` task 090 release is pinned in `Directory.Packages.props`
+- [x] Create `source/timewarp-state-netwasm` package beside `source/timewarp-state-blazor` with zero NetWasm dependencies leaked into `timewarp-state` core
+- [x] Implement outer transaction-settling signal-sync pipeline behavior using `Scheduler.Batch(...)` (covering commit, rollback on exception, cancellation, and concurrent actions)
+- [x] Implement the component-facing reactive read API (state signal + per-property `Computed<T>` selectors or generated signal wrappers) and scope/component disposal
+- [x] Implement reflection-free `AddTimeWarpStateNetWasm(...)` registration composing with task 235 and `AddGeneratedMediator<ClientPipeline>()`
+- [x] Update `samples/netwasm` to consume `timewarp-state-netwasm` and `AddGeneratedMediator<ClientPipeline>()`, removing the manual `Engine` and `Dashboard.Run` signal-sync glue
+- [x] Verify in Playwright headless Chromium: increment, async save, rollback on exception, cancellation, concurrent dispatch, and disposal
+- [x] Record uncompressed and Brotli-compressed publish sizes (baseline vs. State + adapter) in `work.md`
 - [ ] Run `./bin/dev build` and `./bin/dev test` and confirm zero regressions
 
 ## Session
