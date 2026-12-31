@@ -52,7 +52,7 @@ public class Should_Emit_Single_Entry
       namespace Catalog.Tests
       {
         /// <summary>Actions in this assembly marked with [CatalogAction].</summary>
-        internal static class GeneratedActionCatalog
+        public static class GeneratedActionCatalog
         {
           public static global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.State.ActionCatalogEntry> All { get; } =
             new global::TimeWarp.State.ActionCatalogEntry[]

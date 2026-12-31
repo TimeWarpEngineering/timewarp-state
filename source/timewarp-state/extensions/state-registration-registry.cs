@@ -5,9 +5,9 @@
 #region Design
 // Each compilation that contains a registerable State<T> emits one module initializer. The initializer stores a
 // delegate under that assembly. AddTimeWarpState applies the delegates for TimeWarpStateOptions.Assemblies.
-// The delegate calls TryAddTransient<T>() for each concrete state, so the trimmer sees the closed type. There is
-// no type scan and no untyped transient registration. A host registration wins because the generated calls
-// use TryAdd. An assembly with no generated states contributes nothing. Apply runs each assembly's module
+// The delegate calls TryAddTransient<T> with a closed factory for each concrete state. The factory calls
+// the constructor directly so the trimmer can see it. TryAdd preserves existing host registrations.
+// An assembly with no generated states contributes nothing. Apply runs each assembly's module
 // constructor first, because ECMA-335 does not guarantee the module initializer has run until code in the module executes.
 #endregion
 
@@ -15,19 +15,18 @@ namespace TimeWarp.State;
 
 public static class StateRegistrationRegistry
 {
-  private static ImmutableDictionary<Assembly, Action<IServiceCollection>> Registrars =
+  private static readonly object Gate = new();
+  private static volatile ImmutableDictionary<Assembly, Action<IServiceCollection>> Registrars =
     ImmutableDictionary<Assembly, Action<IServiceCollection>>.Empty;
 
   public static void Register(Assembly assembly, Action<IServiceCollection> register)
   {
     ArgumentNullException.ThrowIfNull(assembly);
     ArgumentNullException.ThrowIfNull(register);
-    ImmutableInterlocked.Update
-    (
-      ref Registrars,
-      static (dictionary, registration) => dictionary.SetItem(registration.Key, registration.Value),
-      (Key: assembly, Value: register)
-    );
+    lock (Gate)
+    {
+      Registrars = Registrars.SetItem(assembly, register);
+    }
   }
 
   internal static void Apply(IServiceCollection serviceCollection, IEnumerable<Assembly> assemblies)

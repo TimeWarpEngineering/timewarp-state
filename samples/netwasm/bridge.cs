@@ -3,15 +3,11 @@
 #endregion
 
 #region Design
-// Keep registry and activation substitutions local to this single-threaded experiment.
-// Both registries update on the browser thread at startup. Each mounted app owns one scope.
+// The explicit mediator map remains until its generator emits closed factories.
+// Each engine creates one scoped store and invokes the state factory per transient request.
 #endregion
 
-internal static class ImmutableInterlocked
-{
-  public static void Update<T, TArg>(ref T target, Func<T, TArg, T> update, TArg argument)
-    => target = update(target, argument);
-}
+[assembly: MediatorScope(typeof(ClientPipeline))]
 
 public sealed class Counters : State<Counters>
 {
@@ -42,7 +38,8 @@ public sealed class Counters : State<Counters>
 internal sealed class Engine : IServiceProvider
 {
   private readonly Dictionary<Type, object> services = new();
-  private readonly Store store;
+  private readonly IStore store;
+  private readonly Func<IServiceProvider, object> createCounters;
   private readonly Sender_ClientPipeline sender_ClientPipeline;
   private readonly Publisher_ClientPipeline publisher_ClientPipeline;
   public Counters CurrentCounters => store.GetState<Counters>();
@@ -51,7 +48,10 @@ internal sealed class Engine : IServiceProvider
   {
     sender_ClientPipeline = new(this);
     publisher_ClientPipeline = new(this);
-    store = new(NullLogger<Store>.Instance, this, publisher_ClientPipeline);
+    services[typeof(IPublisher<ClientPipeline>)] = publisher_ClientPipeline;
+    IServiceCollection serviceCollection = new ServiceCollection().AddGeneratedTimeWarpState(Probe.GeneratedStateRegistration.Register);
+    createCounters = serviceCollection.Single(serviceDescriptor => serviceDescriptor.ServiceType == typeof(Counters)).ImplementationFactory!;
+    store = (IStore)serviceCollection.Single(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IStore)).ImplementationFactory!(this);
     services[typeof(ISender<ClientPipeline>)] = sender_ClientPipeline;
     Register<Counters.Increment>();
     Register<Counters.Save>();
@@ -66,13 +66,13 @@ internal sealed class Engine : IServiceProvider
   private void Register<T>() where T : IAction
   {
     services[typeof(StateInitializationPreProcessor<T, Unit>)] =
-      new StateInitializationPreProcessor<T, Unit>(store, NullLogger<StateInitializationPreProcessor<T, Unit>>.Instance);
+      new StateInitializationPreProcessor<T, Unit>(store);
     services[typeof(StateTransactionBehavior<T, Unit>)] =
-      new StateTransactionBehavior<T, Unit>(NullLogger<StateTransactionBehavior<T, Unit>>.Instance,
+      new StateTransactionBehavior<T, Unit>(
         store, publisher_ClientPipeline, new TimeWarpStateOptions(new ServiceCollection()) { RethrowHandlerExceptions = true });
   }
 
-  public object? GetService(Type type) => type == typeof(Counters) ? new Counters() : services.GetValueOrDefault(type);
+  public object? GetService(Type type) => type == typeof(Counters) ? createCounters(this) : services.GetValueOrDefault(type);
 
   public async Task<string> Run(int action)
   {
@@ -96,16 +96,14 @@ internal static class StartupChecks
 {
   public static string Run()
   {
-    Assembly assembly = typeof(Counters).Assembly;
-    return Check("default", () => new ServiceCollection().AddTimeWarpState())
-      + Check("explicit", () => new ServiceCollection().AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [assembly]))
-      + Check("catalog", () => new ServiceCollection().AddActionCatalog(assembly))
-      + Check("manifest", () => StateManifest.FromAssembly(assembly))
+    return Check("registration", () => new ServiceCollection().AddGeneratedTimeWarpState(Probe.GeneratedStateRegistration.Register))
+      + Check("catalog", () => new ServiceCollection().AddGeneratedActionCatalog([]))
+      + Check("manifest", () => StateManifest.FromAssembly(typeof(Counters).Assembly))
       + Check("activation", () =>
       {
-        var serviceCollection = new ServiceCollection();
+        ServiceCollection serviceCollection = new();
         serviceCollection.AddGeneratedMediator<ClientPipeline>();
-        using var serviceProvider = serviceCollection.BuildServiceProvider();
+        using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
         serviceProvider.GetRequiredService<ISender<ClientPipeline>>();
       });
   }

@@ -57,6 +57,25 @@ public class Registry_Should : BaseTest
 
 public class Catalog_Should
 {
+  public void Register_States_And_Catalog_Directly_Across_Assemblies()
+  {
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton("injected");
+    serviceCollection.AddGeneratedTimeWarpState(Test.App.Client.GeneratedStateRegistration.Register);
+    serviceCollection.AddGeneratedTimeWarpState(Client.Integration.Tests.GeneratedStateRegistration.Register);
+    serviceCollection.AddGeneratedActionCatalog(Test.App.Client.GeneratedActionCatalog.All);
+
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    serviceProvider.GetRequiredService<IActionCatalog>().Entries.Count.ShouldBe(2);
+    serviceProvider.GetRequiredService<Test.App.Client.Features.Counter.CounterState>().ShouldNotBeNull();
+    InjectedState injectedState = serviceProvider.GetRequiredService<InjectedState>();
+    injectedState.Name.ShouldBe("injected");
+    InjectedState clonedInjectedState = (InjectedState)StateCloneRegistry.Clone(injectedState);
+    clonedInjectedState.ShouldNotBeSameAs(injectedState);
+    clonedInjectedState.Name.ShouldBe(injectedState.Name);
+    serviceProvider.GetRequiredService<Subscriptions>().ShouldNotBeNull();
+  }
+
   public void Round_Trip_DisplayName_Through_Constructor()
   {
     ActionCatalogEntry actionCatalogEntry = new
@@ -153,4 +172,12 @@ public class Execute_Should : BaseTest
 
     argumentException.Message.ShouldContain("parameter 'amount' expects System.Int32");
   }
+}
+
+[TimeWarp.Fixie.NotTest]
+public sealed class InjectedState : State<InjectedState>
+{
+  public InjectedState(string name) => Name = name;
+  public string Name { get; set; }
+  public override void Initialize() { }
 }

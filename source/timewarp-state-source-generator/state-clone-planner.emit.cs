@@ -11,8 +11,8 @@
 // TimeWarp.Fixie discovers every public method. Clone has parameters, so each one shows up as a skipped test.
 // The attribute type is TimeWarp.Fixie.NotTest (no Attribute suffix).
 // A public extension cannot name an internal or nested non-public type (CS0050/CS0051).
-// ICloneable states keep their own Clone(). TryAddTransient<T> names the DI constructor. Clone()
-// is still an interface call, so this root keeps the public methods for the trimmer.
+// The generated factory's new expression names the state constructor directly. ICloneable states keep
+// their own Clone(). The interface call still needs the public methods rooted for the trimmer.
 // File-local types, private, protected, and private protected types, internals from another assembly, and type
 // arguments of those shapes cannot appear in the generated file. CanNameDeep is the same check the field cloner uses.
 // FNV-1a over the fully qualified name: stable across builds and machines, unlike string.GetHashCode.
@@ -162,6 +162,28 @@ internal sealed partial class StateClonePlanner
     stringBuilder.AppendLine("  }");
     EmitHolders(stringBuilder);
     stringBuilder.AppendLine("}");
+    if (roots.Any(slot => slot.RegisterState && !slot.IsValueType) || iCloneableStates.Count > 0)
+    {
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine($"namespace {CatalogEmitter.GetNamespace(Compilation.AssemblyName)}");
+      stringBuilder.AppendLine("{");
+      if (CatalogStateCloneTypeCatalog.NotTestNamedTypeSymbol is not null || CatalogStateCloneTypeCatalog.NotTestAttributeNamedTypeSymbol is not null)
+      {
+        stringBuilder.AppendLine("  [global::TimeWarp.Fixie.NotTest]");
+      }
+      stringBuilder.AppendLine("  public static class GeneratedStateRegistration");
+      stringBuilder.AppendLine("  {");
+      stringBuilder.AppendLine("    public static void Register(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+      stringBuilder.AppendLine("    {");
+      if (roots.Any(slot => slot.RegisterState && !slot.IsValueType))
+      {
+        stringBuilder.AppendLine($"      {Host}.Register();");
+      }
+      stringBuilder.AppendLine($"      {Host}.AddServices(services);");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine("  }");
+      stringBuilder.AppendLine("}");
+    }
     return stringBuilder.ToString();
   }
 
@@ -246,7 +268,7 @@ internal sealed partial class StateClonePlanner
       stringBuilder.AppendLine("    }");
     }
 
-    List<string> serviceTypes = ServiceTypes(registrations, iCloneableStates);
+    List<INamedTypeSymbol> serviceTypes = ServiceTypes(registrations, iCloneableStates);
     if (iCloneableStates.Count > 0)
     {
       stringBuilder.AppendLine();
@@ -279,15 +301,16 @@ internal sealed partial class StateClonePlanner
       stringBuilder.AppendLine("      global::TimeWarp.State.StateRegistrationRegistry.Register");
       stringBuilder.AppendLine("      (");
       stringBuilder.AppendLine("        typeof(RegistrationAnchor).Assembly,");
-      stringBuilder.AppendLine("        static services =>");
-      stringBuilder.AppendLine("        {");
-      foreach (string serviceType in serviceTypes)
-      {
-        stringBuilder.AppendLine($"          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<{serviceType}>(services);");
-      }
-
-      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine("        AddServices");
       stringBuilder.AppendLine("      );");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    internal static void AddServices(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+      stringBuilder.AppendLine("    {");
+      foreach (INamedTypeSymbol serviceNamedTypeSymbol in serviceTypes)
+      {
+        EmitFactory(stringBuilder, serviceNamedTypeSymbol);
+      }
       stringBuilder.AppendLine("    }");
       stringBuilder.AppendLine();
       stringBuilder.AppendLine("    private sealed class RegistrationAnchor;");
@@ -317,9 +340,9 @@ internal sealed partial class StateClonePlanner
     }
   }
 
-  private List<string> ServiceTypes(List<Slot> registrations, List<INamedTypeSymbol> iCloneableStates)
+  private List<INamedTypeSymbol> ServiceTypes(List<Slot> registrations, List<INamedTypeSymbol> iCloneableStates)
   {
-    List<string> serviceTypes = [];
+    List<INamedTypeSymbol> serviceTypes = [];
     foreach (Slot slot in registrations)
     {
       if (slot.TypeSymbol is not INamedTypeSymbol namedTypeSymbol || !CanNameDeep(namedTypeSymbol))
@@ -327,12 +350,12 @@ internal sealed partial class StateClonePlanner
         continue;
       }
 
-      serviceTypes.Add(slot.FullyQualified);
+      serviceTypes.Add(namedTypeSymbol);
     }
 
     foreach (INamedTypeSymbol typeNamedTypeSymbol in iCloneableStates)
     {
-      serviceTypes.Add(typeNamedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat));
+      serviceTypes.Add(typeNamedTypeSymbol);
     }
 
     return serviceTypes;

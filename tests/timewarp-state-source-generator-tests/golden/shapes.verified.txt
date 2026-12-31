@@ -182,16 +182,40 @@ namespace TimeWarp.State.Cloning.Generated
       global::TimeWarp.State.StateRegistrationRegistry.Register
       (
         typeof(RegistrationAnchor).Assembly,
-        static services =>
-        {
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Shapes.Outer.InnerState>(services);
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Shapes.VaultState>(services);
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::RootState>(services);
-        }
+        AddServices
       );
     }
 
+    internal static void AddServices(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Shapes.Outer.InnerState>(services, static provider =>
+      {
+        return new global::App.Shapes.Outer.InnerState();
+      });
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Shapes.VaultState>(services, static provider =>
+      {
+        return new global::App.Shapes.VaultState();
+      });
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::RootState>(services, static provider =>
+      {
+        return new global::RootState();
+      });
+    }
+
     private sealed class RegistrationAnchor;
+  }
+}
+
+namespace Golden.Tests
+{
+  [global::TimeWarp.Fixie.NotTest]
+  public static class GeneratedStateRegistration
+  {
+    public static void Register(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.Register();
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.AddServices(services);
+    }
   }
 }
 

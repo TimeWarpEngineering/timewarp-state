@@ -45,15 +45,20 @@ public sealed class StateTransactionBehavior<TRequest, TResponse> : IPipelineBeh
   private readonly bool Enabled;
   private readonly bool RethrowHandlerExceptions;
 
+  public StateTransactionBehavior(IStore store, IPublisher<ClientPipeline> publisher, TimeWarpStateOptions timeWarpStateOptions)
+    : this(null, store, publisher, timeWarpStateOptions)
+  {
+  }
+
   public StateTransactionBehavior
   (
-    ILogger<StateTransactionBehavior<TRequest, TResponse>> logger,
+    ILogger<StateTransactionBehavior<TRequest, TResponse>>? logger,
     IStore store,
     IPublisher<ClientPipeline> publisher,
     TimeWarpStateOptions timeWarpStateOptions
   )
   {
-    Logger = logger;
+    Logger = logger ?? NullLogger<StateTransactionBehavior<TRequest, TResponse>>.Instance;
     Store = store;
     Publisher = publisher;
     Enabled = timeWarpStateOptions.UseStateTransactionBehavior;

@@ -4,7 +4,7 @@
 
 #region Design
 // Each compilation that contains a concrete State&lt;T&gt; emits a module initializer that calls Register.
-// The dictionary is swapped with ImmutableInterlocked so registration does not take a lock. Lookup uses the
+// Writers serialize immutable swaps. Readers take a volatile snapshot. Lookup uses the
 // runtime type, which matches typeof(TState) for the sealed states the generator registers. A miss throws:
 // there is no reflection fallback.
 #endregion
@@ -13,7 +13,8 @@ namespace TimeWarp.Features.Cloning;
 
 public static class StateCloneRegistry
 {
-  private static ImmutableDictionary<Type, Func<IState, IState>> Cloners =
+  private static readonly object Gate = new();
+  private static volatile ImmutableDictionary<Type, Func<IState, IState>> Cloners =
     ImmutableDictionary<Type, Func<IState, IState>>.Empty;
 
   public static void Register<TState>(Func<TState, TState> clone)
@@ -21,12 +22,10 @@ public static class StateCloneRegistry
   {
     ArgumentNullException.ThrowIfNull(clone);
     Func<IState, IState> untyped = state => clone((TState)state);
-    ImmutableInterlocked.Update
-    (
-      ref Cloners,
-      static (dictionary, registration) => dictionary.SetItem(registration.Key, registration.Value),
-      (Key: typeof(TState), Value: untyped)
-    );
+    lock (Gate)
+    {
+      Cloners = Cloners.SetItem(typeof(TState), untyped);
+    }
   }
 
   public static IState Clone(IState state)

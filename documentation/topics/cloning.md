@@ -21,13 +21,22 @@ Mark a class or struct that is not a state with `[GenerateClone]` (`TimeWarp.Sta
 
 ## Dependency injection
 
-`AddTimeWarpState` applies a registrar the same generator emits for that assembly. The registrar calls `TryAddTransient<T>()` for each concrete state. There is no assembly scan.
+For reflection-free startup on NetWasm or NativeAOT, call `AddGeneratedTimeWarpState` once per assembly that declares states. The generator puts `GeneratedStateRegistration` in a namespace based on the assembly name.
+
+```csharp
+builder.Services.AddGeneratedTimeWarpState(Web.Spa.GeneratedStateRegistration.Register);
+builder.Services.AddGeneratedTimeWarpState(Features.Credentials.GeneratedStateRegistration.Register);
+```
+
+Each `Register` method registers the assembly's clone delegates and state factories directly. This path ignores `TimeWarpStateOptions.Assemblies`.
+
+Both registration paths use `TryAddTransient<T>` with a closed factory for each concrete state. The factory resolves arguments from `IServiceProvider` and calls the public constructor directly with `new`. With multiple public constructors, it tries the longest first and uses `IServiceProviderIsService` to find the first whose required services are all available. Optional parameters use their declared defaults when the service is missing. A single constructor needs no availability check.
 
 Registered states are the nameable concrete states that join `StateCloneRegistry`, plus nameable `ICloneable` states. A closed construction of an open generic `ICloneable` state is included when that construction appears in the compilation. The open generic definition is not registered. A `[GenerateClone]` type that is not a state is not registered. A private, protected, or file-local state is not registered.
 
 The assembly that declares the states must be compiled with the TimeWarp.State source generator. `PackageReference` consumers get it automatically. A `ProjectReference` to `timewarp-state.csproj` must also reference the generator as an Analyzer. An assembly without it registers no states.
 
-`TimeWarpStateOptions.Assemblies` selects which assemblies' registrars run. When the option is empty, `AddTimeWarpState` uses the calling assembly. A host that already registered the same service keeps that registration, because the generated calls use `TryAdd`.
+With `AddTimeWarpState`, `TimeWarpStateOptions.Assemblies` selects which assemblies' registrars run. When the option is empty, `AddTimeWarpState` uses the calling assembly. A host that already registered the same service keeps that registration, because the generated calls use `TryAdd`.
 
 ## What is copied
 

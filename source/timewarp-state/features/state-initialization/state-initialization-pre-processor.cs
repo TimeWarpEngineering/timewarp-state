@@ -16,10 +16,10 @@ public sealed class StateInitializationPreProcessor<TMessage, TResponse> : IPipe
   private readonly IStore Store;
   private readonly ILogger<StateInitializationPreProcessor<TMessage, TResponse>> Logger;
 
-  public StateInitializationPreProcessor(IStore store, ILogger<StateInitializationPreProcessor<TMessage, TResponse>> logger)
+  public StateInitializationPreProcessor(IStore store, ILogger<StateInitializationPreProcessor<TMessage, TResponse>>? logger = null)
   {
     Store = store;
-    Logger = logger;
+    Logger = logger ?? NullLogger<StateInitializationPreProcessor<TMessage, TResponse>>.Instance;
   }
 
   public async ValueTask<TResponse> Handle
