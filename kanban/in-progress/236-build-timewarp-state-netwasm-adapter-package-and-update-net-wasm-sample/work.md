@@ -43,6 +43,7 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 
 - Codex fix pass, 2026-12-31. Addressed round 1 findings M1–M5.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T13:33:28Z
+- Review round 2, general axis, effort 2, Claude Opus 5.6, 2026-12-31.
 
 ## Spec corrections
 
@@ -78,6 +79,9 @@ The complete site grew by 530654 bytes raw and 119811 bytes compressed. This inc
 
 Round 1 (effort 2, roster general) reviewed 21e6af4a. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). The fix pass isolates pack discovery, refreshes removed states, logs binding failures through an optional logger, validates packaging and corrects selector labels. Findings are in `review/round-1/`.
 
+Round 2 (effort 2, roster general) reviewed b2d60692. M1 to M5 are fixed. Open: 1 suggestion (M6), binding errors are swallowed when no logger is registered. No disposition yet; a fix pass is needed. Findings are in `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Blocked — open M6
