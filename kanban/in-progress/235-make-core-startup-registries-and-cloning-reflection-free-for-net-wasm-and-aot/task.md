@@ -25,12 +25,12 @@ Removing these reflection/startup blockers makes `TimeWarp.State` core cleanly c
 
 ## Checklist
 
-- [ ] Replace `ImmutableInterlocked.Update` in `StateCloneRegistry` and `StateRegistrationRegistry` with a portable thread-safe immutable swap
-- [ ] Switch `Store`, `Subscriptions`, and generated `State<T>` registrations to closed activation factories (no reflection constructor lookup or open-generic logger requirement)
-- [ ] Emit/expose a reflection-free state registration entry point avoiding `Assembly.GetCallingAssembly()` and `RuntimeHelpers.RunModuleConstructor(...)`
-- [ ] Emit/expose a reflection-free `AddActionCatalog` entry point avoiding `Assembly.GetCustomAttribute<ActionCatalogProviderAttribute>()`
-- [ ] Add unit tests covering the reflection-free registration, catalog, and cloning paths (including multi-assembly and custom-constructor states)
-- [ ] Switch `samples/netwasm/probe.csproj` to `<ProjectReference>` on `timewarp-state.csproj`, drop the `ImmutableInterlocked` shim in `bridge.cs`, and verify `state`, `baseline`, and `diagnostics` modes in headless Chromium
+- [x] Replace `ImmutableInterlocked.Update` in `StateCloneRegistry` and `StateRegistrationRegistry` with a portable thread-safe immutable swap
+- [x] Switch `Store`, `Subscriptions`, and generated `State<T>` registrations to closed activation factories (no reflection constructor lookup or open-generic logger requirement)
+- [x] Emit/expose a reflection-free state registration entry point avoiding `Assembly.GetCallingAssembly()` and `RuntimeHelpers.RunModuleConstructor(...)`
+- [x] Emit/expose a reflection-free `AddActionCatalog` entry point avoiding `Assembly.GetCustomAttribute<ActionCatalogProviderAttribute>()`
+- [x] Add unit tests covering the reflection-free registration, catalog, and cloning paths (including multi-assembly and custom-constructor states)
+- [x] Switch `samples/netwasm/probe.csproj` to `<ProjectReference>` on `timewarp-state.csproj`, drop the `ImmutableInterlocked` shim in `bridge.cs`, and verify `state`, `baseline`, and `diagnostics` modes in headless Chromium
 - [ ] Run `./bin/dev build` and `./bin/dev test` and confirm zero regressions
 
 ## Session

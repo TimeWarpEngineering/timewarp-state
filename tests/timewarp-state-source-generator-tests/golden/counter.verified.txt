@@ -166,7 +166,7 @@ partial class CounterState
 namespace Golden.Tests
 {
   /// <summary>Actions in this assembly marked with [CatalogAction].</summary>
-  internal static class GeneratedActionCatalog
+  public static class GeneratedActionCatalog
   {
     public static global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.State.ActionCatalogEntry> All { get; } =
       new global::TimeWarp.State.ActionCatalogEntry[]
@@ -303,11 +303,16 @@ namespace TimeWarp.State.Cloning.Generated
       global::TimeWarp.State.StateRegistrationRegistry.Register
       (
         typeof(RegistrationAnchor).Assembly,
-        static services =>
-        {
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Features.Counter.CounterState>(services);
-        }
+        AddServices
       );
+    }
+
+    internal static void AddServices(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Features.Counter.CounterState>(services, static provider =>
+      {
+        return new global::App.Features.Counter.CounterState();
+      });
     }
 
     private sealed class RegistrationAnchor;
@@ -316,6 +321,19 @@ namespace TimeWarp.State.Cloning.Generated
   file static class Access_App_Features_Counter_CounterState_8e1e9615
   {
     [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "<Count>k__BackingField")] internal static extern ref global::System.Int32 F_Count_e1d54ee0(global::App.Features.Counter.CounterState target);
+  }
+}
+
+namespace Golden.Tests
+{
+  [global::TimeWarp.Fixie.NotTest]
+  public static class GeneratedStateRegistration
+  {
+    public static void Register(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.Register();
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.AddServices(services);
+    }
   }
 }
 

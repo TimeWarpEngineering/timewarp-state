@@ -10,7 +10,7 @@
 // There is no reflection, so it is AOT and trim safe. Trailing optional parameters may be omitted: one call per legal
 // argument count, so the generated method's own defaults apply. DisplayName is copied verbatim from the attribute
 // literal (null when absent). TWS0008 rejects blank values.
-// Output: one internal GeneratedActionCatalog (All), plus an internal assembly attribute deriving from
+// Output: one public GeneratedActionCatalog (All), plus an internal assembly attribute deriving from
 // ActionCatalogProviderAttribute, so AddActionCatalog(assembly) can aggregate without scanning. Nothing is emitted
 // for an assembly without cataloged actions. The namespace is the sanitized assembly name (GetNamespace), so
 // assemblies with InternalsVisibleTo do not collide. The manifest uses the same namespace.
@@ -74,7 +74,7 @@ internal static class CatalogEmitter
     stringBuilder.AppendLine($"namespace {namespaceName}");
     stringBuilder.AppendLine("{");
     stringBuilder.AppendLine("  /// <summary>Actions in this assembly marked with [CatalogAction].</summary>");
-    stringBuilder.AppendLine("  internal static class GeneratedActionCatalog");
+    stringBuilder.AppendLine("  public static class GeneratedActionCatalog");
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    public static global::System.Collections.Generic.IReadOnlyList<global::TimeWarp.State.ActionCatalogEntry> All { get; } =");
     stringBuilder.AppendLine("      new global::TimeWarp.State.ActionCatalogEntry[]");

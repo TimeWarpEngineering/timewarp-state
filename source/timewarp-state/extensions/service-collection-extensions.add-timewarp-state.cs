@@ -1,31 +1,12 @@
 #region Purpose
-// AddTimeWarpState: registers the Store, Subscriptions, options, and the generated state registrations.
+// AddTimeWarpState: registers the Store, Subscriptions, timeWarpStateOptions, and the generated state registrations.
 #endregion
 
 #region Design
-// Defaults to the calling assembly when none are configured. Uses TryAdd so hosts can pre-register overrides, adds
-// a NullLogger, and applies StateRegistrationRegistry for the configured assemblies. The clone source generator
-// fills that registry with TryAddTransient<T>() calls. There is no assembly scan. Blazor services (render
-// subscriptions, JavaScript dispatch, NavigationManager HttpClient) are AddTimeWarpStateBlazor in
-// TimeWarp.State.Blazor. Nothing mediator-related is registered: behaviors are woven at compile time
-// (see assembly-marker.cs).
-
-// Register TimeWarp.State services based on the Configure options
-// The order of registration matters.
-// If the user wants to change the order they can configure themselves vs using this extension
-// If no assemblies are specified then we will use the assembly that called this method.
-// This is to avoid the user having to specify the assembly in the options.
-// If the user specifies any assemblies they will have to specify the calling assembly also if they want it to be used.
-// TimeWarp.Mediator links handlers and pipeline behaviors at compile time. The consuming
-// application references TimeWarp.Mediator.Generators and calls the generated
-// AddGeneratedMediator<ClientPipeline>(); this assembly joins that graph via
-// [assembly: MediatorAssembly], is scoped to the ClientPipeline via [assembly: MediatorScope] and
-// declares its behaviors with [assembly: MediatorBehavior(..., Scope = typeof(ClientPipeline))]
-// (see assembly-marker.cs): state-initialization -> state-transaction.
-// Render subscriptions are woven by TimeWarp.State.Blazor when that package is referenced.
-// Nothing mediator-related is registered here. UseStateTransactionBehavior is
-// honored at runtime by StateTransactionBehavior itself (it reads TimeWarpStateOptions).
-// If no ILogger is registered it would throw as we inject it. This provides us with a NullLogger to avoid that
+// AddTimeWarpState preserves calling assembly discovery and the open logger fallback for existing hosts.
+// AddGeneratedTimeWarpState takes GeneratedStateRegistration.Register directly from each assembly.
+// Both paths use closed scoped factories and honor host overrides. The application registers the mediator
+// separately. StateTransactionBehavior reads the configured options when it runs.
 #endregion
 
 namespace TimeWarp.State;
@@ -38,7 +19,7 @@ public static partial class ServiceCollectionExtensions
     Action<TimeWarpStateOptions>? configureTimeWarpStateOptionsAction = null
   )
   {
-    var timeWarpStateOptions = new TimeWarpStateOptions(serviceCollection);
+    TimeWarpStateOptions timeWarpStateOptions = new(serviceCollection);
     configureTimeWarpStateOptionsAction?.Invoke(timeWarpStateOptions);
 
     if (!timeWarpStateOptions.Assemblies.Any())
@@ -46,24 +27,36 @@ public static partial class ServiceCollectionExtensions
       timeWarpStateOptions.Assemblies = [Assembly.GetCallingAssembly()];
     }
 
-    serviceCollection.TryAddScoped<Subscriptions>();
-    serviceCollection.TryAddScoped<IStore, Store>();
-    serviceCollection.TryAddSingleton(timeWarpStateOptions);
-
-    EnsureLogger(serviceCollection);
-    EnsureStates(serviceCollection, timeWarpStateOptions);
-
-
+    AddCore(serviceCollection, timeWarpStateOptions);
+    serviceCollection.TryAddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+    StateRegistrationRegistry.Apply(serviceCollection, timeWarpStateOptions.Assemblies);
     return serviceCollection;
   }
 
-  private static void EnsureLogger(IServiceCollection serviceCollection)
+  public static IServiceCollection AddGeneratedTimeWarpState
+  (
+    this IServiceCollection serviceCollection,
+    Action<IServiceCollection> register,
+    Action<TimeWarpStateOptions>? configure = null
+  )
   {
-    serviceCollection.TryAddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    ArgumentNullException.ThrowIfNull(register);
+    TimeWarpStateOptions timeWarpStateOptions = new(serviceCollection);
+    configure?.Invoke(timeWarpStateOptions);
+    AddCore(serviceCollection, timeWarpStateOptions);
+    register(serviceCollection);
+    return serviceCollection;
   }
 
-  private static void EnsureStates(IServiceCollection serviceCollection, TimeWarpStateOptions timeWarpStateOptions)
+  private static void AddCore(IServiceCollection serviceCollection, TimeWarpStateOptions timeWarpStateOptions)
   {
-    StateRegistrationRegistry.Apply(serviceCollection, timeWarpStateOptions.Assemblies);
+    serviceCollection.TryAddScoped(static serviceProvider =>
+      new Subscriptions(serviceProvider.GetService<ILogger<Subscriptions>>() ?? NullLogger<Subscriptions>.Instance));
+    serviceCollection.TryAddScoped<IStore>(static serviceProvider => new Store(
+      serviceProvider.GetService<ILogger<Store>>() ?? NullLogger<Store>.Instance,
+      serviceProvider,
+      serviceProvider.GetRequiredService<IPublisher<ClientPipeline>>()));
+    serviceCollection.TryAddSingleton(timeWarpStateOptions);
   }
 }

@@ -15,19 +15,18 @@ namespace TimeWarp.State;
 
 public static class StateRegistrationRegistry
 {
-  private static ImmutableDictionary<Assembly, Action<IServiceCollection>> Registrars =
+  private static readonly object Gate = new();
+  private static volatile ImmutableDictionary<Assembly, Action<IServiceCollection>> Registrars =
     ImmutableDictionary<Assembly, Action<IServiceCollection>>.Empty;
 
   public static void Register(Assembly assembly, Action<IServiceCollection> register)
   {
     ArgumentNullException.ThrowIfNull(assembly);
     ArgumentNullException.ThrowIfNull(register);
-    ImmutableInterlocked.Update
-    (
-      ref Registrars,
-      static (dictionary, registration) => dictionary.SetItem(registration.Key, registration.Value),
-      (Key: assembly, Value: register)
-    );
+    lock (Gate)
+    {
+      Registrars = Registrars.SetItem(assembly, register);
+    }
   }
 
   internal static void Apply(IServiceCollection serviceCollection, IEnumerable<Assembly> assemblies)

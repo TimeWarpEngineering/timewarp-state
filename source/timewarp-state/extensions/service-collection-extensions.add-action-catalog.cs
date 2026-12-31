@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// AddGeneratedActionCatalog takes GeneratedActionCatalog.All from each assembly directly.
 // Reads each assembly's ActionCatalogProviderAttribute (emitted by the source generator) instead of scanning
 // types. Each source is a singleton and IActionCatalog is TryAdd'ed, so the method can be called repeatedly.
 
@@ -35,7 +36,25 @@ public static partial class ServiceCollectionExtensions
       }
     }
 
-    serviceCollection.TryAddSingleton<IActionCatalog, ActionCatalog>();
+    return AddCatalogService(serviceCollection);
+  }
+
+  public static IServiceCollection AddGeneratedActionCatalog
+  (
+    this IServiceCollection serviceCollection,
+    IReadOnlyList<ActionCatalogEntry> entries
+  )
+  {
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    ArgumentNullException.ThrowIfNull(entries);
+    serviceCollection.AddSingleton(new ActionCatalogSource(entries));
+    return AddCatalogService(serviceCollection);
+  }
+
+  private static IServiceCollection AddCatalogService(IServiceCollection serviceCollection)
+  {
+    serviceCollection.TryAddSingleton<IActionCatalog>(static serviceProvider =>
+      new ActionCatalog(serviceProvider.GetServices<ActionCatalogSource>()));
     return serviceCollection;
   }
 }

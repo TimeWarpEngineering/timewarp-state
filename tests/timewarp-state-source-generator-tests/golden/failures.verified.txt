@@ -93,14 +93,28 @@ namespace TimeWarp.State.Cloning.Generated
       global::TimeWarp.State.StateRegistrationRegistry.Register
       (
         typeof(RegistrationAnchor).Assembly,
-        static services =>
-        {
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.PlainState>(services);
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.AbstractState>(services);
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.NotPartialState>(services);
-          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.Holder.NestedState>(services);
-        }
+        AddServices
       );
+    }
+
+    internal static void AddServices(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.PlainState>(services, static provider =>
+      {
+        return new global::App.Failures.PlainState();
+      });
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.AbstractState>(services, static provider =>
+      {
+        return new global::App.Failures.AbstractState();
+      });
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.NotPartialState>(services, static provider =>
+      {
+        return new global::App.Failures.NotPartialState();
+      });
+      global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<global::App.Failures.Holder.NestedState>(services, static provider =>
+      {
+        return new global::App.Failures.Holder.NestedState();
+      });
     }
 
     private sealed class RegistrationAnchor;
@@ -109,6 +123,19 @@ namespace TimeWarp.State.Cloning.Generated
   file static class Access_App_Failures_AbstractState_9dca0c01
   {
     [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "<Clash>k__BackingField")] internal static extern ref global::System.Int32 F_Clash_23e49dba(global::App.Failures.AbstractState target);
+  }
+}
+
+namespace Golden.Tests
+{
+  [global::TimeWarp.Fixie.NotTest]
+  public static class GeneratedStateRegistration
+  {
+    public static void Register(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+    {
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.Register();
+      global::TimeWarp.State.Cloning.Generated.TimeWarpStateClones.AddServices(services);
+    }
   }
 }
 

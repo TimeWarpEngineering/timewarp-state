@@ -162,6 +162,28 @@ internal sealed partial class StateClonePlanner
     stringBuilder.AppendLine("  }");
     EmitHolders(stringBuilder);
     stringBuilder.AppendLine("}");
+    if (roots.Any(slot => slot.RegisterState && !slot.IsValueType) || iCloneableStates.Count > 0)
+    {
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine($"namespace {CatalogEmitter.GetNamespace(Compilation.AssemblyName)}");
+      stringBuilder.AppendLine("{");
+      if (CatalogStateCloneTypeCatalog.NotTestNamedTypeSymbol is not null || CatalogStateCloneTypeCatalog.NotTestAttributeNamedTypeSymbol is not null)
+      {
+        stringBuilder.AppendLine("  [global::TimeWarp.Fixie.NotTest]");
+      }
+      stringBuilder.AppendLine("  public static class GeneratedStateRegistration");
+      stringBuilder.AppendLine("  {");
+      stringBuilder.AppendLine("    public static void Register(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+      stringBuilder.AppendLine("    {");
+      if (roots.Any(slot => slot.RegisterState && !slot.IsValueType))
+      {
+        stringBuilder.AppendLine($"      {Host}.Register();");
+      }
+      stringBuilder.AppendLine($"      {Host}.AddServices(services);");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine("  }");
+      stringBuilder.AppendLine("}");
+    }
     return stringBuilder.ToString();
   }
 
@@ -246,7 +268,7 @@ internal sealed partial class StateClonePlanner
       stringBuilder.AppendLine("    }");
     }
 
-    List<string> serviceTypes = ServiceTypes(registrations, iCloneableStates);
+    List<INamedTypeSymbol> serviceTypes = ServiceTypes(registrations, iCloneableStates);
     if (iCloneableStates.Count > 0)
     {
       stringBuilder.AppendLine();
@@ -279,15 +301,16 @@ internal sealed partial class StateClonePlanner
       stringBuilder.AppendLine("      global::TimeWarp.State.StateRegistrationRegistry.Register");
       stringBuilder.AppendLine("      (");
       stringBuilder.AppendLine("        typeof(RegistrationAnchor).Assembly,");
-      stringBuilder.AppendLine("        static services =>");
-      stringBuilder.AppendLine("        {");
-      foreach (string serviceType in serviceTypes)
-      {
-        stringBuilder.AppendLine($"          global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddTransient<{serviceType}>(services);");
-      }
-
-      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine("        AddServices");
       stringBuilder.AppendLine("      );");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("    internal static void AddServices(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+      stringBuilder.AppendLine("    {");
+      foreach (INamedTypeSymbol serviceNamedTypeSymbol in serviceTypes)
+      {
+        EmitFactory(stringBuilder, serviceNamedTypeSymbol);
+      }
       stringBuilder.AppendLine("    }");
       stringBuilder.AppendLine();
       stringBuilder.AppendLine("    private sealed class RegistrationAnchor;");
@@ -317,9 +340,9 @@ internal sealed partial class StateClonePlanner
     }
   }
 
-  private List<string> ServiceTypes(List<Slot> registrations, List<INamedTypeSymbol> iCloneableStates)
+  private List<INamedTypeSymbol> ServiceTypes(List<Slot> registrations, List<INamedTypeSymbol> iCloneableStates)
   {
-    List<string> serviceTypes = [];
+    List<INamedTypeSymbol> serviceTypes = [];
     foreach (Slot slot in registrations)
     {
       if (slot.TypeSymbol is not INamedTypeSymbol namedTypeSymbol || !CanNameDeep(namedTypeSymbol))
@@ -327,12 +350,12 @@ internal sealed partial class StateClonePlanner
         continue;
       }
 
-      serviceTypes.Add(slot.FullyQualified);
+      serviceTypes.Add(namedTypeSymbol);
     }
 
     foreach (INamedTypeSymbol typeNamedTypeSymbol in iCloneableStates)
     {
-      serviceTypes.Add(typeNamedTypeSymbol.ToDisplayString(FormatSymbolDisplayFormat));
+      serviceTypes.Add(typeNamedTypeSymbol);
     }
 
     return serviceTypes;
