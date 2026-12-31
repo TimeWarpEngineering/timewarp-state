@@ -4,8 +4,8 @@
 
 #region Design
 // AddGeneratedActionCatalog takes GeneratedActionCatalog.All from each assembly directly.
-// Reads each assembly's ActionCatalogProviderAttribute (emitted by the source generator) instead of scanning
-// types. Each source is a singleton and IActionCatalog is TryAdd'ed, so the method can be called repeatedly.
+// AddActionCatalog reads each assembly's generated ActionCatalogProviderAttribute without scanning types.
+// Both methods register singleton sources and use TryAdd for IActionCatalog so callers can add more sources.
 
 // Registers IActionCatalog and adds the generated action catalog of each assembly.
 // The service collection.

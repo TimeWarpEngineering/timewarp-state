@@ -42,7 +42,7 @@ public partial class CredentialsState
 
 ## What is generated
 
-The source generator emits one internal `GeneratedActionCatalog` per assembly, in a namespace equal to the assembly name. `GeneratedActionCatalog.All` is an `IReadOnlyList<ActionCatalogEntry>` ordered by name. Each entry carries:
+The source generator emits one public `GeneratedActionCatalog` per assembly, in a namespace equal to the assembly name. `GeneratedActionCatalog.All` is an `IReadOnlyList<ActionCatalogEntry>` ordered by name. Each entry carries:
 
 - `Name`, `DisplayName` (or `null`), `Description`, `Permissions`, `Visibility`
 - `StateType` and `ActionType`
@@ -58,6 +58,17 @@ An assembly with no cataloged actions gets no generated catalog.
 
 ## Register and aggregate assemblies
 
+For reflection-free startup on NetWasm or NativeAOT, pass each assembly's generated entries directly. Call `AddGeneratedActionCatalog` once per assembly with cataloged actions.
+
+```csharp
+builder.Services.AddGeneratedActionCatalog(Web.Spa.GeneratedActionCatalog.All);
+builder.Services.AddGeneratedActionCatalog(Features.Credentials.GeneratedActionCatalog.All);
+```
+
+Both registration methods combine entries into a singleton `IActionCatalog`. Duplicate action names throw `InvalidOperationException` when the catalog is resolved.
+
+To discover entries through assembly attributes, pass the assemblies to `AddActionCatalog`.
+
 ```csharp
 builder.Services.AddActionCatalog
 (
@@ -66,7 +77,7 @@ builder.Services.AddActionCatalog
 );
 ```
 
-`AddActionCatalog` reads each named assembly's generated `[assembly: GeneratedActionCatalogProvider]` attribute and registers a singleton `IActionCatalog` that concatenates the entries. Only the assemblies you name are read; there is no global scanning. Call it again to add more assemblies. The same name declared in two assemblies throws `InvalidOperationException` when the catalog is resolved.
+`AddActionCatalog` reads each named assembly's generated `[assembly: GeneratedActionCatalogProvider]` attribute. It reads only the assemblies you name. Call it again to add more assemblies.
 
 ```csharp
 @inject IActionCatalog ActionCatalog

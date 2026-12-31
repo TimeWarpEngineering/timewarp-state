@@ -11,8 +11,8 @@
 // TimeWarp.Fixie discovers every public method. Clone has parameters, so each one shows up as a skipped test.
 // The attribute type is TimeWarp.Fixie.NotTest (no Attribute suffix).
 // A public extension cannot name an internal or nested non-public type (CS0050/CS0051).
-// ICloneable states keep their own Clone(). TryAddTransient<T> names the DI constructor. Clone()
-// is still an interface call, so this root keeps the public methods for the trimmer.
+// The generated factory's new expression names the state constructor directly. ICloneable states keep
+// their own Clone(). The interface call still needs the public methods rooted for the trimmer.
 // File-local types, private, protected, and private protected types, internals from another assembly, and type
 // arguments of those shapes cannot appear in the generated file. CanNameDeep is the same check the field cloner uses.
 // FNV-1a over the fully qualified name: stable across builds and machines, unlike string.GetHashCode.

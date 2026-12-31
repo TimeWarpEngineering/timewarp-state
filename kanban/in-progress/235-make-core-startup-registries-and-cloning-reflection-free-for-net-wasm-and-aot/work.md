@@ -49,3 +49,11 @@ Applications can pass generated state registrars and action catalog entries dire
 - Smoke with `PORT=18188 bash samples/netwasm/run.sh <mode>` for state, baseline and diagnostics. In headless Chromium click Increment, Save async and Reject save, waiting for each dispatch.
 - Expect both counts at 1, three whole-state reads and two property reads per panel, and Rollback verified. All three modes matched. Diagnostics reported registration, catalog and manifest OK and the expected mediator activation PlatformNotSupportedException. No NW1019 warning.
 - `ganda repo audit --fix` passed 45 checks with 0 failures and 7 warnings.
+
+### Round 1 fixes
+
+- M1. The cloning and action catalog topics now show how to pass each assembly's generated registrar and catalog directly. The cloning topic explains constructor selection and when the host uses the assemblies option.
+- M2. Corrected the four Purpose and Design comments to describe the options, direct constructor calls and assembly attribute lookup.
+- `./bin/dev build` passed with zero warnings and errors. This pass changed only documentation and comments. Neither finding named a test file, so no targeted tests applied.
+- Smoke by comparing the examples with the generated public types and the two service collection extensions. Expect each registrar to accept the service collection and each catalog to expose its entries through `All`. Both matched.
+- `ganda repo audit --fix` passed 45 checks with 0 failures and 7 warnings.

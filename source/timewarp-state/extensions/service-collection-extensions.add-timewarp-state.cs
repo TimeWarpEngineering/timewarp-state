@@ -1,5 +1,5 @@
 #region Purpose
-// AddTimeWarpState: registers the Store, Subscriptions, timeWarpStateOptions, and the generated state registrations.
+// AddTimeWarpState: registers the Store, Subscriptions, options, and the generated state registrations.
 #endregion
 
 #region Design
