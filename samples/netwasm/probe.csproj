@@ -24,16 +24,14 @@
     <DefineConstants>$(DefineConstants);DIAGNOSTICS</DefineConstants>
     <NetWasmTypeNames>Full</NetWasmTypeNames>
   </PropertyGroup>
-  <ItemGroup Condition="'$(Diagnostics)' == 'true'">
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-  </ItemGroup>
   <ItemGroup Condition="'$(Baseline)' != 'true'">
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="TimeWarp.Mediator.Generators" />
     <PackageReference Include="TimeWarp.SourceGenerators" PrivateAssets="all" />
     <ProjectReference Include="../../source/timewarp-state-source-generator/timewarp-state-source-generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
     <PackageReference Include="TimeWarp.Mediator" />
     <ProjectReference Include="../../source/timewarp-state/timewarp-state.csproj" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../source/timewarp-state-netwasm/timewarp-state-netwasm.csproj" />
   </ItemGroup>
 </Project>

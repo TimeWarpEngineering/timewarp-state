@@ -12,7 +12,7 @@ global using NetWasm.UI.Browser;
 global using NetWasm.UI.Reactive;
 #if !BASELINE
 global using Microsoft.Extensions.DependencyInjection;
-global using TimeWarp.Features.StateTransactions;
+global using TimeWarp.State.NetWasm;
 global using TimeWarp.Mediator;
 global using TimeWarp.State;
 global using TimeWarp.Mediator.Generated;
