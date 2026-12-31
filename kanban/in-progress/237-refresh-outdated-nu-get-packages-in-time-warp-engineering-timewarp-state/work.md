@@ -13,6 +13,7 @@
 
 - Implementation on 2026-12-31 for wave 20261231T120234Z-bfd3f2.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T12:24:08Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1d346834-38a5-4c2c-ad7a-c0c3e3647148, max-turns 80, artifacts verdict.json — 2026-12-31T12:27:14Z
 
 ## Results
 
@@ -24,3 +25,16 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together from 15.0.0-
 - Targeted tests did not apply because only package and version properties changed. CI runs the full suite.
 - `ganda repo audit --fix` passed with 45 checks passed, 0 failures and 7 warnings covering code style, build settings, coverage, ignore scope, workflow permissions and settings, and unmatched paths.
 - Smoke — Run `dotnet restore samples/netwasm/probe.csproj`. Expect both Mediator packages at 15.0.0-beta.14 in the probe's `obj/project.assets.json`. Verified both entries and the runtime package in the telemetry project's assets.
+
+### Review
+
+- Round 1, effort 1, roster `general`, commit 37dae161: 2 open bugs (M1, M2), 1 open suggestion (M3), 0 nits. No disposition yet; a fix pass is needed.
+- M1: Mediator beta.14 registers generated handlers through factories, so `ImplementationType` is null and `PlusHostTests.Should_.ValidateOnBuild_Without_Persistence` fails at `plus-host-tests.cs:34`.
+- M2: `ValidateOnBuild` no longer sees missing handler dependencies, so the two host validation tests lost that coverage and their Design text is wrong.
+- M3: `How to validate` says tests did not apply. They do.
+- The reviewer ran one targeted command for M1, with no build: `dotnet vstest tests/timewarp-state-plus-tests/bin/Release/net11.0/TimeWarp.State.Plus.Tests.dll --TestCaseFilter:'FullyQualifiedName~ValidateOnBuild_Without_Persistence'`. The Fixie adapter ignored the filter and ran the whole project: 1 failed, 72 passed.
+- Findings: `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
