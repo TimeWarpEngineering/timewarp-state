@@ -4,13 +4,9 @@
 
 #region Design
 // Keep registry and activation substitutions local to this single-threaded experiment.
+// Both registries update on the browser thread at startup. Each mounted app owns one scope.
 #endregion
 
-using TimeWarp.Mediator.Generated;
-
-// Resolve the core global using for build-only annotations outside the normal repo build.
-namespace TimeWarp.SourceGenerators { }
-// Both registries only write at startup on the single browser thread.
 internal static class ImmutableInterlocked
 {
   public static void Update<T, TArg>(ref T target, Func<T, TArg, T> update, TArg argument)
@@ -43,21 +39,20 @@ public sealed class Counters : State<Counters>
   }
 }
 
-// Explicit factories for the closed generated graph. One scope per mounted app.
 internal sealed class Engine : IServiceProvider
 {
   private readonly Dictionary<Type, object> services = new();
   private readonly Store store;
-  private readonly Sender_ClientPipeline sender;
-  private readonly Publisher_ClientPipeline publisher;
-  public Counters Current => store.GetState<Counters>();
+  private readonly Sender_ClientPipeline sender_ClientPipeline;
+  private readonly Publisher_ClientPipeline publisher_ClientPipeline;
+  public Counters CurrentCounters => store.GetState<Counters>();
 
   public Engine()
   {
-    sender = new(this);
-    publisher = new(this);
-    store = new(NullLogger<Store>.Instance, this, publisher);
-    services[typeof(ISender<ClientPipeline>)] = sender;
+    sender_ClientPipeline = new(this);
+    publisher_ClientPipeline = new(this);
+    store = new(NullLogger<Store>.Instance, this, publisher_ClientPipeline);
+    services[typeof(ISender<ClientPipeline>)] = sender_ClientPipeline;
     Register<Counters.Increment>();
     Register<Counters.Save>();
     services[typeof(Counters.IncrementHandler)] = new Counters.IncrementHandler(store);
@@ -74,24 +69,24 @@ internal sealed class Engine : IServiceProvider
       new StateInitializationPreProcessor<T, Unit>(store, NullLogger<StateInitializationPreProcessor<T, Unit>>.Instance);
     services[typeof(StateTransactionBehavior<T, Unit>)] =
       new StateTransactionBehavior<T, Unit>(NullLogger<StateTransactionBehavior<T, Unit>>.Instance,
-        store, publisher, new TimeWarpStateOptions(new ServiceCollection()) { RethrowHandlerExceptions = true });
+        store, publisher_ClientPipeline, new TimeWarpStateOptions(new ServiceCollection()) { RethrowHandlerExceptions = true });
   }
 
   public object? GetService(Type type) => type == typeof(Counters) ? new Counters() : services.GetValueOrDefault(type);
 
   public async Task<string> Run(int action)
   {
-    Counters before = Current;
+    Counters beforeCounters = CurrentCounters;
     try
     {
-      if (action == 0) await sender.Send(new Counters.Increment());
-      else await sender.Send(new Counters.Save(action == 2));
+      if (action == 0) await sender_ClientPipeline.Send(new Counters.Increment());
+      else await sender_ClientPipeline.Send(new Counters.Save(action == 2));
     }
-    catch (InvalidOperationException e) when (action == 2 && e.Message == "rejected")
+    catch (InvalidOperationException invalidOperationException) when (action == 2 && invalidOperationException.Message == "rejected")
     {
-      return ReferenceEquals(before, Current) ? "Rollback verified" : "Rollback failed";
+      return ReferenceEquals(beforeCounters, CurrentCounters) ? "Rollback verified" : "Rollback failed";
     }
-    return action != 2 && before.Guid != Current.Guid && ReferenceEquals(before, store.GetPreviousState<Counters>())
+    return action != 2 && beforeCounters.Guid != CurrentCounters.Guid && ReferenceEquals(beforeCounters, store.GetPreviousState<Counters>())
       ? "Clone committed" : "Clone check failed";
   }
 }
@@ -103,22 +98,22 @@ internal static class StartupChecks
   {
     Assembly assembly = typeof(Counters).Assembly;
     return Check("default", () => new ServiceCollection().AddTimeWarpState())
-      + Check("explicit", () => new ServiceCollection().AddTimeWarpState(o => o.Assemblies = [assembly]))
+      + Check("explicit", () => new ServiceCollection().AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = [assembly]))
       + Check("catalog", () => new ServiceCollection().AddActionCatalog(assembly))
       + Check("manifest", () => StateManifest.FromAssembly(assembly))
       + Check("activation", () =>
       {
-        var services = new ServiceCollection();
-        services.AddGeneratedMediator<ClientPipeline>();
-        using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<ISender<ClientPipeline>>();
+        var serviceCollection = new ServiceCollection();
+        serviceCollection.AddGeneratedMediator<ClientPipeline>();
+        using var serviceProvider = serviceCollection.BuildServiceProvider();
+        serviceProvider.GetRequiredService<ISender<ClientPipeline>>();
       });
   }
 
   private static string Check(string name, Action check)
   {
     try { check(); return name + " OK. "; }
-    catch (Exception e) { return name + " " + e.GetType().Name + " " + e.Message + ". "; }
+    catch (Exception exception) { return name + " " + exception.GetType().Name + " " + exception.Message + ". "; }
   }
 }
 #endif
