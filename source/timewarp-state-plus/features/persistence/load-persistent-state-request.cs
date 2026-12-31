@@ -6,8 +6,8 @@
 // TryRollback compares snapshot identity so a pending read cannot overwrite a newer action.
 // Hand-written rather than generated: the TimeWarp.Mediator generator cannot see other generators' output, so a
 // generated handler was never linked (NoHandlerException). States without [PersistentState] are skipped.
-// The generated mediator registers this handler in every Plus host, so Development validation requires
-// IPersistenceService to be optional. Without it, a [PersistentState] load warns and leaves the store unchanged.
+// The generated mediator registers this handler in every Plus host, including hosts without persistence.
+// Optional IPersistenceService lets the factory construct the handler there. A load then warns and leaves the store unchanged.
 
 // Disambiguate from Microsoft.AspNetCore.Components.PersistentStateAttribute (added in .NET 10).
 // A Mediator request to (re)load a [PersistentState] state from its configured store.
