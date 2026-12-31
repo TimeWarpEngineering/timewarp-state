@@ -12,6 +12,7 @@
 ## Session
 
 - Implementation on 2026-12-31 for wave 20261231T120234Z-bfd3f2.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T12:24:08Z
 
 ## Results
 
