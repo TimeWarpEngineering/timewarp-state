@@ -18,18 +18,13 @@ public class Should_
   {
     ServiceCollection serviceCollection = new();
     serviceCollection.AddGeneratedMediator<ClientPipeline>();
-    Assembly[] libraryAssemblies =
-    [
-      typeof(TimeWarpStateOptions).Assembly,
-      typeof(TimeWarp.State.Blazor.AssemblyMarker).Assembly,
-      typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly
-    ];
     Type[] handlerTypes = serviceCollection
       .Select(serviceDescriptor => serviceDescriptor.ServiceType)
-      .Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters && libraryAssemblies.Contains(type.Assembly))
+      .Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters && type.Assembly != typeof(Should_).Assembly)
       .Distinct()
       .ToArray();
     handlerTypes.ShouldContain(typeof(LoadPersistentStateRequestHandler));
+    handlerTypes.ShouldContain(typeof(InitializedStateSnapshotHandler));
 
     serviceCollection.AddOptions();
     serviceCollection.AddSingleton(A.Fake<NavigationManager>());
