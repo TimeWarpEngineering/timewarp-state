@@ -22,6 +22,7 @@ Removing these reflection/startup blockers makes `TimeWarp.State` core cleanly c
 ## Session
 
 - 2026-12-31 Implementing task 235 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:22:02Z
 
 ## Notes
 
