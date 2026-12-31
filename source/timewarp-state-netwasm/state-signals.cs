@@ -11,7 +11,7 @@
 
 namespace TimeWarp.State.NetWasm;
 
-public sealed class StateSignals(IStore store, ILogger<StateSignals>? logger = null) : IDisposable
+public sealed partial class StateSignals(IStore store, ILogger<StateSignals>? logger = null) : IDisposable
 {
   private readonly Dictionary<Type, object> Signals = [];
   private event Action? Refresh;
@@ -45,9 +45,13 @@ public sealed class StateSignals(IStore store, ILogger<StateSignals>? logger = n
     }
     catch (Exception exception)
     {
-      logger?.LogError(exception, "Failed to refresh NetWasm state bindings");
+      if (logger is null) ReportBindingFailure(exception.ToString());
+      else logger.LogError(exception, "Failed to refresh NetWasm state bindings");
     }
   }
+
+  [System.Runtime.InteropServices.JavaScript.JSImport("globalThis.console.error")]
+  private static partial void ReportBindingFailure(string message);
 
   public void Dispose()
   {

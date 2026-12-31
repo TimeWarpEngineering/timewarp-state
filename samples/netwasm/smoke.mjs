@@ -31,7 +31,13 @@ async page => {
   if (reset.join() !== "0 · reads 6,0 · reads 6,0 · reads 5,0 · reads 3")
     throw Error(`Reset failed: ${reset}`);
   if (await page.getByRole("button", {name: "Test binding failure"}).count()) {
-    await click("Test binding failure");
+    await Promise.all([
+      page.waitForEvent("console", {
+        predicate: message => message.type() === "error" && message.text().includes("Diagnostic binding failure"),
+        timeout: 3000
+      }),
+      click("Test binding failure")
+    ]);
     await page.getByText("Rollback verified · Binding failed · Probe disposed", {exact: true}).waitFor({timeout: 3000});
   }
   return "All dispatch, selector and disposal checks passed";
