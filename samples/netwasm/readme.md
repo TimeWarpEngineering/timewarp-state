@@ -1,25 +1,23 @@
 # State and signals
 
-Run `./samples/netwasm/run.sh` from the repository root and open http://127.0.0.1:8188/.
-Use Bash, Python 3, .NET SDK 11.0.1xx and a browser with WebAssembly exception support.
-The first run restores packages from the repository’s NuGet sources. Check the [NetWasm tool license](https://www.nuget.org/packages/NetWasm.Sdk/0.18.1/License) before use.
-The script builds a local Release site, serves only that directory on loopback and stops on Ctrl+C.
-Set `PORT` to change the port. Run one publish at a time.
+Run `./samples/netwasm/run.sh` from the repository root with Bash, Python 3 and .NET SDK 11.0.1xx.
+Open http://127.0.0.1:8188/ in a browser with WebAssembly exception support. Set PORT to override the port.
+The script publishes the Release sample and serves that directory on loopback until Ctrl+C.
+Run one publish at a time. See the [adapter readme](../../source/timewarp-state-netwasm/readme.md) for registration, packaging and the SDK license.
 
-Click **Increment**, **Save async**, then **Reject save**, waiting for each result.
-Both values should finish at 1. The whole-state panels should each show 3 reads,
-the property panels 2 each. The last status should be **Rollback verified**.
+The sample uses generated State and Mediator factories with a service provider owned by the dashboard.
+For an automated check, run these commands in another terminal from the repository root.
 
-- `./samples/netwasm/run.sh baseline` removes both TimeWarp libraries and generators. It simulates the same UI operations with a local copy. Its status labels are controls, not pipeline evidence.
-- `./samples/netwasm/run.sh diagnostics` adds four startup checks. Expect `registration OK. catalog OK. manifest OK.` The separate mediator activation check still reports `PlatformNotSupportedException` because its generated registrations require reflection metadata.
-
-The experiment targets `net11.0-netwasm` and references the State project and clone generator directly. The local Directory.Build.props isolates the sample from the shipping target. Only diagnostics uses the full Microsoft DI package.
-
-For reflection-free startup, pass the generated method from the namespace named after your assembly. Repeat for each assembly with states. For assemblies with catalog actions, pass their generated entries directly.
-
-```csharp
-services.AddGeneratedTimeWarpState(Probe.GeneratedStateRegistration.Register);
-services.AddGeneratedActionCatalog(MyActions.GeneratedActionCatalog.All);
+```bash
+playwright-cli open http://127.0.0.1:8188/ --browser=chromium
+playwright-cli run-code --filename=samples/netwasm/smoke.mjs
+playwright-cli close
 ```
 
-The probe has no catalog actions, so diagnostics supplies an empty list. Engine invokes the generated state and store factories and keeps an explicit service map for the mediator until its generator supports closed activation. The map depends on internal generated names. See task 188's `report/analysis.md` for the original measurements.
+1. Click **Increment** and **Save async**. Both values reach 1. Each whole-state binding has 3 reads and each property binding has 2.
+2. **Reject save** and **Cancel save** restore the original clone without extra binding reads.
+3. **Concurrent** starts a failing save, then increments while the save awaits. The increment survives the earlier save's rejection.
+4. **Unmount probe** removes a child component. **Increment** again. Expect **Probe disposed** and counts of 3 and 1. The child selector must stop executing.
+
+Use `./samples/netwasm/run.sh baseline` for a size control with the same UI and simulated outcomes, without State, Mediator or the adapter.
+Use `./samples/netwasm/run.sh diagnostics` for full type names and extra catalog and manifest checks.

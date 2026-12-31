@@ -1,0 +1,1 @@
+- evidence/program.png route / principal anonymous look at the surviving increment, unchanged save binding and disposed probe after the smoke sequence covers program, bridge, smoke

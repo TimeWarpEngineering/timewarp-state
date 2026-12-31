@@ -1,0 +1,18 @@
+<Project Sdk="NetWasm.Sdk/0.18.1">
+  <PropertyGroup>
+    <TargetFramework>net11.0-netwasm</TargetFramework>
+    <AssemblyName>TimeWarp.State.NetWasm</AssemblyName>
+    <PackageId>TimeWarp.State.NetWasm</PackageId>
+    <Description>Reactive NetWasm.UI selectors for TimeWarp.State client pipelines.</Description>
+    <PackageTags>TimeWarp.State; NetWasm; NwUi; Mediator; Signals</PackageTags>
+    <IsPackable>true</IsPackable>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NwUi" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="TimeWarp.Mediator" />
+    <ProjectReference Include="../timewarp-state/timewarp-state.csproj" UndefineProperties="TargetFramework" SkipGetTargetFrameworkProperties="true" />
+    <None Include="readme.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

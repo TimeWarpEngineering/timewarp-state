@@ -22,6 +22,7 @@
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
 
     <!-- Isolated NetWasm sample -->
+    <PackageVersion Include="NwUi" Version="0.24.0" />
     <PackageVersion Include="NwUi.Browser" Version="0.24.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
