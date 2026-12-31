@@ -23,6 +23,12 @@ Removing these reflection/startup blockers makes `TimeWarp.State` core cleanly c
 
 - 2026-12-31 Implementing task 235 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T11:22:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 005cc7fd-e7b9-4729-8221-ced540edc0a6, max-turns 120, artifacts verdict.json — 2026-12-31T11:24:43Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T11:26:50Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -43,4 +49,12 @@ Applications can pass generated state registrars and action catalog entries dire
 - `dotnet publish samples/05-persistence/wasm/sample-05-wasm/sample-05-wasm.csproj -c Release -o artifacts/publish/sample-05-wasm-trimmed -p:VerifySamplesTrim=true -p:TrimmerSingleWarn=false` passed without trim warnings.
 - Smoke with `PORT=18188 bash samples/netwasm/run.sh <mode>` for state, baseline and diagnostics. In headless Chromium click Increment, Save async and Reject save, waiting for each dispatch.
 - Expect both counts at 1, three whole-state reads and two property reads per panel, and Rollback verified. All three modes matched. Diagnostics reported registration, catalog and manifest OK and the expected mediator activation PlatformNotSupportedException. No NW1019 warning.
+- `ganda repo audit --fix` passed 45 checks with 0 failures and 7 warnings.
+
+### Round 1 fixes
+
+- M1. The cloning and action catalog topics now show how to pass each assembly's generated registrar and catalog directly. The cloning topic explains constructor selection and when the host uses the assemblies option.
+- M2. Corrected the four Purpose and Design comments to describe the options, direct constructor calls and assembly attribute lookup.
+- `./bin/dev build` passed with zero warnings and errors. This pass changed only documentation and comments. Neither finding named a test file, so no targeted tests applied.
+- Smoke by comparing the examples with the generated public types and the two service collection extensions. Expect each registrar to accept the service collection and each catalog to expose its entries through `All`. Both matched.
 - `ganda repo audit --fix` passed 45 checks with 0 failures and 7 warnings.
