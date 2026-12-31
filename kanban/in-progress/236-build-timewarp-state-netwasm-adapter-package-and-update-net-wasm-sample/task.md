@@ -37,7 +37,7 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 - [x] Update `samples/netwasm` to consume `timewarp-state-netwasm` and `AddGeneratedMediator<ClientPipeline>()`, removing the manual `Engine` and `Dashboard.Run` signal-sync glue
 - [x] Verify in Playwright headless Chromium: increment, async save, rollback on exception, cancellation, concurrent dispatch, and disposal
 - [x] Record uncompressed and Brotli-compressed publish sizes (baseline vs. State + adapter) in `work.md`
-- [ ] Run `./bin/dev build` and `./bin/dev test` and confirm zero regressions
+- [x] Run `./bin/dev build` and `./bin/dev test` and confirm zero regressions
 
 ## Session
 
