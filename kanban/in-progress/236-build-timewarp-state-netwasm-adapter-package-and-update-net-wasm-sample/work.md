@@ -37,6 +37,7 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 ## Session
 
 - Implementer Codex, 2026-12-31. Mediator PR #185 merged and v15.0.0-beta.14 released. Both package pins match.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-31T13:23:20Z
 
 ## Results
 
