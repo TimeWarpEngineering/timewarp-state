@@ -29,7 +29,7 @@ Removing these reflection/startup blockers makes `TimeWarp.State` core cleanly c
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The generated namespace follows the catalog's assembly naming convention. The explicit registrar calls both clone and service registration. The legacy assembly path keeps its module initializer and open logger fallback for existing host services. Generated factories probe overloads through IServiceProviderIsService so a persistence constructor with missing dependencies does not displace the default constructor.
@@ -58,3 +58,10 @@ Applications can pass generated state registrars and action catalog entries dire
 - `./bin/dev build` passed with zero warnings and errors. This pass changed only documentation and comments. Neither finding named a test file, so no targeted tests applied.
 - Smoke by comparing the examples with the generated public types and the two service collection extensions. Expect each registrar to accept the service collection and each catalog to expose its entries through `All`. Both matched.
 - `ganda repo audit --fix` passed 45 checks with 0 failures and 7 warnings.
+
+### Review disposition
+
+- Two rounds ran at the general axis: effort 2 for round 1 and effort 1 for round 2.
+- Disposition: clean. M1 (suggestion) and M2 (nit) are fixed. No finding is open or wontfix, and round 2 raised none.
+- The review trail is under `review/`: `review-framework.md`, `round-1/merged.md` and `round-2/merged.md`.
+- The full `./bin/dev test` run is still left to CI.
