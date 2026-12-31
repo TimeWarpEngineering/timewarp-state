@@ -48,8 +48,13 @@ Updated TimeWarp.Mediator and TimeWarp.Mediator.Generators together from 15.0.0-
 - M4: the Plus host test's assembly list leaves out TimeWarp.State.Telemetry, so 15 generated telemetry registrations that beta.13 validated are no longer checked, and "every concrete library registration" above is not yet true.
 - Round 2 ran no build or tests. The reviewer decompiled the existing test binaries and the beta.13 and beta.14 generators to compare registrations.
 - Findings: `review/round-2/merged.md`.
+- Round 3, effort 1, roster `general`, commit badd0c23: M4 fixed in 8ba08c60; no new findings. Round 3 ran no build or tests.
+- Final counts: 3 bugs fixed (M1, M2, M4), 1 suggestion fixed (M3), 0 open, 0 wontfix.
+- Disposition: clean, after 3 rounds.
+- Findings: `review/round-3/merged.md`. Framework: `review/review-framework.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
