@@ -43,6 +43,9 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 
 - Codex fix pass, 2026-12-31. Addressed round 1 findings M1–M5.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T13:33:28Z
+- Review round 2, general axis, effort 2, Claude Opus 5.6, 2026-12-31.
+- Codex fix pass, 2026-12-31. M6 requires a console diagnostic when the sample runs without a logger.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-31T13:40:41Z
 
 ## Spec corrections
 
@@ -50,7 +53,7 @@ This keeps `source/timewarp-state` completely free of `NetWasm.UI` dependencies 
 
 ## Results
 
-TimeWarp.State.NetWasm adds scoped state signals and component-owned computed selectors to the generated client pipeline. Its order-250 behavior batches reads from the live store after the order-300 transaction exits, including rollback and cancellation. The NetWasm sample uses generated registrations and Microsoft DI. Its [Chromium run](evidence/program.png) exercises overlapping actions and verifies unmount by counting child selector evaluations. Reset recreates observed states, and a failing binding no longer masks an action outcome. Packaging is opt-in. Core, Blazor and Plus are unchanged.
+TimeWarp.State.NetWasm adds scoped state signals and component-owned computed selectors to the generated client pipeline. Its order-250 behavior batches reads from the live store after the order-300 transaction exits, including rollback and cancellation. The NetWasm sample uses generated registrations and Microsoft DI. Its [Chromium run](evidence/program.png) exercises overlapping actions and verifies unmount by counting child selector evaluations. Reset recreates observed states, and a failing binding reports its exception through the registered logger or the browser console while preserving the action outcome. Packaging is opt-in. Core, Blazor and Plus are unchanged.
 
 ### How to validate
 
@@ -60,7 +63,7 @@ TimeWarp.State.NetWasm adds scoped state signals and component-owned computed se
 - `./bin/dev pack` verified seven standard packages and passed six layout tests. The adapter is excluded.
 - Smoke with `./samples/netwasm/run.sh` and `playwright-cli open http://127.0.0.1:8188/ --browser=chromium`. Repeat with baseline and diagnostics. The run used the script's Release publish flags and a loopback Python server on port 19236 with separate directories per mode.
 - `playwright-cli run-code --filename=samples/netwasm/smoke.mjs` passed in headless Chromium for State, diagnostics and baseline. Baseline simulates dispatch.
-- Expect counts of 1 and 1 after save, rejection and cancellation. Concurrent rejection preserves the second increment. Unmount and increment leave 3 increments, 1 save and no further child selector evaluations. Reset returns both views to zero. Diagnostics also confirms rollback despite a selector throwing.
+- Expect counts of 1 and 1 after save, rejection and cancellation. Concurrent rejection preserves the second increment. Unmount and increment leave 3 increments, 1 save and no further child selector evaluations. Reset returns both views to zero. Diagnostics must also show rollback and a browser console error containing `Diagnostic binding failure`. The M6 run on port 19237 passed in State (no errors) and diagnostics (exactly that error).
 - `ganda repo audit --fix` passed with 45 checks, zero failures and seven warnings.
 
 ### Publish sizes
@@ -69,15 +72,18 @@ Release publish with NetWasm.Sdk 0.18.1 and NwUi.Browser 0.24.0, separate empty 
 
 | Output | Baseline bytes | Baseline Brotli | State + Mediator + adapter bytes | State + Mediator + adapter Brotli |
 | --- | ---: | ---: | ---: | ---: |
-| Entire site | 390160 | 105254 | 920814 | 225065 |
-| browser/Probe.wasm | 137857 | 44051 | 660874 | 162746 |
+| Entire site | 390160 | 105254 | 921282 | 225076 |
+| browser/Probe.wasm | 137857 | 44051 | 660992 | 162701 |
 
-The complete site grew by 530654 bytes raw and 119811 bytes compressed. This includes stock DI and both TimeWarp libraries.
+The complete site grew by 531122 bytes raw and 119822 bytes compressed. This includes stock DI and both TimeWarp libraries.
 
 ### Review
 
 Round 1 (effort 2, roster general) reviewed 21e6af4a. Open: 2 bugs (M1, M2), 2 suggestions (M3, M4), 1 nit (M5). The fix pass isolates pack discovery, refreshes removed states, logs binding failures through an optional logger, validates packaging and corrects selector labels. Findings are in `review/round-1/`.
 
+Round 2 (effort 2, roster general) reviewed b2d60692. M1 to M5 are fixed. M6 addressed. The sample publish rejected System.Console (RS0030), so the fallback uses NetWasm JSImport to call globalThis.console.error directly. Both Release publishes passed after the change. The readme explains that a failed binding stays stale until its component is rebuilt. Findings are in `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Blocked — open M6
